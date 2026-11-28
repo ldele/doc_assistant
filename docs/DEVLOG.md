@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-27 · class: append-only -->
+<!-- status: active · updated: 2026-11-28 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -45,6 +45,36 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-11-28 (2) — Passages read as the page shows them; the reranker reads the header
+
+**What.** 0.9.0 session 4, the four faults in passage text (ADR-068, `ingest/reading.py`): a
+line-end hyphen the page draws is kept where the document spells the compound with one; a page
+repeating the page before is read again from its text layer (KI-57); figure text and running
+headers and footers leave the passages for a `.reading.json` sidecar beside the cache. The
+extraction record counts them (`record_version` 2; a *Text* line on the document page). On the 18
+public papers: picture-text blocks 92 to 0, running-line hits at page edges 78 to 0, joined
+compounds 349 to 270 (an upper bound). ADR-069: the cross-encoder scores a passage with its
+document's recorded running lines in front; passage text and both retrieval arms unchanged.
+
+**Why.** Words in a passage that the page does not have there, or missing words it does. ADR-069
+because the after eval of ADR-068 lost recall at the rerank only, on questions by author: the
+header was often the only place a passage named who wrote it.
+
+**Measured** (private eval set, 5 runs per arm, local answer model; per-case figures in the local
+session-4 review). Retrieval is deterministic there. ADR-068 alone lowered recall@10 and rank; with
+ADR-069 the by-name cases return, others move both ways, and recall ends a little above ADR-068
+alone, below the start. **Not a measured win**; kept by the owner for questions by name.
+
+**Rejected.** Putting the running lines back into the passages (undoes ADR-068's point). Prefixing
+title and authors from metadata (unmeasured, inherits wrong metadata; later). Filtering which lines
+the reranker reads (a filter chosen on a set this small would fit the set).
+
+**Checked.** Preview over a fresh 115-PDF data home: the *Text* line, dark and light. Unit tests for
+both ADRs; mypy, ruff, svelte-check, npm test.
+
+**Opens.** Every PDF re-reads once on upgrade (CHANGELOG *Install*). Long header lines (a preprint
+licence notice) take part of the reranker's window. Session 3's installed check still the owner's.
 
 ## 2026-11-28 — The installer on torch 2.14.1, and what indexing costs in it
 

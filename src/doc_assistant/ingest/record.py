@@ -35,7 +35,8 @@ from doc_assistant.db.session import session_scope
 
 log = structlog.get_logger(__name__)
 
-RECORD_VERSION = 1
+#: 2 since ADR-068: ``text.reading`` says what the reading changed in the passages.
+RECORD_VERSION = 2
 
 #: The newest rows kept per document. Enough for a fix's before and after with room for a few
 #: re-runs between; a structural bound so the table grows with the library, not with its history.
@@ -62,7 +63,7 @@ _TABLE_MARKER = re.compile(r"<!-- table-extracted-by: pdfplumber page=(\d+) tabl
 
 def text_facts(markdown: str) -> dict[str, Any]:
     """Pages, characters and empty pages of the extracted text (the spliced tables left out)."""
-    from doc_assistant.ingest.extraction_report import page_segments
+    from doc_assistant.ingest.reading import page_segments
     from doc_assistant.ingest.tables import strip_spliced_tables
 
     segments = page_segments(strip_spliced_tables(markdown))
@@ -76,7 +77,8 @@ def text_facts(markdown: str) -> dict[str, Any]:
 
 def table_facts(markdown: str, splice: dict[str, Any] | None, *, is_pdf: bool) -> dict[str, Any]:
     """What the table splice did, and the pages that name a table none was extracted from."""
-    from doc_assistant.ingest.extraction_report import page_segments, table_mentions
+    from doc_assistant.ingest.extraction_report import table_mentions
+    from doc_assistant.ingest.reading import page_segments
     from doc_assistant.ingest.tables import strip_spliced_tables
 
     naming = sorted(table_mentions(page_segments(strip_spliced_tables(markdown))))
@@ -272,7 +274,8 @@ def write_record(
     ``(status, facts)`` this run produced; a pass absent from it is carried from the newest row.
     Tables are read from the cache as it stands: the splice runs with extraction, so they
     describe the text the document has now, whichever run wrote it."""
-    from doc_assistant.ingest.cache import read_tables_record
+    from doc_assistant.ingest import reading
+    from doc_assistant.ingest.cache import read_reading_record, read_tables_record
     from doc_assistant.library.documents import effective_metadata
 
     with session_scope() as session:
@@ -297,6 +300,10 @@ def write_record(
                 "doi": bool(doc.doi),
             },
         }
+        # What the reading changed (ADR-068), from the sidecar written with this text.
+        detail["text"]["reading"] = reading.summary(
+            read_reading_record(cache_path) if cache_path is not None and is_pdf else None
+        )
         states: dict[str, str] = {}
         for name in ("references", "figures"):
             if name in passes:

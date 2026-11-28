@@ -9,6 +9,30 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ## [Unreleased]
 
+### Added
+
+- **Indexing says what it found in each document** (`docs/specs/ingestion-record.md`). Figures,
+  the reference list and tables are now read when a document is indexed, and its page, the
+  indexing window and the Library summary say what was found, what was not, and why.
+
+### Changed
+
+- **Passages read as the page shows them** (ADR-068). A hyphen the page draws at a line end is
+  kept where the document spells the word with one, and a page that repeated the page before is
+  read again. Text read off a figure and running headers leave the passages; the document's page
+  lists what was left out.
+- **The reranker reads a passage with its document's running header** (ADR-069). A header was
+  often the only place a passage named its paper or author, so a question by name could lose
+  that paper once the header left the passages. The passage text itself is unchanged. Measured
+  on a small set: questions by author find their paper again; overall retrieval moves little
+  either way, so this is not a measured win.
+
+### Install
+
+- **Every PDF is listed as *changed* after this update**, because both changes above alter how a
+  PDF is read. Indexing the library again reads each one once, at the speed of a first index;
+  until then a PDF keeps its old passages.
+
 ## [0.8.0] — 2026-11-27
 
 The chat does more with your library. It answers questions about the library from its own records,

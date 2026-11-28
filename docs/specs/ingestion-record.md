@@ -30,6 +30,9 @@
   **On the installed build** (2026-11-28, the frozen engine on torch 2.14.1+cpu, the three
   public RG-012 papers): 0.2-0.7 s per paper for the three passes, every record complete, the queue
   rows carrying the record line and its first warning. Recorded in `docs/performance.md` § Ingest.
+- **Record version 2** (2026-11-28, ADR-068): `text.reading` says what the reading changed in the
+  passages (hyphens kept, pages read again, figure texts and running lines left out), from the
+  `<name>.md.reading.json` sidecar. A version-1 record reads it as not recorded.
 - **A table block sits after the last page** (`splice_tables` appends), so its passages carry the
   last page's number. Placing each table on its page is a later fix.
 

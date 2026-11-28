@@ -366,25 +366,27 @@ def extraction_fingerprint(suffix: str | None = None) -> str:
     for name in modules:
         h.update(f"{name}={_module_version(name)}".encode())
     if suffix is None or suffix == ".pdf":
-        # The table splice runs inside `load_or_extract`, outside `extractors`' call graph, yet
-        # its output is part of the cached text (0.9.0, `docs/specs/ingestion-record.md` rule 4).
+        # The reading and the table splice run inside `load_or_extract`, outside `extractors`'
+        # call graph, yet their output is part of the cached text (0.9.0: ADR-068,
+        # `docs/specs/ingestion-record.md` rule 4).
         h.update(b"tables:" + _table_fingerprint().encode())
     return h.hexdigest()[:16]
 
 
 @cache
 def _table_fingerprint() -> str:
-    """Identity of the table splice: `tables` and `regions`, whole-module, plus pdfplumber.
+    """Identity of what runs on a PDF's text after the extractor: the reading (`reading`,
+    ADR-068) and the table splice (`tables`, `regions`), whole-module, plus pdfplumber.
 
-    Whole-module rather than a call-graph walk because both modules serve the splice and nothing
-    else, so over-invalidating here costs nothing a narrower scope would save. Functions by their
-    bytecode, module-level constants by value (``MIN_ROWS`` changes output), the dependency by
-    its version.
+    Whole-module rather than a call-graph walk because these modules serve those two passes and
+    nothing else, so over-invalidating here costs nothing a narrower scope would save. Functions
+    by their bytecode, module-level constants by value (``MIN_ROWS`` changes output), the
+    dependency by its version.
     """
-    from doc_assistant.ingest import regions, tables
+    from doc_assistant.ingest import reading, regions, tables
 
     h = hashlib.sha256()
-    for module in (tables, regions):
+    for module in (tables, regions, reading):
         for name, obj in sorted(vars(module).items()):
             if inspect.isfunction(obj) and obj.__module__ == module.__name__:
                 h.update(f"{module.__name__}.{name}".encode())
@@ -539,6 +541,36 @@ def read_tables_record(cached: Path) -> dict[str, Any] | None:
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) and data.get("version") == 1 else None
+
+
+def reading_record_path(cached: Path) -> Path:
+    """Sibling of the cached ``.md`` holding what the reading changed (ADR-068): the hyphens kept,
+    the pages read again, and every figure text and running line left out of the passages, each
+    with its page. Written with the text, like the table record."""
+    return cached.with_name(cached.name + ".reading.json")
+
+
+def read_reading_record(cached: Path) -> dict[str, Any] | None:
+    """The reading's record for this cache, or None when none was written (not a PDF, or a cache
+    from before 0.9.0)."""
+    from doc_assistant.ingest.reading import READING_VERSION
+
+    try:
+        data = json.loads(reading_record_path(cached).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) and data.get("version") == READING_VERSION else None
+
+
+def _read_as_the_page_shows(original: Path, cached: Path, text: str) -> str:
+    """ADR-068's reading of a PDF's freshly extracted text, with its record written beside the
+    cache. Never fails an extraction (`reading.read_as_the_page_shows` returns the text unchanged
+    on an error, and records it)."""
+    from doc_assistant.ingest.reading import read_as_the_page_shows
+
+    text, record = read_as_the_page_shows(original, text)
+    atomic_write_text(reading_record_path(cached), json.dumps(record))
+    return text
 
 
 def _splice_tables(original: Path, cached: Path, text: str) -> str:
@@ -714,6 +746,7 @@ def load_or_extract(original: Path) -> str:
         record=record,
     )
     if original.suffix.lower() == ".pdf":
+        text = _read_as_the_page_shows(original, cached, text)
         text = _splice_tables(original, cached, text)
     write_cache(cached, text, source=original, spacing_record=record)
     return text

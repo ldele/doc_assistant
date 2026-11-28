@@ -20,10 +20,25 @@ export interface RecordWarning {
   text: string
 }
 
+/** What the reading changed in the passages (ADR-068). `recorded` is false for a record
+ *  written before it (record version 1) and for a document that is not a PDF. */
+export interface ReadingSection {
+  recorded: boolean
+  hyphens_kept: number
+  pages_read_again: number[]
+  figure_texts: number
+  /** Distinct running lines left out; `running_line_removals` counts them page by page. */
+  running_lines: number
+  running_line_removals: number
+  examples: { hyphens_kept: string[]; running_lines: string[] }
+  error: string | null
+}
+
 export interface TextSection {
   pages: number
   chars: number
   empty_pages: number[]
+  reading: ReadingSection
 }
 
 export interface MetadataSection {

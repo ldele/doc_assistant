@@ -29,31 +29,22 @@ from __future__ import annotations
 
 import re
 import time
-from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from itertools import pairwise
 from pathlib import Path
 from typing import Any, TypeVar
 
-from doc_assistant.ingest.chunking import PAGE_MARKER
+# One rule for the report and the reading that acts on it (ADR-068): re-exported, not copied.
+from doc_assistant.ingest.reading import RUNNING_EDGE_LINES as RUNNING_EDGE_LINES
+from doc_assistant.ingest.reading import RUNNING_MIN_CHARS as RUNNING_MIN_CHARS
+from doc_assistant.ingest.reading import RUNNING_MIN_PAGES as RUNNING_MIN_PAGES
+from doc_assistant.ingest.reading import RUNNING_MIN_SHARE as RUNNING_MIN_SHARE
+from doc_assistant.ingest.reading import fold, page_segments, running_lines
 
-#: A running line must recur on at least this many pages... (structural: two pages can share a
-#: line by chance, a section heading say; three in the same top or bottom slot is a header).
-RUNNING_MIN_PAGES = 3
-#: ...and on at least this share of the document's pages, so a 300-page book's chapter heading
-#: repeated on its chapter's 4 pages is not called the book's running header.
-RUNNING_MIN_SHARE = 0.2
-#: Lines shorter than this are page numbers and stray marks once digits are folded; not a header.
-RUNNING_MIN_CHARS = 4
-#: How many lines at each end of a page are looked at for a running line.
-RUNNING_EDGE_LINES = 2
 #: How many examples a report keeps per flag (what a reader can check by hand).
 EXAMPLES_KEPT = 5
 
-_DIGITS = re.compile(r"\d+")
-_SPACES = re.compile(r"\s+")
-_MD_DECOR = re.compile(r"[#*_`~>|]+")
 _HYPHEN_SPLIT = re.compile(r"\b([A-Za-z]{2,})-[ \t]*\n[ \t]*([a-z]{2,})\b")
 _WORD = re.compile(r"[A-Za-z]{4,}")
 _TABLE_MENTION = re.compile(r"(?m)^\W{0,6}Table\s+([0-9]+|[IVXLC]+)\b")
@@ -64,52 +55,9 @@ _TABLE_MENTION = re.compile(r"(?m)^\W{0,6}Table\s+([0-9]+|[IVXLC]+)\b")
 # ============================================================
 
 
-def page_segments(markdown: str) -> list[tuple[int, str]]:
-    """The cache's pages as ``(page number, text)``, in order. Text with no page marker (EPUB,
-    HTML, DOCX) is one segment numbered 0."""
-    marks = list(PAGE_MARKER.finditer(markdown))
-    if not marks:
-        return [(0, markdown)]
-    out: list[tuple[int, str]] = []
-    for i, m in enumerate(marks):
-        end = marks[i + 1].start() if i + 1 < len(marks) else len(markdown)
-        out.append((int(m.group(1)), markdown[m.end() : end]))
-    return out
-
-
-def _fold(line: str) -> str:
-    """A line as compared across pages: markdown decoration, digits and case folded away."""
-    text = _MD_DECOR.sub(" ", line)
-    text = _DIGITS.sub("#", text)
-    return _SPACES.sub(" ", text).strip().lower()
-
-
-def _edge_lines(text: str) -> list[str]:
-    lines = [ln for ln in (s.strip() for s in text.splitlines()) if ln]
-    if len(lines) <= 2 * RUNNING_EDGE_LINES:
-        return lines
-    return lines[:RUNNING_EDGE_LINES] + lines[-RUNNING_EDGE_LINES:]
-
-
-def running_lines(segments: Sequence[tuple[int, str]]) -> dict[str, int]:
-    """Folded lines that recur at a page's top or bottom, with how many pages carry each."""
-    pages = [s for s in segments if s[1].strip()]
-    if len(pages) < RUNNING_MIN_PAGES:
-        return {}
-    counts: Counter[str] = Counter()
-    for _, text in pages:
-        counts.update({_fold(ln) for ln in _edge_lines(text)})
-    floor = max(RUNNING_MIN_PAGES, RUNNING_MIN_SHARE * len(pages))
-    return {
-        line: n
-        for line, n in counts.items()
-        if n >= floor and len(line.replace("#", "").strip()) >= RUNNING_MIN_CHARS
-    }
-
-
 def title_is_running_line(title: str | None, running: dict[str, int]) -> bool:
     """KI-54: a title that is also a line repeated across the pages' edges (a journal's name)."""
-    return bool(title) and _fold(title or "") in running
+    return bool(title) and fold(title or "") in running
 
 
 def repeated_pages(segments: Sequence[tuple[int, str]]) -> list[int]:

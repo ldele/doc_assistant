@@ -1,8 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import type { ExtractionRecord } from '../core/types/extractionRecord.ts'
-import { factLines, fixFor, recordView, whenLine } from './extractionRecord.ts'
+import type { ExtractionRecord, ReadingSection } from '../core/types/extractionRecord.ts'
+import { factLines, fixFor, readingLine, recordView, whenLine } from './extractionRecord.ts'
+
+const NOT_READ: ReadingSection = {
+  recorded: false,
+  hyphens_kept: 0,
+  pages_read_again: [],
+  figure_texts: 0,
+  running_lines: 0,
+  running_line_removals: 0,
+  examples: { hyphens_kept: [], running_lines: [] },
+  error: null,
+}
 
 function rec(over: Partial<ExtractionRecord> = {}): ExtractionRecord {
   return {
@@ -10,7 +21,7 @@ function rec(over: Partial<ExtractionRecord> = {}): ExtractionRecord {
     run_kind: 'index',
     states: { references: 'found', figures: 'found', tables: 'partial' },
     stale: false,
-    text: { pages: 28, chars: 90000, empty_pages: [] },
+    text: { pages: 28, chars: 90000, empty_pages: [], reading: NOT_READ },
     metadata: { title: true, authors: false, year: true, doi: true },
     references: { heading: true, entries: 65, without_year: 1, matched: 4, notes: [], seconds: 0.1, reason: null, carried_from: null },
     figures: { found: 8, cropped: 8, with_caption: 5, caption_only: 2, seconds: 0.5, reason: null, carried_from: null },
@@ -62,4 +73,17 @@ test('the fact lines follow the drawing and a pass that did not run says why', (
     'figure detection is PDF-only',
     'tables are read from PDFs only',
   ])
+})
+
+test('the reading says what it changed, and nothing for a record written before it', () => {
+  assert.equal(readingLine(NOT_READ), null)
+  const read = { ...NOT_READ, recorded: true }
+  assert.equal(readingLine(read), 'read as extracted, nothing changed')
+  assert.equal(
+    readingLine({ ...read, hyphens_kept: 12, running_lines: 1, running_line_removals: 14, figure_texts: 8, pages_read_again: [26] }),
+    '12 hyphens kept · 1 running line and 8 figure texts left out · page 26 read again',
+  )
+  assert.match(readingLine({ ...read, error: 'OSError: x' }) ?? '', /^read as extracted \(the reading failed/)
+  const lines = factLines(rec({ text: { pages: 9, chars: 1, empty_pages: [], reading: { ...read, hyphens_kept: 3 } } }))
+  assert.deepEqual(lines[3], { label: 'Text', text: '3 hyphens kept' })
 })

@@ -5,6 +5,7 @@ import re
 import sqlite3
 from collections import OrderedDict
 from collections.abc import Generator, Iterator
+from pathlib import Path
 from typing import Any, ClassVar
 
 import structlog
@@ -42,6 +43,35 @@ from doc_assistant.prompts import ANSWER_PROMPT, MULTI_QUERY_PROMPT, REWRITE_PRO
 from doc_assistant.sparse_index import SparseIndex
 
 log = structlog.get_logger(__name__)
+
+
+def _running_context_for(doc_hash: str) -> str:
+    """The running lines ADR-068 recorded for this document, joined; "" when none or unreadable.
+
+    Never raises: a missing row, cache or sidecar only means the passage is scored alone.
+    """
+    from doc_assistant.db.models import Document as DocumentRow
+    from doc_assistant.db.session import session_scope
+    from doc_assistant.ingest.cache import read_reading_record
+
+    try:
+        with session_scope() as session:
+            cache = (
+                session.query(DocumentRow.source_cache)
+                .filter(DocumentRow.doc_hash == doc_hash, DocumentRow.source_cache.isnot(None))
+                .limit(1)
+                .scalar()
+            )
+    except Exception as e:  # a broken library must not stop an answer (inform, don't block)
+        log.warning("running_context_unavailable", doc_hash=doc_hash, error=str(e))
+        return ""
+    if not cache:
+        return ""
+    record = read_reading_record(Path(cache))
+    if not record:
+        return ""
+    return " · ".join(str(e["line"]) for e in record.get("running_lines", []) if e.get("line"))
+
 
 # How many distinct folder scopes keep a prebuilt ensemble warm (ADR-025 F2 / RG-020). The
 # scoped BM25 arm is rebuilt over the folder subset (~20 µs/chunk measured), so a single slot
@@ -471,6 +501,32 @@ class RAGPipeline:
             return None
         return self._sparse.parent_text(str(doc_hash), int(parent_index))
 
+    def _rerank_text(self, doc: Document) -> str:
+        """The text the cross-encoder scores for a candidate: its document's running lines, then
+        the passage (ADR-069).
+
+        ADR-068 takes a PDF's running header or footer out of every passage but the first page's,
+        because it is page furniture. It was also often the only place a passage named its
+        author or its document ("1906 S. RAMON Y CAJAL"), so a question by author lost the
+        document at the rerank. The lines come back here, as context for scoring only: the
+        passage text, the two retrieval arms and what the answer quotes stay as ADR-068 reads
+        them. A document with no recorded running lines (not a PDF, read before 0.9.0, none
+        found) is scored on its passage alone, as before.
+        """
+        context = self._running_context(doc.metadata.get("doc_hash"))
+        return context + "\n\n" + doc.page_content if context else doc.page_content
+
+    def _running_context(self, doc_hash: object) -> str:
+        """One document's recorded running lines joined, read once per document per process."""
+        if not doc_hash:
+            return ""
+        key = str(doc_hash)
+        # On the instance's dict, so a pipeline a test builds without `__init__` still has one.
+        memo: dict[str, str] = self.__dict__.setdefault("_running_memo", {})
+        if key not in memo:
+            memo[key] = _running_context_for(key)
+        return memo[key]
+
     @property
     def reranker(self) -> CrossEncoder:
         """The cross-encoder, loaded on first use and cached for the process lifetime.
@@ -664,7 +720,7 @@ class RAGPipeline:
         # documented (and shipped) way to score N candidates. Making `reranker` a typed property
         # is what surfaced it — the eager attribute had been inferred as untyped, so this call site
         # was never checked at all. Runtime shape is unchanged.
-        pairs = [[query, doc.page_content] for doc in all_candidates]
+        pairs = [[query, self._rerank_text(doc)] for doc in all_candidates]
         scores = self.reranker.predict(pairs)  # type: ignore[arg-type]
         ranked: list[tuple[Document, float]] = sorted(
             zip(all_candidates, scores, strict=True),

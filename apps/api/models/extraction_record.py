@@ -25,10 +25,30 @@ class RecordWarningPayload(BaseModel):
     text: str
 
 
+class ReadingExamples(BaseModel):
+    hyphens_kept: list[str] = []
+    running_lines: list[str] = []
+
+
+class ReadingSection(BaseModel):
+    """What the reading changed in the passages (ADR-068). ``recorded`` is false for a record
+    written before it (record version 1) and for a document that is not a PDF."""
+
+    recorded: bool = False
+    hyphens_kept: int = 0
+    pages_read_again: list[int] = []
+    figure_texts: int = 0
+    running_lines: int = 0
+    running_line_removals: int = 0
+    examples: ReadingExamples = ReadingExamples()
+    error: str | None = None
+
+
 class TextSection(BaseModel):
     pages: int = 0
     chars: int = 0
     empty_pages: list[int] = []
+    reading: ReadingSection = ReadingSection()
 
 
 class MetadataSection(BaseModel):

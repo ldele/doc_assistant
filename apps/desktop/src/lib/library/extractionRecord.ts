@@ -3,7 +3,7 @@
 // (`screens/document-page/WhatIndexingFound.svelte`) only renders what this returns. Every warning
 // sentence is the backend's (`ingest.record.WARNINGS`): nothing here re-phrases one.
 
-import type { DocumentExtractionRecord, ExtractionRecord, RecordWarning } from '../core/types/extractionRecord.ts'
+import type { DocumentExtractionRecord, ExtractionRecord, ReadingSection, RecordWarning } from '../core/types/extractionRecord.ts'
 
 /** What a warning's button does: re-run some parts (ticked in the dialog), or open the metadata
  *  editor. `null`: nothing in the app fixes it (empty pages are the file's own). */
@@ -57,6 +57,22 @@ function n(count: number | null | undefined, one: string, many: string): string 
 
 /** One line per pass and one for metadata, in the drawing's order. A pass that did not run says
  *  why, in the record's own words. */
+/** What the reading changed in the passages (ADR-068), in one line; null when the record says
+ *  nothing about it (written before it, or not a PDF). */
+export function readingLine(reading: ReadingSection): string | null {
+  if (!reading.recorded) return null
+  if (reading.error) return `read as extracted (the reading failed: ${reading.error})`
+  const parts: string[] = []
+  if (reading.hyphens_kept) parts.push(`${n(reading.hyphens_kept, 'hyphen', 'hyphens')} kept`)
+  const out: string[] = []
+  if (reading.running_lines) out.push(n(reading.running_lines, 'running line', 'running lines'))
+  if (reading.figure_texts) out.push(n(reading.figure_texts, 'figure text', 'figure texts'))
+  if (out.length) parts.push(`${out.join(' and ')} left out`)
+  const again = reading.pages_read_again
+  if (again.length) parts.push(`${again.length === 1 ? 'page' : 'pages'} ${again.join(', ')} read again`)
+  return parts.length ? parts.join(' · ') : 'read as extracted, nothing changed'
+}
+
 export function factLines(r: ExtractionRecord): { label: string; text: string }[] {
   const out: { label: string; text: string }[] = []
   const refs = r.references
@@ -93,6 +109,9 @@ export function factLines(r: ExtractionRecord): { label: string; text: string }[
   } else {
     out.push({ label: 'Tables', text: tab.reason ?? 'not looked for yet' })
   }
+
+  const text = readingLine(r.text.reading)
+  if (text) out.push({ label: 'Text', text })
 
   const m = r.metadata
   const fields: [string, boolean][] = [['title', m.title], ['authors', m.authors], ['year', m.year]]

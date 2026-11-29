@@ -44,6 +44,7 @@ export const ISSUE_LABELS: Record<SummaryIssue, string> = {
   letter_spaced: 'Letter-spaced text',
   addressed_to_ai: 'Text addressed to an AI',
   text_not_checked: 'Not checked for text addressed to an AI',
+  figures_descriptions_dropped: 'Figure descriptions dropped',
   references_heading_only: 'A references heading, but no entries',
   references_none: 'No reference list found',
   references_few: 'Only a few references found',

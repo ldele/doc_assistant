@@ -304,6 +304,10 @@ function recordedRows(s: CollectionSummary): CardRow[] {
         r.figures_uncaptioned_documents,
         'figures_uncaptioned',
       ),
+      // Only when it happened: most libraries never paid for a description.
+      ...(r.figures_descriptions_dropped > 0
+        ? [count('figures_descriptions_dropped', 'Lost a figure description when re-read', r.figures_descriptions_dropped, 'figures_descriptions_dropped')]
+        : []),
       count('tables', r.tables_extracted > 0 ? `Tables: ${plural(r.tables_extracted, 'table', 'tables')} extracted, in` : 'Tables extracted', r.tables_documents, null, false),
       count('tables_missed', "Name a table that wasn't extracted", r.tables_missed, 'tables_missed'),
       count('tables_not_looked_for', 'Tables not looked for yet', r.tables_not_looked_for, null),

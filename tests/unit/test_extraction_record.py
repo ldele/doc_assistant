@@ -103,6 +103,22 @@ def _figs(found: int, captioned: int) -> tuple[str, dict[str, Any]]:
     }
 
 
+def test_dropped_descriptions_are_the_first_warning_and_none_dropped_warns_of_nothing(
+    lib: Path,
+) -> None:
+    doc = _doc(lib, "a.pdf", _pages(["Intro"]))
+    status, facts = _figs(3, 3)
+    passes = {"references": _refs(2), "figures": (status, {**facts, "descriptions_dropped": 2})}
+    record.write_record(doc, "index", passes)
+    first = record.current_record(doc)["warnings"][0]  # type: ignore[index]
+    assert first == {
+        "id": "figures_descriptions_dropped",
+        "text": "2 figure descriptions dropped because the figure areas changed",
+    }
+    record.write_record(doc, "rerun", {"figures": (status, {**facts, "descriptions_dropped": 0})})
+    assert "figures_descriptions_dropped" not in _ids(record.current_record(doc))  # type: ignore[arg-type]
+
+
 def _ids(rec: dict[str, Any]) -> set[str]:
     return {w["id"] for w in rec["warnings"]}
 

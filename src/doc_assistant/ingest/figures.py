@@ -12,14 +12,16 @@ the markdown destroys the human-readable cache; placeholder strings without
 the image are noise. So the caption text stays in the markdown untouched and
 the image persists as a ``Figure`` row + a PNG under ``data/figures/``.
 
-Region geometry (ADR-1): bboxes come from PyMuPDF geometry only — raster
-image blocks for photos, the drawing-rect union for vector charts, the
-largest non-text block (else caption-only) otherwise. The chart/photo/figure
+Region geometry (ADR-1): bboxes come from PyMuPDF geometry only. On a page
+with a figure caption, the images and drawings that belong to one caption are
+joined into one rectangle (ADR-070); otherwise raster image blocks for photos,
+the drawing-rect union for vector charts, the largest non-text block (else
+caption-only). The chart/photo/figure
 *discrimination* OpenCV was once slated for is already solved by
 ``regions.py``'s measured signals, so OpenCV stays out of the v1 hot path; it
 is a deferred refinement lever, not a dependency.
 
-Design split (mirrors ``regions.py``): a pure core — ``pair_caption``,
+Design split (mirrors ``regions.py``): a pure core — ``pair_caption``, ``join_under_captions``,
 ``select_region_bboxes``, ``figure_image_path`` — exhaustively unit-testable
 with no I/O, behind a thin impure PyMuPDF boundary (``detect_figure_regions``,
 ``render_region``).
@@ -59,8 +61,9 @@ class FigureRegion:
 
     ``bbox`` / ``caption_bbox`` are ``None`` for a caption-only figure (a
     figure-captioned page with no detectable region). ``extraction_method``
-    records which ADR-1 branch produced the region: ``image_block`` |
-    ``drawing_union`` | ``largest_block`` | ``caption_only``.
+    records which branch produced the region: ``image_block`` | ``joined``
+    (several pieces under one caption, ADR-070) | ``drawing_union`` |
+    ``largest_block`` | ``caption_only``.
     """
 
     page: int  # 1-based
@@ -204,6 +207,156 @@ def pair_caption(
     return best
 
 
+# ---- Pieces under one caption (ADR-070) -------------------------------------
+# A figure is often not one object in the file: a grid of panels, hundreds of
+# tiles, a diagram of separate lines. On a page with a caption, those pieces are
+# one figure.
+
+
+@dataclass(frozen=True)
+class _Blob:
+    """Pieces that overlap or touch, held as one rectangle."""
+
+    bbox: BBox
+    pieces: int
+    images: int
+
+
+def _meets(a: BBox, b: BBox) -> bool:
+    """True when two rectangles overlap or touch."""
+    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+
+def _overlaps(a: BBox, b: BBox) -> bool:
+    """True when two rectangles share some area (touching is not enough)."""
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def _blobs(images: Sequence[BBox], drawings: Sequence[BBox]) -> list[_Blob]:
+    """Merge the pieces that overlap or touch, so a figure of tiles is a few blobs."""
+    blobs = [_Blob(bb, 1, 1) for bb in images] + [_Blob(bb, 1, 0) for bb in drawings]
+    while True:
+        out: list[_Blob] = []
+        for blob in sorted(blobs, key=lambda b: (b.bbox[1], b.bbox[0])):
+            apart: list[_Blob] = []
+            for other in out:
+                if _meets(blob.bbox, other.bbox):
+                    blob = _Blob(
+                        _union([blob.bbox, other.bbox]),
+                        blob.pieces + other.pieces,
+                        blob.images + other.images,
+                    )
+                else:
+                    apart.append(other)
+            apart.append(blob)
+            out = apart
+        if len(out) == len(blobs):
+            return out
+        blobs = out  # a grown rectangle may now meet one it had passed
+
+
+def _side(bbox: BBox, caption_bbox: BBox) -> int:
+    """-1 if ``bbox`` lies wholly above the caption, 1 if wholly below, 0 if level with it."""
+    if bbox[3] <= caption_bbox[1]:
+        return -1
+    return 1 if bbox[1] >= caption_bbox[3] else 0
+
+
+def _gather(
+    blobs: Sequence[_Blob],
+    caption_blocks: Sequence[tuple[str, BBox]],
+    walls: Sequence[BBox],
+    barred_side: int,
+) -> list[list[_Blob]]:
+    """Which blobs each caption takes when no caption may take one on ``barred_side``. Pure.
+
+    Captions grow their figures one blob at a time, the nearest (blob, growing figure) pair
+    first. A blob is taken only if it shares a column with what is held, and if the rectangle
+    around both covers no running text and no other caption.
+    """
+    free = list(blobs)
+    held: list[list[_Blob]] = [[] for _ in caption_blocks]
+    extents: list[BBox] = [cbbox for _, cbbox in caption_blocks]
+    # A wall already under a caption's own block (text extraction overlaps them) cannot stop it.
+    barriers = [[w for w in walls if not _overlaps(w, cbbox)] for _, cbbox in caption_blocks]
+    while free:
+        best: tuple[float, int, int] | None = None
+        for i, blob in enumerate(free):
+            for c, extent in enumerate(extents):
+                if _side(blob.bbox, caption_blocks[c][1]) == barred_side:
+                    continue
+                if min(blob.bbox[2], extent[2]) <= max(blob.bbox[0], extent[0]):
+                    continue  # no column shared
+                grown = _union([extent, blob.bbox])
+                if any(_overlaps(grown, w) for w in barriers[c]):
+                    continue
+                key = (_vertical_gap(blob.bbox, extent), i, c)
+                if best is None or key < best:
+                    best = key
+        if best is None:
+            break
+        blob = free.pop(best[1])
+        held[best[2]].append(blob)
+        extents[best[2]] = _union([extents[best[2]], blob.bbox])
+    return held
+
+
+def join_under_captions(
+    image_bboxes: Sequence[BBox],
+    drawing_rects: Sequence[BBox],
+    caption_blocks: Sequence[tuple[str, BBox]],
+    text_bboxes: Sequence[BBox],
+    *,
+    page_bbox: BBox,
+    min_area_fraction: float = FIGURE_MIN_AREA_FRACTION,
+) -> list[tuple[BBox, str, tuple[str, BBox]]]:
+    """Join a page's images and drawings into one figure per caption (ADR-070). Pure.
+
+    A page sets its captions on one side of its figures, so the join is tried both ways, captions
+    under their figures and captions over them, and the way that gives more captions a figure
+    wins; then the one gathering more area; then captions underneath, the usual layout. Nearness
+    alone would not do: a caption is often closer to the next figure than to its own. Running
+    text (``text_bboxes``) and other captions are never covered.
+
+    Returns ``(figure rectangle, extraction_method, caption)`` for every caption whose pieces
+    clear the area floor, in reading order. A caption with no such pieces is absent.
+    """
+
+    def clip(rects: Sequence[BBox]) -> list[BBox]:
+        clipped = (_clip(r, page_bbox) for r in rects)
+        return [r for r in clipped if _is_renderable(r)]
+
+    # A drawing with running text or a caption inside it is a frame or a background, not a piece.
+    walls = [*text_bboxes, *(cbbox for _, cbbox in caption_blocks)]
+    drawings = [d for d in clip(drawing_rects) if not any(_overlaps(d, w) for w in walls)]
+    blobs = _blobs(clip(image_bboxes), drawings)
+    page_area = _area(page_bbox) or 1.0
+
+    def figures_for(barred_side: int) -> list[tuple[BBox, str, tuple[str, BBox]]]:
+        found: list[tuple[BBox, str, tuple[str, BBox]]] = []
+        held = _gather(blobs, caption_blocks, walls, barred_side)
+        for caption, taken in zip(caption_blocks, held, strict=True):
+            if not taken:
+                continue
+            bbox = _union([b.bbox for b in taken])
+            if _area(bbox) / page_area < min_area_fraction:
+                continue
+            if sum(b.pieces for b in taken) > 1:
+                method = "joined"
+            else:
+                method = "image_block" if taken[0].images else "largest_block"
+            found.append((bbox, method, caption))
+        return found
+
+    # Barring the pieces below (1) is the captions-underneath layout; it is tried first, so it
+    # wins a tie.
+    best = max(
+        (figures_for(1), figures_for(-1)),
+        key=lambda found: (len(found), sum(_area(bbox) for bbox, _, _ in found)),
+    )
+    return sorted(best, key=lambda f: (f[0][1], f[0][0]))
+
+
 def figure_dir(doc_hash: str) -> Path:
     """The per-document figure directory: ``FIGURE_DIR / doc_hash``."""
     return FIGURE_DIR / doc_hash
@@ -242,6 +395,29 @@ def _caption_blocks(page: object) -> list[tuple[str, BBox]]:
             caption = re.sub(r"\s+", " ", text).strip()
             out.append((caption, tuple(float(v) for v in block["bbox"])))  # type: ignore[arg-type]
     return out
+
+
+# What separates running text from the words inside a figure (axis labels, box names): prose
+# lines are long. Structural, from what a line of body text is in one or two columns.
+PROSE_MIN_LINE_CHARS = 30  # mean characters per line
+PROSE_MIN_CHARS = 60  # in the whole block: one full line, or two short ones
+
+
+def is_running_text(lines: Sequence[str]) -> bool:
+    """True when a text block's lines read as prose rather than as labels. Pure."""
+    filled = [line.strip() for line in lines if line.strip()]
+    total = sum(len(line) for line in filled)
+    return total >= PROSE_MIN_CHARS and total / len(filled) >= PROSE_MIN_LINE_CHARS
+
+
+def _running_text_blocks(page: object) -> list[BBox]:
+    """The page's blocks of running text: what a figure's pieces are not joined across."""
+    raw = page.get_text("dict")  # type: ignore[attr-defined]
+    return [
+        tuple(float(v) for v in block["bbox"])  # type: ignore[misc]
+        for block in raw.get("blocks", [])
+        if block.get("type") == 0 and is_running_text(_block_text(block).split("\n"))
+    ]
 
 
 def text_line_count(page: object) -> int:
@@ -336,9 +512,11 @@ def detect_figure_regions(pdf_path: str) -> list[FigureRegion]:
     """Detect figure regions across a PDF, paired with captions. Impure.
 
     Gates to ``is_figure`` pages via ``regions.analyze_pages`` (no second
-    detector), derives region bboxes per ADR-1, and pairs each region with its
-    nearest unused caption on the page. Returns regions in (page, reading)
-    order. A document with no figure page yields ``[]``.
+    detector). On a page with captions, the pieces under each caption are one
+    figure (ADR-070); large images left over pair with a caption left over, as
+    before. Where no caption gathers anything, region bboxes follow ADR-1 and
+    each pairs with its nearest unused caption. Returns regions in (page,
+    reading) order. A document with no figure page yields ``[]``.
     """
     import pymupdf
 
@@ -355,17 +533,45 @@ def detect_figure_regions(pdf_path: str) -> list[FigureRegion]:
             page = doc[page_no - 1]
             kind = kind_by_page[page_no]
             image_bboxes, drawing_rects, page_bbox = _page_geometry(page)
-            candidates = select_region_bboxes(
-                image_bboxes, drawing_rects, kind=kind, page_bbox=page_bbox
-            )
             remaining = _caption_blocks(page)
+            joined = join_under_captions(
+                image_bboxes,
+                drawing_rects,
+                remaining,
+                _running_text_blocks(page),
+                page_bbox=page_bbox,
+            )
+            candidates: list[tuple[BBox | None, str, tuple[str, BBox] | None]]
+            if joined:
+                candidates = [(bbox, method, cap) for bbox, method, cap in joined]
+                for _, _, cap in joined:
+                    remaining.remove(cap)
+                # An image no caption gathered (set beside its caption, say) stays a figure.
+                candidates += [
+                    (bbox, method, None)
+                    for bbox, method in select_region_bboxes(
+                        image_bboxes, [], kind=kind, page_bbox=page_bbox
+                    )
+                    if method == "image_block"
+                    and bbox is not None
+                    and not any(_overlaps(bbox, taken) for taken, _, _ in joined)
+                ]
+            else:
+                candidates = [
+                    (bbox, method, None)
+                    for bbox, method in select_region_bboxes(
+                        image_bboxes, drawing_rects, kind=kind, page_bbox=page_bbox
+                    )
+                ]
             # Counted once per page, not per region: the page-scan test asks about the page.
             page_lines = text_line_count(page)
 
-            for bbox, method in candidates:
+            for bbox, method, own in candidates:
                 caption: str | None = None
                 caption_bbox: BBox | None = None
-                if bbox is None:
+                if own is not None:
+                    caption, caption_bbox = own
+                elif bbox is None:
                     # caption-only: attach the figure caption that triggered detection
                     if remaining:
                         caption, caption_bbox = remaining.pop(0)

@@ -449,8 +449,10 @@ def _rerun_figures(doc: _DocRow, facts: dict[str, Any] | None = None) -> tuple[s
         for row in rows:
             session.add(row)
 
+    dropped = described_before - carried
     if facts is not None:  # the extraction record (`ingest.record`) reads these
         facts.update(
+            descriptions_dropped=max(0, dropped),
             found=len(rows),
             cropped=rendered,
             with_caption=captioned,
@@ -467,7 +469,6 @@ def _rerun_figures(doc: _DocRow, facts: dict[str, Any] | None = None) -> tuple[s
         detail += f", {carried} description(s) kept"
     # Say it out loud rather than let a silent drop look like a clean run: this is the number that
     # cost money, and a user who sees it can decide whether to re-describe.
-    dropped = described_before - carried
     if dropped > 0:
         detail += f", {dropped} dropped (their regions changed)"
     return "ok", detail

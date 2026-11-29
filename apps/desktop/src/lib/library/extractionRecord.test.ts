@@ -35,6 +35,8 @@ function rec(over: Partial<ExtractionRecord> = {}): ExtractionRecord {
 test('each warning offers the fix that addresses it, and empty pages offer none', () => {
   assert.deepEqual(fixFor({ id: 'references_none', text: '' }), { kind: 'rerun', parts: ['references'] })
   assert.deepEqual(fixFor({ id: 'figures_uncaptioned', text: '' }), { kind: 'rerun', parts: ['figures'] })
+  // Running figures again cannot bring a description back.
+  assert.equal(fixFor({ id: 'figures_descriptions_dropped', text: '' }), null)
   assert.deepEqual(fixFor({ id: 'tables_missed', text: '' }), { kind: 'rerun', parts: ['text'] })
   assert.deepEqual(fixFor({ id: 'metadata_missing', text: '' }), { kind: 'metadata' })
   assert.equal(fixFor({ id: 'text_empty_pages', text: '' }), null)

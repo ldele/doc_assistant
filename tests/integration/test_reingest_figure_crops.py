@@ -290,6 +290,24 @@ def test_a_description_is_not_carried_onto_a_region_that_moved(env: SimpleNamesp
     assert "dropped (their regions changed)" in result.outcomes[0].detail
 
 
+def test_the_index_passes_say_when_a_description_was_dropped(env: SimpleNamespace) -> None:
+    """Indexing runs the same figure pass, and nobody reads its detail line: the record warns."""
+    from doc_assistant.ingest import record
+
+    doc_id = _seed(env)
+    with session_scope() as session:
+        for row in session.execute(select(Figure).where(Figure.document_id == doc_id)).scalars():
+            row.bbox_x0 = float(row.bbox_x0 or 0) + 50.0
+    described = len(_rows(doc_id))
+    said: list[str | None] = []
+
+    record.run_index_passes([doc_id], lambda _source, _summary, warning: said.append(warning))
+
+    rec = record.current_record(doc_id)
+    assert rec is not None and rec["figures"]["descriptions_dropped"] == described
+    assert said and said[0] is not None and "dropped because the figure areas changed" in said[0]
+
+
 def test_the_identity_key_ignores_sub_point_bbox_noise() -> None:
     """A float round-trip through SQLite must not read as "a different figure"."""
     a = reingest._figure_identity(3, (10.0, 20.0, 30.0, 40.0), "Figure 1")

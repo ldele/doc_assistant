@@ -1,4 +1,4 @@
-<!-- status: built · updated: 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
+<!-- status: built · updated: 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
 
 # Spec: indexing reads the whole document, and says what it found
 
@@ -33,6 +33,8 @@
 - **Record version 2** (2026-11-28, ADR-068): `text.reading` says what the reading changed in the
   passages (hyphens kept, pages read again, figure texts and running lines left out), from the
   `<name>.md.reading.json` sidecar. A version-1 record reads it as not recorded.
+- **A seventh warning and issue** (2026-11-29, ADR-070): `figures_descriptions_dropped`, first in
+  the list; the summary shows its count row only when it is not zero.
 - **A table block sits after the last page** (`splice_tables` appends), so its passages carry the
   last page's number. Placing each table on its page is a later fix.
 
@@ -124,6 +126,7 @@ document page, the queue row and the summary, so their counts cannot disagree.
 
 | Warning | Reads | Says |
 |---|---|---|
+| `figures_descriptions_dropped` | `figures.descriptions_dropped > 0` (a paid description whose figure area changed) | *N figure descriptions dropped because the figure areas changed* |
 | `references_none` | `references_state == none_found` | *No reference list found* + the parser's note |
 | `references_heading_only` | `references.heading` and `entries == 0` | *A references heading, but no entries* |
 | `references_few` | `partial`: `0 < entries < REFERENCES_FEW` (5) | *Only N references found* |

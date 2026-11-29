@@ -15,6 +15,7 @@ export type SummaryIssue =
   | 'letter_spaced'
   | 'addressed_to_ai'
   | 'text_not_checked'
+  | 'figures_descriptions_dropped'
   | 'references_heading_only'
   | 'references_none'
   | 'references_few'
@@ -60,6 +61,7 @@ export interface SummaryRecord {
   references_not_looked_for: number
   figures_uncaptioned_documents: number
   figures_uncaptioned: number
+  figures_descriptions_dropped: number
   tables_extracted: number
   tables_documents: number
   tables_missed: number

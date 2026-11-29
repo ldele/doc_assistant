@@ -65,6 +65,7 @@ function summary(over: Partial<CollectionSummary> = {}): CollectionSummary {
         references_not_looked_for: 0,
         figures_uncaptioned_documents: 0,
         figures_uncaptioned: 0,
+        figures_descriptions_dropped: 0,
         tables_extracted: 0,
         tables_documents: 0,
         tables_missed: 0,
@@ -279,6 +280,14 @@ test('once a document has a record, each pass is split by state and a zero opens
     ],
   )
   assert.equal(counts.find((r) => r.key === 'figures_uncaptioned')?.label, '12 figures without a caption, in')
+  // The dropped-descriptions row appears only when some were dropped.
+  const dropped = foundRows(
+    summary({
+      documents: 2,
+      found: { ...summary().found, figures: { on_record: 2, none_on_record: 0, rows: 2, described: 0, pdfs: 2 }, record: { ...summary().found.record, recorded: 2, figures_descriptions_dropped: 1 } },
+    }),
+  ).find((r) => r.key === 'figures_descriptions_dropped') as CountRow
+  assert.deepEqual([dropped.count, dropped.issue], [1, 'figures_descriptions_dropped'])
   assert.ok(!rows.some((r) => r.key === 'references-not-read'))
   const none = foundRows(
     summary({

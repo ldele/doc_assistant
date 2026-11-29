@@ -21,6 +21,8 @@ from doc_assistant.ingest.figures import (
     figure_chunk_text,
     figure_image_path,
     figure_tool,
+    is_running_text,
+    join_under_captions,
     pair_caption,
     select_region_bboxes,
     should_describe,
@@ -160,6 +162,110 @@ def test_zero_height_sliver_is_not_emitted():
     sliver = (10.0, 50.0, 90.0, 50.0)
     out = select_region_bboxes([], [sliver], kind="figure", page_bbox=PAGE)
     assert out == [(None, "caption_only")]
+
+
+# ============================================================
+# join_under_captions — pieces of one figure (ADR-070)
+# ============================================================
+
+CAPTION = ("Figure 1. Panels.", (10.0, 70.0, 90.0, 75.0))
+
+
+def _join(images=(), drawings=(), captions=(CAPTION,), text=()):
+    return join_under_captions(images, drawings, captions, text, page_bbox=PAGE)
+
+
+def test_a_grid_of_panels_is_one_figure():
+    panels = [(10.0, 10.0, 45.0, 35.0), (55.0, 10.0, 90.0, 35.0)]
+    panels += [(10.0, 40.0, 45.0, 65.0), (55.0, 40.0, 90.0, 65.0)]
+    assert _join(images=panels) == [((10.0, 10.0, 90.0, 65.0), "joined", CAPTION)]
+
+
+def test_tiles_too_small_alone_make_a_figure_together():
+    tiles = [
+        (10.0 + 5 * x, 20.0 + 5 * y, 15.0 + 5 * x, 25.0 + 5 * y)
+        for x in range(6)
+        for y in range(6)
+    ]
+    assert _join(images=tiles) == [((10.0, 20.0, 40.0, 50.0), "joined", CAPTION)]
+
+
+def test_one_image_keeps_its_rectangle_and_method():
+    # Same rectangle as before the join, so a paid description is carried to it.
+    image = (10.0, 20.0, 90.0, 65.0)
+    assert _join(images=[image]) == [(image, "image_block", CAPTION)]
+
+
+def test_running_text_stops_the_join():
+    logo = (10.0, 2.0, 30.0, 8.0)
+    plot = (10.0, 40.0, 90.0, 65.0)
+    prose = (10.0, 15.0, 90.0, 35.0)
+    assert _join(images=[logo, plot], text=[prose]) == [(plot, "image_block", CAPTION)]
+
+
+def test_a_frame_around_running_text_is_not_a_piece():
+    frame = (5.0, 5.0, 95.0, 95.0)
+    plot = (10.0, 40.0, 90.0, 65.0)
+    prose = (10.0, 80.0, 90.0, 90.0)
+    assert _join(images=[plot], drawings=[frame], text=[prose]) == [(plot, "image_block", CAPTION)]
+
+
+def test_a_piece_sharing_no_column_is_left():
+    beside = (60.0, 40.0, 90.0, 65.0)
+    narrow = ("Figure 1.", (10.0, 50.0, 40.0, 55.0))
+    assert _join(images=[beside], captions=[narrow]) == []
+
+
+def test_stacked_figures_keep_their_own_tiles():
+    # The second figure's top row is nearer to the first caption than to the second.
+    first = ("Figure 1.", (10.0, 32.0, 90.0, 36.0))
+    second = ("Figure 2.", (10.0, 82.0, 90.0, 86.0))
+    rows = [(10.0, 10.0, 90.0, 30.0), (10.0, 42.0, 90.0, 54.0), (10.0, 56.0, 90.0, 68.0)]
+    rows.append((10.0, 70.0, 90.0, 80.0))
+    assert _join(images=rows, captions=[first, second]) == [
+        ((10.0, 10.0, 90.0, 30.0), "image_block", first),
+        ((10.0, 42.0, 90.0, 80.0), "joined", second),
+    ]
+
+
+def test_a_caption_nearer_the_next_figure_keeps_its_own():
+    # Each caption sits under its figure, closer to the figure that follows than to its own.
+    first = ("Figure 1.", (10.0, 32.0, 90.0, 36.0))
+    second = ("Figure 2.", (10.0, 72.0, 90.0, 76.0))
+    images = [(10.0, 10.0, 90.0, 24.0), (10.0, 38.0, 90.0, 66.0)]
+    assert [(b, c) for b, _, c in _join(images=images, captions=[first, second])] == [
+        (images[0], first),
+        (images[1], second),
+    ]
+
+
+def test_captions_over_their_figures_are_followed():
+    over = ("Figure 1.", (10.0, 5.0, 90.0, 10.0))
+    image = (10.0, 12.0, 90.0, 60.0)
+    assert _join(images=[image], captions=[over]) == [(image, "image_block", over)]
+
+
+def test_side_by_side_columns_stay_apart():
+    left = ("Figure 1.", (5.0, 70.0, 45.0, 75.0))
+    right = ("Figure 2.", (55.0, 70.0, 95.0, 75.0))
+    images = [(5.0, 30.0, 45.0, 65.0), (55.0, 30.0, 95.0, 65.0)]
+    assert [(b, c) for b, _, c in _join(images=images, captions=[left, right])] == [
+        (images[0], left),
+        (images[1], right),
+    ]
+
+
+def test_pieces_below_the_floor_together_make_no_figure():
+    assert _join(drawings=[(10.0, 60.0, 20.0, 65.0)]) == []
+
+
+def test_labels_are_not_running_text_and_prose_is():
+    assert not is_running_text(["0.0", "0.5", "1.0", "Epoch"])
+    assert not is_running_text(["Encoder", "Decoder", "Attention", "Softmax", "Output layer"] * 3)
+    assert is_running_text(
+        ["The model reads the source sentence and builds a vector", "for each word."]
+    )
+    assert not is_running_text([""])
 
 
 # ============================================================

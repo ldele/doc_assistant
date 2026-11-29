@@ -42,7 +42,18 @@ IMAGE_AREA_MIN = 0.05  # raster coverage fraction at/above this => a raster figu
 
 # Caption is the semantic anchor that separates a data table from a figure.
 TABLE_CAPTION_RE = re.compile(r"(?im)^\s*\**\s*table\s+\d+\s*[.:]")
-FIGURE_CAPTION_RE = re.compile(r"(?im)^\s*\**\s*(?:figure|fig\.?)\s+\d+\s*[.:]")
+# A figure caption's opening, in the styles journals print (0.9.0 session 5, the fault "a figure
+# with no caption"): `Figure 2.` / `Fig 2:`, a number with a letter (`Figure S1.`, `Figure A.1:`),
+# a supplementary or extended-data prefix, a bar after the number (`FIGURE 1 |`, and the
+# look-alike U+2223), a label alone on its line, and a wide space before the title. A sentence
+# that only starts with a reference (`Figure 4). The...`, `Figure 17 (one ...`) is not one. The
+# words may sit on separate lines, so the space between `Fig.` and the number may be a newline.
+FIGURE_CAPTION_RE = re.compile(
+    r"(?m)^[^\S\n]*\**[^\S\n]*"
+    r"(?i:(?:supplementary|extended data)[^\S\n]+)?(?i:figure|fig\.?)\s+"
+    r"[A-Z]?\.?\d+(?:\.\d+)*"
+    r"(?:[^\S\n]*(?:[.:|\u2223]|$)|[\u2002\u2003][^\S\n]*(?=[A-Z]))"
+)
 
 
 @dataclass

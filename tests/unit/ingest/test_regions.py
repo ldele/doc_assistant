@@ -9,8 +9,11 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from doc_assistant.ingest.regions import (
     CHART_CURVE_MIN,
+    FIGURE_CAPTION_RE,
     IMAGE_AREA_MIN,
     PageSignals,
     analyze_pages,
@@ -189,3 +192,38 @@ def test_image_area_fraction_ignores_tiny_images(monkeypatch: Any):
     out = analyze_pages("ignored.pdf")
     assert out[0].kind == "table"
     assert out[0].is_table_candidate
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Figure 2. The circuit.",
+        "Fig. 3: Results",
+        "Figure 2",
+        "Figure S1. The workflow.",
+        "Figure A.1: Extra curves",
+        "FIGURE 1 | An example of a strategy.",
+        "Fig. 4 \u2223 Motivational regulation.",
+        "Extended Data Fig. 7 | Comparison of methods",
+        "Supplementary Figure 3. Controls",
+        "Fig. 1\u2002 Flow chart of participants",
+        "Fig.\n 1.\n A\n flowchart",
+        "**Figure 5.** Bold markers",
+    ],
+)
+def test_a_caption_opening_is_recognised(text: str) -> None:
+    assert FIGURE_CAPTION_RE.search(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Figure 4). The formation of the autophagosome requires",
+        "Figure 17 (one bootstrap iteration) shows that session",
+        "Figure 2 shows the loss",
+        "as shown in Figure 2.",
+        "Table 2. Results",
+    ],
+)
+def test_a_sentence_about_a_figure_is_not_a_caption(text: str) -> None:
+    assert not FIGURE_CAPTION_RE.search(text)

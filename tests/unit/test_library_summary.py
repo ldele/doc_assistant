@@ -245,7 +245,8 @@ def _records(lib: Path, *, thin: str, wreck: str, untitled: str) -> None:
         return "ok", {"heading": heading, "entries": entries, "notes": [], "seconds": 0.0}
 
     figs = ("ok", {"found": 3, "cropped": 3, "with_caption": 1, "caption_only": 0, "seconds": 0.0})
-    record.write_record(thin, "index", {"references": refs(0), "figures": figs})
+    lost = ("ok", {**figs[1], "descriptions_dropped": 2})
+    record.write_record(thin, "index", {"references": refs(0), "figures": lost})
     record.write_record(wreck, "index", {"references": refs(0, heading=False)})
     record.write_record(untitled, "index", {"references": refs(2)})
 
@@ -266,6 +267,7 @@ def test_each_count_matches_its_filter(mixed: Path) -> None:
         "letter_spaced": s.found.letter_spacing.recorded,
         "addressed_to_ai": s.found.text_checks.marked,
         "text_not_checked": s.found.text_checks.not_checked,
+        "figures_descriptions_dropped": s.found.record.figures_descriptions_dropped,
         "references_heading_only": s.found.record.references_heading_only,
         "references_none": s.found.record.references_none,
         "references_few": s.found.record.references_few,

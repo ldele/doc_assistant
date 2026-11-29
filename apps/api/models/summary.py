@@ -81,6 +81,7 @@ class RecordCountsPayload(BaseModel):
     references_not_looked_for: int
     figures_uncaptioned_documents: int
     figures_uncaptioned: int
+    figures_descriptions_dropped: int
     tables_extracted: int
     tables_documents: int
     tables_missed: int

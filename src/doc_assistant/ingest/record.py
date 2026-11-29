@@ -149,6 +149,14 @@ def _pages(pages: Sequence[int]) -> str:
     return f"{'Page' if len(pages) == 1 else 'Pages'} {shown}{more}"
 
 
+def _w_figures_descriptions_dropped(r: dict[str, Any]) -> str | None:
+    dropped = int(r["figures"].get("descriptions_dropped") or 0)
+    if dropped <= 0:
+        return None
+    noun = _plural(dropped, "figure description", "figure descriptions")
+    return f"{noun} dropped because the figure areas changed"
+
+
 def _w_references_none(r: dict[str, Any]) -> str | None:
     refs = r["references"]
     if r["states"]["references"] != "none_found" or refs.get("heading"):
@@ -203,6 +211,7 @@ def _w_text_empty_pages(r: dict[str, Any]) -> str | None:
 
 #: Every warning, in the order a reader should meet them. Ids are API values and summary issues.
 WARNINGS: tuple[tuple[str, Callable[[dict[str, Any]], str | None]], ...] = (
+    ("figures_descriptions_dropped", _w_figures_descriptions_dropped),
     ("references_none", _w_references_none),
     ("references_heading_only", _w_references_heading_only),
     ("references_few", _w_references_few),

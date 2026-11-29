@@ -188,6 +188,7 @@ ISSUES: dict[str, Callable[[_Facts], bool]] = {
     "text_not_checked": lambda d: not _no_text(d) and not _checked(d),
     # 0.9.0: the extraction record's warnings, one predicate each (`ingest.record.WARNINGS`), and
     # the documents no recorded run has looked at.
+    "figures_descriptions_dropped": _warned("figures_descriptions_dropped"),
     "references_heading_only": _warned("references_heading_only"),
     "references_none": _warned("references_none"),
     "references_few": _warned("references_few"),
@@ -282,6 +283,8 @@ class RecordCounts:
     references_not_looked_for: int = 0
     figures_uncaptioned_documents: int = 0
     figures_uncaptioned: int = 0
+    #: Documents whose last figure pass dropped a paid description.
+    figures_descriptions_dropped: int = 0
     tables_extracted: int = 0
     tables_documents: int = 0
     tables_missed: int = 0
@@ -619,6 +622,7 @@ def _record_counts(facts: list[_Facts]) -> RecordCounts:
         references_not_looked_for=_count(facts, "references_not_looked_for"),
         figures_uncaptioned_documents=_count(facts, "figures_uncaptioned"),
         figures_uncaptioned=sum(r.uncaptioned for r in recs),
+        figures_descriptions_dropped=_count(facts, "figures_descriptions_dropped"),
         tables_extracted=sum(r.tables_extracted for r in recs),
         tables_documents=sum(1 for r in recs if r.tables_extracted > 0),
         tables_missed=_count(facts, "tables_missed"),

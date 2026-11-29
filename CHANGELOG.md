@@ -26,10 +26,17 @@ The engineering record is finer-grained than this file: per-change entries live 
   that paper once the header left the passages. The passage text itself is unchanged. Measured
   on a small set: questions by author find their paper again; overall retrieval moves little
   either way, so this is not a measured win.
+- **More figure captions are recognised**: a label alone on its line, `Figure S1`, a bar after
+  the number, an *Extended Data* or *Supplementary* prefix, and a wide space before the title.
+- **A figure drawn in pieces is one figure**: panels, tiles and line drawings are joined under
+  their caption, so more figures have both an image and a caption. Some crops still cut off
+  labels at an edge. **A figure whose image area changes loses its stored description**, also
+  when indexing re-reads the document; the indexing list, the document page and the Library
+  summary say how many were dropped. Describe a figure again if you want it back.
 
 ### Install
 
-- **Every PDF is listed as *changed* after this update**, because both changes above alter how a
+- **Every PDF is listed as *changed* after this update**, because changes above alter how a
   PDF is read. Indexing the library again reads each one once, at the speed of a first index;
   until then a PDF keeps its old passages.
 

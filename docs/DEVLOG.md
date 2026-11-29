@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-28 · class: append-only -->
+<!-- status: active · updated: 2026-11-29 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -43,6 +43,32 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > see an entry that is itself an ADR in disguise). When either trips, rotate — **do not raise
 > the cap.** The cap exists because this log reached 8,244 lines before anyone noticed: every entry
 > is individually small and correct, so unbounded growth is invisible per commit.
+
+---
+
+## 2026-11-29 — More figures keep their caption and their image
+
+**What.** 0.9.0 session 5, the fault "a figure with no caption". `regions.FIGURE_CAPTION_RE` takes
+the styles journals print (a label alone on its line, a lettered number, a bar after the number, a
+supplementary or extended-data prefix, a wide space before the title). `figures.join_under_captions`
+(ADR-070) joins a captioned page's images and drawings into one figure per caption. On the 18 public
+papers, before both changes to after: figures 133 to 129, without a caption 29 to 0, caption only 36
+to 12. No table-candidate page moved over every PDF measured. Of the 89 crops the join changed, none
+holds two figures or running text; at least 14 cut labels or an edge.
+
+**Why.** A caption form the pattern missed, and one figure stored as several pieces, were the two
+largest causes.
+
+**Rejected.** Matching any line that opens with a figure label (a sentence would become a caption);
+widening `figure_label` (a supplementary number would collide with the main one); a distance limit
+between pieces (a constant tuned to the pages looked at); giving each caption the nearest piece on
+either side (a caption took the next figure's image).
+
+**Opens.** Labels drawn as text fall outside a crop. A page mixing captions under and over serves one
+layout. A joined figure loses its stored description: the extraction record now counts the dropped
+ones (`figures_descriptions_dropped`) on the indexing row, the document page and the summary, since
+indexing runs the pass and shows no result line. Detection over the same PDFs took about a fifth
+longer, one timing each way.
 
 ---
 

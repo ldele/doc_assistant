@@ -1,11 +1,14 @@
-<!-- status: active · updated: 2026-11-20 (proposed; nothing moved) · class: append-only -->
+<!-- status: active · updated: 2026-11-29 (still proposed; release codes replaced by versions, placed in 0.9.0's plan, choice 5's reason revised); 2026-11-20 (proposed; nothing moved) · class: append-only -->
 
 # ADR-067 — The backend's flat modules move into the packages the import graph draws, and the tests follow them
 
 - **Status:** proposed (Claude Code, 2026-11-20). Not accepted until the user has read this file.
   No module has moved and no test has changed. The question is the user's, 2026-11-20: should
-  `src/doc_assistant/` and `tests/` be split into more folders? The interface pass (A8) and the
-  rest of release A come first. This ADR plans the split for afterwards.
+  `src/doc_assistant/` and `tests/` be split into more folders? The interface pass and the
+  rest of 0.8.0 come first. This ADR plans the split for afterwards.
+- **Placed 2026-11-29** (owner): in 0.9.0's plan, between session 5 and session 6. Releases are
+  named by their version since this ADR was written: *release A* is 0.8.0 and *release B* is
+  0.9.0, and the text below uses the versions.
 - **Date:** 2026-11-20
 - **Deciders:** user + Claude Code
 - **Amends** [ADR-023](ADR-023-knowledge-subpackage.md). ADR-023 kept "the whole RAG answer path"
@@ -47,9 +50,11 @@
    name `extractors` by a fixed identity rather than by its import path, in a commit that leaves
    every digest unchanged, and then move it. Measured below: as written today, the move changes
    the PDF fingerprint, and every PDF would be re-read on the next indexing. The alternative is
-   to accept that re-read and let it ride with release B's extraction fixes (B2). It is rejected
-   because B2 is not certain to touch PDF extraction, and the cache's own docstring already
-   treats a rename that costs a full re-read as a defect.
+   to accept that re-read and let it ride with 0.9.0's extraction fixes. It was rejected because
+   those fixes were not certain to touch PDF extraction. *Revised 2026-11-29:* they do (0.9.0
+   re-reads every PDF on upgrade), so riding along costs users nothing more. The fixed identity
+   stays recommended anyway: one small commit, and the move also changes the whole-module
+   fingerprint, whose effect beyond PDFs this ADR did not trace.
 6. **The `tests/` layout.** *Recommended:* `tests/unit/<package>/` and
    `tests/integration/<package>/` for every package in `src/doc_assistant/`. Tests of `apps/api`
    go under `api/`, and checks on the repository itself (docs, CI pins, release preflight,
@@ -64,8 +69,8 @@
    because each folder is a package.
 8. **The guards, the order, and the session.** *Recommended:* the two guard tests in *Enforced
    by* land in the first commit. Then one commit per group, smallest first, the tests after the
-   code, and the docs last. All of it in one session of its own, after release A's tag and
-   before release B's first session (*Order* below).
+   code, and the docs last. All of it in one session of its own, between 0.9.0's session 5 and session 6 (*Order*
+   below).
 
 ## In practice — `test_pipeline_sparse_arm.py`, three ways
 
@@ -199,12 +204,12 @@ is run at each commit to find the move that broke it, and that commit is fixed b
 is pushed. The packaged build is started once at the end; that new packages reach it through
 `collect_submodules` is read in the spec, not yet run.
 
-**The session.** A session of its own, after release A's tag and before release B's first
-session (reading real documents). Not during A8: A8, the security review, the ingestion queue
-and the release all edit `ingest/`, `library/`, `read_surface/` and `chat_controller/`, and the
-security review reads the MCP path that `mcp_server` is part of. A move under any of them
-conflicts with every open change. Before release B, because B2 changes extraction and B4 adds row
-106's code, which then lands placed. B6's upgrade drive then checks the packaged build.
+**The session.** A session of its own. *As written 2026-11-20:* after 0.8.0's tag, before 0.9.0's
+first session, because 0.8.0's open work edited `ingest/`, `library/`, `read_surface/` and
+`chat_controller/`, and a move under any of them conflicts with every open change. *As placed
+2026-11-29:* between 0.9.0's session 5 and session 6, once session 5's commit has landed and before
+the layout extractor (session 6) and the table finder (ADR-071) add modules to `ingest/`, which
+then land placed. 0.9.0's upgrade drive (session 10) checks the packaged build.
 
 ## Decision
 

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-29 · class: append-only -->
+<!-- status: active · updated: 2026-11-30 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -45,6 +45,34 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-11-30 (2) — Reference lists split by their own numbering
+
+**What.** `ingest/citations.py` splits a reference section into entries more faithfully. In a
+numbered list, a gap in the numbering (entry 3 followed by entry 6) is filled by finding entries 4
+and 5, in order, inside entry 3's text, where the reader ran two columns together; after the last
+line-start entry the numbering is followed for as long as it is found; a number the list never
+prints is not invented. Indented and bold numbers (`   - [25]`, `**49.**`) open entries, and a
+line the reader bulleted without a number joins the entry before it. In a bulleted list, a
+paragraph after a break that opens like an author list (`Cho, Kyunghyun,`) starts an entry when the
+text before it ends as an entry does. A paper with no references heading (a letters journal's
+style) is read from its longest run `[1]`, `[2]`, `[3]`... at line starts. Nine unit tests, one per
+rule, on made-up lists.
+
+**Why.** The public-corpus EDA (52 public papers, outside the repo) found references the weakest
+extraction pass. Measured against hand counts read from each PDF's text layer (exact for 28
+numbered lists, an estimate within 2 for 15 author-year lists): 25 of 42 papers right and 89.5% of
+references recovered before; 37 of 43 and 96.9% after. No paper got worse; the papers without a
+hand count are unchanged except the headless one (0 to 95 of 96).
+
+**Rejected.** A minimum entry length or a tuned gap size to decide a split: the list's own
+numbering decides, so nothing is tuned to this corpus. Splitting every paragraph of a bulleted
+list: a page break inside an entry would cut it in two.
+
+**Opens.** Still short: one paper whose references page the markdown reader turned into a table
+(the heading sits in a table cell: an extraction fault, not this module's); entries the markdown
+lost (1-2 in three papers); a second reference list in an appendix is not read. eLife-style lists
+have no hand count yet. Existing libraries get the new split on *Re-run references*.
 
 ## 2026-11-30 — Tables read between their rules, built for review (ADR-071)
 

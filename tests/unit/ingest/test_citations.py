@@ -80,6 +80,107 @@ def test_split_numbered_refs():
     assert len(parts) == 3
 
 
+# The faults measured on the public corpus (2026-11-30): each list below is made up, shaped
+# like the reader's markdown of a real one.
+
+
+def test_split_fills_a_numbering_gap_from_entries_read_into_one_line():
+    # Two columns run together: entries 4 and 5 sit inside entry 3's text.
+    block = (
+        "- [1] A. Alpha. One title. In CVPR, 2015.\n"
+        "- [2] B. Beta. Two title. In ICCV, 2016.\n"
+        "- [3] C. Gamma. Three title. In NIPS, 2014. [4] D. Delta. Four title. In ECCV, 2012."
+        " [5] E. Eps. Five title. In ICML, 2013.\n"
+        "- [6] F. Phi. Six title. In CVPR, 2017.\n"
+    )
+    parts = _split_refs(block)
+    assert [p[:5] for p in parts] == ["- [1]", "- [2]", "- [3]", "[4] D", "[5] E", "- [6]"]
+
+
+def test_split_continues_the_numbering_after_the_last_line_start():
+    block = (
+        "11. Alpha A. One title. J Foo. 2021.\n"
+        "12. Beta B. Two title. J Bar. 2021. 13. Gamma C. Three title. J Baz. 2022.\n"
+        "14. Delta D. Four title. J Qux. 2020. 15. Eps E. Five title. Report; 2019.\n"
+    )
+    assert len(_split_refs(block)) == 5
+
+
+def test_split_never_invents_a_missing_number():
+    # Entry 3 is absent from the text: entry 2 keeps everything up to entry 4's line.
+    block = (
+        "1. Alpha A. One. J Foo. 2021.\n"
+        "2. Beta B. Two. J Bar. 2021, vol 4. Gamma C. Three. 2022.\n"
+        "4. Delta D. Four. J Qux. 2020.\n"
+    )
+    assert len(_split_refs(block)) == 3
+
+
+def test_split_reads_bold_and_indented_numbers():
+    block = (
+        "**1.** Alpha A. One title. J Foo. 2021;3:1-9.\n\n"
+        "**2.** Beta B. Two title. J Bar. 2020;4:2-8.\n\n"
+        "   - **3.** Gamma C. Three title. J Baz. 2019;5:3-7.\n"
+    )
+    parts = _split_refs(block)
+    assert len(parts) == 3
+    assert (
+        extract_from_markdown("d", "## References\n" + block)
+        .citations[0]
+        .raw_text.startswith("Alpha A.")
+    )
+
+
+def test_split_joins_an_unnumbered_bullet_to_the_entry_before_it():
+    block = (
+        "1. Alpha, A. Price effects in a field experiment on\n"
+        "- electricity conservation. _Int. Econ. Rev._ 63, 1-2 (2022).\n"
+        "2. Beta, B. Two title. _J. Econom._ 249, 3 (2025).\n"
+        "3. Gamma, C. Three title. _Science_ 1, 4 (2024).\n"
+    )
+    parts = _split_refs(block)
+    assert len(parts) == 3
+    assert "electricity conservation" in parts[0]
+
+
+def test_split_bulleted_list_splits_an_unbulleted_entry_after_a_break():
+    block = (
+        "- Bayer, Justin and Osendorfer, Christian. One title. arXiv, 2013.\n"
+        "- Cheng, Wei-Chen and Kok, Stanley. Two title. In Interspeech, 2014.\n\n"
+        "Cho, Kyunghyun and van Merrienboer, Bart. Three title. arXiv, 2014.\n"
+        "- Devlin, Jacob. Four title. In ACL, 2014.\n"
+    )
+    assert len(_split_refs(block)) == 4
+
+
+def test_split_bulleted_list_keeps_a_continued_entry_whole():
+    # A page break inside an entry: the text before the break does not end as an entry does.
+    block = (
+        "- Bayer, Justin. One title. In Proceedings of the IEEE Conference on\n\n"
+        "Computer Vision and Pattern Recognition, 2013.\n"
+        "- Cheng, Wei-Chen. Two title. In Interspeech, 2014.\n"
+        "- Devlin, Jacob. Three title. In ACL, 2014.\n"
+    )
+    assert len(_split_refs(block)) == 3
+
+
+def test_detects_a_numbered_list_with_no_heading():
+    md = (
+        "# A letter\n\nBody text citing [1] and [3].\n\n"
+        "- [1] A. Alpha, Phys. Rev. Lett. 1, 1 (2018).\n"
+        "- [2] B. Beta, Phys. Rev. D 2, 2 (2019).\n"
+        "- [3] C. Gamma, JCAP 3, 3 (2020).\n"
+    )
+    result = extract_from_markdown("d", md)
+    assert result.references_section_found
+    assert result.count == 3
+
+
+def test_a_short_bracketed_list_with_no_heading_is_not_a_reference_list():
+    md = "# Notes\n\n[1] first step\n[2] second step\n\nDone.\n"
+    assert detect_references_section(md) is None
+
+
 # ============================================================
 # Field extraction
 # ============================================================

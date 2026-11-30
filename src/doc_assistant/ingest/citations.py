@@ -60,10 +60,24 @@ _TERMINATING_HEADING = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 
+# An entry's opening at a line start: a bullet, a number (`12.`, `[12]`, `**12.**`), or both
+# (`- [12]`). The reader indents some entries (`   - [25]`) and bolds some numbers.
 _REF_START = re.compile(
-    r"^(?:[-*]\s+|\d{1,3}\.\s+|\[\d{1,3}\]\s+)",
+    r"^[ \t]*(?:[-*]\s+(?:\*\*)?(?:\d{1,3}\.|\[\d{1,3}\])?(?:\*\*)?|"
+    r"(?:\*\*)?(?:\d{1,3}\.|\[\d{1,3}\])(?:\*\*)?\s+)",
     re.MULTILINE,
 )
+# The number an entry opens with, and its style (`[n]` or `n.`).
+_ENTRY_NUMBER = re.compile(r"^(?:[-*]\s+)?(?:\*\*)?(?:\[(\d{1,3})\]|(\d{1,3})\.)")
+# A paragraph opening like an author list (`Cho, Kyunghyun,` · `Stephen Robertson and` ·
+# `Jacob Devlin, Ming-Wei`): in a bulleted list, the reader leaves an entry after a page or column
+# break unbulleted, so such a paragraph starts an entry of its own.
+_AUTHOR_OPENING = re.compile(
+    r"^(?:[A-Z][\w'\u2019\-]+,\s|[A-Z][\w'\u2019\-]+\s(?:[A-Z]\.\s?)+[A-Z]?|"
+    r"[A-Z][a-z]+\s(?:[A-Z]\.\s)?[A-Z][\w'\u2019\-]+(?:,|\sand\s))"
+)
+# A bracket-numbered list with no heading over it opens `[1]` at a line start.
+_FIRST_BRACKET = re.compile(r"^[ \t]*(?:[-*]\s+)?\[1\]\s+\S", re.MULTILINE)
 
 _DOI = re.compile(
     r"10\.\d{4,9}/[-._;()/:A-Z0-9]+",
@@ -131,7 +145,7 @@ def detect_references_section(markdown: str) -> tuple[int, int] | None:
     """
     match = _SECTION_HEADING.search(markdown)
     if match is None:
-        return None
+        return _headless_numbered_list(markdown)
 
     body_start = match.end()
     terminator = _TERMINATING_HEADING.search(markdown, pos=body_start)
@@ -147,6 +161,32 @@ def detect_references_section(markdown: str) -> tuple[int, int] | None:
     return (body_start, body_end)
 
 
+def _headless_numbered_list(markdown: str) -> tuple[int, int] | None:
+    """The reference list of a paper that prints no heading over it (a letters journal's style).
+
+    The longest run counting up `[1]`, `[2]`, `[3]`... with each entry at a line start; at least
+    three entries, as `_split_refs` asks of a numbered list. It ends at the next heading after its
+    last entry, or the document's end. None when there is no such run.
+    """
+    best: tuple[int, int, int] | None = None  # (entries, start, last entry's offset)
+    for first in _FIRST_BRACKET.finditer(markdown):
+        n, pos = 1, first.start()
+        while True:
+            nxt = re.compile(rf"^[ \t]*(?:[-*]\s+)?\[{n + 1}\]\s+\S", re.MULTILINE).search(
+                markdown, pos + 1
+            )
+            if nxt is None:
+                break
+            n, pos = n + 1, nxt.start()
+        if n >= 3 and (best is None or n > best[0]):
+            best = (n, first.start(), pos)
+    if best is None:
+        return None
+    _, start, last = best
+    heading = re.search(r"^#{1,6}\s+\S", markdown[last:], re.MULTILINE)
+    return (start, last + heading.start() if heading else len(markdown))
+
+
 # ============================================================
 # Splitting refs section into individual entries
 # ============================================================
@@ -158,7 +198,11 @@ def _split_refs(refs_block: str) -> list[str]:
     if len(starts) >= 3:
         starts.append(len(refs_block))
         chunks = [refs_block[starts[i] : starts[i + 1]] for i in range(len(starts) - 1)]
-        return [c.strip() for c in chunks if c.strip()]
+        chunks = [c.strip() for c in chunks if c.strip()]
+        numbers = [_entry_number(c) for c in chunks]
+        if sum(n is not None for n in numbers) * 2 > len(chunks):
+            return _fill_number_gaps(chunks, numbers)
+        return [p for c in chunks for p in _split_unbulleted(c)]
 
     pieces = _INLINE_REF_BREAK.split(refs_block)
     if len(pieces) >= 5:
@@ -179,13 +223,71 @@ def _split_refs(refs_block: str) -> list[str]:
     return paragraphs
 
 
+def _entry_number(chunk: str) -> int | None:
+    m = _ENTRY_NUMBER.match(chunk)
+    if m is None:
+        return None
+    return int(m.group(1) or m.group(2))
+
+
+def _fill_number_gaps(chunks: list[str], numbers: list[int | None]) -> list[str]:
+    """Split off the entries a numbered list's line starts miss, guided by the numbering itself.
+
+    Where entry `n` is followed by entry `n + k`, the `k - 1` entries between them were read into
+    entry `n`'s text (two columns run together, a number set inside a line): each is looked for in
+    order, as the marker of entry `n`'s style opening a capitalised word. After the last entry the
+    search continues for as long as the next number is found. A number the list never prints is
+    not invented: the search stops at the first one it cannot find. A chunk with no number is
+    joined to the entry before it.
+    """
+    out: list[str] = []
+    for i, chunk in enumerate(chunks):
+        n = numbers[i]
+        if n is None:
+            # In a numbered list every entry has its number: a line the reader bulleted without
+            # one (`- financial aid renewal. J. Econom.`) is the entry before it, continued.
+            if out:
+                out[-1] = out[-1] + " " + re.sub(r"^[-*]\s+", "", chunk)
+            else:
+                out.append(chunk)
+            continue
+        upto = next((m for m in numbers[i + 1 :] if m is not None), None)
+        bracket = chunk.lstrip("-* ").lstrip("*").startswith("[")
+        rest, expect = chunk, n + 1
+        while upto is None or expect < upto:
+            mark = rf"\[{expect}\]" if bracket else rf"(?<![\d.,;:/]){expect}\."
+            hit = re.compile(
+                rf"(?<=\s)(?:[-*]\s+)?(?:\*\*)?{mark}(?:\*\*)?\s+(?=[A-Z\u00c0-\u024f\"\u201c'_])"
+            ).search(rest, 1)
+            if hit is None:
+                break
+            out.append(rest[: hit.start()].strip())
+            rest, expect = rest[hit.start() :].strip(), expect + 1
+        out.append(rest)
+    return [c for c in out if c]
+
+
+def _split_unbulleted(chunk: str) -> list[str]:
+    """One bulleted entry, split where a paragraph after a break opens like a new author list and
+    the text before it ends as an entry does (a full stop or a closing bracket)."""
+    parts = re.split(r"\n\s*\n", chunk)
+    out = [parts[0]]
+    for part in parts[1:]:
+        p = part.strip()
+        if p and _AUTHOR_OPENING.match(p) and out[-1].rstrip().endswith((".", ")")):
+            out.append(p)
+        else:
+            out[-1] = out[-1] + "\n\n" + part
+    return [o.strip() for o in out if o.strip()]
+
+
 # ============================================================
 # Parsing one reference string
 # ============================================================
 
 
 def _strip_marker(s: str) -> str:
-    return re.sub(r"^(?:[-*]\s+|\d{1,3}\.\s+|\[\d{1,3}\]\s+)", "", s).strip()
+    return re.sub(r"^(?:[-*]\s+|\d{1,3}\.\s+|\[\d{1,3}\]\s+|\*\*\d{1,3}\.\*\*\s+)", "", s).strip()
 
 
 def _extract_doi(s: str) -> str | None:

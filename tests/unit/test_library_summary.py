@@ -240,6 +240,23 @@ def _records(lib: Path, *, thin: str, wreck: str, untitled: str) -> None:
         ),
         encoding="utf-8",
     )
+    # ADR-071: a table found on thin's page 1 but left out as uncertain.
+    found = lib / "cache" / "thin.md"
+    found.write_text("<!-- page:1 -->" + chr(10) + "Table 1: odds" + chr(10), encoding="utf-8")
+    tables_record_path(found).write_text(
+        json.dumps(
+            {
+                "version": 2,
+                "extracted": 0,
+                "pages_read": [1],
+                "uncertain": [{"page": 1, "reasons": ["running text inside"]}],
+                "captions_without_table": [],
+                "seconds": 0.1,
+                "error": None,
+            }
+        ),
+        encoding="utf-8",
+    )
 
     def refs(entries: int, heading: bool = True) -> tuple[str, dict[str, Any]]:
         return "ok", {"heading": heading, "entries": entries, "notes": [], "seconds": 0.0}
@@ -274,6 +291,7 @@ def test_each_count_matches_its_filter(mixed: Path) -> None:
         "references_not_looked_for": s.found.record.references_not_looked_for,
         "figures_uncaptioned": s.found.record.figures_uncaptioned_documents,
         "tables_missed": s.found.record.tables_missed,
+        "tables_uncertain": s.found.record.tables_uncertain,
     }
     assert set(expected) == set(ISSUE_IDS)
     for issue, count in expected.items():

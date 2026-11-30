@@ -83,6 +83,8 @@ class TablesSection(BaseModel):
     extracted: int = 0
     pages_naming_a_table: list[int] = []
     pages_without_one: list[int] = []
+    #: Pages whose table was found but left out as uncertain (record version 3, ADR-071).
+    uncertain_pages: list[int] = []
     seconds: float | None = None
     reason: str | None = None
 

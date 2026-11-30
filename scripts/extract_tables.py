@@ -1,9 +1,11 @@
 """Extract tables from ingested PDFs and splice them into the markdown cache.
 
-Reads each PDF document's *source PDF* with pdfplumber, renders every
-detected table as a GitHub-flavoured markdown table, and splices the
-result into the document's cached ``.md`` file (inside a demarcated
-``<!-- tables:pdfplumber:begin … :end -->`` block).
+Reads each PDF document's *source PDF* with the table finder
+(``ingest.table_rules``, ADR-071: a table is the stretch between its
+horizontal rules), renders every table as a GitHub-flavoured markdown
+table, and splices it into the document's cached ``.md`` file on its own
+page (one ``<!-- table:rules:page=N:begin … :end -->`` block per page).
+Indexing does the same since 0.9.0; this runner re-splices a cache.
 
 Enrichment-Layer Pattern: PDF-only, idempotent, writes the cache only —
 never the chunk store. Tables become retrievable on the next ``ingest``

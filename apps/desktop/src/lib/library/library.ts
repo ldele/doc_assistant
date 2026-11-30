@@ -51,6 +51,7 @@ export const ISSUE_LABELS: Record<SummaryIssue, string> = {
   references_not_looked_for: 'References not looked for yet',
   figures_uncaptioned: 'Figures without a caption',
   tables_missed: "Tables that weren't extracted",
+  tables_uncertain: 'Tables left out as uncertain',
 }
 
 // The labels have to say what the bucket *is*, because the buckets are relative and adjacent:

@@ -33,6 +33,9 @@ The engineering record is finer-grained than this file: per-change entries live 
   labels at an edge. **A figure whose image area changes loses its stored description**, also
   when indexing re-reads the document; the indexing list, the document page and the Library
   summary say how many were dropped. Describe a figure again if you want it back.
+- **Tables are found far more often** (ADR-071): a table ruled only across, as most papers print
+  them, is now read, and each table sits on its own page in the passages, after its caption. A
+  table whose columns come out uncertain is left out and the document page says so.
 
 ### Install
 

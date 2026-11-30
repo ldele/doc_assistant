@@ -105,6 +105,7 @@ export function factLines(r: ExtractionRecord): { label: string; text: string }[
   if (ts === 'found' || ts === 'partial' || ts === 'none_found') {
     const parts = [`${tab.extracted} extracted`]
     if (tab.pages_naming_a_table.length) parts.push(`${n(tab.pages_naming_a_table.length, 'page names', 'pages name')} a table`)
+    if (tab.uncertain_pages.length) parts.push(`${n(tab.uncertain_pages.length, 'table', 'tables')} left out as uncertain`)
     out.push({ label: 'Tables', text: parts.join(' · ') })
   } else {
     out.push({ label: 'Tables', text: tab.reason ?? 'not looked for yet' })

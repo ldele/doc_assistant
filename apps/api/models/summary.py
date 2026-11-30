@@ -85,6 +85,7 @@ class RecordCountsPayload(BaseModel):
     tables_extracted: int
     tables_documents: int
     tables_missed: int
+    tables_uncertain: int
     tables_not_looked_for: int
 
 

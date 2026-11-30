@@ -181,6 +181,32 @@ def test_a_page_naming_a_table_none_was_extracted_from_is_named(lib: Path) -> No
     assert any(w["text"].startswith("Pages 1, 3 name a table") for w in rec["warnings"])
 
 
+def test_a_table_left_out_as_uncertain_is_said_and_not_called_missed(lib: Path) -> None:
+    """ADR-071 point 7: a table the finder is unsure of stays out of the passages, the record
+    says so, and its page is not also reported as naming a table that wasn't extracted."""
+    splice = {
+        "version": 2,
+        "extracted": 1,
+        "pages_read": [1, 2],
+        "uncertain": [{"page": 2, "reasons": ["a caption inside"]}],
+        "captions_without_table": [{"page": 3, "caption": "Table 3. Odds"}],
+        "seconds": 0.2,
+        "error": None,
+    }
+    tables = [ExtractedTable(page=1, index=1, rows=[["a", "b"], ["1", "2"]])]
+    text = splice_tables(_pages(["Table 1: means", "Table 2: odds", "Table 3. Odds"]), tables)
+    doc = _doc(lib, "a.pdf", text, splice=splice)
+    record.write_record(doc, "index", {"references": _refs(10), "figures": _figs(0, 0)})
+    rec = record.current_record(doc)
+    assert rec and rec["states"]["tables"] == "partial"
+    assert rec["tables"]["uncertain_pages"] == [2]
+    assert rec["tables"]["pages_without_one"] == [3]
+    assert rec["tables"]["captions_without_table"] == [{"page": 3, "caption": "Table 3. Odds"}]
+    assert {"tables_missed", "tables_uncertain"} <= _ids(rec)
+    text_of = {w["id"]: w["text"] for w in rec["warnings"]}
+    assert text_of["tables_uncertain"].startswith("Page 2 has a table whose columns are uncertain")
+
+
 def test_a_non_pdf_skips_figures_and_tables_with_a_reason(lib: Path) -> None:
     doc = _doc(lib, "a.epub", "# A book\n\nText.", fmt="epub", splice=None)
     record.run_index_passes([doc])
@@ -274,7 +300,6 @@ def test_an_unknown_document_has_no_record(lib: Path) -> None:
 def test_load_or_extract_splices_a_pdfs_tables_and_records_the_splice(
     lib: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import doc_assistant.ingest.regions as regions
     import doc_assistant.ingest.tables as tables
 
     source = lib / "paper.pdf"
@@ -282,11 +307,12 @@ def test_load_or_extract_splices_a_pdfs_tables_and_records_the_splice(
     monkeypatch.setattr(cache, "get_cache_path", lambda _p: lib / "cache" / "paper.md")
     monkeypatch.setattr(cache, "ingest_refusal", lambda _p: None)
     monkeypatch.setattr(cache, "extract_to_markdown", lambda *_a, **_k: _pages(["Table 1: x"]))
-    monkeypatch.setattr(regions, "table_candidate_pages", lambda _p: [1])
     monkeypatch.setattr(
         tables,
-        "extract_tables_from_pages",
-        lambda _p, _pages: [ExtractedTable(page=1, index=1, rows=[["a", "b"], ["1", "2"]])],
+        "find_tables",
+        lambda _p: tables.TableFindings(
+            tables=[ExtractedTable(page=1, index=1, rows=[["a", "b"], ["1", "2"]])], pages_read=[1]
+        ),
     )
     text = cache.load_or_extract(source)
     assert tables.has_spliced_tables(text)
@@ -297,7 +323,7 @@ def test_load_or_extract_splices_a_pdfs_tables_and_records_the_splice(
 def test_a_failing_splice_keeps_the_text_and_records_the_error(
     lib: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import doc_assistant.ingest.regions as regions
+    import doc_assistant.ingest.tables as tables
 
     source = lib / "paper.pdf"
     source.write_bytes(b"%PDF-1.4 not really")
@@ -308,7 +334,7 @@ def test_a_failing_splice_keeps_the_text_and_records_the_error(
     def boom(_p: str) -> list[int]:
         raise ValueError("bad xref")
 
-    monkeypatch.setattr(regions, "table_candidate_pages", boom)
+    monkeypatch.setattr(tables, "find_tables", boom)
     assert "body" in cache.load_or_extract(source)
     facts = cache.read_tables_record(lib / "cache" / "paper.md")
     assert facts is not None and "bad xref" in facts["error"]
@@ -334,6 +360,30 @@ def test_a_change_to_the_table_splice_moves_the_pdf_fingerprint_only(
     try:
         assert cache.extraction_fingerprint(".pdf") != pdf
         assert cache.extraction_fingerprint(".epub") == epub
+    finally:
+        monkeypatch.undo()
+        clear()
+
+
+def test_a_change_to_the_finders_caption_pattern_moves_the_pdf_fingerprint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADR-071: the finder's patterns are string constants so the fingerprint sees them; a
+    compiled pattern alone would not be hashed."""
+    import doc_assistant.ingest.table_rules as table_rules
+
+    def clear() -> None:
+        cache._table_fingerprint.cache_clear()
+        cache.extraction_fingerprint.cache_clear()  # type: ignore[attr-defined]
+
+    clear()
+    pdf = cache.extraction_fingerprint(".pdf")
+    monkeypatch.setattr(
+        table_rules, "TABLE_CAPTION_PATTERN", table_rules.TABLE_CAPTION_PATTERN + "x"
+    )
+    clear()
+    try:
+        assert cache.extraction_fingerprint(".pdf") != pdf
     finally:
         monkeypatch.undo()
         clear()

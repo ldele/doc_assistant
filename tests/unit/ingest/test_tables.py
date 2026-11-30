@@ -1,30 +1,34 @@
-"""Tests for the pdfplumber table-extraction enrichment (Feature 4a).
+"""Tests for the table splice (Feature 4a, ADR-071): rendering, the in-page splice, the strip of
+both block formats, and ``find_tables`` over small PDFs drawn with PyMuPDF.
 
-The pure functions (render, splice, strip, filtering, cell cleaning) are
-covered exhaustively. ``extract_tables`` itself opens a PDF via pdfplumber;
-it is exercised with a monkeypatched ``pdfplumber.open`` so no real PDF or
-the binary dependency's behaviour is needed.
+The finder's own rules are tested in ``test_table_rules.py``.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from pathlib import Path
+
+import pymupdf
 
 from doc_assistant.ingest.tables import (
-    _BLOCK_BEGIN,
-    _BLOCK_END,
     ExtractedTable,
     extract_tables,
     extract_tables_from_pages,
+    find_tables,
     has_spliced_tables,
     render_table_markdown,
     splice_tables,
     strip_spliced_tables,
 )
+from doc_assistant.ingest.tables_marker import TABLE_BLOCK_RE
 
 
 def _table(rows: list[list[str]], *, page: int = 1, index: int = 1) -> ExtractedTable:
     return ExtractedTable(page=page, index=index, rows=rows)
+
+
+def _pages(texts: list[str]) -> str:
+    return "".join(f"\n<!-- page:{i} -->\n{t}\n" for i, t in enumerate(texts, start=1))
 
 
 # ============================================================
@@ -32,202 +36,180 @@ def _table(rows: list[list[str]], *, page: int = 1, index: int = 1) -> Extracted
 # ============================================================
 
 
-def test_render_basic_table_is_github_markdown():
-    t = _table([["h1", "h2"], ["a", "b"], ["c", "d"]], page=3, index=2)
-    md = render_table_markdown(t)
-    lines = md.splitlines()
-    assert lines[0] == "<!-- table-extracted-by: pdfplumber page=3 table=2 -->"
-    assert lines[1] == "| h1 | h2 |"
-    assert lines[2] == "| --- | --- |"
-    assert lines[3] == "| a | b |"
-    assert lines[4] == "| c | d |"
+def test_render_basic_table_is_github_markdown() -> None:
+    lines = render_table_markdown(
+        _table([["h1", "h2"], ["a", "b"], ["c", "d"]], page=3, index=2)
+    ).splitlines()
+    assert lines[0] == "<!-- table-extracted-by: rules page=3 table=2 -->"
+    assert lines[1:] == ["| h1 | h2 |", "| --- | --- |", "| a | b |", "| c | d |"]
 
 
-def test_render_pads_ragged_rows():
-    t = _table([["h1", "h2", "h3"], ["a"]])
-    md = render_table_markdown(t)
-    # The short body row is padded to full width.
-    assert "| a |  |  |" in md
+def test_render_pads_ragged_rows() -> None:
+    assert "| a |  |  |" in render_table_markdown(_table([["h1", "h2", "h3"], ["a"]]))
 
 
-def test_dims_properties():
+def test_dims_properties() -> None:
     t = _table([["a", "b", "c"], ["d", "e"]])
-    assert t.n_rows == 2
-    assert t.n_cols == 3
+    assert (t.n_rows, t.n_cols) == (2, 3)
 
 
 # ============================================================
-# Splice / strip — idempotency is the core invariant
+# Splice / strip: the table goes on its page, after its caption, and splicing is idempotent
 # ============================================================
 
 
-def test_splice_appends_bounded_block():
-    md = "# Title\n\nBody text.\n"
-    out = splice_tables(md, [_table([["h1", "h2"], ["a", "b"]])])
-    assert md.rstrip() in out
-    assert _BLOCK_BEGIN in out and _BLOCK_END in out
-    assert has_spliced_tables(out)
+def test_a_table_is_spliced_on_its_page_after_its_caption() -> None:
+    md = _pages(
+        ["Intro text.", "Results.\n\nTable 1: Means.\n\nMore text on page two.", "Page three."]
+    )
+    out = splice_tables(md, [_table([["h1", "h2"], ["a", "b"]], page=2)])
+    caption, block, after, three = (
+        out.index("Table 1: Means."),
+        out.index("<!-- table:rules:page=2:begin -->"),
+        out.index("More text on page two."),
+        out.index("<!-- page:3 -->"),
+    )
+    assert caption < block < after < three
+    assert "Results." in out and "Page three." in out
 
 
-def test_splice_is_idempotent():
-    md = "# Title\n\nBody.\n"
-    tables = [_table([["h1", "h2"], ["a", "b"]])]
+def test_the_spliced_block_is_one_the_chunker_keeps_whole() -> None:
+    out = splice_tables(_pages(["Table 1: x"]), [_table([["h1", "h2"], ["a", "b"]])])
+    blocks = TABLE_BLOCK_RE.findall(out)
+    assert len(blocks) == 1 and "| a | b |" in blocks[0]
+
+
+def test_tables_on_one_page_share_its_block() -> None:
+    out = splice_tables(
+        _pages(["Table 1: x\n\nTable 2: y"]),
+        [_table([["a", "b"], ["1", "2"]], index=1), _table([["c", "d"], ["3", "4"]], index=2)],
+    )
+    assert out.count(":begin -->") == 1 and "page=1 table=2" in out
+
+
+def test_a_text_without_page_markers_gets_the_block_at_its_end() -> None:
+    out = splice_tables("# Title\n\nBody text.\n", [_table([["h1", "h2"], ["a", "b"]])])
+    assert out.index("Body text.") < out.index(":begin -->")
+
+
+def test_splice_is_idempotent() -> None:
+    md = _pages(["Intro.", "Table 1: Means.\n\nText."])
+    tables = [_table([["h1", "h2"], ["a", "b"]], page=2)]
     once = splice_tables(md, tables)
-    twice = splice_tables(once, tables)
-    assert once == twice
-    assert once.count(_BLOCK_BEGIN) == 1
+    assert splice_tables(once, tables) == once
+    assert once.count(":begin -->") == 1
 
 
-def test_resplice_replaces_old_block():
-    md = "# Title\n\nBody.\n"
+def test_resplice_replaces_old_blocks() -> None:
+    md = _pages(["Table 1: x"])
     first = splice_tables(md, [_table([["h1", "h2"], ["a", "b"]])])
     second = splice_tables(first, [_table([["x", "y"], ["1", "2"]])])
-    assert second.count(_BLOCK_BEGIN) == 1
-    assert "| x | y |" in second
-    assert "| a | b |" not in second
+    assert second.count(":begin -->") == 1
+    assert "| x | y |" in second and "| a | b |" not in second
 
 
-def test_strip_restores_original_body():
-    md = "# Title\n\nBody.\n"
-    spliced = splice_tables(md, [_table([["h1", "h2"], ["a", "b"]])])
-    stripped = strip_spliced_tables(spliced)
+def test_strip_leaves_the_text_and_no_table() -> None:
+    md = _pages(["Intro.", "Table 1: Means.\n\nText."])
+    stripped = strip_spliced_tables(
+        splice_tables(md, [_table([["h1", "h2"], ["a", "b"]], page=2)])
+    )
     assert not has_spliced_tables(stripped)
-    assert "Body." in stripped
-    assert _BLOCK_BEGIN not in stripped
+    assert "Table 1: Means." in stripped and "Text." in stripped and "| a | b |" not in stripped
 
 
-def test_strip_is_noop_without_block():
+def test_strip_is_noop_without_block() -> None:
     md = "# Title\n\nNo tables here.\n"
     assert strip_spliced_tables(md) == md
 
 
-def test_splice_empty_tables_clears_block():
-    md = "# Title\n\nBody.\n"
-    spliced = splice_tables(md, [_table([["h1", "h2"], ["a", "b"]])])
+def test_a_block_written_before_adr_071_is_stripped_and_replaced() -> None:
+    legacy = (
+        _pages(["Body."]).rstrip()
+        + "\n\n<!-- tables:pdfplumber:begin -->\n\n## Tables extracted by pdfplumber\n\n"
+        + "<!-- table-extracted-by: pdfplumber page=1 table=1 -->\n| a | b |\n| --- | --- |\n"
+        + "<!-- tables:pdfplumber:end -->\n"
+    )
+    assert has_spliced_tables(legacy)
+    assert "pdfplumber" not in strip_spliced_tables(legacy)
+    out = splice_tables(legacy, [_table([["h1", "h2"], ["x", "y"]])])
+    assert "pdfplumber" not in out and "| x | y |" in out
+
+
+def test_splice_empty_tables_clears_blocks() -> None:
+    spliced = splice_tables(_pages(["Table 1: x"]), [_table([["h1", "h2"], ["a", "b"]])])
     cleared = splice_tables(spliced, [])
-    assert not has_spliced_tables(cleared)
-    assert "Body." in cleared
+    assert not has_spliced_tables(cleared) and "Table 1: x" in cleared
 
 
 # ============================================================
-# Page-gated extraction (monkeypatched pdfplumber)
+# find_tables over drawn PDFs
 # ============================================================
 
 
-class _FakePage:
-    def __init__(self, tables: list[list[list[Any]]]) -> None:
-        self._tables = tables
-
-    def extract_tables(self) -> list[list[list[Any]]]:
-        return self._tables
-
-
-class _FakePdf:
-    def __init__(self, pages: list[_FakePage]) -> None:
-        self.pages = pages
-
-    def __enter__(self) -> _FakePdf:
-        return self
-
-    def __exit__(self, *exc: object) -> None:
-        return None
-
-
-def _patch_pdfplumber(monkeypatch: Any, pages: list[_FakePage]) -> None:
-    import pdfplumber
-
-    monkeypatch.setattr(pdfplumber, "open", lambda _path: _FakePdf(pages))
+def _ruled_table(
+    page: pymupdf.Page, top: float, caption: str | None, rows: list[list[str]]
+) -> None:
+    """A table ruled across only: a rule above the heads, one under them, one at the foot."""
+    x0, x1, xs, step = 72.0, 400.0, (80.0, 200.0, 320.0), 16.0
+    y = top
+    if caption:
+        page.insert_text((x0, y), caption, fontsize=9)
+        y += 10
+    page.draw_line((x0, y), (x1, y), width=0.8)
+    for i, row in enumerate(rows):
+        y += step
+        for x, cell in zip(xs, row, strict=False):
+            page.insert_text((x, y - 4), cell, fontsize=9)
+        if i == 0:
+            page.draw_line((x0, y), (x1, y), width=0.5)
+    page.draw_line((x0, y + 2), (x1, y + 2), width=0.8)
 
 
-def test_extract_from_pages_filters_small_and_empty(monkeypatch: Any):
-    pages = [
-        _FakePage(
-            [
-                [["h1", "h2"], ["a", "b"]],  # kept
-                [["only one column"]],  # dropped: < MIN_COLS
-                [["", ""], ["", ""]],  # dropped: all empty
-                [["solo row of two cols"]],  # dropped: < MIN_ROWS
-            ]
-        )
+ROWS = [["Model", "Score", "Error"], ["Alpha", "0.91", "0.03"], ["Beta", "0.87", "0.05"]]
+
+
+def _pdf(tmp_path: Path, pages: list[tuple[str | None, list[list[str]]] | None]) -> str:
+    doc = pymupdf.open()
+    for spec in pages:
+        page = doc.new_page()
+        page.insert_text((72, 60), "Some running text at the top of the page.", fontsize=9)
+        if spec is not None:
+            _ruled_table(page, 120, spec[0], spec[1])
+    path = tmp_path / "t.pdf"
+    doc.save(path)
+    doc.close()
+    return str(path)
+
+
+def test_find_tables_reads_a_ruled_table_under_its_caption(tmp_path: Path) -> None:
+    found = find_tables(_pdf(tmp_path, [("Table 1: Scores of two models.", ROWS)]))
+    assert found.pages_read == [1]
+    assert [t.rows for t in found.tables] == [ROWS]
+    assert (found.tables[0].page, found.tables[0].index) == (1, 1)
+    assert found.uncertain == [] and found.captions_without_table == []
+
+
+def test_a_page_without_a_table_caption_is_not_read(tmp_path: Path) -> None:
+    found = find_tables(_pdf(tmp_path, [(None, ROWS)]))
+    assert found.pages_read == [] and found.tables == []
+
+
+def test_listed_pages_are_read_with_or_without_a_caption(tmp_path: Path) -> None:
+    path = _pdf(tmp_path, [(None, ROWS), ("Table 2: Again.", ROWS)])
+    assert [t.page for t in extract_tables_from_pages(path, [1])] == [1]
+    assert extract_tables_from_pages(path, []) == []
+    assert [t.page for t in extract_tables(path)] == [2]
+
+
+def test_a_caption_with_no_table_is_reported(tmp_path: Path) -> None:
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 100), "Table 4: Measured in the appendix.", fontsize=9)
+    path = tmp_path / "c.pdf"
+    doc.save(path)
+    doc.close()
+    found = find_tables(str(path))
+    assert found.tables == []
+    assert found.captions_without_table == [
+        {"page": 1, "caption": "Table 4: Measured in the appendix."}
     ]
-    _patch_pdfplumber(monkeypatch, pages)
-    tables = extract_tables_from_pages("ignored.pdf", [1])
-    assert len(tables) == 1
-    assert tables[0].rows == [["h1", "h2"], ["a", "b"]]
-
-
-def test_extract_from_pages_rejects_prose_misdetected_as_table(monkeypatch: Any):
-    """A tall narrow region with one huge run-together cell is prose, not a table."""
-    prose = "Theanatomicalmodelgenerates" * 50  # > MAX_CELL_CHARS, no real columns
-    pages = [_FakePage([[["", prose], ["", prose], ["", prose]]])]
-    _patch_pdfplumber(monkeypatch, pages)
-    assert extract_tables_from_pages("ignored.pdf", [1]) == []
-
-
-def test_extract_from_pages_rejects_single_populated_column(monkeypatch: Any):
-    """Data confined to one column (the other entirely empty) isn't tabular."""
-    pages = [_FakePage([[["a", ""], ["b", ""], ["c", ""]]])]
-    _patch_pdfplumber(monkeypatch, pages)
-    assert extract_tables_from_pages("ignored.pdf", [1]) == []
-
-
-def test_extract_from_pages_only_touches_requested_pages(monkeypatch: Any):
-    """Non-candidate pages are never extracted, even if they hold 'tables'."""
-    pages = [
-        _FakePage([[["p1a", "p1b"], ["x", "y"]]]),  # page 1 — NOT requested
-        _FakePage([[["p2a", "p2b"], ["x", "y"]]]),  # page 2 — requested
-    ]
-    _patch_pdfplumber(monkeypatch, pages)
-    tables = extract_tables_from_pages("ignored.pdf", [2])
-    assert len(tables) == 1
-    assert tables[0].page == 2
-    assert tables[0].rows[0] == ["p2a", "p2b"]
-
-
-def test_extract_from_pages_empty_page_list_is_noop(monkeypatch: Any):
-    _patch_pdfplumber(monkeypatch, [_FakePage([[["h1", "h2"], ["a", "b"]]])])
-    assert extract_tables_from_pages("ignored.pdf", []) == []
-
-
-def test_extract_from_pages_cleans_cells_and_numbers_across_pages(monkeypatch: Any):
-    pages = [
-        _FakePage([[["a\nb", None], ["c|d", "  e  "]]]),
-        _FakePage([[["p2h1", "p2h2"], ["x", "y"]]]),
-    ]
-    _patch_pdfplumber(monkeypatch, pages)
-    tables = extract_tables_from_pages("ignored.pdf", [1, 2])
-    assert len(tables) == 2
-    # Newlines collapsed, None → "", pipe escaped, whitespace trimmed.
-    assert tables[0].rows == [["a b", ""], [r"c\|d", "e"]]
-    # Indexing is document-wide and page order is preserved.
-    assert (tables[0].page, tables[0].index) == (1, 1)
-    assert (tables[1].page, tables[1].index) == (2, 2)
-
-
-# ============================================================
-# Orchestration: extract_tables = (regions classifier) ∘ page extraction
-# ============================================================
-
-
-def test_extract_tables_only_extracts_classified_table_pages(monkeypatch: Any):
-    """extract_tables delegates page selection to regions.table_candidate_pages."""
-    import doc_assistant.ingest.regions as regions
-
-    monkeypatch.setattr(regions, "table_candidate_pages", lambda _p: [2])
-    pp_pages = [
-        _FakePage([[["fig", "noise"], ["x", "y"]]]),  # page 1 — not a table page
-        _FakePage([[["real", "table"], ["1", "2"]]]),  # page 2 — the table page
-    ]
-    _patch_pdfplumber(monkeypatch, pp_pages)
-    tables = extract_tables("ignored.pdf")
-    assert len(tables) == 1
-    assert tables[0].page == 2
-    assert tables[0].rows[0] == ["real", "table"]
-
-
-def test_extract_tables_empty_when_no_table_pages(monkeypatch: Any):
-    import doc_assistant.ingest.regions as regions
-
-    monkeypatch.setattr(regions, "table_candidate_pages", lambda _p: [])
-    _patch_pdfplumber(monkeypatch, [_FakePage([[["a", "b"], ["c", "d"]]])])
-    assert extract_tables("ignored.pdf") == []

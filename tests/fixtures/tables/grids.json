@@ -1,0 +1,849 @@
+{
+ "U01": {
+  "source": "PLOS ONE",
+  "id": "10.1371/journal.pone.0359542",
+  "page": 9,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Serial number",
+    "Sub-watershed name",
+    "Total upslope area size (km2)",
+    "Main associated river",
+    "Number of counties intersected"
+   ],
+   [
+    "10",
+    "Mara",
+    "10919.37",
+    "Mara",
+    "7"
+   ],
+   [
+    "3",
+    "Yala-Upper",
+    "5691.52",
+    "Yala",
+    "8"
+   ],
+   [
+    "4",
+    "Yala-Lower",
+    "4051.67",
+    "Yala",
+    "8"
+   ],
+   [
+    "9",
+    "Homabay North",
+    "3315.78",
+    "Awach/Sondu",
+    "5"
+   ],
+   [
+    "7",
+    "Mbita",
+    "520.37",
+    "Awach/Sondu",
+    "1"
+   ],
+   [
+    "8",
+    "Rangwe",
+    "661.96",
+    "Awach",
+    "2"
+   ],
+   [
+    "5",
+    "Rarieda-Seme",
+    "765.80",
+    "Yala",
+    "1"
+   ],
+   [
+    "6",
+    "Nyando-Muhoroni",
+    "2033.09",
+    "Nyando/Kusa",
+    "4"
+   ],
+   [
+    "2",
+    "Nzoia",
+    "1368.97",
+    "Nzoia",
+    "3"
+   ],
+   [
+    "1",
+    "Busia-North",
+    "1325.89",
+    "Nzoia",
+    "4"
+   ]
+  ],
+  "cells_placed_at_least": 50
+ },
+ "U03": {
+  "source": "PLOS ONE",
+  "id": "10.1371/journal.pone.0357768",
+  "page": 4,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Ingredients",
+    "Normal Diet (g/kg diet)",
+    "High-Fat Diet (g/kg diet)"
+   ],
+   [
+    "Corn starch",
+    "650",
+    "150"
+   ],
+   [
+    "Casein",
+    "200",
+    "200"
+   ],
+   [
+    "Beef tallow",
+    "0",
+    "400"
+   ],
+   [
+    "Corn oil",
+    "50",
+    "0"
+   ],
+   [
+    "Sucrose",
+    "0",
+    "150"
+   ],
+   [
+    "Cellulose",
+    "50",
+    "50"
+   ],
+   [
+    "Mineral premix",
+    "35",
+    "35"
+   ],
+   [
+    "Vitamin premix",
+    "10",
+    "10"
+   ],
+   [
+    "Methionine",
+    "3",
+    "3"
+   ],
+   [
+    "Choline bitartrate",
+    "2",
+    "2"
+   ]
+  ],
+  "cells_placed_at_least": 30
+ },
+ "U05": {
+  "source": "eLife",
+  "id": "10.7554/eLife.105146",
+  "page": 28,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Predictors",
+    "",
+    "B",
+    "SE",
+    "t",
+    "p"
+   ],
+   [
+    "Intercept",
+    "",
+    "-7.14",
+    "7.35",
+    "-0.97",
+    "0.335"
+   ],
+   [
+    "Group",
+    "",
+    "55.02",
+    "9.97",
+    "5.52",
+    "<0.001"
+   ],
+   [
+    "Affect Condition",
+    "",
+    "-2.43",
+    "4.49",
+    "-0.54",
+    "0.590"
+   ],
+   [
+    "Timing",
+    "",
+    "0.05",
+    "4.49",
+    "0.01",
+    "0.992"
+   ],
+   [
+    "Group × Affect Condition",
+    "",
+    "-7.69",
+    "6.09",
+    "-1.26",
+    "0.209"
+   ],
+   [
+    "Group × Timing",
+    "",
+    "-7.21",
+    "6.09",
+    "-1.18",
+    "0.239"
+   ],
+   [
+    "Affect Condition × Timing",
+    "",
+    "20.43",
+    "6.35",
+    "3.22",
+    "0.002"
+   ],
+   [
+    "Group × Affect Condition × Timing",
+    "",
+    "7.09",
+    "8.62",
+    "0.82",
+    "0.412"
+   ],
+   [
+    "Nsubject",
+    "46",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "Observations",
+    "184",
+    "",
+    "",
+    "",
+    ""
+   ]
+  ],
+  "cells_placed_at_least": 44
+ },
+ "U07": {
+  "source": "BMC Public Health",
+  "id": "10.1186/s12889-026-29675-1",
+  "page": 7,
+  "header_rows": 1,
+  "rows": [
+   [
+    "",
+    "Mean",
+    "Standard Deviation",
+    "Median",
+    "Range"
+   ],
+   [
+    "Age [years]",
+    "24.6",
+    "4.9",
+    "24",
+    "18-38"
+   ],
+   [
+    "Study progress [semesters]",
+    "7.4",
+    "3.7",
+    "8",
+    "1-18"
+   ],
+   [
+    "Apprenticeship progress [years]",
+    "2.0",
+    "0.9",
+    "2",
+    "1-4"
+   ]
+  ],
+  "cells_placed_at_least": 15
+ },
+ "U08": {
+  "source": "BMC Public Health",
+  "id": "10.1186/s12889-026-29630-0",
+  "page": 7,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Spearman’s correlation (95%CI)",
+    "Waist circumference",
+    "Waist-to-hip ratio",
+    "Waist-to-height ratio",
+    "SAD",
+    "SADHtR"
+   ],
+   [
+    "BMI",
+    "0.88 (0.86-0.89)",
+    "0.64 (0.60-0.68)",
+    "0.90 (0.88-0.91)",
+    "0.82 (0.80-0.84)",
+    "0.84 (0.82-0.86)"
+   ],
+   [
+    "Waist circumference",
+    "--",
+    "0.79 (0.77-0.82)",
+    "0.93 (0.92-0.94)",
+    "0.85 (0.84-0.87)",
+    "0.81 (0.79-0.83)"
+   ],
+   [
+    "Waist-to-hip ratio",
+    "",
+    "--",
+    "0.83 (0.81-0.85)",
+    "0.63 (0.59-0.67)",
+    "0.66 (0.63-0.70)"
+   ],
+   [
+    "Waist-to-height ratio",
+    "",
+    "",
+    "--",
+    "0.80 (0.78-0.82)",
+    "0.86 (0.84-0.88)"
+   ],
+   [
+    "SAD",
+    "",
+    "",
+    "",
+    "--",
+    "0.96 (0.95-0.96)"
+   ],
+   [
+    "SADHtR",
+    "",
+    "",
+    "",
+    "",
+    "--"
+   ]
+  ],
+  "cells_placed_at_least": 26
+ },
+ "U09": {
+  "source": "BMC Public Health",
+  "id": "10.1186/s12889-026-29728-5",
+  "page": 8,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Variable",
+    "B",
+    "SE",
+    "β",
+    "t",
+    "p",
+    "95% CI (B)"
+   ],
+   [
+    "Constant",
+    "1.631",
+    ".606",
+    "",
+    "2.692",
+    ".008",
+    "[.435;2.826]"
+   ],
+   [
+    "Adherence",
+    "-0.019",
+    ".016",
+    "-.081",
+    "-1.191",
+    ".235",
+    "[-.050;.012]"
+   ],
+   [
+    "Group§ (WFPB)",
+    "0.046",
+    ".103",
+    ".031",
+    ".448",
+    ".655",
+    "[-.158;.251]"
+   ],
+   [
+    "Gender~ (female)",
+    "0.084",
+    ".114",
+    ".055",
+    ".736",
+    ".463",
+    "[-.141;.309]"
+   ],
+   [
+    "Education°",
+    "0.224",
+    ".114",
+    ".145",
+    "1.968",
+    ".051",
+    "[-.001;.449]"
+   ],
+   [
+    "Age",
+    "-0.014",
+    ".008",
+    "-.120",
+    "-1.738",
+    ".084",
+    "[-.029;.002]"
+   ],
+   [
+    "Baseline alcohol consumption",
+    "0.332",
+    ".059",
+    ".396",
+    "5.656",
+    "<.001",
+    "[.216;.447]"
+   ]
+  ],
+  "cells_placed_at_least": 48
+ },
+ "U10": {
+  "source": "arXiv",
+  "id": "arXiv:2609.38503",
+  "page": 106,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Study",
+    "Implied ρ",
+    "Context",
+    "Sample and horizon"
+   ],
+   [
+    "Barrot and Sauvagnat (2016)",
+    "≪ 0",
+    "Propagation of supplier shocks to customers when inputs are specific; no elasticity estimated",
+    "US firms and suppliers; ≤1 yr"
+   ],
+   [
+    "Atalay (2017)",
+    "≲ -4",
+    "Sectoral shocks and aggregate volatility",
+    "US industries; annual"
+   ],
+   [
+    "Boehm, Flaaen and Pandalai-Nayar (2019)",
+    "≲ -4",
+    "Transmission of input shocks via multinationals; imported and domestic inputs close to Leontief",
+    "US affiliates of Japanese MNEs; months"
+   ],
+   [
+    "Carvalho et al. (2021)",
+    "≈ 0.15",
+    "Supply chain disruption; intermediate inputs weak gross substitutes (η ≈ 1.18), primary and intermediate inputs complements (η ≈ 0.6)",
+    "Japanese firm network; ≤1 yr"
+   ],
+   [
+    "Fujiy, Ghose and Khanna (2024)",
+    "≈ -0.8",
+    "Firm-level substitution across same-product suppliers",
+    "Indian firms; COVID lockdowns; monthly"
+   ]
+  ],
+  "cells_placed_at_least": 20
+ },
+ "U11": {
+  "source": "arXiv",
+  "id": "arXiv:2609.40156",
+  "page": 39,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Design",
+    "Sharp LP interval",
+    "Regularized endpoints"
+   ],
+   [
+    "Strong",
+    "[0.405000, 0.705000]",
+    "[0.405022, 0.704985]"
+   ],
+   [
+    "Weak",
+    "[-0.120000, 0.780000]",
+    "[-0.119852, 0.779897]"
+   ],
+   [
+    "Opposite effects",
+    "[-0.090000, 0.270000]",
+    "[-0.089883, 0.269875]"
+   ]
+  ],
+  "cells_placed_at_least": 9
+ },
+ "U12": {
+  "source": "arXiv",
+  "id": "arXiv:2610.00322",
+  "page": 4,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Architecture",
+    "Expert workload",
+    "Observations",
+    "Law given accuracy q"
+   ],
+   [
+    "Narrow project (Np)",
+    "one expert task",
+    "one project result",
+    "Bernoulli(pq)"
+   ],
+   [
+    "Bundled project (Bn)",
+    "n expert tasks in one project",
+    "one project result",
+    "Bernoulli(qn)"
+   ],
+   [
+    "Separate projects (Fn,p)",
+    "n expert tasks across n projects",
+    "n project results",
+    "Binomial(n, pq)"
+   ]
+  ],
+  "cells_placed_at_least": 12
+ },
+ "V01": {
+  "source": "Scientific Reports",
+  "id": "10.1038/s41598-026-75061-7",
+  "page": 3,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Marital status",
+    "%"
+   ],
+   [
+    "Married",
+    "78.0"
+   ],
+   [
+    "Divorced",
+    "1.4"
+   ],
+   [
+    "Widow/widower",
+    "8.7"
+   ],
+   [
+    "Single",
+    "11.8"
+   ]
+  ],
+  "cells_placed_at_least": 8
+ },
+ "V03": {
+  "source": "Scientific Reports",
+  "id": "10.1038/s41598-026-72569-w",
+  "page": 3,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Variable",
+    "N",
+    "Percent"
+   ],
+   [
+    "Sex: Female",
+    "350",
+    "52.2%"
+   ],
+   [
+    "Race: White, Caucasian",
+    "533",
+    "93.2%"
+   ],
+   [
+    "GADA +",
+    "495",
+    "70.2%"
+   ],
+   [
+    "IA +",
+    "636",
+    "90.2%"
+   ],
+   [
+    "IA-2A +",
+    "383",
+    "54.3%"
+   ],
+   [
+    "ZnT8A +",
+    "306",
+    "43.4%"
+   ],
+   [
+    "Variable",
+    "N",
+    "Median (IQR†)"
+   ],
+   [
+    "Age (yrs.)",
+    "704",
+    "20.00 (21.00)"
+   ],
+   [
+    "T1D Duration (yrs.)",
+    "705",
+    "3.10 (8.70)"
+   ],
+   [
+    "GADA titer",
+    "705",
+    "75.62 (373.58)"
+   ],
+   [
+    "IA titer",
+    "705",
+    "0.22 (0.62)"
+   ],
+   [
+    "IA-2A titer",
+    "705",
+    "14.65 (210.45)"
+   ],
+   [
+    "ZnT8A titer",
+    "705",
+    "0.01 (0.12)"
+   ]
+  ],
+  "cells_placed_at_least": 39
+ },
+ "V04": {
+  "source": "Frontiers in Psychology",
+  "id": "10.3389/fpsyg.2026.2008072",
+  "page": 5,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Item",
+    "Coding method"
+   ],
+   [
+    "Sex",
+    "0 = Male (reference), 1 = Female"
+   ],
+   [
+    "Grade",
+    "Grade 10 = reference; indicators for Grade 11 and Grade 12"
+   ],
+   [
+    "Only-child status",
+    "0 = No (reference), 1 = Yes"
+   ],
+   [
+    "BMI category",
+    "Normal weight = reference; indicators for thinness, overweight, and obesity"
+   ],
+   [
+    "Body image misperception",
+    "No misperception = reference; indicators for negative and positive misperception"
+   ],
+   [
+    "Mental health literacy",
+    "0 = Inadequate (reference), 1 = Adequate"
+   ],
+   [
+    "Physical exercise",
+    "0 = Inadequate (reference), 1 = Adequate"
+   ],
+   [
+    "Sleep quality",
+    "0 = Good sleep quality (reference), 1 = Poor sleep quality"
+   ],
+   [
+    "Depressive symptoms",
+    "Continuous CDI-S total score, standardized (per 1-SD increase)"
+   ],
+   [
+    "Anxiety symptoms",
+    "Continuous SCAS-S total score, standardized (per 1-SD increase)"
+   ]
+  ],
+  "cells_placed_at_least": 14
+ },
+ "V06": {
+  "source": "Frontiers in Psychology",
+  "id": "10.3389/fpsyg.2026.1910559",
+  "page": 5,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Construct",
+    "Original/adapted source",
+    "Items and dimensions",
+    "Range",
+    "Direction"
+   ],
+   [
+    "Organizational trust",
+    "Nyhan and Marlowe (1997)",
+    "12: supervisor (8), organization (4)",
+    "1–7",
+    "Higher = greater trust"
+   ],
+   [
+    "Organizational cynicism",
+    "Brandes et al. (1999), Arias et al. (2023)",
+    "12 adapted from 13: cognitive (5), behavioral (4), affective (3)",
+    "1–5",
+    "Higher = greater cynicism"
+   ],
+   [
+    "Organizational climate/emotional-salary practices",
+    "Salvador-Moreno et al. (2021), Jiménez-Barrios and Sánchez-Villena (2026)",
+    "12 adapted from 18: environment, development, flexibility",
+    "1–6",
+    "Higher = more favorable climate"
+   ],
+   [
+    "Job satisfaction",
+    "Warr et al. (1979)",
+    "13 retained from 15: intrinsic and extrinsic satisfaction",
+    "1–7",
+    "Higher = greater satisfaction"
+   ],
+   [
+    "Characterization",
+    "Study questionnaire",
+    "Sex, age range, sector, economic activity, tenure",
+    "Categorical",
+    "Contextual predictors"
+   ]
+  ],
+  "cells_placed_at_least": 18
+ },
+ "V11": {
+  "source": "arXiv",
+  "id": "arXiv:2610.40685",
+  "page": 9,
+  "header_rows": 1,
+  "rows": [
+   [
+    "Parameter",
+    "Role",
+    "Prior box"
+   ],
+   [
+    "Ωm (Omega0)",
+    "cosmological",
+    "[0.20, 0.45]"
+   ],
+   [
+    "Ωb (OmegaBaryon)",
+    "cosmological",
+    "[0.03, 0.06]"
+   ],
+   [
+    "σ8 (Sigma8)",
+    "cosmological",
+    "[0.60, 1.00]"
+   ],
+   [
+    "ns (PrimordialIndex)",
+    "cosmological",
+    "[0.90, 1.05]"
+   ],
+   [
+    "h (HubbleParam)",
+    "cosmological",
+    "[0.60, 0.80]"
+   ],
+   [
+    "WindSigma0",
+    "wind mass-loading",
+    "[200, 500] km/s"
+   ],
+   [
+    "WindSpeedFactor",
+    "wind kick speed",
+    "[1.5, 6.0]"
+   ],
+   [
+    "WindFreeTravelLength",
+    "wind decoupling",
+    "[5, 60]"
+   ],
+   [
+    "WindFreeTravelDensFac",
+    "wind decoupling",
+    "[0.02, 0.5]"
+   ],
+   [
+    "BlackHoleFeedbackFactor",
+    "AGN feedback",
+    "[0.01, 0.15]"
+   ],
+   [
+    "BlackHoleAccretionFactor",
+    "AGN accretion",
+    "[20, 300]"
+   ],
+   [
+    "SeedBlackHoleMass",
+    "AGN seeding",
+    "[5 × 10−6, 10−4]"
+   ]
+  ],
+  "cells_placed_at_least": 36
+ },
+ "V12": {
+  "source": "arXiv",
+  "id": "arXiv:2610.40766",
+  "page": 4,
+  "header_rows": 0,
+  "rows": [
+   [
+    "Subhalo abundance",
+    "suppressed by 50% relative to CDM N-body predictions",
+    "exceeds CDM N-body predictions by a factor of 2"
+   ],
+   [
+    "Structure of collapsed halos",
+    "ρcentral (r) ∝ r−2.6; matches halos simulated by Gurian and May [56]",
+    "ρcentral (r) ∝ r−2.9; lensing signal from collapsed region comparable to point mass"
+   ],
+   [
+    "Subhalo core collapse",
+    "accelerated 3× by tidal stripping",
+    "accelerated 5× by tidal stripping"
+   ]
+  ],
+  "cells_placed_at_least": 5
+ }
+}

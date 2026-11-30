@@ -75,6 +75,8 @@ export interface TablesSection {
   extracted: number
   pages_naming_a_table: number[]
   pages_without_one: number[]
+  /** Pages whose table was found but left out as uncertain (record version 3, ADR-071). */
+  uncertain_pages: number[]
   seconds: number | null
   reason: string | null
 }

@@ -35,8 +35,9 @@ from doc_assistant.db.session import session_scope
 
 log = structlog.get_logger(__name__)
 
-#: 2 since ADR-068: ``text.reading`` says what the reading changed in the passages.
-RECORD_VERSION = 2
+#: 2 since ADR-068: ``text.reading`` says what the reading changed in the passages. 3 since
+#: ADR-071: ``tables`` gains ``uncertain_pages`` and ``captions_without_table``.
+RECORD_VERSION = 3
 
 #: The newest rows kept per document. Enough for a fix's before and after with room for a few
 #: re-runs between; a structural bound so the table grows with the library, not with its history.
@@ -56,7 +57,10 @@ EMPTY_PAGES_SHARE = 0.2
 STATES: tuple[str, ...] = ("found", "partial", "none_found", "skipped", "error", "not_run")
 
 _PASSES = ("references", "figures", "tables")
-_TABLE_MARKER = re.compile(r"<!-- table-extracted-by: pdfplumber page=(\d+) table=\d+ -->")
+# The per-table marker; ``pdfplumber`` in caches written before ADR-071, ``rules`` since.
+_TABLE_MARKER = re.compile(
+    r"<!-- table-extracted-by: (?:pdfplumber|rules) page=(\d+) table=\d+ -->"
+)
 
 # --- facts read from the text ----------------------------------------------------------------- #
 
@@ -76,17 +80,21 @@ def text_facts(markdown: str) -> dict[str, Any]:
 
 
 def table_facts(markdown: str, splice: dict[str, Any] | None, *, is_pdf: bool) -> dict[str, Any]:
-    """What the table splice did, and the pages that name a table none was extracted from."""
+    """What the table splice did, the pages that name a table none was extracted from, the pages
+    whose table was found but left out as uncertain, and the captions that own no table."""
     from doc_assistant.ingest.extraction_report import table_mentions
     from doc_assistant.ingest.reading import page_segments
     from doc_assistant.ingest.tables import strip_spliced_tables
 
     naming = sorted(table_mentions(page_segments(strip_spliced_tables(markdown))))
     with_table = {int(m) for m in _TABLE_MARKER.findall(markdown)}
+    uncertain = sorted({int(u["page"]) for u in (splice or {}).get("uncertain") or []})
     facts: dict[str, Any] = {
         "extracted": len(_TABLE_MARKER.findall(markdown)),
         "pages_naming_a_table": naming,
-        "pages_without_one": [p for p in naming if p not in with_table],
+        "pages_without_one": [p for p in naming if p not in with_table and p not in uncertain],
+        "uncertain_pages": uncertain,
+        "captions_without_table": list((splice or {}).get("captions_without_table") or []),
         "seconds": None,
         "reason": None,
     }
@@ -127,7 +135,7 @@ def tables_state(facts: dict[str, Any], *, is_pdf: bool, ran: bool) -> str:
         return "error"
     if not facts["extracted"]:
         return "none_found"
-    return "partial" if facts["pages_without_one"] else "found"
+    return "partial" if facts["pages_without_one"] or facts.get("uncertain_pages") else "found"
 
 
 # --- warnings --------------------------------------------------------------------------------- #
@@ -196,6 +204,14 @@ def _w_tables_missed(r: dict[str, Any]) -> str | None:
     return f"{_pages(missed)} {verb} a table that wasn't extracted"
 
 
+def _w_tables_uncertain(r: dict[str, Any]) -> str | None:
+    pages = r["tables"].get("uncertain_pages") or []
+    if not pages:
+        return None
+    verb = "has" if len(pages) == 1 else "have"
+    return f"{_pages(pages)} {verb} a table whose columns are uncertain, left out of the passages"
+
+
 def _w_metadata_missing(r: dict[str, Any]) -> str | None:
     missing = [k for k in ("title", "authors", "year") if not r["metadata"].get(k)]
     return "No " + ", no ".join(missing) if missing else None
@@ -217,6 +233,7 @@ WARNINGS: tuple[tuple[str, Callable[[dict[str, Any]], str | None]], ...] = (
     ("references_few", _w_references_few),
     ("figures_uncaptioned", _w_figures_uncaptioned),
     ("tables_missed", _w_tables_missed),
+    ("tables_uncertain", _w_tables_uncertain),
     ("metadata_missing", _w_metadata_missing),
     ("text_empty_pages", _w_text_empty_pages),
 )

@@ -25,7 +25,7 @@ function rec(over: Partial<ExtractionRecord> = {}): ExtractionRecord {
     metadata: { title: true, authors: false, year: true, doi: true },
     references: { heading: true, entries: 65, without_year: 1, matched: 4, notes: [], seconds: 0.1, reason: null, carried_from: null },
     figures: { found: 8, cropped: 8, with_caption: 5, caption_only: 2, seconds: 0.5, reason: null, carried_from: null },
-    tables: { extracted: 1, pages_naming_a_table: [6, 8], pages_without_one: [8], seconds: 1.3, reason: null },
+    tables: { extracted: 1, pages_naming_a_table: [6, 8], pages_without_one: [8], uncertain_pages: [], seconds: 1.3, reason: null },
     warnings: [],
     summary: '',
     ...over,

@@ -185,10 +185,12 @@ def test_strip_and_has_marker_tables_roundtrip() -> None:
     assert "Top-100" not in stripped  # the Marker table is gone with its block
 
 
-def test_strip_pdfplumber_block_removes_pdfplumber_splice() -> None:
+def test_strip_pdfplumber_block_removes_the_default_splice() -> None:
+    """The Marker pass supersedes the default splice: ADR-071's per-page blocks are stripped."""
     from doc_assistant.ingest.tables import ExtractedTable, splice_tables
 
     md = "<!-- page:1 -->\nText.\n"
-    pp = splice_tables(md, [ExtractedTable(page=1, index=1, rows=[["a", "b"], ["1", "2"]])])
-    assert "pdfplumber" in pp
-    assert "pdfplumber" not in strip_pdfplumber_block(pp)
+    spliced = splice_tables(md, [ExtractedTable(page=1, index=1, rows=[["a", "b"], ["1", "2"]])])
+    assert "table:rules:page=1" in spliced
+    stripped = strip_pdfplumber_block(spliced)
+    assert "table:rules" not in stripped and "Text." in stripped

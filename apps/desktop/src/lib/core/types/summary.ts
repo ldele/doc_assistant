@@ -22,6 +22,7 @@ export type SummaryIssue =
   | 'references_not_looked_for'
   | 'figures_uncaptioned'
   | 'tables_missed'
+  | 'tables_uncertain'
 
 export interface SummaryIndexing {
   no_text: number
@@ -65,6 +66,7 @@ export interface SummaryRecord {
   tables_extracted: number
   tables_documents: number
   tables_missed: number
+  tables_uncertain: number
   tables_not_looked_for: number
 }
 

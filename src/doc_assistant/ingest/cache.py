@@ -376,17 +376,18 @@ def extraction_fingerprint(suffix: str | None = None) -> str:
 @cache
 def _table_fingerprint() -> str:
     """Identity of what runs on a PDF's text after the extractor: the reading (`reading`,
-    ADR-068) and the table splice (`tables`, `regions`), whole-module, plus pdfplumber.
+    ADR-068) and the table splice (`tables`, its finder `table_rules`, ADR-071, and `regions`),
+    whole-module, plus PyMuPDF, which the finder reads the page with.
 
     Whole-module rather than a call-graph walk because these modules serve those two passes and
     nothing else, so over-invalidating here costs nothing a narrower scope would save. Functions
     by their bytecode, module-level constants by value (``MIN_ROWS`` changes output), the
     dependency by its version.
     """
-    from doc_assistant.ingest import reading, regions, tables
+    from doc_assistant.ingest import reading, regions, table_rules, tables
 
     h = hashlib.sha256()
-    for module in (tables, regions, reading):
+    for module in (tables, table_rules, regions, reading):
         for name, obj in sorted(vars(module).items()):
             if inspect.isfunction(obj) and obj.__module__ == module.__name__:
                 h.update(f"{module.__name__}.{name}".encode())
@@ -394,7 +395,7 @@ def _table_fingerprint() -> str:
                 h.update(_stable_repr(obj.__code__.co_consts).encode())
             elif name.isupper() and isinstance(obj, int | float | str | tuple | frozenset):
                 h.update(f"{module.__name__}.{name}={_stable_repr(obj)}".encode())
-    h.update(f"pdfplumber={_module_version('pdfplumber')}".encode())
+    h.update(f"pymupdf={_module_version('pymupdf')}".encode())
     return h.hexdigest()[:16]
 
 
@@ -523,10 +524,16 @@ def document_fingerprint(original: Path) -> str:
     return f"{base}+keep:{digest}"
 
 
+#: The table record's versions this code reads: 1 before ADR-071, 2 since.
+TABLES_RECORD_VERSIONS = (1, 2)
+
+
 def tables_record_path(cached: Path) -> Path:
     """Sibling of the cached ``.md`` holding what the table splice found when it was written.
 
-    JSON ``{"version": 1, "extracted", "candidate_pages", "seconds", "error"}``. Written with the
+    JSON ``{"version": 2, "extracted", "pages_read", "uncertain", "captions_without_table",
+    "seconds", "error"}`` (version 1, before ADR-071, had ``candidate_pages`` and no ``uncertain``
+    or ``captions_without_table``; both are read). Written with the
     text, so the extraction record (`ingest.record`) can say what the splice did after a run in
     which the text came from a parallel worker. A file apart from the ``.md`` for the reason the
     fingerprint is: the ``.md``'s bytes are the document's identity."""
@@ -540,7 +547,9 @@ def read_tables_record(cached: Path) -> dict[str, Any] | None:
         data = json.loads(tables_record_path(cached).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return data if isinstance(data, dict) and data.get("version") == 1 else None
+    return (
+        data if isinstance(data, dict) and data.get("version") in TABLES_RECORD_VERSIONS else None
+    )
 
 
 def reading_record_path(cached: Path) -> Path:
@@ -577,23 +586,31 @@ def _splice_tables(original: Path, cached: Path, text: str) -> str:
     """Splice the PDF's tables into its freshly extracted text, and record what was found.
 
     The splice `scripts/extract_tables.py` performs, moved to the moment of extraction so the
-    chunks are cut from the spliced text (spec rule 3). **It never fails an extraction:** an error
-    is recorded and the text kept as extracted.
+    chunks are cut from the spliced text (spec rule 3). Each table goes on its own page (ADR-071);
+    tables the finder is unsure of, and captions owning no table, are recorded, not spliced.
+    **It never fails an extraction:** an error is recorded and the text kept as extracted.
     """
     import time
 
-    from doc_assistant.ingest.regions import table_candidate_pages
-    from doc_assistant.ingest.tables import extract_tables_from_pages, splice_tables
+    from doc_assistant.ingest.tables import find_tables, splice_tables
 
     started = time.perf_counter()
-    facts: dict[str, Any] = {"version": 1, "extracted": 0, "candidate_pages": [], "error": None}
+    facts: dict[str, Any] = {
+        "version": 2,
+        "extracted": 0,
+        "pages_read": [],
+        "uncertain": [],
+        "captions_without_table": [],
+        "error": None,
+    }
     try:
-        pages = table_candidate_pages(str(original))
-        facts["candidate_pages"] = list(pages)
-        found = extract_tables_from_pages(str(original), list(pages))
-        facts["extracted"] = len(found)
-        if found:
-            text = splice_tables(text, found)
+        found = find_tables(str(original))
+        facts["extracted"] = len(found.tables)
+        facts["pages_read"] = found.pages_read
+        facts["uncertain"] = found.uncertain
+        facts["captions_without_table"] = found.captions_without_table
+        if found.tables:
+            text = splice_tables(text, found.tables)
     except Exception as e:  # a table pass must not lose the document's text
         log.warning("table_splice_failed", file=original.name, error=str(e))
         facts["error"] = f"{type(e).__name__}: {e}"

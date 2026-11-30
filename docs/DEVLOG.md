@@ -46,6 +46,25 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-11-30 — Tables read between their rules, built for review (ADR-071)
+
+**What.** `ingest/table_rules.py` finds a table as the stretch between horizontal rules; `tables.py`
+splices each page's tables on that page after its caption, and reports tables left out as
+uncertain and captions owning no table. Record version 3 adds `uncertain_pages`,
+`captions_without_table` and the warning `tables_uncertain`. The finder matches the scratch
+version 5 on all 920 pages it was measured on. On the 18 public papers, boxes on a real table: 14
+for the old pass, 90 now; on the two unseen sets, body cells 254 of 254 and 120 of 137, fitted.
+
+**Why.** The old pass needed ruled lines both ways, which papers mostly do not draw.
+
+**Rejected.** pdfplumber's text strategy; running both passes; one-page PDF fixtures (fonts put
+four over the 500 KB limit); a warning per caption owning no table (it shows the false ones left).
+
+**Opens.** The ADR's points await acceptance. The eval sets before and after, the cost on the
+installed build, and the owner's check of the truth are not done. Every PDF is re-read once.
+
+---
+
 ## 2026-11-29 — More figures keep their caption and their image
 
 **What.** 0.9.0 session 5, the fault "a figure with no caption". `regions.FIGURE_CAPTION_RE` takes

@@ -1,0 +1,497 @@
+"""Find tables on a PDF page as the stretch between horizontal rules (ADR-071).
+
+Most tables in papers are ruled across only (a rule above the heads, one under them, one at the
+foot), so a detector that wants ruled lines both ways misses them. This one reads the page's own
+geometry: horizontal strokes of the same width, with no caption and no running text between them,
+bound one table. A stretch holding curves, slanted strokes or a picture is a chart. Lines just
+above the top rule that look like column heads are taken in. Each line is cut into cells at wide
+gaps, at drawn verticals and between two neighbouring numbers (a list such as *(1, 2, 3)* stays one
+cell), and the cells are put in columns.
+
+**Pure and deterministic:** :func:`find_on_page` takes an open ``pymupdf`` page and returns plain
+data; nothing here writes or logs. ``tables.py`` turns the result into markdown and splices it.
+
+**Checked, never silently wrong** (ADR-071 point 7): a table holding a line of running text, or a
+caption inside it (two tables joined), is returned as *uncertain* and kept out of the passages;
+the extraction record says so. **Tied to its caption** (point 8): a caption that owns no table is
+returned too, for the record.
+
+Every number below is structural (a share of a line's height, a page's height or a box's width)
+or a geometry tolerance in PDF points, never a count tuned to a library. They were set on the 18
+public demo papers and the first unseen set, and measured on a second unseen set (ADR-071).
+
+The whole module is hashed into the PDF fingerprint (`cache._table_fingerprint`), so a change here
+re-reads every PDF. Patterns are kept as strings (``*_PATTERN``) for that reason: the fingerprint
+hashes string constants, not compiled patterns.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
+from itertools import pairwise
+from typing import Any
+
+#: A word as ``page.get_text("words")`` gives it: x0, y0, x1, y1, text, block, line, word.
+Word = tuple[Any, ...]
+#: (y, x0, x1) of a horizontal rule; (x, y0, y1) of a vertical one.
+Rule = tuple[float, float, float]
+Box = tuple[float, float, float, float]
+
+_DASHES = "".join(chr(c) for c in range(0x2010, 0x2016)) + "-"
+_APPENDIX = r"(?:appendix\s+[A-Z0-9]+\s*[" + _DASHES + r"]\s*)?"
+#: After the number: punctuation, or a space and a capital or a bracket. *Table 2 Sociodemographic*
+#: and *Table 1 | Overview* are captions; *Table 13 reports…* is a sentence.
+_AFTER_NUMBER = r"(?:\s*[.:|]|\s+(?-i:[A-Z(\[]))"
+#: A table caption: *Table 3.*, *TABLE S1:*, *Table C.1*, *TABLE I.* (Roman only before
+#: punctuation), *Appendix 1—table 2.*, *Key resources table*.
+TABLE_CAPTION_PATTERN = (
+    r"(?i)^\s*\**\s*"
+    + _APPENDIX
+    + r"(?:table\s*(?:(?-i:[IVXL]+)(?=\s*[.:|])|[A-Z]?\.?\d+)"
+    + _AFTER_NUMBER
+    + r"|key\s+resources\s+table\b)"
+)
+#: Any caption, figure or table: a caption between two rules means two things, not one table.
+CAPTION_PATTERN = (
+    r"(?i)^\s*\**\s*"
+    + _APPENDIX
+    + r"(?:(?:table|figure|fig\.)\s*[A-Z]?\.?\d+"
+    + _AFTER_NUMBER
+    + r"|key\s+resources\s+table\b)"
+)
+#: A cell that is a number: 12, 3.5, 1,024, <0.001, 42%.
+NUMERIC_PATTERN = r"^[<>~]?\d[\d.,]*%?$"
+#: A page is read when one of its text lines starts with a table caption.
+PAGE_GATE_PATTERN = "(?im)^" + TABLE_CAPTION_PATTERN[len("(?i)^") :]
+
+_TABLE_CAPTION = re.compile(TABLE_CAPTION_PATTERN)
+_CAPTION = re.compile(CAPTION_PATTERN)
+_NUMERIC = re.compile(NUMERIC_PATTERN)
+_PAGE_GATE = re.compile(PAGE_GATE_PATTERN)
+
+#: A stroke thinner than this (points) is a rule, not a frame or a fill.
+RULE_THICKNESS = 3.0
+#: Shorter horizontal rules are underlines or marks, not a table's rules (points).
+RULE_MIN_LENGTH = 60.0
+#: Two rules belong to one table when their ends line up within this (points).
+RULE_ALIGN = 8.0
+#: One table never runs over more than this share of the page's height.
+MAX_TABLE_SHARE = 0.6
+#: A slanted stroke longer than this either way counts as a chart's line (points).
+SLANT_MIN = 0.1
+#: This many curves or slanted strokes inside a box make it a chart.
+CHART_STROKES = 3
+#: An image wider and taller than this inside a box makes it a figure (points).
+PICTURE_MIN = 15.0
+#: A gap between two words wider than this share of the line's height starts a new cell (and
+#: never less than :data:`CELL_GAP_MIN` points).
+CELL_GAP_SHARE = 0.6
+CELL_GAP_MIN = 4.5
+#: A gap wider than this share of the line's height is a column gutter (running text).
+GUTTER_SHARE = 1.5
+#: Running text: a line of at least this many words in one cell over this share of the box…
+PROSE_WORDS = 8
+PROSE_WIDTH = 0.6
+#: …or two or three cells of at least this many words, each over this share (two columns).
+PROSE_COLUMN_WORDS = 6
+PROSE_COLUMN_WIDTH = 0.3
+#: A cell longer than this, alone on its row, is a line of running text.
+PROSE_CELL_CHARS = 80
+#: A box this much inside another box is the same table seen twice.
+NESTED_SHARE = 0.9
+
+
+@dataclass
+class FoundTable:
+    """One table on one page: its box in PDF points and its rows of cells."""
+
+    box: Box
+    rows: list[list[str]]
+
+
+@dataclass
+class UncertainTable:
+    """A table found but failing a check; kept out of the passages."""
+
+    box: Box
+    reasons: list[str]
+
+
+@dataclass
+class PageTables:
+    """What the finder made of one page."""
+
+    read: bool = False
+    tables: list[FoundTable] = field(default_factory=list)
+    uncertain: list[UncertainTable] = field(default_factory=list)
+    captions_without_table: list[str] = field(default_factory=list)
+
+
+# --- lines, rules and cells ------------------------------------------------------------------- #
+
+
+def _visual_lines(words: Iterable[Word]) -> list[tuple[float, float, list[Word]]]:
+    """Words grouped into lines: two words share a line when their heights mostly overlap."""
+    rows: list[list[Any]] = []
+    for w in sorted(words, key=lambda w: ((w[1] + w[3]) / 2, w[0])):
+        if rows:
+            top, bottom, ws = rows[-1]
+            if min(bottom, w[3]) - max(top, w[1]) > 0.55 * min(bottom - top, w[3] - w[1]):
+                ws.append(w)
+                continue
+        rows.append([w[1], w[3], [w]])
+    return [(t, b, sorted(ws, key=lambda w: w[0])) for t, b, ws in rows]
+
+
+def _runs(ws: Sequence[Word]) -> list[list[Word]]:
+    """A line cut at column gutters."""
+    out: list[list[Word]] = [[ws[0]]]
+    for a, b in pairwise(ws):
+        if b[0] - a[2] > GUTTER_SHARE * (a[3] - a[1]):
+            out.append([])
+        out[-1].append(b)
+    return out
+
+
+def _rules(page: Any) -> tuple[list[Rule], list[Rule]]:
+    """Horizontal and vertical rules, whether drawn as paths or as thin images."""
+    import pymupdf
+
+    drawings = page.get_drawings()
+    rects = [d["rect"] for d in drawings if min(d["rect"].width, d["rect"].height) < 2]
+    for d in drawings:
+        for it in d["items"]:
+            if it[0] == "l":
+                a, b = it[1], it[2]
+                if abs(a.y - b.y) < 1 or abs(a.x - b.x) < 1:
+                    rects.append(
+                        pymupdf.Rect(  # type: ignore[no-untyped-call]
+                            min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y)
+                        )
+                    )
+    rects += [
+        r
+        for r in (pymupdf.Rect(i["bbox"]) for i in page.get_image_info())  # type: ignore[no-untyped-call]
+        if min(r.width, r.height) < RULE_THICKNESS
+    ]
+    across: list[list[float]] = []
+    down: list[Rule] = []
+    for r in rects:
+        if r.height < RULE_THICKNESS and r.width > 8:
+            across.append([(r.y0 + r.y1) / 2, r.x0, r.x1])
+        elif r.width < RULE_THICKNESS and r.height > 5:
+            down.append(((r.x0 + r.x1) / 2, r.y0, r.y1))
+    across.sort(key=lambda s: (round(s[0]), s[1]))
+    joined: list[list[float]] = []
+    for y, x0, x1 in across:  # pieces of one rule at one height, touching, are one rule
+        last = joined[-1] if joined else None
+        if last and abs(last[0] - y) < 1.5 and x0 - last[2] < 3:
+            last[2] = max(last[2], x1)
+        else:
+            joined.append([y, x0, x1])
+    return [(s[0], s[1], s[2]) for s in joined if s[2] - s[1] > RULE_MIN_LENGTH], down
+
+
+def _is_chart(page: Any, box: Box) -> bool:
+    """Curves, slanted strokes or a picture inside the box: a plot or a diagram, not a table."""
+    import pymupdf
+
+    area = pymupdf.Rect(box)  # type: ignore[no-untyped-call]
+    odd = 0
+    for d in page.get_drawings():
+        for it in d["items"]:
+            if it[0] == "c" or (
+                it[0] == "l" and min(abs(it[1].x - it[2].x), abs(it[1].y - it[2].y)) > SLANT_MIN
+            ):
+                odd += bool(area.contains(it[1]))  # type: ignore[no-untyped-call]
+    pictures = 0
+    for i in page.get_image_info():
+        x0, y0, x1, y1 = i["bbox"]
+        if (
+            min(x1 - x0, y1 - y0) > PICTURE_MIN
+            and x0 < box[2]
+            and x1 > box[0]
+            and y0 < box[3]
+            and y1 > box[1]
+        ):
+            pictures += 1
+    return odd >= CHART_STROKES or pictures > 0
+
+
+def _split_cells(ws: Sequence[Word], down: Sequence[Rule]) -> list[list[Any]]:
+    """One line cut into cells ``[x0, x1, text]``: at wide gaps, at a drawn vertical between two
+    words, and between two neighbouring numbers unless they are a list inside one cell."""
+    y = (ws[0][1] + ws[0][3]) / 2
+    cells: list[list[Any]] = [[ws[0][0], ws[0][2], ws[0][4]]]
+    for a, b in pairwise(ws):
+        gap = b[0] - a[2]
+        ruled = any(a[2] - 1 <= x <= b[0] + 1 and y0 - 1 <= y <= y1 + 1 for x, y0, y1 in down)
+        numbers = bool(_NUMERIC.match(a[4]) and _NUMERIC.match(b[4]))
+        if numbers:
+            held = cells[-1][2]
+            numbers = not (
+                a[4].endswith((",", ";"))
+                or held.count("(") > held.count(")")
+                or held.count("[") > held.count("]")
+            )
+        if gap > max(CELL_GAP_MIN, CELL_GAP_SHARE * (a[3] - a[1])) or ruled or numbers:
+            cells.append([b[0], b[2], b[4]])
+        else:
+            cells[-1][1] = b[2]
+            cells[-1][2] += " " + b[4]
+    return cells
+
+
+# --- what lies between two rules --------------------------------------------------------------- #
+
+
+def _caption_between(between: Iterable[list[Word]], x0: float, x1: float) -> bool:
+    """A caption between two rules: read each run of text that reaches into the rules' width
+    whole, so a caption wider than the table is still seen."""
+    for ws in between:
+        texts = [" ".join(w[4] for w in r) for r in _runs(ws) if r[0][0] < x1 and r[-1][2] > x0]
+        if any(_CAPTION.match(t) for t in texts):
+            return True
+    return False
+
+
+def _prose_between(
+    between: Iterable[list[Word]], x0: float, x1: float, down: Sequence[Rule]
+) -> bool:
+    """Running text between two rules (a page's header or footer rule pairing with a table's):
+    one wide cell of many words, or two or three columns of them."""
+    for ws in between:
+        inside = [w for w in ws if x0 - 3 <= w[0] and w[2] <= x1 + 3]
+        if not inside:
+            continue
+        cells = _split_cells(inside, down)
+        wide = len(inside) >= PROSE_WORDS and inside[-1][2] - inside[0][0] >= PROSE_WIDTH * (
+            x1 - x0
+        )
+        if wide and len(cells) == 1:
+            return True
+        if 2 <= len(cells) <= 3 and all(
+            len(c[2].split()) >= PROSE_COLUMN_WORDS
+            and c[1] - c[0] >= PROSE_COLUMN_WIDTH * (x1 - x0)
+            for c in cells
+        ):
+            return True
+    return False
+
+
+def _header_above(words: Sequence[Word], box: Box, down: Sequence[Rule]) -> list[Word]:
+    """Lines just above the top rule that look like column heads: two cells or more, inside the
+    table's width, close to what is below, and not a caption."""
+    x0, top, x1 = box[0], box[1], box[2]
+    taken: list[Word] = []
+    edge = top
+    for t, b, ws in reversed(_visual_lines([w for w in words if w[3] <= top + 2])):
+        if edge - b > 1.1 * (b - t):
+            break
+        inside = [w for w in ws if x0 - 4 <= w[0] and w[2] <= x1 + 4]
+        straddling = [w for w in ws if (w[0] < x0 - 4 < w[2]) or (w[0] < x1 + 4 < w[2])]
+        if not inside or straddling or len(_split_cells(inside, down)) < 2:
+            break
+        if _CAPTION.match(" ".join(w[4] for w in inside)):
+            break
+        taken += inside
+        edge = t
+    return taken
+
+
+# --- boxes and grids --------------------------------------------------------------------------- #
+
+
+def _boxes(page: Any) -> list[tuple[Box, list[Word], list[Rule]]]:
+    """Each table's box, its words (heads above the top rule included) and the page's verticals."""
+    words = [
+        w
+        for w in page.get_text("words")
+        if not (w[3] - w[1] > 2.5 * (w[2] - w[0]) and len(w[4]) > 2)
+    ]  # rotated column heads are left out
+    across, down = _rules(page)
+    lines = _visual_lines(words)
+    groups: list[list[Rule]] = []
+    for y, x0, x1 in sorted(across):
+        for g in groups:
+            gy, gx0, gx1 = g[-1]
+            if abs(gx0 - x0) < RULE_ALIGN and abs(gx1 - x1) < RULE_ALIGN:
+                between = [ws for t, b, ws in lines if gy < (t + b) / 2 < y]
+                if (
+                    not _caption_between(between, x0, x1)
+                    and not _prose_between(between, x0, x1, down)
+                    and y - gy < MAX_TABLE_SHARE * page.rect.height
+                ):
+                    g.append((y, x0, x1))
+                    break
+        else:
+            groups.append([(y, x0, x1)])
+    out = []
+    for g in groups:
+        if len(g) < 2:
+            continue
+        box: Box = (min(s[1] for s in g), g[0][0], max(s[2] for s in g), g[-1][0])
+        if _is_chart(page, box):
+            continue
+        inside = [
+            w
+            for w in words
+            if box[0] - 3 <= w[0]
+            and w[2] <= box[2] + 3
+            and box[1] - 1 <= (w[1] + w[3]) / 2 <= box[3] + 1
+        ]
+        if not inside:
+            continue
+        inside = _header_above(words, box, down) + inside
+        if len(_visual_lines(inside)) >= 2 and len(grid(inside, down)[0]) >= 2:
+            out.append((box, inside, down))
+    return out
+
+
+def _columns_grid(words: Sequence[Word], down: Sequence[Rule]) -> list[list[str]]:
+    """Rows of cells placed in columns: the columns are the stretches of x the fullest rows use,
+    and a cell goes to the first column it overlaps well."""
+    rows = [_split_cells(ws, down) for _, _, ws in _visual_lines(words)]
+    if not rows:
+        return []
+    most = max(len(r) for r in rows)
+    full = sorted((c[0], c[1]) for r in rows if len(r) >= max(2, 0.75 * most) for c in r)
+    if not full:
+        full = sorted((c[0], c[1]) for r in rows for c in r)
+    columns: list[list[float]] = []
+    for a, b in full:
+        if columns and a <= columns[-1][1]:
+            columns[-1][1] = max(columns[-1][1], b)
+        else:
+            columns.append([a, b])
+    out = []
+    for r in rows:
+        line = [""] * len(columns)
+        for x0, x1, text in r:
+            overlap = [min(x1, b) - max(x0, a) for a, b in columns]
+            if max(overlap) > 0:
+                best = next(i for i, v in enumerate(overlap) if v > 0.3 * max(overlap))
+            else:
+                best = min(
+                    range(len(columns)),
+                    key=lambda i: abs((columns[i][0] + columns[i][1]) / 2 - (x0 + x1) / 2),
+                )
+            line[best] = (line[best] + " " + text).strip()
+        out.append(line)
+    return out
+
+
+def grid(words: Sequence[Word], down: Sequence[Rule]) -> list[list[str]]:
+    """The table's rows. A line folds into the row above when it sits in the tighter of two
+    clearly different line gaps and fills fewer columns than that row, all filled there: a cell
+    set on two lines."""
+    rows = _columns_grid(words, down)
+    if len(rows) < 3:
+        return rows
+    lines = _visual_lines(words)
+    gaps = [lines[i + 1][0] - lines[i][1] for i in range(len(lines) - 1)]
+    s = sorted(gaps)
+    jump = max(range(len(s) - 1), key=lambda j: s[j + 1] - s[j])
+    if s[jump + 1] - s[jump] < 1.0 or s[jump + 1] < 1.8 * max(s[jump], 0.5):
+        return rows  # one line gap throughout: every line is a row
+    tight = s[jump]
+    out = [rows[0]]
+    for i in range(1, len(rows)):
+        prev, cur = out[-1], rows[i]
+        cols = {j for j, c in enumerate(cur) if c}
+        if gaps[i - 1] <= tight and cols and cols < {j for j, c in enumerate(prev) if c}:
+            out[-1] = [(p + " " + c).strip() if c else p for p, c in zip(prev, cur, strict=False)]
+        else:
+            out.append(cur)
+    return out
+
+
+# --- checks and captions ----------------------------------------------------------------------- #
+
+
+def checks(rows: Sequence[Sequence[str]]) -> list[str]:
+    """Why a found table is uncertain, or nothing: a line of running text inside it (a long cell
+    alone on its row), or a caption inside it (two tables joined)."""
+    reasons: list[str] = []
+    if any(
+        sum(1 for c in r if c.strip()) == 1 and any(len(c) > PROSE_CELL_CHARS for c in r)
+        for r in rows
+    ):
+        reasons.append("running text inside")
+    if any(_TABLE_CAPTION.match(" ".join(r).strip()) for r in rows[1:]):
+        reasons.append("a caption inside")
+    return reasons
+
+
+def _captions(page: Any) -> list[tuple[float, float, float, float, str]]:
+    out = []
+    for t, b, ws in _visual_lines(page.get_text("words")):
+        for run in _runs(ws):
+            text = " ".join(w[4] for w in run)
+            if _TABLE_CAPTION.match(text):
+                out.append((run[0][0], t, run[-1][2], b, text))
+    return out
+
+
+def _captions_owning_none(
+    captions: Sequence[tuple[float, float, float, float, str]], boxes: Sequence[Box]
+) -> list[str]:
+    """Each caption owns the nearest box sharing its columns, within three lines above or below."""
+    owned: set[int] = set()
+    lonely: list[str] = []
+    for x0, t, x1, b, text in captions:
+        h = b - t
+        best: tuple[float, int] | None = None
+        for i, box in enumerate(boxes):
+            if i in owned or min(x1, box[2]) - max(x0, box[0]) <= 0:
+                continue
+            gap = box[1] - b if box[1] >= t else (t - box[3] if t >= box[3] else None)
+            if gap is not None and -h <= gap <= 3 * h + 12 and (best is None or gap < best[0]):
+                best = (gap, i)
+        if best:
+            owned.add(best[1])
+        else:
+            lonely.append(text)
+    return lonely
+
+
+def _inside(a: Box, b: Box) -> bool:
+    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    return ix * iy / max((a[2] - a[0]) * (a[3] - a[1]), 1e-6) >= NESTED_SHARE
+
+
+def page_names_a_table(page: Any) -> bool:
+    """Whether the page sets a table caption: at the start of a text line, or of a column run."""
+    return bool(_PAGE_GATE.search(page.get_text()) or _captions(page))
+
+
+def find_on_page(page: Any, *, gated: bool = True) -> PageTables:
+    """Every table on ``page``. With ``gated``, a page that sets no table caption is not read.
+
+    A box inside another box is the same table seen twice and is dropped."""
+    result = PageTables()
+    if gated and not page_names_a_table(page):
+        return result
+    result.read = True
+    boxes = _boxes(page)
+    boxes = [
+        x
+        for i, x in enumerate(boxes)
+        if not any(
+            j != i and _inside(x[0], y[0]) and not _inside(y[0], x[0]) for j, y in enumerate(boxes)
+        )
+    ]
+    for box, words, down in boxes:
+        rows = grid(words, down)
+        reasons = checks(rows)
+        if reasons:
+            result.uncertain.append(UncertainTable(box, reasons))
+        else:
+            result.tables.append(FoundTable(box, rows))
+    result.captions_without_table = _captions_owning_none(
+        _captions(page), [b for b, _w, _d in boxes]
+    )
+    return result

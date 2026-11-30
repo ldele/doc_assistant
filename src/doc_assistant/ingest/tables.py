@@ -1,82 +1,65 @@
-"""Table extraction (Phase 6 / Feature 4a) — pdfplumber pass, spliced into markdown.
+"""Table extraction (Feature 4a, ADR-071): tables read between rules, spliced into their page.
 
-A post-ingest enrichment layer (see "Enrichment-Layer Pattern" in
-``decisions.md``). The primary ingest extractor (PyMuPDF4LLM) flattens
-tables into ambiguous text; this module re-reads the *source PDF*
-with pdfplumber, renders each detected table as a GitHub-flavoured
-markdown table, and splices the result back into the document's cached
-``.md`` file.
+A post-extraction layer over a PDF's cached markdown. The text extractor flattens a table into
+ambiguous lines; this module re-reads the *source PDF* with the finder in ``table_rules`` (a
+table is the stretch between horizontal rules), renders each table as a GitHub-flavoured markdown
+table, and splices it into the cached ``.md`` **on its own page**, after its caption, in a
+per-page block the chunker keeps whole (``tables_marker.TABLE_BLOCK_RE``).
 
-Why splice rather than sidecar (the one allowed exception to "sidecar by
-default"): tables are *text-shaped* (rows x cells). Splicing markdown back
-into the cache preserves the "open the .md and see everything" property,
-and on the next re-ingest each table becomes retrievable chunk content
-with its row/column structure intact. Binary artifacts (figures) stay
-sidecar — that is Feature 4b.
-
-Detection lives elsewhere: ``regions.py`` classifies each page (table /
-chart / photo / figure / text) from caption + curve-density + image-area
-signals, and this module extracts structure only on the pages it routes to
-tables. That split keeps figures and charts — which geometric detectors
-happily mistake for tables — out of the extraction path.
+Why splice rather than sidecar (the one allowed exception to "sidecar by default", ADR-043):
+tables are *text-shaped*. Splicing keeps the "open the .md and see everything" property, and each
+table becomes retrievable passage content with its rows and columns intact. The extractor's own
+text of the table is left where it is: received text is never removed (ADR-043).
 
 Design choices
 --------------
-* **Pure & testable.** Extraction (``extract_tables`` / ``extract_tables_
-  from_pages``) opens the PDF; rendering and splicing are plain string/
-  dataclass transforms, mirroring ``citations.extract_from_markdown``.
-* **Idempotent splice.** All extracted tables live inside one demarcated
-  block (``_BLOCK_BEGIN`` … ``_BLOCK_END``) appended to the markdown.
-  Re-splicing *replaces* the block — never appends a second one — so the
-  CLI's ``--force`` path is safe and ``splice == splice∘splice``.
-* **Per-table marker.** Each table carries
-  ``<!-- table-extracted-by: pdfplumber page=N table=M -->`` for
-  traceability and re-runnability, as specified in ``decisions.md``.
-* **The enrichment never mutates the chunk store.** It writes the cache
-  only; retrieval reflects the tables after the next ``ingest`` run.
+* **Pure rendering.** Finding opens the PDF; rendering and splicing are string transforms.
+* **Idempotent splice.** Every block this module wrote is stripped before splicing again, so
+  ``splice == splice∘splice``. A cache written before ADR-071 (one block after the last page,
+  ``<!-- tables:pdfplumber:begin -->``) is stripped the same way.
+* **Per-table marker.** ``<!-- table-extracted-by: rules page=N table=M -->`` for traceability;
+  the extraction record counts tables by it.
+* **Checked, never silently wrong** (ADR-071 point 7): a table the finder is unsure of is left
+  out of the passages and reported in :class:`TableFindings` for the record.
+* **The enrichment never mutates the chunk store.** It writes the cache only.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import structlog
 
 log = structlog.get_logger(__name__)
 
-# Minimum shape for a region to count as a real table rather than a
-# layout artifact. Tunable here; deliberately not a config knob yet.
+# Minimum shape for a table: two rows, two columns with something in them, no prose-sized cell.
 MIN_ROWS = 2
 MIN_COLS = 2
-
-# pdfplumber's default detector readily mis-classifies a column of prose
-# (e.g. a Methods section in a single-column paper) as a tall, narrow
-# "table" with one enormous run-together cell. Two guards reject that:
-#   * MAX_CELL_CHARS — a genuine data cell is short; prose blocks are huge.
-#   * a real table has data in at least MIN_COLS distinct columns, so we
-#     require that many columns to carry non-empty content.
 MAX_CELL_CHARS = 500
 
-# Splice block markers. The whole block is bounded so it can be replaced
-# atomically on re-run; the per-table marker is the decisions.md-specified
-# traceability tag.
-_BLOCK_BEGIN = "<!-- tables:pdfplumber:begin -->"
-_BLOCK_END = "<!-- tables:pdfplumber:end -->"
-_BLOCK_HEADING = "## Tables extracted by pdfplumber"
-_TABLE_MARKER = "<!-- table-extracted-by: pdfplumber page={page} table={index} -->"
+#: The engine named in this module's markers.
+ENGINE = "rules"
 
-# Matches a whole spliced block (including surrounding blank lines) so it
-# can be stripped/replaced cleanly. DOTALL so it spans the table rows.
-_BLOCK_RE = re.compile(
-    r"\n*" + re.escape(_BLOCK_BEGIN) + r".*?" + re.escape(_BLOCK_END) + r"\n*",
+_TABLE_MARKER = "<!-- table-extracted-by: rules page={page} table={index} -->"
+_PAGE_BLOCK_BEGIN = "<!-- table:rules:page={page}:begin -->"
+_PAGE_BLOCK_END = "<!-- table:rules:page={page}:end -->"
+
+# This module's per-page blocks, with the newline the splice put before each.
+_PAGE_BLOCK_RE = re.compile(
+    r"\n?<!--\s*table:rules:page=\d+:begin\s*-->.*?<!--\s*table:rules:page=\d+:end\s*-->",
+    re.DOTALL,
+)
+# The single block caches written before ADR-071 carry after their last page.
+_LEGACY_BLOCK_RE = re.compile(
+    r"\n*<!-- tables:pdfplumber:begin -->.*?<!-- tables:pdfplumber:end -->\n*",
     re.DOTALL,
 )
 
 
 # ============================================================
-# Dataclass
+# Dataclasses
 # ============================================================
 
 
@@ -84,9 +67,7 @@ _BLOCK_RE = re.compile(
 class ExtractedTable:
     """One table detected on one PDF page.
 
-    ``rows`` is a list of rows, each a list of cell strings. Cells are
-    normalised: ``None`` → ``""`` and internal newlines collapsed to
-    spaces (markdown table cells cannot contain raw newlines).
+    ``rows`` is a list of rows, each a list of cell strings, single-line and markdown-safe.
     """
 
     page: int  # 1-based page number
@@ -102,18 +83,29 @@ class ExtractedTable:
         return max((len(r) for r in self.rows), default=0)
 
 
+@dataclass
+class TableFindings:
+    """What the finder made of a document, for the splice and the extraction record."""
+
+    tables: list[ExtractedTable] = field(default_factory=list)
+    #: Pages the finder read (a page is read when it sets a table caption).
+    pages_read: list[int] = field(default_factory=list)
+    #: Tables found but failing a check, left out of the passages: ``{"page", "reasons"}``.
+    uncertain: list[dict[str, Any]] = field(default_factory=list)
+    #: Table captions that own no table on their page: ``{"page", "caption"}``.
+    captions_without_table: list[dict[str, Any]] = field(default_factory=list)
+
+
 # ============================================================
 # Cell / table rendering
 # ============================================================
 
 
 def _clean_cell(value: Any) -> str:
-    """Normalise a pdfplumber cell to a single-line markdown-safe string."""
+    """Normalise a cell to a single-line markdown-safe string."""
     if value is None:
         return ""
-    text = str(value)
-    text = text.replace("\r", " ").replace("\n", " ")
-    text = text.replace("|", r"\|")  # escape the column separator
+    text = str(value).replace("\r", " ").replace("\n", " ").replace("|", r"\|")
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -125,12 +117,8 @@ def _normalise_rows(raw_rows: list[list[Any]]) -> list[list[str]]:
 
 
 def _is_meaningful(rows: list[list[str]]) -> bool:
-    """Keep only genuine data tables; reject layout artifacts and prose.
-
-    Filters, in order: minimum shape, not all-empty, no prose-sized cell,
-    and data spread across at least ``MIN_COLS`` non-empty columns (a
-    single column of text dressed up as a table fails this).
-    """
+    """A genuine data table: minimum shape, some content, no prose-sized cell, and data in at
+    least ``MIN_COLS`` columns."""
     width = max((len(r) for r in rows), default=0)
     if len(rows) < MIN_ROWS or width < MIN_COLS:
         return False
@@ -145,24 +133,16 @@ def _is_meaningful(rows: list[list[str]]) -> bool:
 
 
 def render_table_markdown(table: ExtractedTable) -> str:
-    """Render one ``ExtractedTable`` as a marked GitHub-flavoured markdown table.
-
-    The first row is treated as the header. If the source had a single
-    row it would have been filtered out before reaching here, so a
-    header + separator is always well-formed.
-    """
+    """One ``ExtractedTable`` as a marked GitHub-flavoured markdown table (first row = header)."""
     marker = _TABLE_MARKER.format(page=table.page, index=table.index)
     width = table.n_cols
     rows = [r + [""] * (width - len(r)) for r in table.rows]
-
-    header = rows[0]
-    body = rows[1:]
     lines = [
         marker,
-        "| " + " | ".join(header) + " |",
+        "| " + " | ".join(rows[0]) + " |",
         "| " + " | ".join(["---"] * width) + " |",
     ]
-    lines += ["| " + " | ".join(row) + " |" for row in body]
+    lines += ["| " + " | ".join(row) + " |" for row in rows[1:]]
     return "\n".join(lines)
 
 
@@ -172,83 +152,99 @@ def render_table_markdown(table: ExtractedTable) -> str:
 
 
 def has_spliced_tables(markdown: str) -> bool:
-    """True if a pdfplumber table block has already been spliced in."""
-    return _BLOCK_BEGIN in markdown
+    """True if any table block (this module's, or a pre-ADR-071 one) is spliced in."""
+    return bool(_PAGE_BLOCK_RE.search(markdown) or _LEGACY_BLOCK_RE.search(markdown))
 
 
 def strip_spliced_tables(markdown: str) -> str:
-    """Remove any existing spliced table block. No-op if none present."""
-    return (
-        _BLOCK_RE.sub("\n", markdown).rstrip() + "\n" if has_spliced_tables(markdown) else markdown
-    )
+    """Remove every spliced table block. No-op when none is present."""
+    if not has_spliced_tables(markdown):
+        return markdown
+    text = _PAGE_BLOCK_RE.sub("", markdown)
+    if _LEGACY_BLOCK_RE.search(text):
+        text = _LEGACY_BLOCK_RE.sub("\n", text).rstrip() + "\n"
+    return text
 
 
 def splice_tables(markdown: str, tables: list[ExtractedTable]) -> str:
-    """Return ``markdown`` with the table block replaced by ``tables``.
+    """``markdown`` with each page's tables placed on that page, after its caption.
 
-    Idempotent: any pre-existing block is stripped first, so calling this
-    twice with the same tables yields the same output. An empty ``tables``
-    list strips the block and adds nothing.
+    Idempotent: blocks already present are stripped first. An empty ``tables`` strips and adds
+    nothing. A page the text carries no marker for gets its block at the end of the text.
     """
-    base = strip_spliced_tables(markdown).rstrip()
-    if not tables:
-        return base + "\n" if base else ""
+    from .tables_marker import _page_span, _place_block_in_span
 
-    parts = [_BLOCK_BEGIN, "", _BLOCK_HEADING, ""]
-    for table in tables:
-        parts.append(render_table_markdown(table))
-        parts.append("")
-    parts.append(_BLOCK_END)
-    block = "\n".join(parts)
-    return f"{base}\n\n{block}\n" if base else block + "\n"
+    text = strip_spliced_tables(markdown)
+    by_page: dict[int, list[ExtractedTable]] = {}
+    for t in tables:
+        by_page.setdefault(t.page, []).append(t)
+    for page in sorted(by_page, reverse=True):  # last page first: earlier spans do not move
+        body = "\n\n".join(render_table_markdown(t) for t in by_page[page])
+        block = (
+            _PAGE_BLOCK_BEGIN.format(page=page)
+            + "\n"
+            + body
+            + "\n"
+            + _PAGE_BLOCK_END.format(page=page)
+        )
+        span = _page_span(text, page)
+        if span is None:
+            text = text.rstrip() + "\n\n" + block + "\n"
+            continue
+        start, end = span
+        text = text[:start] + _place_block_in_span(text[start:end], block) + text[end:]
+    return text
 
 
 # ============================================================
-# Extraction (impure — opens the PDF)
+# Finding (impure: opens the PDF)
 # ============================================================
 
 
-def extract_tables_from_pages(pdf_path: str, pages: list[int]) -> list[ExtractedTable]:
-    """Extract meaningful tables, but only from the given (1-based) pages.
+def find_tables(pdf_path: str, pages: list[int] | None = None) -> TableFindings:
+    """Every table in the PDF, with what the record needs to say about them.
 
-    Lazy-imports pdfplumber. Confining extraction to caption-gated pages is
-    what keeps figures and prose out; the per-table content guards in
-    ``_is_meaningful`` are the second line of defence.
+    With ``pages`` None, every page that sets a table caption is read. With a list, exactly
+    those (1-based) pages are read, caption or not. A page that raises is logged and skipped.
     """
-    import pdfplumber
+    import pymupdf
 
-    wanted = set(pages)
-    out: list[ExtractedTable] = []
-    index = 0
-    if not wanted:
+    from .table_rules import find_on_page
+
+    out = TableFindings()
+    wanted = None if pages is None else set(pages)
+    if wanted is not None and not wanted:
         return out
-    with pdfplumber.open(pdf_path) as pdf:
-        for page_number, page in enumerate(pdf.pages, start=1):
-            if page_number not in wanted:
+    with pymupdf.open(pdf_path) as doc:  # type: ignore[no-untyped-call]
+        for number, page in enumerate(doc, start=1):
+            if wanted is not None and number not in wanted:
                 continue
             try:
-                raw_tables = page.extract_tables()
-            except Exception as e:  # pragma: no cover - pdfplumber page-level failure
-                log.warning("pdfplumber_failed", page=page_number, pdf=str(pdf_path), error=str(e))
+                found = find_on_page(page, gated=wanted is None)
+            except Exception as e:  # one odd page must not cost the document its tables
+                log.warning("table_page_failed", page=number, pdf=str(pdf_path), error=str(e))
                 continue
-            for raw in raw_tables or []:
-                rows = _normalise_rows(raw)
-                if not _is_meaningful(rows):
-                    continue
-                index += 1
-                out.append(ExtractedTable(page=page_number, index=index, rows=rows))
+            if not found.read:
+                continue
+            out.pages_read.append(number)
+            for t in found.tables:
+                rows = _normalise_rows(t.rows)
+                if _is_meaningful(rows):
+                    out.tables.append(
+                        ExtractedTable(page=number, index=len(out.tables) + 1, rows=rows)
+                    )
+            out.uncertain += [{"page": number, "reasons": u.reasons} for u in found.uncertain]
+            out.captions_without_table += [
+                {"page": number, "caption": c[:120]} for c in found.captions_without_table
+            ]
     return out
 
 
+def extract_tables_from_pages(pdf_path: str, pages: list[int]) -> list[ExtractedTable]:
+    """The tables on exactly the given (1-based) pages."""
+    return find_tables(pdf_path, pages).tables
+
+
 def extract_tables(pdf_path: str) -> list[ExtractedTable]:
-    """Extract data tables from a PDF: classify pages, then extract.
-
-    Two passes: ``regions.analyze_pages`` classifies each page (caption +
-    curve-density + image-area) and returns the table-candidate pages;
-    pdfplumber extracts structure on just those. Pages classified as chart
-    or photo — even with a stray table caption — are excluded. A document
-    with no table page yields ``[]``.
-    """
-    from .regions import table_candidate_pages
-
-    return extract_tables_from_pages(pdf_path, table_candidate_pages(pdf_path))
+    """The tables of a PDF, from every page that sets a table caption. ``[]`` when none."""
+    return find_tables(pdf_path).tables

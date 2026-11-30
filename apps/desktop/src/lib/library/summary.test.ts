@@ -69,6 +69,7 @@ function summary(over: Partial<CollectionSummary> = {}): CollectionSummary {
         tables_extracted: 0,
         tables_documents: 0,
         tables_missed: 0,
+        tables_uncertain: 0,
         tables_not_looked_for: 0,
       },
     },

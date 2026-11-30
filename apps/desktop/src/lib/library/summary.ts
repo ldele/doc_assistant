@@ -310,6 +310,10 @@ function recordedRows(s: CollectionSummary): CardRow[] {
         : []),
       count('tables', r.tables_extracted > 0 ? `Tables: ${plural(r.tables_extracted, 'table', 'tables')} extracted, in` : 'Tables extracted', r.tables_documents, null, false),
       count('tables_missed', "Name a table that wasn't extracted", r.tables_missed, 'tables_missed'),
+      // Only when it happened: a table found but left out because its columns are uncertain.
+      ...(r.tables_uncertain > 0
+        ? [count('tables_uncertain', 'A table left out as uncertain', r.tables_uncertain, 'tables_uncertain')]
+        : []),
       count('tables_not_looked_for', 'Tables not looked for yet', r.tables_not_looked_for, null),
     )
   }

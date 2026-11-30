@@ -195,6 +195,7 @@ ISSUES: dict[str, Callable[[_Facts], bool]] = {
     "references_not_looked_for": _refs_not_looked_for,
     "figures_uncaptioned": _warned("figures_uncaptioned"),
     "tables_missed": _warned("tables_missed"),
+    "tables_uncertain": _warned("tables_uncertain"),
 }
 ISSUE_IDS: tuple[str, ...] = tuple(ISSUES)
 
@@ -288,6 +289,8 @@ class RecordCounts:
     tables_extracted: int = 0
     tables_documents: int = 0
     tables_missed: int = 0
+    #: Documents with a table found but left out as uncertain (ADR-071).
+    tables_uncertain: int = 0
     #: PDFs no recorded run read tables for.
     tables_not_looked_for: int = 0
 
@@ -626,6 +629,7 @@ def _record_counts(facts: list[_Facts]) -> RecordCounts:
         tables_extracted=sum(r.tables_extracted for r in recs),
         tables_documents=sum(1 for r in recs if r.tables_extracted > 0),
         tables_missed=_count(facts, "tables_missed"),
+        tables_uncertain=_count(facts, "tables_uncertain"),
         tables_not_looked_for=sum(
             1
             for d in facts

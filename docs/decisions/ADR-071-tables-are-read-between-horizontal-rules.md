@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-30 (built for review, uncommitted; the points await acceptance); 2026-11-29 (second unseen set: version 4, two bars met); 2026-11-29 (the owner's six ideas weighed); 2026-11-29 (unseen run: bars missed); 2026-11-29 (proposed) · class: append-only -->
+<!-- status: active · updated: 2026-11-30 (public eval before and after; the points await acceptance); 2026-11-30 (built for review); 2026-11-29 (second unseen set: version 4, two bars met); 2026-11-29 (the owner's six ideas weighed); 2026-11-29 (unseen run: bars missed); 2026-11-29 (proposed) · class: append-only -->
 
 # ADR-071 — A table is read as the stretch between its horizontal rules
 
@@ -483,9 +483,38 @@ false ones the sentence fix left (13 on the demo papers).
 on drawn pages (`test_table_rules.py`). A one-page PDF extract was tried first: the embedded fonts
 made four pages over the repository's 500 KB limit.
 
-**Not done, and owed before this is accepted:** the eval sets before and after (Consequences
-asked for both; passage text changes, so retrieval can move); the splice's cost on the installed
-build; a re-read of a real library to see the record's counts; your check of the truth files.
+**Not done, and owed before this is accepted:** the private eval set before and after; the
+splice's cost on the installed build; a re-read of a real library to see the record's counts;
+your check of the truth files.
+
+### The public eval before and after (2026-11-30)
+
+Two new data homes of the 28 public papers, one indexed with the code at `f27051e` (before),
+one at `08d2556` (after); the app's chat path, the eval panel's two local models (`llama3.1:8b`,
+`qwen2.5:7b`), three trials each, $0. Three families: the public single questions (18 scored), the
+conversations (8), and **9 table questions** written for this before either run (8 new, from
+tables in 6 of the papers, plus the repository's one table case). Mean over the trials, trial-mean
+standard deviation in brackets:
+
+| family | score | llama3.1:8b before → after | qwen2.5:7b before → after |
+|---|---|---|---|
+| tables (9) | `contains_all` | 0.611 (0.056) → **0.731** (0.080) | 0.509 (0.080) → **0.611** (0.056) |
+| | `rank_mrr` | 0.944 → **1.000** | 0.944 → **1.000** |
+| public (18) | `contains_all` | 0.821 (0.032) → 0.836 (0.079) | 0.934 (0.024) → 0.921 (0.016) |
+| | `rank_mrr` / `recall@10` | 0.958 / 1.000, unchanged | 0.958 / 1.000, unchanged |
+| conversation (8) | `contains_all` | 0.868 (0.156) → 0.833 (0.072) | 0.806 (0.024) → 0.833 (0.042) |
+| | `recall@10` | 1.000 → 1.000 | 0.875 → 0.958 |
+
+**Reading.** Table questions are answered more often with both models, and the right paper ranks
+first on all 9 (one, the dropout paper's translation table, ranked second before). By question,
+over both models: RNNsearch-50's BLEU went from 0.17 to 1.00, the COCO mAP from 0.75 to 0.92 and
+the pre-activation errors from 0.92 to 1.00; Deep Speech 2's BatchNorm WER fell from 0.75 to 0.67;
+two questions score 0 on both sides (the models do not give the RMC and dropout-paper values even
+with the table retrieved). The public and conversation families move within their trial noise,
+with retrieval unchanged or slightly better, so **no regression is seen**. Bounds: 9 table
+questions on 6 papers, written by the agent from tables on pages the finder was developed on, so
+the table gain is optimistic; three trials; two small local models; one machine. Indicative, not
+a verdict. The runs are in a scratch DuckDB outside the repository (`C:\Projects\eval-071-runs.duckdb`).
 
 ## Confidence
 

@@ -8,8 +8,9 @@
   keep pdfplumber for the two scripts, 7 leave an uncertain table out and say so, 8 a caption
   owning no table in the record's detail only (the departure *As built* describes). Proposed
   2026-11-29 by Claude Code; built 2026-11-30 (`08d2556`), measured on the public eval the same
-  day (`420ecf5`). Still open after acceptance: the private eval set before and after, the cost
-  on the installed build, a re-read of a real library, and the owner's check of the truth files.
+  day (`420ecf5`); the private eval set run before and after on 2026-11-30, with retrieval
+  unchanged and answers within run-to-run noise. Still open after acceptance: the cost on the
+  installed build, a re-read of a real library, and the owner's check of the truth files.
 - **Date:** 2026-11-29
 - **Deciders:** owner + Claude Code
 - **Builds on:** Feature 4a (`ingest/tables.py`, the one allowed splice into the cache, ADR-043),
@@ -485,9 +486,9 @@ false ones the sentence fix left (13 on the demo papers).
 on drawn pages (`test_table_rules.py`). A one-page PDF extract was tried first: the embedded fonts
 made four pages over the repository's 500 KB limit.
 
-**Not done, and owed before this is accepted:** the private eval set before and after; the
-splice's cost on the installed build; a re-read of a real library to see the record's counts;
-your check of the truth files.
+**Not done, and owed before this is accepted:** the splice's cost on the installed build; a
+re-read of a real library to see the record's counts; your check of the truth files. (The private
+eval set before and after was run on 2026-11-30: retrieval unchanged, answers within noise.)
 
 ### The public eval before and after (2026-11-30)
 

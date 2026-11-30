@@ -1,13 +1,15 @@
-<!-- status: active · updated: 2026-11-30 (public eval before and after; the points await acceptance); 2026-11-30 (built for review); 2026-11-29 (second unseen set: version 4, two bars met); 2026-11-29 (the owner's six ideas weighed); 2026-11-29 (unseen run: bars missed); 2026-11-29 (proposed) · class: append-only -->
+<!-- status: active · updated: 2026-11-30 (accepted as built, all eight points); 2026-11-30 (public eval before and after); 2026-11-30 (built for review); 2026-11-29 (second unseen set: version 4, two bars met); 2026-11-29 (the owner's six ideas weighed); 2026-11-29 (unseen run: bars missed); 2026-11-29 (proposed) · class: append-only -->
 
 # ADR-071 — A table is read as the stretch between its horizontal rules
 
-- **Status:** proposed (2026-11-29, Claude Code); **built 2026-11-30 for your review, not
-  accepted.** You answered point 4 (owner, 2026-11-29: "Build with fixes"); the build follows the
-  recommendation on every other point, and departs from point 8 in one way (see *As built*). The
-  points are yours to accept or change; nothing is committed. Version 3 missed its bars on 12
-  unseen papers; version 4, on 12 more, met two of the four and missed two narrowly (see *Second
-  unseen set*).
+- **Status:** **accepted as built** (owner, 2026-11-30, each point chosen as recommended): 1
+  replace the pass, 2 read pages that set a table caption, 3 splice each table on its page after
+  its caption, 4 build with the fixes (owner, 2026-11-29: "Build with fixes"), 5 ship in 0.9.0, 6
+  keep pdfplumber for the two scripts, 7 leave an uncertain table out and say so, 8 a caption
+  owning no table in the record's detail only (the departure *As built* describes). Proposed
+  2026-11-29 by Claude Code; built 2026-11-30 (`08d2556`), measured on the public eval the same
+  day (`420ecf5`). Still open after acceptance: the private eval set before and after, the cost
+  on the installed build, a re-read of a real library, and the owner's check of the truth files.
 - **Date:** 2026-11-29
 - **Deciders:** owner + Claude Code
 - **Builds on:** Feature 4a (`ingest/tables.py`, the one allowed splice into the cache, ADR-043),

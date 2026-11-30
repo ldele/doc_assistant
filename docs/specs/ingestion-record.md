@@ -1,4 +1,4 @@
-<!-- status: built · updated: 2026-11-30 (record version 3 built for review, ADR-071); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
+<!-- status: built · updated: 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
 
 # Spec: indexing reads the whole document, and says what it found
 
@@ -37,9 +37,9 @@
   the list; the summary shows its count row only when it is not zero.
 - **A table block sits after the last page** (`splice_tables` appends), so its passages carry the
   last page's number. Placing each table on its page is a later fix.
-- **Record version 3, built for review** (2026-11-30, ADR-071, proposed, uncommitted): tables are
-  found between their horizontal rules (`ingest/table_rules.py`) and spliced on their own page, so
-  the item above no longer holds once accepted. `tables` gains `uncertain_pages` and
+- **Record version 3** (2026-11-30, ADR-071, accepted): tables are found between their
+  horizontal rules (`ingest/table_rules.py`) and spliced on their own page, so the item above no
+  longer holds. `tables` gains `uncertain_pages` and
   `captions_without_table`, read from `.tables.json` version 2 (version 1 still reads, as none);
   an eighth warning and issue, `tables_uncertain`, after `tables_missed`, shown in the summary only
   when not zero; a page whose table was set aside is not also counted as missed. Rule 4's

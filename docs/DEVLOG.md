@@ -46,6 +46,29 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-01 (3) — mypy no longer re-checks torch and transformers on every run
+
+**What.** `pyproject.toml` `[tool.mypy]`: a new override sets `follow_imports = "skip"` for
+`torch.*` and `transformers.*`. Their names reach our code as `Any`; our own modules stay strict.
+`.claude/CONTEXT.md` rule 8 says so.
+
+**Why.** The commit hook felt slow again. Timed per hook: mypy took ~28 s on every run, back to
+back included, against ~5 s for bandit and ~2 s for detect-secrets. mypy's verbose log showed
+all of our modules served from cache, while about 3,400 modules in the virtual environment were
+re-checked each time: a 2,062-module import cycle in transformers and a 1,280-module one in
+torch, both marked stale through four `torch.distributed.fsdp` modules that never come out fresh.
+With the skip, warm runs take 1.6-3 s (the hook 3 s) and report no issues on the same 191
+files. CI reads the same config, so its mypy step gets faster too.
+
+**Rejected.** Finding and working around the exact trigger inside mypy 2.1: the skip removes
+the cost whatever the cause. Excluding the packages from type information entirely: a skip
+keeps the import resolving; our code uses torch in one place (`nn.Sigmoid()` passed as a keyword
+in `pipeline.py`), so typing it as `Any` loses nothing we check.
+
+**Opens.** A future module that leans on torch or transformers types gets `Any` from them; if
+that matters there, a typed wrapper is the place for it. bandit still scans all of `src/` on a
+docs-only commit (no `files:` filter), ~5 s.
+
 ## 2026-12-01 (2) — A table with no rule at its foot is read (ADR-071)
 
 **What.** `ingest/table_rules.py`: when a table's last rule is not its foot, `_open_foot`

@@ -201,6 +201,15 @@ module = [
 ]
 ignore_missing_imports = true
 
+# torch and transformers are not followed: their names reach our code as Any. mypy re-checked
+# about 3,400 of their modules on every run (two import cycles it never marked fresh, triggered in
+# torch.distributed.fsdp), so a warm run took ~28 s instead of ~2 s, on every commit and in CI.
+# Our code touches torch once (an `nn.Sigmoid()` passed as a keyword in pipeline.py); our own
+# modules stay fully strict. Measured 2026-12-01: warm runs 1.6-3 s, no new errors.
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*", "transformers", "transformers.*"]
+follow_imports = "skip"
+
 # --- uv: per-machine PyTorch backend via conflicting extras --------------
 # torch-backend / UV_TORCH_BACKEND is uv-pip-only (a no-op for lock/sync/run), so a
 # single committed lock can't auto-pick CUDA vs CPU, and two same-OS (win32) boxes

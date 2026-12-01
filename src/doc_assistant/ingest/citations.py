@@ -76,6 +76,9 @@ _AUTHOR_OPENING = re.compile(
     r"^(?:[A-Z][\w'\u2019\-]+,\s|[A-Z][\w'\u2019\-]+\s(?:[A-Z]\.\s?)+[A-Z]?|"
     r"[A-Z][a-z]+\s(?:[A-Z]\.\s)?[A-Z][\w'\u2019\-]+(?:,|\sand\s))"
 )
+# The last characters of an entry cut off mid-sentence (`Survive and Resist: The`): an entry
+# itself ends on a full stop, a bracket or a number.
+_MID_SENTENCE_END = tuple("abcdefghijklmnopqrstuvwxyz,;:-\u2013&")
 # A bracket-numbered list with no heading over it opens `[1]` at a line start.
 _FIRST_BRACKET = re.compile(r"^[ \t]*(?:[-*]\s+)?\[1\]\s+\S", re.MULTILINE)
 
@@ -197,12 +200,12 @@ def _split_refs(refs_block: str) -> list[str]:
     starts = [m.start() for m in _REF_START.finditer(refs_block)]
     if len(starts) >= 3:
         starts.append(len(refs_block))
-        chunks = [refs_block[starts[i] : starts[i + 1]] for i in range(len(starts) - 1)]
-        chunks = [c.strip() for c in chunks if c.strip()]
+        raw = [refs_block[starts[i] : starts[i + 1]] for i in range(len(starts) - 1)]
+        chunks = [c.strip() for c in raw if c.strip()]
         numbers = [_entry_number(c) for c in chunks]
         if sum(n is not None for n in numbers) * 2 > len(chunks):
             return _fill_number_gaps(chunks, numbers)
-        return [p for c in chunks for p in _split_unbulleted(c)]
+        return [p for c in _join_indented_continuations(raw) for p in _split_unbulleted(c)]
 
     pieces = _INLINE_REF_BREAK.split(refs_block)
     if len(pieces) >= 5:
@@ -265,6 +268,22 @@ def _fill_number_gaps(chunks: list[str], numbers: list[int | None]) -> list[str]
             rest, expect = rest[hit.start() :].strip(), expect + 1
         out.append(rest)
     return [c for c in out if c]
+
+
+def _join_indented_continuations(raw_chunks: list[str]) -> list[str]:
+    """Bulleted entries, with an indented bullet joined to the entry before it when that entry
+    stops mid-sentence: the reader nests the rest of an entry broken across a page that way."""
+    out: list[str] = []
+    for raw in raw_chunks:
+        chunk = raw.strip()
+        if not chunk:
+            continue
+        indented = raw[:1] in (" ", "\t")
+        if out and indented and out[-1].endswith(_MID_SENTENCE_END):
+            out[-1] = out[-1] + " " + re.sub(r"^[-*]\s+", "", chunk)
+        else:
+            out.append(chunk)
+    return out
 
 
 def _split_unbulleted(chunk: str) -> list[str]:

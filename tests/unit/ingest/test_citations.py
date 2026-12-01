@@ -164,6 +164,19 @@ def test_split_bulleted_list_keeps_a_continued_entry_whole():
     assert len(_split_refs(block)) == 3
 
 
+def test_split_joins_an_indented_bullet_that_finishes_a_cut_entry():
+    # A page break inside an entry: the reader nests the rest as an indented bullet.
+    block = (
+        "- Alpha, Ann. 2019. Survive and Resist: The\n\n"
+        "   - Definitive Guide to Things. City University Press.\n"
+        "- Beta, Bob. 2020. Two title. Other Press.\n"
+        "   - Gamma, Cy. 2021. Three title. Third Press.\n"
+    )
+    parts = _split_refs(block)
+    assert len(parts) == 3
+    assert parts[0].endswith("City University Press.")
+
+
 def test_detects_a_numbered_list_with_no_heading():
     md = (
         "# A letter\n\nBody text citing [1] and [3].\n\n"

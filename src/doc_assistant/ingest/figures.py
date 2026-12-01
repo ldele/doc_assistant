@@ -586,7 +586,9 @@ def detect_figure_regions(pdf_path: str) -> list[FigureRegion]:
                     FigureRegion(
                         page=page_no,
                         bbox=bbox,
-                        kind=kind,
+                        # The page's kind, except *table*: a page holding a table and a figure
+                        # is kind *table*, and the figure found on it is still a figure.
+                        kind="figure" if kind == "table" else kind,
                         caption=caption,
                         caption_bbox=caption_bbox,
                         extraction_method=method,

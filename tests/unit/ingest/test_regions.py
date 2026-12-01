@@ -136,6 +136,8 @@ class _FakeMuPage:
             for bbox in self._image_bboxes:
                 blocks.append({"type": 1, "bbox": bbox})
             return {"blocks": blocks}
+        if kind == "words":
+            return []
         return self._text
 
     def get_drawings(self) -> list[dict[str, Any]]:
@@ -227,3 +229,20 @@ def test_a_caption_opening_is_recognised(text: str) -> None:
 )
 def test_a_sentence_about_a_figure_is_not_a_caption(text: str) -> None:
     assert not FIGURE_CAPTION_RE.search(text)
+
+
+def test_a_page_names_a_table_by_the_table_finders_own_test(tmp_path: Any) -> None:
+    """Captions in capitals with no punctuation, or with a bar, name a table (one definition)."""
+    import pymupdf
+
+    path = tmp_path / "styles.pdf"
+    doc = pymupdf.open()
+    for line in (
+        "TABLE 2 Coding of the variables",
+        "Table 1 | Overview",
+        "Table 3 shows the data.",
+    ):
+        doc.new_page().insert_text((72, 100), line, fontsize=10)
+    doc.save(str(path))
+    doc.close()
+    assert table_candidate_pages(str(path)) == [1, 2]

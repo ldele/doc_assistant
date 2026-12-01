@@ -302,3 +302,20 @@ def test_without_force_a_zero_detection_leaves_rows_alone(
     _build_page_scan_pdf(scan)
     _run(doc_id, scan, apply=True, force=False)
     assert len(_get_figures(doc_id)) == 1
+
+
+def test_a_figure_on_a_page_holding_a_table_is_still_a_figure(tmp_path: Path) -> None:
+    """The page is kind *table* (it sets a table caption); the figure on it keeps kind figure."""
+    import pymupdf
+
+    path = tmp_path / "mixed.pdf"
+    doc = pymupdf.open()
+    page = doc.new_page(width=300, height=400)
+    pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 60, 60))
+    pix.set_rect(pix.irect, (200, 30, 30))
+    page.insert_image(pymupdf.Rect(40, 60, 110, 120), stream=pix.tobytes("png"))
+    page.insert_text((40, 135), "Figure 1: a small figure.", fontsize=10)
+    page.insert_text((40, 250), "Table 1: Results.", fontsize=10)
+    doc.save(str(path))
+    doc.close()
+    assert [r.kind for r in detect_figure_regions(str(path))] == ["figure"]

@@ -212,7 +212,7 @@ def report_document(
     with_tables: bool = True,
 ) -> DocumentReport:
     """Run every fast-track pass on one document, read-only, and flag what looks wrong."""
-    from doc_assistant.ingest import citations, figures, regions, tables
+    from doc_assistant.ingest import citations, figures, tables
     from doc_assistant.metadata_extractor import _reads_as_prose, extract_metadata
 
     suffix = path.suffix.lower()
@@ -262,18 +262,16 @@ def report_document(
             )
             rep.figures_without_caption = sum(1 for f in found if not f.caption)
     if with_tables:
-        cand = _timed(rep, "table_pages", lambda: regions.table_candidate_pages(pdf))
-        if cand is not None:
-            rep.table_candidate_pages = len(cand)
-            found_tables = _timed(
-                rep, "tables", lambda: tables.extract_tables_from_pages(pdf, cand)
+        # The pages indexing reads, found the way indexing finds them (caption gate and
+        # continuation pages, ADR-071), so the report counts what the library will hold.
+        findings = _timed(rep, "tables", lambda: tables.find_tables(pdf))
+        if findings is not None:
+            rep.table_candidate_pages = len(findings.pages_read)
+            rep.tables = len(findings.tables)
+            with_table = {t.page for t in findings.tables}
+            rep.tables_as_text_pages = sorted(
+                p for p in table_mentions(segments) if p not in with_table
             )
-            if found_tables is not None:
-                rep.tables = len(found_tables)
-                with_table = {t.page for t in found_tables}
-                rep.tables_as_text_pages = sorted(
-                    p for p in table_mentions(segments) if p not in with_table
-                )
     columns = _timed(rep, "columns", lambda: _multi_column_pages(pdf))
     rep.multi_column_pages = columns or 0
     return rep

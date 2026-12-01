@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-30 · class: append-only -->
+<!-- status: active · updated: 2026-12-01 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -45,6 +45,36 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-01 — One definition of a table caption
+
+**What.** `ingest/regions.py` no longer keeps its own table-caption pattern: a page names a table
+when `table_rules.page_names_a_table` says so, the test indexing already uses. The read-only
+extraction report (`extraction_report.py`) now finds tables with `tables.find_tables`, exactly as
+indexing does (caption gate and continuation pages), instead of searching only the page
+classifier's candidate pages. A figure found on a page of kind *table* now keeps the kind
+*figure* (`figures.detect_figure_regions`). Two tests: a page captioned in capitals or with a bar
+is a table candidate, and a figure on a page holding a table is still a figure.
+
+**Why.** An EDA pass over the 52 public papers' caption lines, outside the repo. 341 lines open
+like a table label; 199 were read by hand. Neither pattern accepts any of the 52 sentences
+read. The old pattern wants `Table`, an Arabic number, then `.` or `:`, so it accepts 63% of the
+table captions; the finder's accepts 98%. The missing 2% is an artifact of how the collector
+splits lines; the finder itself reads those captions. The old pattern named 27 of the 80
+hand-truth table pages and the finder's test 72. So the extraction report searched only about a
+third of the pages indexing reads. And 23 of 306 figures (7.5%) showed the kind *table* in the
+Figures view, only because their page also held a table caption. After the change: the same 306
+figures, none of kind *table*.
+
+**Rejected.** Widening the old pattern instead: two definitions would drift again. Making the
+figure label patterns (`figures._LABEL_RE`, `reading._CAPTION_LABEL`) strict: the first only
+reads the number off a caption already chosen, the second keeps caption lines at a page edge;
+neither can turn a sentence into a caption.
+
+**Opens.** The finder pattern's lead rests on about 12 papers in six print styles; a seventh
+style would be missed by both. The Marker scripts (`scripts/extract_tables_marker.py`,
+`scripts/eval_marker_tables.py`) use the classifier's candidate pages and so get the wider set.
+Stored figures keep their old kind until *Figure images* is re-run.
 
 ## 2026-11-30 (4) — A table carried onto the next page is read (ADR-071)
 

@@ -31,6 +31,8 @@ from typing import Literal
 
 import structlog
 
+from .table_rules import page_names_a_table
+
 log = structlog.get_logger(__name__)
 
 RegionKind = Literal["table", "chart", "photo", "figure", "text"]
@@ -40,8 +42,11 @@ RegionKind = Literal["table", "chart", "photo", "figure", "text"]
 CHART_CURVE_MIN = 1000  # vector curves at/above this => a chart/plot page
 IMAGE_AREA_MIN = 0.05  # raster coverage fraction at/above this => a raster figure
 
-# Caption is the semantic anchor that separates a data table from a figure.
-TABLE_CAPTION_RE = re.compile(r"(?im)^\s*\**\s*table\s+\d+\s*[.:]")
+# Caption is the semantic anchor that separates a data table from a figure. A page names a table
+# when the table finder's own test says so (`table_rules.page_names_a_table`): one definition of a
+# table caption, so the page kind, the extraction report and indexing agree. The pattern kept here
+# before (`Table`, an Arabic number, `.` or `:`) missed 37% of the public corpus's table captions
+# and accepted no sentence the finder's rejects (public-corpus caption EDA, 2026-12-01).
 # A figure caption's opening, in the styles journals print (0.9.0 session 5, the fault "a figure
 # with no caption"): `Figure 2.` / `Fig 2:`, a number with a letter (`Figure S1.`, `Figure A.1:`),
 # a supplementary or extended-data prefix, a bar after the number (`FIGURE 1 |`, and the
@@ -147,7 +152,7 @@ def page_signals(page: object, page_number: int) -> PageSignals:
         page=page_number,
         curve_count=curve_count,
         image_area_fraction=image_area / page_area,
-        has_table_caption=bool(TABLE_CAPTION_RE.search(text)),
+        has_table_caption=page_names_a_table(page),
         has_figure_caption=bool(FIGURE_CAPTION_RE.search(text)),
     )
 

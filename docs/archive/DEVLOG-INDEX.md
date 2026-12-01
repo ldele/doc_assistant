@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-11-30 · class: living -->
+<!-- status: archived · updated: 2026-12-01 · class: living -->
 
 # DEVLOG archive index
 

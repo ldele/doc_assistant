@@ -220,7 +220,8 @@ def find_tables(pdf_path: str, pages: list[int] | None = None) -> TableFindings:
             if wanted is not None and number not in wanted:
                 continue
             try:
-                found = find_on_page(page, gated=wanted is None)
+                previous = doc[number - 2] if number > 1 else None
+                found = find_on_page(page, gated=wanted is None, previous=previous)
             except Exception as e:  # one odd page must not cost the document its tables
                 log.warning("table_page_failed", page=number, pdf=str(pdf_path), error=str(e))
                 continue

@@ -101,6 +101,9 @@ PROSE_COLUMN_WIDTH = 0.3
 PROSE_CELL_CHARS = 80
 #: A box this much inside another box is the same table seen twice.
 NESTED_SHARE = 0.9
+#: A table carried over from the page before opens its page: above it sit at most a running head
+#: and a *Continued* line, each shorter than a line of running text (:data:`PROSE_WORDS`).
+CONTINUED_LINES_ABOVE = 2
 
 
 @dataclass
@@ -468,15 +471,42 @@ def page_names_a_table(page: Any) -> bool:
     return bool(_PAGE_GATE.search(page.get_text()) or _captions(page))
 
 
-def find_on_page(page: Any, *, gated: bool = True) -> PageTables:
-    """Every table on ``page``. With ``gated``, a page that sets no table caption is not read.
+def _continues_from(
+    page: Any, boxes: Sequence[tuple[Box, list[Word], list[Rule]]], previous: Any
+) -> bool:
+    """Whether the page's first table carries on a table from ``previous``: it opens the page
+    (nothing above it but a running head and a *Continued* line) and the page before draws two
+    rules or more with the same left and right edges. A table's header rules count there even
+    when its foot runs off that page."""
+    if not boxes:
+        return False
+    box, inside, _down = min(boxes, key=lambda b: b[0][1])
+    top = min(min(w[1] for w in inside), box[1])
+    above = [ws for t, b, ws in _visual_lines(page.get_text("words")) if b <= top + 1]
+    if len(above) > CONTINUED_LINES_ABOVE or any(len(ws) >= PROSE_WORDS for ws in above):
+        return False
+    across, _ = _rules(previous)
+    aligned = [
+        r for r in across if abs(r[1] - box[0]) < RULE_ALIGN and abs(r[2] - box[2]) < RULE_ALIGN
+    ]
+    return len(aligned) >= 2
+
+
+def find_on_page(page: Any, *, gated: bool = True, previous: Any = None) -> PageTables:
+    """Every table on ``page``. With ``gated``, a page that sets no table caption is not read,
+    unless its first table carries on one from ``previous`` (the page before, when given).
 
     A box inside another box is the same table seen twice and is dropped."""
     result = PageTables()
+    boxes = None
     if gated and not page_names_a_table(page):
-        return result
+        if previous is None:
+            return result
+        boxes = _boxes(page)
+        if not _continues_from(page, boxes, previous):
+            return result
     result.read = True
-    boxes = _boxes(page)
+    boxes = _boxes(page) if boxes is None else boxes
     boxes = [
         x
         for i, x in enumerate(boxes)

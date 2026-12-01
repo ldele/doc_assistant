@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-11-27 · class: living -->
+<!-- status: archived · updated: 2026-11-30 · class: living -->
 
 # DEVLOG archive index
 
@@ -9,6 +9,18 @@ is off; docs_check rule 17 fails while any archived entry is missing here.
 
 ## DEVLOG-archive-011.md
 
+- **2026-11-27** (5) — The Library summary waits for the engine
+- **2026-11-27** (4) — A read-only extraction report, and what it found
+- **2026-11-27** (3) — S-15: CI installs a named uv, and its token reads only
+- **2026-11-27** (2) — The walk's four small fixes: a failed check, Ollama's state, every cited passage, dark highlights
+- **2026-11-27** — 0.8.0 published; the front docs say so
+- **2026-11-26** (5) — The 0.8.0 walk closes: four known limits, the release day, a secret ignored
+- **2026-11-26** (4) — RG-012 repairs the sandbox's WebView2 registry
+- **2026-11-26** (3) — cpc re-vendored, 1.22.1 to 1.26.1
+- **2026-11-26** (2) — virtualenv 21.15.13 for an advisory
+- **2026-11-26** — The window's saved lists are tied to the app version (KI-99)
+- **2026-11-24** (2) — The 0.8.0 chat baseline, reproduced from a fresh clone (H6)
+- **2026-11-24** — The app's wording, first pass for AI-writing tells (T-014)
 - **2026-11-23** (10) — The Rust tree is audited in CI, and Tauri is 2.12 (S-16)
 - **2026-11-23** (9) — The commit hook type-checks `apps/` as CI does
 - **2026-11-23** (8) — CI's type check on `apps/` fixed after A8″a

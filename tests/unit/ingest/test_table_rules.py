@@ -175,3 +175,68 @@ def test_a_page_with_no_rules_has_no_table(page: pymupdf.Page) -> None:
     found = table_rules.find_on_page(page)
     assert found.read and found.tables == []
     assert found.captions_without_table == ["Table 1: Results."]
+
+
+# --- a table carried over from the page before -------------------------------------------- #
+
+ROWS = [["Model", "Score", "Error"], ["Alpha", "0.91", "0.03"], ["Beta", "0.87", "0.05"]]
+
+
+def _pages() -> tuple[pymupdf.Document, pymupdf.Page, pymupdf.Page]:
+    """Two blank pages; the document is returned so it outlives them, and both pages are made
+    before either is drawn on (a new page invalidates the page objects taken before it)."""
+    doc = pymupdf.open()
+    doc.new_page()
+    doc.new_page()
+    return doc, doc[0], doc[1]
+
+
+def _two_pages() -> tuple[pymupdf.Document, pymupdf.Page, pymupdf.Page]:
+    doc, first, second = _pages()
+    first.insert_text((X0, 600), "Table 1: Results.", fontsize=9)
+    _table(first, 610, ROWS)
+    return doc, first, second
+
+
+def test_a_table_carried_onto_a_page_with_no_caption_is_read() -> None:
+    _doc, first, second = _two_pages()
+    second.insert_text((X0, 50), "Research article", fontsize=8)  # running head
+    second.insert_text((X0, 64), "Continued", fontsize=8)
+    _table(second, 72, ROWS)
+    assert not table_rules.find_on_page(second).read
+    found = table_rules.find_on_page(second, previous=first)
+    assert found.read and len(found.tables) == 1
+
+
+def test_a_table_under_a_heading_and_a_paragraph_is_not_a_continuation() -> None:
+    _doc, first, second = _two_pages()
+    second.insert_text((X0, 60), "C.2 Notation", fontsize=11)
+    second.insert_text(
+        (X0, 80), "This part lists the notation of the paper, grouped by theme.", fontsize=9
+    )
+    _table(second, 100, ROWS)
+    assert not table_rules.find_on_page(second, previous=first).read
+
+
+def test_a_table_with_other_edges_than_the_page_before_is_not_a_continuation() -> None:
+    _doc, first, second = _two_pages()
+    _rule(second, 72, 150, 560)
+    y = 72
+    for i, row in enumerate(ROWS):
+        y += 16
+        _row(second, y - 4, row, (160.0, 300.0, 440.0))
+        if i == 0:
+            _rule(second, y, 150, 560)
+    _rule(second, y + 2, 150, 560)
+    assert not table_rules.find_on_page(second, previous=first).read
+
+
+def test_header_rules_of_a_table_running_off_the_page_before_count() -> None:
+    _doc, first, second = _pages()
+    _rule(first, 72)
+    _row(first, 84, ROWS[0])
+    _rule(first, 88)  # no foot rule: the table runs on
+    for k in range(5):
+        _row(first, 104 + 16 * k, ROWS[1 + k % 2])
+    _table(second, 72, ROWS)
+    assert table_rules.find_on_page(second, previous=first).read

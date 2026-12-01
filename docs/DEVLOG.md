@@ -46,6 +46,34 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-01 (2) — A table with no rule at its foot is read (ADR-071)
+
+**What.** `ingest/table_rules.py`: when a table's last rule is not its foot, `_open_foot`
+carries the box down over the rows below. The last two rules must hold at most three lines (the
+heads, or a short group under a separator rule). The rows that join are the lines inside the
+box's width at the table's own line spacing. They stop at a wider gap, a caption or the page's
+end. Below a box of three rules or more, a row needs two cells or more, so a note under a closed
+table is not taken in. Rows that run straight into running text with no gap leave the box as it
+was: a passage set in columns is not a table. Four unit tests, one per condition; each fails with
+its condition removed.
+
+**Why.** New table truth for the 19 eval pages where a table caption owned no table
+(`truth/eval_tables.py` in the public corpus, outside the repo; read after the finder ran, so
+not blind). 27 tables. Four of the six missed had a rule above and one under the heads and
+nothing at the foot (MPNN p6, p12, p8, p13); one more, U10 p113, is in the unseen set. Eval pages:
+pieces 21 to 25 of 27, pages 15 to 17 of 19. Unseen papers: pages 77 to 78 of 80, pieces 127 to
+128 of 130, still 0 tables on pages with none. Of the 1,057 pages in the 52 papers, 5 change,
+all of them these tables. The rule was written on the MPNN pages, so only U10 p113 is held out.
+
+**Rejected.** Extending only a box of exactly two rules: MPNN p8's Table 4 has a separator rule
+and two more rows under it. Taking rows until running text whatever came before: DPR p13's table
+of passages came out as a three-row fragment; with the no-gap test it is an honest miss.
+
+**Opens.** Left on the eval pages: a table of prose (DPR p13), a table of photographs (Relation
+Networks p14). Eleven captions set in three to six lines above their table still own nothing in
+the extraction record, because ownership is measured from a caption's first line. The module is
+hashed into the PDF fingerprint, so every PDF re-reads its tables on the next indexing.
+
 ## 2026-12-01 — One definition of a table caption
 
 **What.** `ingest/regions.py` no longer keeps its own table-caption pattern: a page names a table

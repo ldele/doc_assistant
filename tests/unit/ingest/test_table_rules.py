@@ -240,3 +240,66 @@ def test_header_rules_of_a_table_running_off_the_page_before_count() -> None:
         _row(first, 104 + 16 * k, ROWS[1 + k % 2])
     _table(second, 72, ROWS)
     assert table_rules.find_on_page(second, previous=first).read
+
+
+# --- a table with no rule at its foot ------------------------------------------------------ #
+
+
+def _open_table(page: pymupdf.Page, top: float, rows: list[list[str]]) -> float:
+    """Rules above and under the heads only; returns the last row's baseline."""
+    _rule(page, top)
+    _row(page, top + 12, rows[0])
+    _rule(page, top + 16)
+    y = top + 16
+    for row in rows[1:]:
+        y += 12
+        _row(page, y, row)
+    return y
+
+
+def test_a_table_with_no_foot_rule_is_carried_over_its_rows(page: pymupdf.Page) -> None:
+    page.insert_text((X0, 100), "Table 1. Atom features.", fontsize=9)
+    _open_table(
+        page, 110, [["Feature", "Description", "Kind"], *ROWS[1:], ["Gamma", "0.80", "0.07"]]
+    )
+    found = table_rules.find_on_page(page)
+    assert len(found.tables) == 1
+    assert found.tables[0].rows[-1] == ["Gamma", "0.80", "0.07"]
+
+
+def test_rows_under_a_separator_rule_with_no_foot_rule_are_kept(page: pymupdf.Page) -> None:
+    page.insert_text((X0, 100), "Table 4. Towers.", fontsize=9)
+    _rule(page, 110)
+    _row(page, 122, ["Model", "Ratio", "Rank"])
+    _rule(page, 126)
+    _row(page, 138, ["Alpha", "1.92", "2"])
+    _rule(page, 142)  # separator, then two rows and no foot rule
+    _row(page, 154, ["Beta", "1.53", "3"])
+    _row(page, 166, ["Gamma", "1.37", "1"])
+    rows = table_rules.find_on_page(page).tables[0].rows
+    assert rows[-1] == ["Gamma", "1.37", "1"]
+
+
+def test_heads_running_straight_into_running_text_are_not_a_table(page: pymupdf.Page) -> None:
+    page.insert_text((X0, 100), "Table 7: Examples.", fontsize=9)
+    _rule(page, 110)
+    _row(page, 122, ["Question", "Answer", "Source"])
+    _rule(page, 126)
+    _row(page, 138, ["Who", "Alpha", "Beta"])  # two rows that look tabular...
+    _row(page, 150, ["Why", "Gamma", "Delta"])
+    for k in range(4):  # ...then running text at the same spacing, no gap
+        page.insert_text(
+            (X0, 162 + 12 * k),
+            "a passage of running text that fills the whole width of the table here",
+            fontsize=9,
+        )
+    assert table_rules.find_on_page(page).tables == []
+
+
+def test_a_note_under_a_closed_table_is_not_taken_in(page: pymupdf.Page) -> None:
+    page.insert_text((X0, 100), "Table 1: Results.", fontsize=9)
+    foot = _table(page, 110, ROWS)
+    page.insert_text((X0, foot + 11), "* best result", fontsize=8)
+    page.insert_text((X0, foot + 22), "Scores are means of three runs.", fontsize=8)
+    rows = table_rules.find_on_page(page).tables[0].rows
+    assert rows == ROWS

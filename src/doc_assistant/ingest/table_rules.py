@@ -4,7 +4,8 @@ Most tables in papers are ruled across only (a rule above the heads, one under t
 foot), so a detector that wants ruled lines both ways misses them. This one reads the page's own
 geometry: horizontal strokes of the same width, with no caption and no running text between them,
 bound one table. A stretch holding curves, slanted strokes or a picture is a chart. Lines just
-above the top rule that look like column heads are taken in. Each line is cut into cells at wide
+above the top rule that look like column heads are taken in, and a table whose last rule is not
+its foot is carried down over the rows that follow. Each line is cut into cells at wide
 gaps, at drawn verticals and between two neighbouring numbers (a list such as *(1, 2, 3)* stays one
 cell), and the cells are put in columns.
 
@@ -104,6 +105,12 @@ NESTED_SHARE = 0.9
 #: A table carried over from the page before opens its page: above it sit at most a running head
 #: and a *Continued* line, each shorter than a line of running text (:data:`PROSE_WORDS`).
 CONTINUED_LINES_ABOVE = 2
+#: Two rules holding no more lines than this are a table's heads: a table may stop there with no
+#: rule at its foot, its rows following below (a head set on two or three lines).
+HEAD_LINES = 3
+#: Below an open foot, a gap wider than this share of a line's height ends the rows (the same
+#: share :func:`_header_above` reads between heads).
+OPEN_FOOT_GAP = 1.1
 
 
 @dataclass
@@ -304,6 +311,50 @@ def _header_above(words: Sequence[Word], box: Box, down: Sequence[Rule]) -> list
     return taken
 
 
+def _open_foot(
+    lines: Sequence[tuple[float, float, list[Word]]],
+    box: Box,
+    rules: Sequence[Rule],
+    down: Sequence[Rule],
+) -> Box:
+    """A box whose last rule is not its foot, carried down over the rows below it: the lines
+    inside the box's width that follow at the table's own line spacing, up to a wider gap, a
+    caption or the page's end. The last two rules hold at most :data:`HEAD_LINES` lines (the
+    heads, or a short last group under a separator rule). Below a box of three rules or more,
+    each row fills two cells or more, so a note under a closed table is not taken in.
+
+    Returned unchanged when fewer than two rows follow, or when the rows run straight into
+    running text with no gap: a table stands off the text after it, a passage set in columns
+    does not."""
+    x0, top, x1, bottom = box
+    last = [
+        ws
+        for t, b, ws in lines
+        if rules[-2][0] < (t + b) / 2 < bottom
+        and any(x0 - 4 <= w[0] and w[2] <= x1 + 4 for w in ws)
+    ]
+    if not last or len(last) > HEAD_LINES:
+        return box
+    edge, rows = bottom, 0
+    for t, b, ws in lines:
+        if (t + b) / 2 <= bottom:
+            continue
+        inside = [w for w in ws if x0 - 4 <= w[0] and w[2] <= x1 + 4]
+        if any((w[0] < x0 - 4 < w[2]) or (w[0] < x1 + 4 < w[2]) for w in ws):
+            break
+        if not inside:
+            continue
+        t, b = min(w[1] for w in inside), max(w[3] for w in inside)
+        if t - edge > OPEN_FOOT_GAP * (b - t) or _CAPTION.match(" ".join(w[4] for w in inside)):
+            break
+        if _prose_between([inside], x0, x1, down):
+            return box
+        if len(rules) > 2 and len(_split_cells(inside, down)) < 2:
+            break
+        edge, rows = b, rows + 1
+    return (x0, top, x1, edge) if rows >= 2 else box
+
+
 # --- boxes and grids --------------------------------------------------------------------------- #
 
 
@@ -336,6 +387,7 @@ def _boxes(page: Any) -> list[tuple[Box, list[Word], list[Rule]]]:
         if len(g) < 2:
             continue
         box: Box = (min(s[1] for s in g), g[0][0], max(s[2] for s in g), g[-1][0])
+        box = _open_foot(lines, box, g, down)
         if _is_chart(page, box):
             continue
         inside = [

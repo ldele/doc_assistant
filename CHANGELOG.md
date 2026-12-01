@@ -36,6 +36,11 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **Tables are found far more often** (ADR-071): a table ruled only across, as most papers print
   them, is now read, and each table sits on its own page in the passages, after its caption. A
   table whose columns come out uncertain is left out and the document page says so.
+- **More references are read from each paper's list**: entries the page ran together are split by
+  the list's own numbering, and a list with no heading is found. *Re-run… > References* reads a
+  document's list again.
+- **A figure on a page that also holds a table is labelled a figure**, not a table, in the
+  Figures view. *Re-run… > Figures* fixes a stored label.
 
 ### Install
 

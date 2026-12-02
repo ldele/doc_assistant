@@ -177,6 +177,42 @@ def test_a_page_with_no_rules_has_no_table(page: pymupdf.Page) -> None:
     assert found.captions_without_table == ["Table 1: Results."]
 
 
+# --- a caption tied to its table ------------------------------------------------------------ #
+
+
+def test_a_caption_set_on_several_lines_owns_the_table_under_it(page: pymupdf.Page) -> None:
+    page.insert_text((X0, 100), "Table 1: Results of the first run, held out.", fontsize=9)
+    for i in range(1, 6):  # the caption runs on, tightly set, down to the table
+        page.insert_text((X0, 100 + 11 * i), f"Line {i} of the caption goes on here.", fontsize=9)
+    _table(page, 163, ROWS)
+    found = table_rules.find_on_page(page)
+    assert len(found.tables) == 1
+    assert found.captions_without_table == []
+
+
+def test_a_caption_ends_at_the_rule_over_its_table(page: pymupdf.Page) -> None:
+    page.insert_text((X0, 100), "Table 1: Results.", fontsize=9)
+    _rule(page, 104)  # the rows below sit as close as the caption's own lines would
+    for i, row in enumerate(ROWS):
+        _row(page, 113 + 11 * i, row)
+    _rule(page, 140)
+    (caption,) = table_rules._captions(page)
+    assert len(caption[4]) == 1
+
+
+def test_a_far_sentence_does_not_take_the_box_of_the_caption_beside_it(
+    page: pymupdf.Page,
+) -> None:
+    page.insert_text((X0, 200), "Table 1.", fontsize=9)  # a sentence end at a line start
+    for i in range(1, 7):
+        page.insert_text((X0, 200 + 11 * i), "Running text of the next paragraph.", fontsize=9)
+    foot = _table(page, 290, ROWS)
+    page.insert_text((X0, foot + 14), "Table 1: Results.", fontsize=9)
+    found = table_rules.find_on_page(page)
+    assert len(found.tables) == 1
+    assert found.captions_without_table == ["Table 1."]
+
+
 # --- a table carried over from the page before -------------------------------------------- #
 
 ROWS = [["Model", "Score", "Error"], ["Alpha", "0.91", "0.03"], ["Beta", "0.87", "0.05"]]

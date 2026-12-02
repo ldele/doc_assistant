@@ -111,6 +111,9 @@ HEAD_LINES = 3
 #: Below an open foot, a gap wider than this share of a line's height ends the rows (the same
 #: share :func:`_header_above` reads between heads).
 OPEN_FOOT_GAP = 1.1
+#: A caption's next line sits within this share of a line's height under the one before; a wider
+#: gap ends the caption (a paragraph break), as does a rule between the two (the table below).
+CAPTION_LEADING = 0.6
 
 
 @dataclass
@@ -480,36 +483,63 @@ def checks(rows: Sequence[Sequence[str]]) -> list[str]:
     return reasons
 
 
-def _captions(page: Any) -> list[tuple[float, float, float, float, str]]:
-    out = []
-    for t, b, ws in _visual_lines(page.get_text("words")):
+#: A caption as :func:`_captions` gives it: its first line's x0, top, x1 and bottom, the bottom
+#: of each line it runs on (the first included), and its first line's text.
+Caption = tuple[float, float, float, float, list[float], str]
+
+
+def _captions(page: Any) -> list[Caption]:
+    lines = _visual_lines(page.get_text("words"))
+    across: list[Rule] | None = None
+    out: list[Caption] = []
+    for i, (t, b, ws) in enumerate(lines):
         for run in _runs(ws):
             text = " ".join(w[4] for w in run)
-            if _TABLE_CAPTION.match(text):
-                out.append((run[0][0], t, run[-1][2], b, text))
+            if not _TABLE_CAPTION.match(text):
+                continue
+            x0, x1 = run[0][0], run[-1][2]
+            bottoms, top, foot, h = [b], t, b, b - t
+            for t2, b2, ws2 in lines[i + 1 :]:
+                if t2 - foot > CAPTION_LEADING * h:
+                    break
+                if across is None:
+                    across = _rules(page)[0]
+                mid, mid2 = (top + foot) / 2, (t2 + b2) / 2  # word boxes overlap a rule set tight
+                if any(mid < y < mid2 and min(x1, r1) - max(x0, r0) > 0 for y, r0, r1 in across):
+                    break
+                more = [r for r in _runs(ws2) if min(x1, r[-1][2]) - max(x0, r[0][0]) > 0]
+                if not more or _CAPTION.match(" ".join(w[4] for w in more[0])):
+                    break
+                bottoms.append(b2)
+                top, foot = t2, b2
+            out.append((x0, t, x1, b, bottoms, text))
     return out
 
 
-def _captions_owning_none(
-    captions: Sequence[tuple[float, float, float, float, str]], boxes: Sequence[Box]
-) -> list[str]:
-    """Each caption owns the nearest box sharing its columns, within three lines above or below."""
-    owned: set[int] = set()
-    lonely: list[str] = []
-    for x0, t, x1, b, text in captions:
+def _captions_owning_none(captions: Sequence[Caption], boxes: Sequence[Box]) -> list[str]:
+    """Each caption owns at most one box sharing its columns, within three lines above or below;
+    the closest pairs on the page are tied first, so a far line cannot take a near caption's box.
+    A box below is measured from the caption's last line above it, so a caption set on several
+    lines over its table owns it."""
+    pairs: list[tuple[float, int, int]] = []
+    for c, (x0, t, x1, b, bottoms, _text) in enumerate(captions):
         h = b - t
-        best: tuple[float, int] | None = None
         for i, box in enumerate(boxes):
-            if i in owned or min(x1, box[2]) - max(x0, box[0]) <= 0:
+            if min(x1, box[2]) - max(x0, box[0]) <= 0:
                 continue
-            gap = box[1] - b if box[1] >= t else (t - box[3] if t >= box[3] else None)
-            if gap is not None and -h <= gap <= 3 * h + 12 and (best is None or gap < best[0]):
-                best = (gap, i)
-        if best:
-            owned.add(best[1])
-        else:
-            lonely.append(text)
-    return lonely
+            if box[1] >= t:
+                gap: float | None = box[1] - max(y for y in bottoms if y <= box[1] + h)
+            else:
+                gap = t - box[3] if t >= box[3] else None
+            if gap is not None and -h <= gap <= 3 * h + 12:
+                pairs.append((gap, c, i))
+    tied: set[int] = set()
+    owned: set[int] = set()
+    for _gap, c, i in sorted(pairs):
+        if c not in tied and i not in owned:
+            tied.add(c)
+            owned.add(i)
+    return [cap[5] for c, cap in enumerate(captions) if c not in tied]
 
 
 def _inside(a: Box, b: Box) -> bool:

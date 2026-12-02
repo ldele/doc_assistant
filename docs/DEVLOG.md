@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-01 · class: append-only -->
+<!-- status: active · updated: 2026-12-02 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -43,6 +43,36 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > see an entry that is itself an ADR in disguise). When either trips, rotate — **do not raise
 > the cap.** The cap exists because this log reached 8,244 lines before anyone noticed: every entry
 > is individually small and correct, so unbounded growth is invisible per commit.
+
+---
+
+## 2026-12-02 — a table caption set on several lines owns the table under it
+
+**What.** `ingest/table_rules.py`: a table caption now carries every line it runs on. The next
+line joins when it sits within `CAPTION_LEADING` (0.6 of a line's height) of the one before,
+shares the caption's columns, is not itself a caption, and no rule is drawn between the two. A
+table below is measured from the caption's last line above it; a table above, from its first
+line, as before. Ties are made nearest-first across the page, not in reading order. Three
+tests in `tests/unit/ingest/test_table_rules.py`.
+
+**Why.** On the eval pages where a table caption owned no table, 11 of 19 had the table found:
+the caption ran 3 to 6 lines above it, and the gap was measured from its first line
+(public-corpus `eda/FINDINGS.md`). The record then reported those tables as missed. Public
+corpus, before and after: lonely captions on the 19 eval pages 15 -> 5. The 5 left are known:
+a caption set beside its table (NMT p7), two sentences at a line start (DPR p12, SBERT p7), a
+table of prose and one of photographs. Over the 188 pages read in the 52 papers: 12 captions
+newly tied (10 eval, 2 unseen, each checked on the page), none newly lonely, and the tables
+found unchanged on every page.
+
+**Rejected.** Extending a caption by line spacing alone: it ran into a table's own rows (U08
+p9, 28 lines), and a sentence ending in *Table 1.* ran on through the next paragraph and took
+the box of the real caption under the table (V01 p3). The rule stop and the nearest-first ties
+are what fixed those two. The pymupdf block number as the caption's extent: blocks join a
+caption to the text around it on some pages; not tried.
+
+**Opens.** A caption beside its table (NMT p7) is still not tied. The module is in the PDF
+fingerprint, so the next indexing re-reads every PDF's tables (already true for the other
+unreleased ADR-071 changes).
 
 ---
 

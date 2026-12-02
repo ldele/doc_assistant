@@ -42,6 +42,7 @@ function summary(over: Partial<CollectionSummary> = {}): CollectionSummary {
     },
     metadata: {
       missing_title: 0,
+      title_not_on_first_page: 0,
       missing_authors: 0,
       missing_year: 0,
       year_before_references: 0,
@@ -216,6 +217,14 @@ test('metadata meters: N of M, and the missing ones to open', () => {
   )
   const row = late[3] as CountRow
   assert.deepEqual([row.count, row.issue, row.label], [1, 'year_before_references', 'Year earlier than its references'])
+  // The row for a title not on its first page sits under Title, only when it happened.
+  const off = metadataRows(summary({ documents: 5, metadata: { ...s.metadata, title_not_on_first_page: 2 } }))
+  assert.deepEqual(
+    off.map((r) => r.key),
+    ['missing_title', 'title_not_on_first_page', 'missing_authors', 'missing_year', 'missing_doi'],
+  )
+  const titled = off[1] as CountRow
+  assert.deepEqual([titled.count, titled.issue, titled.label], [2, 'title_not_on_first_page', 'Title not on its first page'])
 })
 
 test('references and figures not looked for are said once; otherwise meters', () => {

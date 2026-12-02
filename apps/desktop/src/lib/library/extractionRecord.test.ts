@@ -41,6 +41,7 @@ test('each warning offers the fix that addresses it, and empty pages offer none'
   assert.deepEqual(fixFor({ id: 'metadata_missing', text: '' }), { kind: 'metadata' })
   // A year earlier than its references is fixed in the metadata editor, not by a re-run.
   assert.deepEqual(fixFor({ id: 'year_before_references', text: '' }), { kind: 'metadata' })
+  assert.deepEqual(fixFor({ id: 'title_not_on_first_page', text: '' }), { kind: 'metadata' })
   assert.equal(fixFor({ id: 'text_empty_pages', text: '' }), null)
 })
 

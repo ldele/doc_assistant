@@ -38,8 +38,9 @@ log = structlog.get_logger(__name__)
 #: 2 since ADR-068: ``text.reading`` says what the reading changed in the passages. 3 since
 #: ADR-071: ``tables`` gains ``uncertain_pages`` and ``captions_without_table``. 4: ``references``
 #: gains ``numbered`` and ``cited_up_to``, for the cross-check of the body against the list. 5:
-#: ``references`` gains ``newest_years``, for the cross-check of the year against the list.
-RECORD_VERSION = 5
+#: ``references`` gains ``newest_years``, for the cross-check of the year against the list. 6:
+#: ``metadata`` gains ``opening``, the head of the first page, for the cross-check of the title.
+RECORD_VERSION = 6
 
 #: The newest rows kept per document. Enough for a fix's before and after with room for a few
 #: re-runs between; a structural bound so the table grows with the library, not with its history.
@@ -62,6 +63,16 @@ LATER_REFERENCES = 2
 #: year after the document's is no contradiction.
 YEAR_SLACK = 1
 
+#: The head of the first page the record keeps, in letters and digits (case folded, nothing else).
+#: A title is printed at the head of its page: on the 52 public papers the furthest one ends 467
+#: characters in (2026-12-02). Bounded so a record stays small at 10,000 documents.
+OPENING_CHARS = 1000
+#: Under half the title's characters on the opening, and it is not this document's title. A
+#: majority, as for the cited share: a scan's misreadings cost a few characters, not most of them.
+TITLE_ON_OPENING = 0.5
+#: Agreement shorter than this is chance (a common syllable), not the title.
+_TITLE_RUN = 4
+
 #: ``found`` ran and found some · ``partial`` found some, with a named gap · ``none_found`` ran and
 #: found nothing · ``skipped`` not applicable (a reason says why) · ``error`` raised · ``not_run``
 #: never run on this document by any recorded run.
@@ -74,6 +85,40 @@ _TABLE_MARKER = re.compile(
 )
 
 # --- facts read from the text ----------------------------------------------------------------- #
+
+
+def letters(text: str) -> str:
+    """``text`` as letters and digits only, case folded: spacing, line breaks, hyphenation and
+    punctuation are where a page and a title disagree without being different words."""
+    import unicodedata
+
+    return "".join(ch for ch in unicodedata.normalize("NFKC", text).casefold() if ch.isalnum())
+
+
+def opening(markdown: str) -> str:
+    """The head of the first page (of the whole text when it has no pages), as :func:`letters`."""
+    from doc_assistant.ingest.reading import page_segments
+    from doc_assistant.ingest.tables import strip_spliced_tables
+
+    segments = page_segments(strip_spliced_tables(markdown))
+    return letters(segments[0][1])[:OPENING_CHARS] if segments else ""
+
+
+def title_share(title: str, head: str) -> float | None:
+    """How much of ``title`` the opening carries, in order, around the place it agrees most:
+    the share of its characters in runs of at least :data:`_TITLE_RUN`. None for a title with no
+    letters or digits."""
+    from difflib import SequenceMatcher
+
+    t = letters(title)
+    if not t:
+        return None
+    matcher = SequenceMatcher(None, t, head, autojunk=False)
+    best = matcher.find_longest_match(0, len(t), 0, len(head))
+    start = max(0, best.b - best.a - len(t) // 2)
+    window = head[start : best.b + len(t) - best.a + len(t) // 2]
+    blocks = SequenceMatcher(None, t, window, autojunk=False).get_matching_blocks()
+    return sum(b.size for b in blocks if b.size >= _TITLE_RUN) / len(t)
 
 
 def text_facts(markdown: str) -> dict[str, Any]:
@@ -269,6 +314,20 @@ def _w_year_before_references(r: dict[str, Any]) -> str | None:
     return f"Year {year}, but two of its references are from {edge} or later"
 
 
+def _w_title_not_on_first_page(r: dict[str, Any]) -> str | None:
+    """The title as the machine has it now (extracted, or a catalogue's), against the head of
+    the first page. A title the user typed is theirs and not checked: correcting a scan's misread
+    title is what the editor is for, and the page would disagree with the correction."""
+    title, head = r.get("document_title"), r["metadata"].get("opening")
+    if not title or not head:
+        return None
+    share = title_share(title, head)
+    if share is None or share >= TITLE_ON_OPENING:
+        return None
+    where = "first page" if int(r["text"].get("pages") or 0) else "start of the text"
+    return f"The title is not on the {where}"
+
+
 def _w_text_empty_pages(r: dict[str, Any]) -> str | None:
     text = r["text"]
     pages, empty = int(text.get("pages") or 0), len(text.get("empty_pages") or [])
@@ -289,6 +348,7 @@ WARNINGS: tuple[tuple[str, Callable[[dict[str, Any]], str | None]], ...] = (
     ("tables_uncertain", _w_tables_uncertain),
     ("metadata_missing", _w_metadata_missing),
     ("year_before_references", _w_year_before_references),
+    ("title_not_on_first_page", _w_title_not_on_first_page),
     ("text_empty_pages", _w_text_empty_pages),
 )
 WARNING_IDS: frozenset[str] = frozenset(w for w, _ in WARNINGS)
@@ -378,6 +438,7 @@ def write_record(
                 "authors": bool(authors and authors.strip()),
                 "year": year is not None,
                 "doi": bool(doc.doi),
+                "opening": opening(text) if text is not None else "",
             },
         }
         # What the reading changed (ADR-068), from the sidecar written with this text.
@@ -487,11 +548,15 @@ def run_index_passes(
 
 
 def as_dict(
-    row: ExtractionRecord, current_hash: str | None, document_year: int | None = None
+    row: ExtractionRecord,
+    current_hash: str | None,
+    document_year: int | None = None,
+    document_title: str | None = None,
 ) -> dict[str, Any]:
     """The record as the screens read it. ``document_year`` is the document's year now (its
-    override, else what extraction found), read beside the record rather than stored in it, so
-    a warning that reads it follows an edit without a re-run."""
+    override, else what extraction found) and ``document_title`` the machine's title now (None
+    when the user typed one), read beside the record rather than stored in it, so a warning that
+    reads them follows an edit or an import without a re-run."""
     detail = json.loads(row.detail_json)
     record: dict[str, Any] = {
         "created_at": row.created_at.isoformat(),
@@ -503,11 +568,21 @@ def as_dict(
         },
         "stale": current_hash is not None and row.doc_hash != current_hash,
         "document_year": document_year,
+        "document_title": document_title,
         **{k: detail.get(k, {}) for k in ("text", "metadata", *_PASSES)},
     }
     record["warnings"] = [{"id": w.id, "text": w.text} for w in warnings_for(record)]
     record["summary"] = summary_line(record)
     return record
+
+
+def _read_beside(doc: Document, meta: DocumentMeta | None) -> tuple[int | None, str | None]:
+    """The year and the title the record's warnings read: the year as the reader sees it, and the
+    machine's title unless the user typed one (:func:`_w_title_not_on_first_page`)."""
+    from doc_assistant.library.documents import effective_metadata
+
+    typed = meta is not None and bool(meta.title_override)
+    return effective_metadata(doc, meta)[2], None if typed else doc.title
 
 
 def current_record(document_id: str) -> dict[str, Any] | None:
@@ -519,10 +594,8 @@ def current_record(document_id: str) -> dict[str, Any] | None:
         doc = session.get(Document, document_id)
         if doc is None:
             return as_dict(row, None)
-        from doc_assistant.library.documents import effective_metadata
-
-        year = effective_metadata(doc, session.get(DocumentMeta, document_id))[2]
-        return as_dict(row, doc.doc_hash, year)
+        meta = session.get(DocumentMeta, document_id)
+        return as_dict(row, doc.doc_hash, *_read_beside(doc, meta))
 
 
 def latest_records(session: Session, document_ids: set[str] | None) -> dict[str, dict[str, Any]]:
@@ -545,11 +618,9 @@ def latest_records(session: Session, document_ids: set[str] | None) -> dict[str,
         .join(Document, Document.id == ExtractionRecord.document_id)
         .outerjoin(DocumentMeta, DocumentMeta.document_id == ExtractionRecord.document_id)
     )
-    from doc_assistant.library.documents import effective_metadata
-
     out: dict[str, dict[str, Any]] = {}
     for row, doc, meta in session.execute(query).all():
         if document_ids is not None and row.document_id not in document_ids:
             continue
-        out[row.document_id] = as_dict(row, doc.doc_hash, effective_metadata(doc, meta)[2])
+        out[row.document_id] = as_dict(row, doc.doc_hash, *_read_beside(doc, meta))
     return out

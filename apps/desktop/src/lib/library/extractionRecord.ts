@@ -13,7 +13,9 @@ export function fixFor(w: RecordWarning): WarningFix {
   if (w.id.startsWith('references_')) return { kind: 'rerun', parts: ['references'] }
   if (w.id === 'figures_uncaptioned') return { kind: 'rerun', parts: ['figures'] }
   if (w.id === 'tables_missed' || w.id === 'stale') return { kind: 'rerun', parts: ['text'] }
-  if (w.id === 'metadata_missing' || w.id === 'year_before_references') return { kind: 'metadata' }
+  if (['metadata_missing', 'year_before_references', 'title_not_on_first_page'].includes(w.id)) {
+    return { kind: 'metadata' }
+  }
   return null
 }
 

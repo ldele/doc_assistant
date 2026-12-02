@@ -269,6 +269,10 @@ export function metadataRows(s: CollectionSummary): CardRow[] {
   }
   return [
     meter('missing_title', 'Title', n - m.missing_title, n, m.missing_title, 'missing'),
+    // Only when it happened: a title the document's first page does not carry.
+    ...(m.title_not_on_first_page > 0
+      ? [count('title_not_on_first_page', 'Title not on its first page', m.title_not_on_first_page, 'title_not_on_first_page')]
+      : []),
     meter('missing_authors', 'Authors', n - m.missing_authors, n, m.missing_authors, 'missing'),
     meter('missing_year', 'Year', n - m.missing_year, n, m.missing_year, 'missing'),
     // Only when it happened: a year earlier than two of the document's own references.

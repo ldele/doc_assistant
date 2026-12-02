@@ -6,6 +6,7 @@ export type SummaryIssue =
   | 'no_text'
   | 'flagged'
   | 'missing_title'
+  | 'title_not_on_first_page'
   | 'missing_authors'
   | 'missing_year'
   | 'year_before_references'
@@ -42,6 +43,8 @@ export interface SummaryIndexing {
 
 export interface SummaryMetadata {
   missing_title: number
+  /** The machine's title is not on the document's first page (record version 6). */
+  title_not_on_first_page: number
   missing_authors: number
   missing_year: number
   missing_doi: number

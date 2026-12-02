@@ -1,4 +1,4 @@
-<!-- status: built · updated: 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
+<!-- status: built · updated: 2026-12-02 (record version 6: the title checked against the first page); 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
 
 # Spec: indexing reads the whole document, and says what it found
 
@@ -65,6 +65,21 @@
   public papers it names one, V03 (stored 2021, published 2026; three entries after 2022). It
   cannot see U04, U06 and V09 (stored 2025, published 2026: one 2026 entry each, no different
   from a paper citing work in press) nor U05 (stored 2024, newest entries 2024).
+- **Record version 6** (2026-12-02): the third cross-check, the title against the head of the
+  first page (of the whole text when it has no pages). `metadata` gains `opening`: that head as
+  letters and digits only, case folded, at most `OPENING_CHARS` (1,000), so spacing, line breaks,
+  hyphenation and punctuation cannot read as a different title. It stays out of the API. An
+  eleventh warning and issue, `title_not_on_first_page`, after `year_before_references`, on the
+  Metadata card under *Title*, shown only when not zero, its fix the metadata editor. It reads
+  beside the record like the year: `as_dict` takes the **machine's** title as it stands
+  (`Document.title`, which a catalogue import overwrites), and **none when the user typed one**: a
+  scan's misread title is what the editor is there to correct, and the page would disagree with
+  the correction. On the 52 public papers it flags none of the 50 stored titles, 2,571 of the
+  2,600 pairings of a page with another paper's title, and one of the 28 manifest titles given as
+  a catalogue would: GPipe's, the title of an earlier version of the paper. Extracted titles are
+  read from the first page, so it rarely fires on them; what it catches is a title read past the
+  first page, and an imported title that belongs to another file. A record written before
+  version 6 has no `opening` and warns as before.
 
 ## Goal
 
@@ -163,6 +178,7 @@ document page, the queue row and the summary, so their counts cannot disagree.
 | `tables_missed` | `pages_without_one` not empty | *Pages N, M name a table that wasn't extracted* |
 | `metadata_missing` | any of `metadata.*` false | *No authors* (each field named) |
 | `year_before_references` | the document's year **now** (not stored: an edit clears it at once), and `newest_years[1] > year + YEAR_SLACK` (1), on a `found` or `partial` list. Two entries, because one can be a misread (a *2030 Agenda* in a title, an access date) | *Year Y, but two of its references are from Z or later* |
+| `title_not_on_first_page` | the machine's title **now** (none when the user typed one), and under `TITLE_ON_OPENING` (half) of its letters and digits found in `metadata.opening`, in order, in runs of at least four, around the place it agrees most | *The title is not on the first page* (*on the start of the text* for a document with no pages) |
 | `text_empty_pages` | `empty_pages` covers ≥ 20 % of `pages` | *N pages have no text* |
 | `stale` | `doc_hash` ≠ the document's | *Recorded for an earlier reading of this file* |
 
@@ -172,7 +188,10 @@ five is below any real paper's reference list, and the share is of the document'
 real citations fill most of it, and a stray bracket (an interval, an exponent) leaves it empty.
 `LATER_REFERENCES` (2) is a count of independent readings, not a size: no single misread entry
 can produce two. `YEAR_SLACK` (1) is a preprint's lag: a paper posted late in a year cites work
-whose record is dated the next.
+whose record is dated the next. `TITLE_ON_OPENING` (half) is a majority, as `CITED_SHARE` is: a
+scan's misread letters cost a title a few characters (0.54 on the worst seen), another paper's
+title shares little but common words. `OPENING_CHARS` bounds the record, not the check: the
+furthest a public paper's title ends is 467 characters in.
 
 ## Where it is shown (the wireframe decides the layout)
 

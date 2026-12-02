@@ -46,6 +46,36 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-02 (6) — a document's title checked against its first page
+
+**What.** The third cross-check. The record keeps the head of the first page as letters and
+digits only, at most 1,000 (`metadata.opening`, record version 6). The warning and summary issue
+`title_not_on_first_page` fire when under half the title's letters are found there, in order,
+in runs of four or more: *The title is not on the first page*. Like the year, it reads the title
+as it stands, but only the machine's (`Document.title`, which a catalogue import writes): a title
+the user typed is not checked. Frontend: a Metadata-card row under *Title*, shown only when not
+zero; the fix is the metadata editor. Five new tests.
+
+On the 52 public papers it flags none of the 50 stored titles, 2,571 of 2,600 pairings of a page
+with another paper's title, and one of the 28 manifest titles given as a catalogue would: GPipe's
+v1 title, on a later version of the paper. On the owner's library it names one document, whose
+extracted title came from past its first page; the titles typed there would pass.
+
+**Why.** A wrong title is the first thing a reader of the Library sees, and the record said only
+whether one was present. Extracted titles come from the first page, so the check mostly guards
+imported titles and titles read too far in.
+
+**Rejected.** Words in any order: a page that cites a paper carries most of its title's words
+(0.8 and over for 12 of 2,600 pairings). The longest single run: one misread letter in a scan
+halves it. Storing the outcome: four writers change `Document.title` after indexing. Checking
+the user's own title: correcting a scan's misread title is what the editor is for, and the page
+would disagree with every correction.
+
+**Opens.** Boilerplate taken as a title (*Published in final edited form as:*) is on the first
+page, so this cannot see it; a list of such lines would.
+
+---
+
 ## 2026-12-02 (5) — a document's year checked against its newest references
 
 **What.** The second cross-check. The references pass stores the two newest entry years

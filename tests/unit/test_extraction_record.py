@@ -132,7 +132,7 @@ def _ids(rec: dict[str, Any]) -> set[str]:
 
 def test_a_full_document_records_found_everywhere_and_warns_of_nothing(lib: Path) -> None:
     tables = [ExtractedTable(page=2, index=1, rows=[["a", "b"], ["1", "2"]])]
-    text = splice_tables(_pages(["Intro", "Table 1: means\nrow"]), tables)
+    text = splice_tables(_pages(["A title\n\nIntro", "Table 1: means\nrow"]), tables)
     doc = _doc(lib, "a.pdf", text)
     record.write_record(doc, "index", {"references": _refs(30), "figures": _figs(3, 3)})
     rec = record.current_record(doc)
@@ -282,6 +282,72 @@ def test_the_real_references_pass_keeps_the_two_newest_years_and_the_cited_numbe
     assert facts["newest_years"] == [2025, 2024] and facts["cited_up_to"] == 3
 
 
+# --- the title against the head of the first page (record version 6) -------------------------- #
+
+_OTHER = "Neural Message Passing for Quantum Chemistry"
+
+
+def _title_warnings(lib: Path, title: str | None, first: str, *, fmt: str = "pdf") -> list[str]:
+    text = _pages([first, "More text."]) if fmt == "pdf" else first
+    name = f"t{len(list((lib / 'cache').glob('t*.md')))}.{fmt}"
+    doc = _doc(lib, name, text, fmt=fmt, title=title)
+    record.write_record(doc, "index", {"references": _refs(30)})
+    rec = record.current_record(doc)
+    assert rec is not None
+    return [w["text"] for w in rec["warnings"] if w["id"] == "title_not_on_first_page"]
+
+
+def test_another_papers_title_is_named_and_the_documents_own_is_not(lib: Path) -> None:
+    page = "Journal of Things 12\n\n# Deep Residual Learn-\ning for IMAGE Recognition\nK. He"
+    assert _title_warnings(lib, _OTHER, page) == ["The title is not on the first page"]
+    assert _title_warnings(lib, "Deep Residual Learning for Image Recognition", page) == []
+    assert _title_warnings(lib, None, page) == []
+
+
+def test_a_scans_misread_letters_do_not_hide_the_title(lib: Path) -> None:
+    """The case behind the share: a scanned page reads *Neuroanatom* and *Cireuits*."""
+    page = "Reprinted from a book.\n\n# A Revised Neuroanatom of Frontal-Subcortical Cireuits"
+    title = "A Revised Neuroanatomy of Frontal-Subcortical Circuits"
+    assert _title_warnings(lib, title, page) == []
+
+
+def test_text_with_no_pages_is_read_from_its_start(lib: Path) -> None:
+    assert _title_warnings(lib, _OTHER, "# An HTML article\n\nBody.", fmt="html") == [
+        "The title is not on the start of the text"
+    ]
+
+
+def test_a_typed_title_is_not_checked_and_an_imported_one_is_without_a_re_run(lib: Path) -> None:
+    from doc_assistant.db.models import DocumentMeta
+
+    doc = _doc(lib, "typed.pdf", _pages(["# On Things\n\nBody"]), title="On Things")
+    record.write_record(doc, "index", {"references": _refs(30)})
+    assert "title_not_on_first_page" not in _ids(record.current_record(doc))  # type: ignore[arg-type]
+    with session_scope() as s:  # a catalogue import writes the machine's slot
+        d = s.get(Document, doc)
+        assert d is not None
+        d.title = _OTHER
+    assert "title_not_on_first_page" in _ids(record.current_record(doc))  # type: ignore[arg-type]
+    with session_scope() as s:  # the user's own title is theirs
+        s.add(DocumentMeta(document_id=doc, title_override="Something Else Entirely"))
+    assert "title_not_on_first_page" not in _ids(record.current_record(doc))  # type: ignore[arg-type]
+    with session_scope() as s:
+        assert "title_not_on_first_page" not in _ids(record.latest_records(s, {doc})[doc])
+
+
+def test_the_opening_is_bounded_and_a_record_without_it_warns_as_before(lib: Path) -> None:
+    assert len(record.opening(_pages(["word " * 2000]))) == record.OPENING_CHARS
+    assert record.opening("") == ""
+    doc = _doc(lib, "v5.pdf", _pages(["x"]), title=_OTHER)
+    record.write_record(doc, "index", {"references": _refs(30)})
+    with session_scope() as s:  # a version 5 row has no opening
+        row = s.execute(select(ExtractionRecord)).scalars().one()
+        detail = json.loads(row.detail_json)
+        del detail["metadata"]["opening"]
+        row.detail_json = json.dumps(detail)
+    assert "title_not_on_first_page" not in _ids(record.current_record(doc))  # type: ignore[arg-type]
+
+
 def test_a_page_naming_a_table_none_was_extracted_from_is_named(lib: Path) -> None:
     doc = _doc(
         lib, "a.pdf", _pages(["Table 1: results\nrow", "as Table 1 shows", "Table 2 means"])
@@ -358,7 +424,7 @@ def test_a_pass_this_run_did_not_run_is_carried_from_the_newest_record(lib: Path
 
 
 def test_never_looked_for_is_not_run_not_none_found(lib: Path) -> None:
-    doc = _doc(lib, "a.pdf", _pages(["x"]), splice=None)
+    doc = _doc(lib, "a.pdf", _pages(["A title"]), splice=None)
     record.write_record(doc, "rerun", {})
     rec = record.current_record(doc)
     assert rec and rec["states"] == {

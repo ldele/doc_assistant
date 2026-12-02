@@ -305,6 +305,7 @@ def test_each_count_matches_its_filter(mixed: Path) -> None:
         "tables_uncertain": s.found.record.tables_uncertain,
         "references_short_of_cited": s.found.record.references_short_of_cited,
         "year_before_references": s.metadata.year_before_references,
+        "title_not_on_first_page": s.metadata.title_not_on_first_page,
     }
     assert set(expected) == set(ISSUE_IDS)
     for issue, count in expected.items():

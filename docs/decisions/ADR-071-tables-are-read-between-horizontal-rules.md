@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-30 (accepted as built, all eight points); 2026-11-30 (public eval before and after); 2026-11-30 (built for review); 2026-11-29 (second unseen set: version 4, two bars met); 2026-11-29 (the owner's six ideas weighed); 2026-11-29 (unseen run: bars missed); 2026-11-29 (proposed) · class: append-only -->
+<!-- status: active · updated: 2026-12-02 (the cost on the installed build); 2026-11-30 (accepted as built, all eight points); 2026-11-30 (public eval before and after); 2026-11-30 (built for review); 2026-11-29 (second unseen set: version 4, two bars met); 2026-11-29 (the owner's six ideas weighed); 2026-11-29 (unseen run: bars missed); 2026-11-29 (proposed) · class: append-only -->
 
 # ADR-071 — A table is read as the stretch between its horizontal rules
 
@@ -9,8 +9,9 @@
   owning no table in the record's detail only (the departure *As built* describes). Proposed
   2026-11-29 by Claude Code; built 2026-11-30 (`08d2556`), measured on the public eval the same
   day (`420ecf5`); the private eval set run before and after on 2026-11-30, with retrieval
-  unchanged and answers within run-to-run noise. Still open after acceptance: the cost on the
-  installed build, a re-read of a real library, and the owner's check of the truth files.
+  unchanged and answers within run-to-run noise. Still open after acceptance: a re-read of a
+  real library, and the owner's check of the truth files. The cost on the installed build was
+  measured 2026-12-02 (*Cost on the installed build*, below).
 - **Date:** 2026-11-29
 - **Deciders:** owner + Claude Code
 - **Builds on:** Feature 4a (`ingest/tables.py`, the one allowed splice into the cache, ADR-043),
@@ -518,6 +519,15 @@ with retrieval unchanged or slightly better, so **no regression is seen**. Bound
 questions on 6 papers, written by the agent from tables on pages the finder was developed on, so
 the table gain is optimistic; three trials; two small local models; one machine. Indicative, not
 a verdict. The runs are in a scratch DuckDB outside the repository (`C:\Projects\eval-071-runs.duckdb`).
+
+### Cost on the installed build (2026-12-02)
+
+The engine frozen from `6f75916` indexed the 52 public-corpus papers (1,057 pages) into a new data
+home: 52 of 52, 0 errors, 1,958 s. The splice took a median 0.28 s a paper (0.07-4.7 s, 23.6 s in
+all), about 1.2 % of the run, against 0.16-0.56 s for pdfplumber's splice on three short papers
+(2026-11-28). The slowest papers are full of plots: the continuation check builds every candidate
+box on pages that set no caption, and `_is_chart` reads the page's drawings once per box. Detail
+in `docs/performance.md` § Ingest.
 
 ## Confidence
 

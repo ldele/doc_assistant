@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -85,6 +85,7 @@ measured ~35 s against ~2.4 s warm. That is the file cache, not the code.
 | ⇒ **embed ≈ 15 ms per 1,000 characters of text** | | file size in MB is the **wrong** predictor; characters is the right one |
 | Full re-embed of the corpus | **~2.1 min** (GPU) · ~17 min (CPU) | forced by any change to stored chunk text |
 | Indexing's whole-document passes (0.9.0): figures + table splice + references | **0.2-0.7 s** per paper, installed build · 1.5-2 s dev venv | PDF only; see below |
+| ADR-071's table splice alone, installed build | **0.28 s median**, 0.45 s mean, 0.07-4.7 s per paper (52 papers) | about 1.2 % of indexing; paid on pages with no table too, see below |
 
 **The 0.9.0 passes, measured 2026-11-28** (`docs/specs/ingestion-record.md`). The frozen build on
 torch 2.14.1+cpu, a new data home, the three public RG-012 papers (5-11 pages): figures 0.03-0.11 s,
@@ -95,6 +96,18 @@ The splice scales with the pages that name a table, figures with the pages that 
 10,000 papers, 0.2-2 s each adds roughly 0.5-5.5 hours next to the text extraction above (14.7 s
 mean, about 41 hours), against session 2's estimate of 5 s per document (about 14 hours). A book
 with hundreds of pages was not measured.
+
+**ADR-071's table splice, measured 2026-12-02** on the installed build: the engine frozen from
+`6f75916` (torch 2.14.1+cpu), a new data home, the 52 public-corpus papers (1,057 pages, median 15,
+longest 115). All 52 indexed, 0 errors, in 1,958 s (about 38 s a paper, CPU embedding included);
+the frozen build extracts serially. The splice, from each document's `.tables.json`: median
+0.28 s, mean 0.45 s, 0.07-4.7 s, 23.6 s in all, so about 1.2 % of the run. Per page: median
+0.018 s, at most 0.26 s. The dev venv gives the same times paper by paper. **The slow papers are
+papers full of plots, not papers full of tables:** `relational_rnn_santoro_2018` (18 pages, 2 read
+for tables) takes 4.7 s. On a page with no table caption the finder still builds every candidate
+box, to see whether a table carries on from the page before, and `_is_chart` re-reads the page's
+drawings once per box (29 `get_drawings` calls for 18 pages; 6 of 8.8 s under the profiler). At
+10,000 papers the mean gives about 1.25 hours next to about 41 hours of text extraction.
 
 ### What each stage costs, as a share — the portable version
 

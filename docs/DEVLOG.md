@@ -46,6 +46,28 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-02 (2) — ADR-071's table splice on the installed build
+
+**What.** Re-froze the engine from `6f75916` on torch 2.14.1+cpu (RELEASE.md §3; the dev venv
+back on `cu130` after) and indexed the 52 public-corpus papers (1,057 pages) into a new data home,
+`C:\Projects\pv-071-cost`, through the frozen engine's API. No installer was bundled; nothing is
+a release artifact. 52 of 52 indexed, 0 errors, 1,958 s. The table splice: median 0.28 s a paper,
+0.07-4.7 s, about 1.2 % of the run. `docs/performance.md` § Ingest and ADR-071 record it.
+
+**Why.** ADR-071's open item: the splice's cost had only been measured in the dev venv, and the
+installed one (0.16-0.56 s) was pdfplumber's, on three short papers.
+
+**Rejected.** The three RG-012 papers again: too short to say anything about a long paper. The
+115-page U10 is among the 52.
+
+**Opens.** The slow papers are papers full of plots (4.7 s for `relational_rnn_santoro_2018`, 2
+pages read): the continuation check builds every candidate box on pages that set no caption, and
+`_is_chart` reads the page's drawings once per box. A cheaper order is possible (rules first, the
+drawings once per page). Seen once: the engine's process ended with a segmentation fault when the
+script stopped it after the run; not reproduced idle twice nor after indexing one more document.
+
+---
+
 ## 2026-12-02 — a table caption set on several lines owns the table under it
 
 **What.** `ingest/table_rules.py`: a table caption now carries every line it runs on. The next

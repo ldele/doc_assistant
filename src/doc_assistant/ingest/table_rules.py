@@ -29,6 +29,7 @@ hashes string constants, not compiled patterns.
 from __future__ import annotations
 
 import re
+import struct
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
@@ -168,11 +169,56 @@ def _runs(ws: Sequence[Word]) -> list[list[Word]]:
     return out
 
 
-def _rules(page: Any) -> tuple[list[Rule], list[Rule]]:
-    """Horizontal and vertical rules, whether drawn as paths or as thin images."""
+@dataclass
+class _Ink:
+    """What a page draws, sorted for the finder: its rules, the start of each curve or slanted
+    stroke (a chart's lines) and its pictures."""
+
+    across: list[Rule]
+    down: list[Rule]
+    odd: list[Any]
+    pictures: list[Box]
+
+
+@dataclass
+class _Page:
+    """One page as the finder reads it. The gate, the boxes, each box's chart check, the captions
+    and the next page's continuation check all want the same words and drawings; reading them
+    from the PDF once is most of the pass's time on a page full of plots."""
+
+    page: Any
+    words: list[Word]
+    lines: list[tuple[float, float, list[Word]]]
+    ink: _Ink | None = None
+
+
+def _read(page: Any) -> _Page:
+    words = page.get_text("words")
+    return _Page(page, words, _visual_lines(words))
+
+
+def _ink(p: _Page) -> _Ink:
+    """The page's drawings, read on first use: most pages the gate turns away never need them."""
+    if p.ink is None:
+        p.ink = _read_ink(p.page)
+    return p.ink
+
+
+def _read_ink(page: Any) -> _Ink:
+    """Horizontal and vertical rules, whether drawn as paths or as thin images; and what makes a
+    stretch a chart (:func:`_is_chart`)."""
     import pymupdf
 
     drawings = page.get_drawings()
+    images = [i["bbox"] for i in page.get_image_info()]
+    odd = [
+        (it[1].x, it[1].y)
+        for d in drawings
+        for it in d["items"]
+        if it[0] == "c"
+        or (it[0] == "l" and min(abs(it[1].x - it[2].x), abs(it[1].y - it[2].y)) > SLANT_MIN)
+    ]
+    pictures = [b for b in images if min(b[2] - b[0], b[3] - b[1]) > PICTURE_MIN]
     rects = [d["rect"] for d in drawings if min(d["rect"].width, d["rect"].height) < 2]
     for d in drawings:
         for it in d["items"]:
@@ -186,7 +232,7 @@ def _rules(page: Any) -> tuple[list[Rule], list[Rule]]:
                     )
     rects += [
         r
-        for r in (pymupdf.Rect(i["bbox"]) for i in page.get_image_info())  # type: ignore[no-untyped-call]
+        for r in (pymupdf.Rect(b) for b in images)  # type: ignore[no-untyped-call]
         if min(r.width, r.height) < RULE_THICKNESS
     ]
     across: list[list[float]] = []
@@ -204,33 +250,24 @@ def _rules(page: Any) -> tuple[list[Rule], list[Rule]]:
             last[2] = max(last[2], x1)
         else:
             joined.append([y, x0, x1])
-    return [(s[0], s[1], s[2]) for s in joined if s[2] - s[1] > RULE_MIN_LENGTH], down
+    across_rules = [(s[0], s[1], s[2]) for s in joined if s[2] - s[1] > RULE_MIN_LENGTH]
+    return _Ink(across_rules, down, odd, pictures)
 
 
-def _is_chart(page: Any, box: Box) -> bool:
-    """Curves, slanted strokes or a picture inside the box: a plot or a diagram, not a table."""
-    import pymupdf
+def _is_chart(ink: _Ink, box: Box) -> bool:
+    """Curves, slanted strokes or a picture inside the box: a plot or a diagram, not a table.
 
-    area = pymupdf.Rect(box)  # type: ignore[no-untyped-call]
-    odd = 0
-    for d in page.get_drawings():
-        for it in d["items"]:
-            if it[0] == "c" or (
-                it[0] == "l" and min(abs(it[1].x - it[2].x), abs(it[1].y - it[2].y)) > SLANT_MIN
-            ):
-                odd += bool(area.contains(it[1]))  # type: ignore[no-untyped-call]
-    pictures = 0
-    for i in page.get_image_info():
-        x0, y0, x1, y1 = i["bbox"]
-        if (
-            min(x1 - x0, y1 - y0) > PICTURE_MIN
-            and x0 < box[2]
-            and x1 > box[0]
-            and y0 < box[3]
-            and y1 > box[1]
-        ):
-            pictures += 1
-    return odd >= CHART_STROKES or pictures > 0
+    A stroke is inside when it starts in the box, its top and left edges included, its bottom and
+    right edges not, compared in single precision: the rule MuPDF's own point-in-rectangle test
+    applies, written out because calling it once per stroke was the pass's slowest step. The
+    strokes' starts are MuPDF's own and so already single precision; only the box is rounded."""
+    left, top, right, bottom = (struct.unpack("f", struct.pack("f", v))[0] for v in box)
+    odd = sum(left <= x < right and top <= y < bottom for x, y in ink.odd)
+    picture = any(
+        x0 < box[2] and x1 > box[0] and y0 < box[3] and y1 > box[1]
+        for x0, y0, x1, y1 in ink.pictures
+    )
+    return odd >= CHART_STROKES or picture
 
 
 def _split_cells(ws: Sequence[Word], down: Sequence[Rule]) -> list[list[Any]]:
@@ -361,14 +398,16 @@ def _open_foot(
 # --- boxes and grids --------------------------------------------------------------------------- #
 
 
-def _boxes(page: Any) -> list[tuple[Box, list[Word], list[Rule]]]:
-    """Each table's box, its words (heads above the top rule included) and the page's verticals."""
+def _boxes(p: _Page) -> list[tuple[Box, list[Word], list[Rule]]]:
+    """Each table's box, its words (heads above the top rule included) and the page's verticals.
+    A page drawing fewer than two horizontal rules has none, and its words are not grouped."""
+    ink = _ink(p)
+    across, down = ink.across, ink.down
+    if len(across) < 2:
+        return []
     words = [
-        w
-        for w in page.get_text("words")
-        if not (w[3] - w[1] > 2.5 * (w[2] - w[0]) and len(w[4]) > 2)
+        w for w in p.words if not (w[3] - w[1] > 2.5 * (w[2] - w[0]) and len(w[4]) > 2)
     ]  # rotated column heads are left out
-    across, down = _rules(page)
     lines = _visual_lines(words)
     groups: list[list[Rule]] = []
     for y, x0, x1 in sorted(across):
@@ -379,7 +418,7 @@ def _boxes(page: Any) -> list[tuple[Box, list[Word], list[Rule]]]:
                 if (
                     not _caption_between(between, x0, x1)
                     and not _prose_between(between, x0, x1, down)
-                    and y - gy < MAX_TABLE_SHARE * page.rect.height
+                    and y - gy < MAX_TABLE_SHARE * p.page.rect.height
                 ):
                     g.append((y, x0, x1))
                     break
@@ -391,7 +430,7 @@ def _boxes(page: Any) -> list[tuple[Box, list[Word], list[Rule]]]:
             continue
         box: Box = (min(s[1] for s in g), g[0][0], max(s[2] for s in g), g[-1][0])
         box = _open_foot(lines, box, g, down)
-        if _is_chart(page, box):
+        if _is_chart(ink, box):
             continue
         inside = [
             w
@@ -488,9 +527,8 @@ def checks(rows: Sequence[Sequence[str]]) -> list[str]:
 Caption = tuple[float, float, float, float, list[float], str]
 
 
-def _captions(page: Any) -> list[Caption]:
-    lines = _visual_lines(page.get_text("words"))
-    across: list[Rule] | None = None
+def _captions(p: _Page) -> list[Caption]:
+    lines = p.lines
     out: list[Caption] = []
     for i, (t, b, ws) in enumerate(lines):
         for run in _runs(ws):
@@ -502,8 +540,7 @@ def _captions(page: Any) -> list[Caption]:
             for t2, b2, ws2 in lines[i + 1 :]:
                 if t2 - foot > CAPTION_LEADING * h:
                     break
-                if across is None:
-                    across = _rules(page)[0]
+                across = _ink(p).across  # read only when a caption runs on
                 mid, mid2 = (top + foot) / 2, (t2 + b2) / 2  # word boxes overlap a rule set tight
                 if any(mid < y < mid2 and min(x1, r1) - max(x0, r0) > 0 for y, r0, r1 in across):
                     break
@@ -550,11 +587,15 @@ def _inside(a: Box, b: Box) -> bool:
 
 def page_names_a_table(page: Any) -> bool:
     """Whether the page sets a table caption: at the start of a text line, or of a column run."""
-    return bool(_PAGE_GATE.search(page.get_text()) or _captions(page))
+    return _names_a_table(_read(page))
+
+
+def _names_a_table(p: _Page) -> bool:
+    return bool(_PAGE_GATE.search(p.page.get_text()) or _captions(p))
 
 
 def _continues_from(
-    page: Any, boxes: Sequence[tuple[Box, list[Word], list[Rule]]], previous: Any
+    p: _Page, boxes: Sequence[tuple[Box, list[Word], list[Rule]]], previous: Any
 ) -> bool:
     """Whether the page's first table carries on a table from ``previous``: it opens the page
     (nothing above it but a running head and a *Continued* line) and the page before draws two
@@ -564,10 +605,10 @@ def _continues_from(
         return False
     box, inside, _down = min(boxes, key=lambda b: b[0][1])
     top = min(min(w[1] for w in inside), box[1])
-    above = [ws for t, b, ws in _visual_lines(page.get_text("words")) if b <= top + 1]
+    above = [ws for t, b, ws in p.lines if b <= top + 1]
     if len(above) > CONTINUED_LINES_ABOVE or any(len(ws) >= PROSE_WORDS for ws in above):
         return False
-    across, _ = _rules(previous)
+    across = _read_ink(previous).across
     aligned = [
         r for r in across if abs(r[1] - box[0]) < RULE_ALIGN and abs(r[2] - box[2]) < RULE_ALIGN
     ]
@@ -580,15 +621,16 @@ def find_on_page(page: Any, *, gated: bool = True, previous: Any = None) -> Page
 
     A box inside another box is the same table seen twice and is dropped."""
     result = PageTables()
+    p = _read(page)
     boxes = None
-    if gated and not page_names_a_table(page):
+    if gated and not _names_a_table(p):
         if previous is None:
             return result
-        boxes = _boxes(page)
-        if not _continues_from(page, boxes, previous):
+        boxes = _boxes(p)
+        if not _continues_from(p, boxes, previous):
             return result
     result.read = True
-    boxes = _boxes(page) if boxes is None else boxes
+    boxes = _boxes(p) if boxes is None else boxes
     boxes = [
         x
         for i, x in enumerate(boxes)
@@ -603,7 +645,5 @@ def find_on_page(page: Any, *, gated: bool = True, previous: Any = None) -> Page
             result.uncertain.append(UncertainTable(box, reasons))
         else:
             result.tables.append(FoundTable(box, rows))
-    result.captions_without_table = _captions_owning_none(
-        _captions(page), [b for b, _w, _d in boxes]
-    )
+    result.captions_without_table = _captions_owning_none(_captions(p), [b for b, _w, _d in boxes])
     return result

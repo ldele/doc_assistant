@@ -7,6 +7,8 @@ box, a line of running text inside a table, a sentence that starts with *Table N
 
 from __future__ import annotations
 
+import struct
+
 import pymupdf
 import pytest
 
@@ -196,7 +198,7 @@ def test_a_caption_ends_at_the_rule_over_its_table(page: pymupdf.Page) -> None:
     for i, row in enumerate(ROWS):
         _row(page, 113 + 11 * i, row)
     _rule(page, 140)
-    (caption,) = table_rules._captions(page)
+    (caption,) = table_rules._captions(table_rules._read(page))
     assert len(caption[4]) == 1
 
 
@@ -339,3 +341,31 @@ def test_a_note_under_a_closed_table_is_not_taken_in(page: pymupdf.Page) -> None
     page.insert_text((X0, foot + 22), "Scores are means of three runs.", fontsize=8)
     rows = table_rules.find_on_page(page).tables[0].rows
     assert rows == ROWS
+
+
+# --- a chart's strokes, counted without PyMuPDF ---------------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    "point",
+    [(72.0, 150.0), (400.0, 150.0), (200.0, 100.0), (200.0, 200.0), (399.9999694824219, 150.0)],
+)
+def test_a_stroke_is_inside_a_box_by_pymupdfs_own_rule(point: tuple[float, float]) -> None:
+    """The chart check writes out MuPDF's point-in-rectangle test (top and left edges in, bottom
+    and right out, single precision); a PyMuPDF that changed the rule would fail here. The last
+    point is the largest single-precision value under 400, as MuPDF gives a stroke's start."""
+    box = (72.0, 100.0, 400.0, 200.0)
+    ink = table_rules._Ink([], [], [point] * table_rules.CHART_STROKES, [])
+    inside = pymupdf.Rect(box).contains(pymupdf.Point(point))
+    assert table_rules._is_chart(ink, box) == bool(inside)
+
+
+def test_a_box_edge_is_compared_in_single_precision() -> None:
+    """0.1 has no exact single-precision value: a stroke starting at its rounded value is on the
+    right edge, so outside, as MuPDF has it."""
+    edge = 0.1
+    start = struct.unpack("f", struct.pack("f", edge))[0]
+    box = (0.0, 0.0, edge, 1.0)
+    ink = table_rules._Ink([], [], [(start, 0.5)] * table_rules.CHART_STROKES, [])
+    assert not pymupdf.Rect(box).contains(pymupdf.Point(start, 0.5))
+    assert not table_rules._is_chart(ink, box)

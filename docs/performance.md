@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -86,6 +86,7 @@ measured ~35 s against ~2.4 s warm. That is the file cache, not the code.
 | Full re-embed of the corpus | **~2.1 min** (GPU) · ~17 min (CPU) | forced by any change to stored chunk text |
 | Indexing's whole-document passes (0.9.0): figures + table splice + references | **0.2-0.7 s** per paper, installed build · 1.5-2 s dev venv | PDF only; see below |
 | ADR-071's table splice alone, installed build | **0.28 s median**, 0.45 s mean, 0.07-4.7 s per paper (52 papers) | about 1.2 % of indexing; paid on pages with no table too, see below |
+| ADR-071's table splice after the finder reads each page's drawings once (dev venv) | **0.11 s median**, 0.17 s mean, 0.02-1.3 s per paper (52 papers) | was 0.18 s median, 0.35 s mean, up to 4.7 s on the same run; same output on every page |
 
 **The 0.9.0 passes, measured 2026-11-28** (`docs/specs/ingestion-record.md`). The frozen build on
 torch 2.14.1+cpu, a new data home, the three public RG-012 papers (5-11 pages): figures 0.03-0.11 s,

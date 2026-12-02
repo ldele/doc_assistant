@@ -529,6 +529,10 @@ all), about 1.2 % of the run, against 0.16-0.56 s for pdfplumber's splice on thr
 box on pages that set no caption, and `_is_chart` reads the page's drawings once per box. Detail
 in `docs/performance.md` § Ingest.
 
+The same day the finder was changed to read each page's words and drawings once: on the same 52
+papers in the dev venv the pass went from 18.4 s to 8.6 s in all (slowest paper 4.7 s to 1.3 s),
+with the same result on every page. DEVLOG 2026-12-02 (3).
+
 ## Confidence
 
 **Low to moderate.** The gap to today's pass is large and has now held twice on documents the rule

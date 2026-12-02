@@ -46,6 +46,31 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-02 (3) — the table finder reads a page's drawings once
+
+**What.** `ingest/table_rules.py`: a page's words and drawings are read from the PDF once and
+shared (`_Page`, `_Ink`). Before, the gate, the boxes, the captions and each box's chart check read
+them again. A page with fewer than two horizontal rules returns no boxes before its words are
+grouped. `_is_chart` counts a chart's strokes with plain comparisons, written out from MuPDF's
+point-in-rectangle rule (top and left edges in, single precision), instead of one PyMuPDF call
+per stroke. Two tests pin that rule to PyMuPDF's own.
+Over the 52 public papers (1,057 pages, dev venv, best of three), the same result on every page,
+gated and ungated. The pass went from 18.4 s to 8.6 s in all: median 0.18 to 0.11 s a paper,
+slowest 4.7 to 1.3 s (`relational_rnn_santoro_2018`).
+
+**Why.** Entry (2) below: the papers full of plots were slow because the same drawings were read
+once per candidate box, on pages that set no caption too.
+
+**Rejected.** Reading rules before words on gated pages only: the shared read covers that page and
+every other. Rounding each stroke's start to single precision: MuPDF's starts already are (0 of
+325,564 coordinates differ on the three slowest papers), so only the box is rounded.
+
+**Opens.** The finder's bytecode is in the PDF fingerprint, so every PDF is read again on the next
+index. `6f75916` already changed it since the last release, so 0.9.0 pays that re-read once either
+way. What remains on a plot-heavy page is `get_drawings` itself and the loop over its strokes.
+
+---
+
 ## 2026-12-02 (2) — ADR-071's table splice on the installed build
 
 **What.** Re-froze the engine from `6f75916` on torch 2.14.1+cpu (RELEASE.md §3; the dev venv

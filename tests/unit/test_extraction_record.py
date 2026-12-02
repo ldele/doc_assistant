@@ -81,13 +81,20 @@ def _doc(
 
 
 def _refs(
-    entries: int, *, heading: bool = True, notes: list[str] | None = None
+    entries: int,
+    *,
+    heading: bool = True,
+    notes: list[str] | None = None,
+    numbered: bool | None = None,
+    cited_up_to: int | None = None,
 ) -> tuple[str, dict[str, Any]]:
     return "ok", {
         "heading": heading,
         "entries": entries,
         "without_year": 0,
         "matched": 0,
+        "numbered": numbered,
+        "cited_up_to": cited_up_to,
         "notes": notes or [],
         "seconds": 0.0,
     }
@@ -168,6 +175,51 @@ def test_a_short_list_is_partial_and_a_full_one_is_not(lib: Path) -> None:
     )
     rec = record.current_record(a)
     assert rec and rec["states"]["references"] == "found" and "references_few" not in _ids(rec)
+
+
+# --- the body's citations against the list (record version 4) --------------------------------- #
+
+
+def _refs_warnings(lib: Path, refs: tuple[str, dict[str, Any]]) -> list[dict[str, str]]:
+    doc = _doc(lib, "c.pdf", _pages(["x"]))
+    record.write_record(doc, "index", {"references": refs, "figures": _figs(0, 0)})
+    rec = record.current_record(doc)
+    assert rec is not None
+    return [w for w in rec["warnings"] if w["id"].startswith("references_")]
+
+
+def test_a_body_citing_a_list_that_was_not_found_says_so_once(lib: Path) -> None:
+    """KI-101: the list is on the page but not found. One warning, the one that says it exists."""
+    refs = _refs(0, heading=False, notes=["no references heading detected"], cited_up_to=47)
+    assert _refs_warnings(lib, refs) == [
+        {
+            "id": "references_short_of_cited",
+            "text": "The text cites references up to [47], but none were found",
+        }
+    ]
+
+
+def test_a_numbered_list_one_short_of_the_body_is_named_and_a_full_one_is_not(lib: Path) -> None:
+    short = _refs_warnings(lib, _refs(59, numbered=True, cited_up_to=60))
+    assert [w["text"] for w in short] == [
+        "The text cites references up to [60], but only 59 were found"
+    ]
+    assert _refs_warnings(lib, _refs(60, numbered=True, cited_up_to=60)) == []
+
+
+def test_a_short_list_the_body_cites_past_is_named_once_not_twice(lib: Path) -> None:
+    ids = [w["id"] for w in _refs_warnings(lib, _refs(1, numbered=True, cited_up_to=30))]
+    assert ids == ["references_short_of_cited"]
+
+
+def test_bracketed_numbers_beside_an_author_year_list_are_footnotes(lib: Path) -> None:
+    assert _refs_warnings(lib, _refs(37, numbered=False, cited_up_to=40)) == []
+
+
+def test_a_record_without_the_cited_number_warns_as_before(lib: Path) -> None:
+    """Records written before version 4 have no ``cited_up_to``: nothing new fires."""
+    ids = [w["id"] for w in _refs_warnings(lib, _refs(0, heading=False))]
+    assert ids == ["references_none"]
 
 
 def test_a_page_naming_a_table_none_was_extracted_from_is_named(lib: Path) -> None:

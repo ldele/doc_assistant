@@ -293,6 +293,10 @@ function recordedRows(s: CollectionSummary): CardRow[] {
     count('references_heading_only', 'A references heading, but no entries', r.references_heading_only, 'references_heading_only'),
     count('references_none', 'No reference list found', r.references_none, 'references_none'),
     count('references_few', 'Only a few references found', r.references_few, 'references_few'),
+    // Only when it happened: the body cites a higher number than the list holds.
+    ...(r.references_short_of_cited > 0
+      ? [count('references_short_of_cited', 'Cite more references than were found', r.references_short_of_cited, 'references_short_of_cited')]
+      : []),
     count('references_not_looked_for', 'Not looked for yet', r.references_not_looked_for, 'references_not_looked_for'),
   ]
   if (pdfs > 0) {

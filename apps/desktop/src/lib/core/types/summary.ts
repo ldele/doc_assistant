@@ -19,6 +19,7 @@ export type SummaryIssue =
   | 'references_heading_only'
   | 'references_none'
   | 'references_few'
+  | 'references_short_of_cited'
   | 'references_not_looked_for'
   | 'figures_uncaptioned'
   | 'tables_missed'
@@ -59,6 +60,7 @@ export interface SummaryRecord {
   references_heading_only: number
   references_none: number
   references_few: number
+  references_short_of_cited: number
   references_not_looked_for: number
   figures_uncaptioned_documents: number
   figures_uncaptioned: number

@@ -1,4 +1,4 @@
-<!-- status: built · updated: 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
+<!-- status: built · updated: 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
 
 # Spec: indexing reads the whole document, and says what it found
 
@@ -44,6 +44,17 @@
   an eighth warning and issue, `tables_uncertain`, after `tables_missed`, shown in the summary only
   when not zero; a page whose table was set aside is not also counted as missed. Rule 4's
   fingerprint now hashes `table_rules` and PyMuPDF's version instead of pdfplumber's.
+- **Record version 4** (2026-12-02): the first cross-check, two readings of the same text checked
+  against each other. `references` gains `numbered` (most entries open with their number) and
+  `cited_up_to` (`citations.cited_up_to`: the highest number the body cites in brackets, read
+  before the list and outside table rows, kept only when the cited numbers fill
+  `CITED_SHARE` (half) of 1..N). A ninth warning and issue, `references_short_of_cited`, before
+  `references_none`, shown in the summary only when not zero; when it fires, `references_none`,
+  `references_heading_only` and `references_few` do not, so a document says one thing about its
+  list. On the 52 public papers it names two, both real: U08's list, never found (KI-101), and
+  U09's, one entry short; it misses V07 and V12 (two and one short), whose last entries the body
+  never cites in brackets. A record written before version 4 has no `cited_up_to` and warns as
+  before.
 
 ## Goal
 
@@ -134,7 +145,8 @@ document page, the queue row and the summary, so their counts cannot disagree.
 | Warning | Reads | Says |
 |---|---|---|
 | `figures_descriptions_dropped` | `figures.descriptions_dropped > 0` (a paid description whose figure area changed) | *N figure descriptions dropped because the figure areas changed* |
-| `references_none` | `references_state == none_found` | *No reference list found* + the parser's note |
+| `references_short_of_cited` | `cited_up_to >= REFERENCES_FEW`, `entries < cited_up_to`, and the list is `numbered` or empty (beside an author-year list, bracketed numbers are footnotes). A lower bound: an entry the body never cites in brackets is not missed by it | *The text cites references up to [N], but only M were found* (or *none were*) |
+| `references_none` | `references_state == none_found`, and not `references_short_of_cited` | *No reference list found* + the parser's note |
 | `references_heading_only` | `references.heading` and `entries == 0` | *A references heading, but no entries* |
 | `references_few` | `partial`: `0 < entries < REFERENCES_FEW` (5) | *Only N references found* |
 | `figures_uncaptioned` | `figures.found > 0` and `with_caption < found` | *N figures without a caption* |
@@ -145,6 +157,8 @@ document page, the queue row and the summary, so their counts cannot disagree.
 
 `REFERENCES_FEW` and the 20 % share are **structural** (named in `record.py` with why), not tuned:
 five is below any real paper's reference list, and the share is of the document's own pages.
+`CITED_SHARE` is a share of 1..N for the same reason: every entry of a numbered list is cited, so
+real citations fill most of it, and a stray bracket (an interval, an exponent) leaves it empty.
 
 ## Where it is shown (the wireframe decides the layout)
 

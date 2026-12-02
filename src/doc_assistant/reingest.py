@@ -550,6 +550,7 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
     from doc_assistant.db.models import Citation
     from doc_assistant.db.session import session_scope
     from doc_assistant.ingest.citations import (
+        cited_up_to,
         extract_from_markdown,
         load_library_candidates,
         match_to_library,
@@ -588,6 +589,8 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
             entries=len(result.citations),
             without_year=sum(1 for c in result.citations if c.year is None),
             matched=matched,
+            numbered=result.numbered,
+            cited_up_to=cited_up_to(text),
             notes=list(result.notes),
             seconds=round(time.perf_counter() - started, 3),
         )

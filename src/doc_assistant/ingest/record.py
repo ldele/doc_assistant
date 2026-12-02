@@ -36,8 +36,9 @@ from doc_assistant.db.session import session_scope
 log = structlog.get_logger(__name__)
 
 #: 2 since ADR-068: ``text.reading`` says what the reading changed in the passages. 3 since
-#: ADR-071: ``tables`` gains ``uncertain_pages`` and ``captions_without_table``.
-RECORD_VERSION = 3
+#: ADR-071: ``tables`` gains ``uncertain_pages`` and ``captions_without_table``. 4: ``references``
+#: gains ``numbered`` and ``cited_up_to``, for the cross-check of the body against the list.
+RECORD_VERSION = 4
 
 #: The newest rows kept per document. Enough for a fix's before and after with room for a few
 #: re-runs between; a structural bound so the table grows with the library, not with its history.
@@ -165,9 +166,36 @@ def _w_figures_descriptions_dropped(r: dict[str, Any]) -> str | None:
     return f"{noun} dropped because the figure areas changed"
 
 
+def _cited_beyond(r: dict[str, Any]) -> int | None:
+    """The highest number the body cites, when the reference list holds fewer entries: a list
+    cut short, or one never found (KI-101). Two readings of the same text checked against each
+    other, so it needs no count tuned to a library.
+
+    Compared only when the list is numbered or no entry was read: beside a list in author-year
+    order, bracketed numbers are footnotes. A lower bound: entries the body never cites in
+    brackets, or cites as superscripts, cannot be missed by it."""
+    refs = r["references"]
+    if r["states"]["references"] not in ("found", "partial", "none_found"):
+        return None
+    cited = int(refs.get("cited_up_to") or 0)
+    entries = int(refs.get("entries") or 0)
+    if cited < REFERENCES_FEW or not (refs.get("numbered") or entries == 0):
+        return None
+    return cited if entries < cited else None
+
+
+def _w_references_short_of_cited(r: dict[str, Any]) -> str | None:
+    cited = _cited_beyond(r)
+    if cited is None:
+        return None
+    entries = int(r["references"].get("entries") or 0)
+    found = "none were" if not entries else f"only {entries} {'was' if entries == 1 else 'were'}"
+    return f"The text cites references up to [{cited}], but {found} found"
+
+
 def _w_references_none(r: dict[str, Any]) -> str | None:
     refs = r["references"]
-    if r["states"]["references"] != "none_found" or refs.get("heading"):
+    if r["states"]["references"] != "none_found" or refs.get("heading") or _cited_beyond(r):
         return None
     note = (refs.get("notes") or [None])[0]
     return "No reference list found" + (f" ({note})" if note else "")
@@ -175,13 +203,13 @@ def _w_references_none(r: dict[str, Any]) -> str | None:
 
 def _w_references_heading_only(r: dict[str, Any]) -> str | None:
     refs = r["references"]
-    if r["states"]["references"] == "none_found" and refs.get("heading"):
+    if r["states"]["references"] == "none_found" and refs.get("heading") and not _cited_beyond(r):
         return "A references heading, but no entries"
     return None
 
 
 def _w_references_few(r: dict[str, Any]) -> str | None:
-    if r["states"]["references"] != "partial":
+    if r["states"]["references"] != "partial" or _cited_beyond(r):
         return None
     return f"Only {_plural(int(r['references']['entries']), 'reference', 'references')} found"
 
@@ -228,6 +256,7 @@ def _w_text_empty_pages(r: dict[str, Any]) -> str | None:
 #: Every warning, in the order a reader should meet them. Ids are API values and summary issues.
 WARNINGS: tuple[tuple[str, Callable[[dict[str, Any]], str | None]], ...] = (
     ("figures_descriptions_dropped", _w_figures_descriptions_dropped),
+    ("references_short_of_cited", _w_references_short_of_cited),
     ("references_none", _w_references_none),
     ("references_heading_only", _w_references_heading_only),
     ("references_few", _w_references_few),

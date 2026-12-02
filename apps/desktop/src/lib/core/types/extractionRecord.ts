@@ -54,6 +54,10 @@ export interface ReferencesSection {
   entries: number | null
   without_year: number | null
   matched: number | null
+  /** Most entries open with their number (record version 4). */
+  numbered: boolean | null
+  /** The highest reference number the body cites in brackets, when they read as citations. */
+  cited_up_to: number | null
   notes: string[]
   seconds: number | null
   reason: string | null

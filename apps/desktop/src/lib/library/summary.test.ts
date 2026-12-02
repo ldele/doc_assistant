@@ -62,6 +62,7 @@ function summary(over: Partial<CollectionSummary> = {}): CollectionSummary {
         references_heading_only: 0,
         references_none: 0,
         references_few: 0,
+        references_short_of_cited: 0,
         references_not_looked_for: 0,
         figures_uncaptioned_documents: 0,
         figures_uncaptioned: 0,
@@ -289,6 +290,12 @@ test('once a document has a record, each pass is split by state and a zero opens
     }),
   ).find((r) => r.key === 'figures_descriptions_dropped') as CountRow
   assert.deepEqual([dropped.count, dropped.issue], [1, 'figures_descriptions_dropped'])
+  // So does the row for a body citing more references than its list holds.
+  assert.ok(!rows.some((r) => r.key === 'references_short_of_cited'))
+  const short = foundRows(
+    summary({ documents: 2, found: { ...summary().found, record: { ...summary().found.record, recorded: 2, references_short_of_cited: 1 } } }),
+  ).find((r) => r.key === 'references_short_of_cited') as CountRow
+  assert.deepEqual([short.count, short.issue, short.label], [1, 'references_short_of_cited', 'Cite more references than were found'])
   assert.ok(!rows.some((r) => r.key === 'references-not-read'))
   const none = foundRows(
     summary({

@@ -192,6 +192,7 @@ ISSUES: dict[str, Callable[[_Facts], bool]] = {
     "references_heading_only": _warned("references_heading_only"),
     "references_none": _warned("references_none"),
     "references_few": _warned("references_few"),
+    "references_short_of_cited": _warned("references_short_of_cited"),
     "references_not_looked_for": _refs_not_looked_for,
     "figures_uncaptioned": _warned("figures_uncaptioned"),
     "tables_missed": _warned("tables_missed"),
@@ -281,6 +282,8 @@ class RecordCounts:
     references_heading_only: int = 0
     references_none: int = 0
     references_few: int = 0
+    #: Documents whose body cites more references than their list holds (record version 4).
+    references_short_of_cited: int = 0
     references_not_looked_for: int = 0
     figures_uncaptioned_documents: int = 0
     figures_uncaptioned: int = 0
@@ -622,6 +625,7 @@ def _record_counts(facts: list[_Facts]) -> RecordCounts:
         references_heading_only=_count(facts, "references_heading_only"),
         references_none=_count(facts, "references_none"),
         references_few=_count(facts, "references_few"),
+        references_short_of_cited=_count(facts, "references_short_of_cited"),
         references_not_looked_for=_count(facts, "references_not_looked_for"),
         figures_uncaptioned_documents=_count(facts, "figures_uncaptioned"),
         figures_uncaptioned=sum(r.uncaptioned for r in recs),

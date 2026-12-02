@@ -23,7 +23,7 @@ function rec(over: Partial<ExtractionRecord> = {}): ExtractionRecord {
     stale: false,
     text: { pages: 28, chars: 90000, empty_pages: [], reading: NOT_READ },
     metadata: { title: true, authors: false, year: true, doi: true },
-    references: { heading: true, entries: 65, without_year: 1, matched: 4, notes: [], seconds: 0.1, reason: null, carried_from: null },
+    references: { heading: true, entries: 65, without_year: 1, matched: 4, numbered: true, cited_up_to: 65, notes: [], seconds: 0.1, reason: null, carried_from: null },
     figures: { found: 8, cropped: 8, with_caption: 5, caption_only: 2, seconds: 0.5, reason: null, carried_from: null },
     tables: { extracted: 1, pages_naming_a_table: [6, 8], pages_without_one: [8], uncertain_pages: [], seconds: 1.3, reason: null },
     warnings: [],

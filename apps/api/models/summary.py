@@ -78,6 +78,7 @@ class RecordCountsPayload(BaseModel):
     references_heading_only: int
     references_none: int
     references_few: int
+    references_short_of_cited: int
     references_not_looked_for: int
     figures_uncaptioned_documents: int
     figures_uncaptioned: int

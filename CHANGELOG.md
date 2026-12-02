@@ -14,6 +14,8 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **Indexing says what it found in each document** (`docs/specs/ingestion-record.md`). Figures,
   the reference list and tables are now read when a document is indexed, and its page, the
   indexing window and the Library summary say what was found, what was not, and why.
+  A document whose text cites more numbered references than its list holds is named, with the
+  highest number cited, so a list cut short or never found shows up.
 
 ### Changed
 

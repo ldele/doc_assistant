@@ -222,8 +222,13 @@ def mixed(lib: Path) -> Path:
     _doc(lib, "article.html", format="html", page_count=None)
     _doc(lib, "spaced.pdf")
     _spacing_record(lib, "spaced.pdf", [{"spaced": "A B S", "in_text": True}])
-    _doc(lib, "spaced-off.pdf")
+    cut = _doc(lib, "spaced-off.pdf")
     _spacing_record(lib, "spaced-off.pdf", [{"spaced": "X Y", "in_text": False}])
+    # Record version 4: a numbered list the body cites past (its own issue, no other's).
+    from doc_assistant.ingest import record
+
+    cut_refs = {"heading": True, "entries": 3, "numbered": True, "cited_up_to": 30}
+    record.write_record(cut, "index", {"references": ("ok", {**cut_refs, "notes": []})})
     return lib
 
 
@@ -292,6 +297,7 @@ def test_each_count_matches_its_filter(mixed: Path) -> None:
         "figures_uncaptioned": s.found.record.figures_uncaptioned_documents,
         "tables_missed": s.found.record.tables_missed,
         "tables_uncertain": s.found.record.tables_uncertain,
+        "references_short_of_cited": s.found.record.references_short_of_cited,
     }
     assert set(expected) == set(ISSUE_IDS)
     for issue, count in expected.items():

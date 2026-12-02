@@ -63,6 +63,10 @@ class ReferencesSection(BaseModel):
     entries: int | None = None
     without_year: int | None = None
     matched: int | None = None
+    #: Most entries open with their number (record version 4).
+    numbered: bool | None = None
+    #: The highest reference number the body cites in brackets, when they read as citations.
+    cited_up_to: int | None = None
     notes: list[str] = []
     seconds: float | None = None
     reason: str | None = None

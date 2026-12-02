@@ -48,6 +48,7 @@ export const ISSUE_LABELS: Record<SummaryIssue, string> = {
   references_heading_only: 'A references heading, but no entries',
   references_none: 'No reference list found',
   references_few: 'Only a few references found',
+  references_short_of_cited: 'Cite more references than were found',
   references_not_looked_for: 'References not looked for yet',
   figures_uncaptioned: 'Figures without a caption',
   tables_missed: "Tables that weren't extracted",

@@ -46,6 +46,43 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-02 (4) — the body's citations checked against the reference list
+
+**What.** The first cross-check, two readings of one text that must agree.
+`citations.cited_up_to` reads the highest reference number the body cites in brackets. It reads
+the text before the list (all of it when no list is found), outside table rows, and skips a
+bracket right after a digit or another bracket (an interval, an exponent). It keeps the number
+only when the cited numbers fill half of 1..N (`CITED_SHARE`). `ExtractionResult.numbered` says
+most entries open with their number. Record version 4 stores both. The new warning and summary
+issue `references_short_of_cited` fires when a numbered or empty list holds fewer entries than
+the body cites, and stands in for *No reference list found*, *heading only* and *few* when it
+fires. Frontend: the label, a summary row shown only when not zero, the wire types. Ten new tests, and the summary fixtures and a frontend test extended.
+
+On the 52 public papers through the real pass (scratch data home), two documents are named,
+both real. U08 cites up to [47] and its list was never found (KI-101; hand count 47). U09 cites
+up to [60] and 59 of its 60 entries were parsed. No false flag. Missed: V07 (74 of 76) and V12
+(95 of 96), whose last entries the body never cites in brackets. Checked live: the summary row
+opens exactly those two, and U08's page says *The text cites references up to [47], but none
+were found* where it said *No reference list found*.
+
+**Why.** The extraction record said what each pass found, never whether another reading of the
+same text disagreed. KI-101 was found by counting by hand.
+
+**Rejected.** The highest bracketed number alone, without the share: Aaronson's stray [100],
+Kaplan's [95]. The share alone: U08's and U09's confidence intervals (`92 [86-98]`) and U10's
+footnotes [38]-[40] beside an author-year list, hence the table-row skip, the digit lookbehinds
+and the numbered-list condition. A page count from the file against the text's pages:
+`page_count` is itself the text's. Figure captions against figures: the figure pass already
+records a caption with no image (`caption_only`).
+
+**Opens.** Author-year papers have no count to compare (about half the corpus). Superscript
+citations are not read. Next cross-checks: the document's year against its newest references
+(KI-26's wrong years), and the title against the first page's text. During the live check the
+dev engine first started on the real library (the env file's backslashes were not read); it
+made read-only requests and `library.db` was not modified (last written 2026-11-28).
+
+---
+
 ## 2026-12-02 (3) — the table finder reads a page's drawings once
 
 **What.** `ingest/table_rules.py`: a page's words and drawings are read from the PDF once and

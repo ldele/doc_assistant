@@ -124,6 +124,9 @@ class ExtractionResult:
     references_section_found: bool = False
     section_char_offset: int | None = None
     notes: list[str] = field(default_factory=list)
+    #: Most entries open with their number (``[12]``, ``12.``): a numbered list, so the body's
+    #: bracketed numbers cite it (:func:`cited_up_to`).
+    numbered: bool = False
 
     @property
     def count(self) -> int:
@@ -451,12 +454,58 @@ def extract_from_markdown(doc_id: str, markdown: str) -> ExtractionResult:
     if not chunks:
         result.notes.append("references heading found but no entries parsed")
         return result
+    result.numbered = 2 * sum(_entry_number(c) is not None for c in chunks) > len(chunks)
 
     for chunk in chunks:
         parsed = _parse_one(chunk)
         if parsed is not None:
             result.citations.append(parsed)
     return result
+
+
+# ============================================================
+# What the body cites
+# ============================================================
+
+#: Bracketed numbers in the body cite a numbered list when they fill at least this share of 1..N.
+#: Every entry of a numbered list is cited somewhere, so a real run of citations fills most of it;
+#: a stray bracket (an interval, a footnote, an exponent) leaves it mostly empty. A share, so a
+#: list of 10 and a list of 300 are judged alike.
+CITED_SHARE = 0.5
+
+_RANGE_DASH = "-" + chr(0x2013) + chr(0x2014)
+# Not after a digit (with or without a space) or a closing bracket: ``92 [86-98]`` is an
+# interval, ``10[-][6]`` an exponent.
+_CITED_GROUP = re.compile(
+    r"(?<![\d\]])(?<!\d\s)\[(\d{1,3}(?:\s*[" + _RANGE_DASH + r",]\s*\d{1,3})*)\]"
+)
+_CITED_RANGE = re.compile(r"\s*[" + _RANGE_DASH + r"]\s*")
+
+
+def cited_up_to(markdown: str) -> int | None:
+    """The highest reference number the body cites in brackets (``[12]``, ``[3-7]``, ``[1, 4]``),
+    or None when its bracketed numbers do not fill :data:`CITED_SHARE` of 1..N.
+
+    Read before the references section (the whole text when none is found, since a list the
+    parser missed is what this is for) and outside table rows, where brackets hold intervals.
+    """
+    section = detect_references_section(markdown)
+    body = markdown[: section[0]] if section else markdown
+    cited: set[int] = set()
+    for line in body.splitlines():
+        if line.lstrip().startswith("|"):
+            continue
+        for group in _CITED_GROUP.findall(line):
+            for part in group.split(","):
+                ends = [int(x) for x in _CITED_RANGE.split(part.strip())]
+                if len(ends) == 2 and 0 < ends[0] < ends[1]:
+                    cited.update(range(ends[0], ends[1] + 1))
+                elif len(ends) == 1 and ends[0] > 0:
+                    cited.add(ends[0])
+    if not cited:
+        return None
+    top = max(cited)
+    return top if len(cited) >= CITED_SHARE * top else None
 
 
 # ============================================================

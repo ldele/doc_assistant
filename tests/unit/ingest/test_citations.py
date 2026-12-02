@@ -10,6 +10,7 @@ from doc_assistant.ingest.citations import (
     _first_author_surname,
     _split_refs,
     _title_similarity,
+    cited_up_to,
     detect_references_section,
     extract_from_markdown,
 )
@@ -308,3 +309,47 @@ def test_extract_from_markdown_no_section():
     r = extract_from_markdown("doc-1", md)
     assert r.references_section_found is False
     assert r.count == 0
+
+
+# ============================================================
+# What the body cites (the cross-check against the list)
+# ============================================================
+
+_EN_DASH = chr(0x2013)
+
+
+def test_cited_up_to_reads_single_numbers_lists_and_ranges_before_the_list():
+    md = (
+        "As shown [1], and later [2, 3], and in [4" + _EN_DASH + "6].\n\n"
+        "## References\n\n[1] A. B. (2020) One. J.\n[9] C. D. (2021) Nine. J.\n"
+    )
+    assert cited_up_to(md) == 6
+
+
+def test_cited_up_to_reads_the_whole_text_when_no_list_was_found():
+    """A list the parser missed is what the cross-check is for (KI-101)."""
+    md = "Shown [1] and [2].\n\n|MI|Myocardial|References|\n[3] E. F. (2019) Three. J.\n"
+    assert cited_up_to(md) == 3
+
+
+def test_intervals_exponents_and_table_rows_are_not_citations():
+    md = (
+        "Cited [1] and [2] and [3] and [4] and [5].\n"
+        "Age 92 [86" + _EN_DASH + "98] and p 10[-][60].\n"
+        "| 25.3 | [7" + _EN_DASH + "90] |\n"
+    )
+    assert cited_up_to(md) == 5
+
+
+def test_a_stray_bracket_far_past_the_citations_is_not_a_numbered_style():
+    assert cited_up_to("See [1] and [2], and the year [100].") is None
+    assert cited_up_to("No brackets at all.") is None
+
+
+def test_a_list_whose_entries_open_with_their_number_is_numbered():
+    numbered = "## References\n\n1. Smith J (2020) On things. Journal.\n2. Doe J (2021) More. J.\n"
+    author_year = (
+        "## References\n\n- Smith, J. (2020) On things. Journal.\n- Doe, J. (2021) More. J.\n"
+    )
+    assert extract_from_markdown("d", numbered).numbered is True
+    assert extract_from_markdown("d", author_year).numbered is False

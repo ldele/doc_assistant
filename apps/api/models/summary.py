@@ -36,6 +36,7 @@ class MetadataCountsPayload(BaseModel):
     missing_authors: int
     missing_year: int
     missing_doi: int
+    year_before_references: int
     implausible_year: int
     set_by_you: int
     from_a_catalogue: int

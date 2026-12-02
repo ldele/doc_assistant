@@ -222,6 +222,66 @@ def test_a_record_without_the_cited_number_warns_as_before(lib: Path) -> None:
     assert ids == ["references_none"]
 
 
+# --- the year against the newest references (record version 5) ------------------------------- #
+
+
+def _year_warnings(lib: Path, year: int | None, newest: list[int]) -> list[str]:
+    doc = _doc(lib, f"y{year}-{'-'.join(map(str, newest))}.pdf", _pages(["x"]), year=year)
+    status, facts = _refs(30)
+    record.write_record(doc, "index", {"references": (status, {**facts, "newest_years": newest})})
+    rec = record.current_record(doc)
+    assert rec is not None
+    return [w["text"] for w in rec["warnings"] if w["id"] == "year_before_references"]
+
+
+def test_a_year_earlier_than_two_of_its_references_is_named(lib: Path) -> None:
+    assert _year_warnings(lib, 2021, [2025, 2024]) == [
+        "Year 2021, but two of its references are from 2024 or later"
+    ]
+
+
+def test_one_later_reference_or_one_year_later_is_no_contradiction(lib: Path) -> None:
+    """A single entry can be a misread (a *2030 Agenda*); a year later is a preprint's lag."""
+    assert _year_warnings(lib, 2021, [2030, 2020]) == []
+    assert _year_warnings(lib, 2024, [2025, 2025]) == []
+    assert _year_warnings(lib, None, [2025, 2024]) == []
+
+
+def test_a_corrected_year_clears_the_warning_without_a_re_run(lib: Path) -> None:
+    from doc_assistant.db.models import DocumentMeta
+
+    doc = _doc(lib, "late.pdf", _pages(["x"]), year=2021)
+    status, facts = _refs(30)
+    late = {**facts, "newest_years": [2025, 2024]}
+    record.write_record(doc, "index", {"references": (status, late)})
+    assert "year_before_references" in _ids(record.current_record(doc))  # type: ignore[arg-type]
+    with session_scope() as s:
+        s.add(DocumentMeta(document_id=doc, year_override=2025))
+    assert "year_before_references" not in _ids(record.current_record(doc))  # type: ignore[arg-type]
+    with session_scope() as s:
+        assert "year_before_references" not in _ids(record.latest_records(s, {doc})[doc])
+
+
+def test_the_real_references_pass_keeps_the_two_newest_years_and_the_cited_number(
+    lib: Path,
+) -> None:
+    text = _pages(
+        [
+            "Shown before [1, 2] and [3].",
+            "## References\n\n"
+            "1. Smith J. On things. Journal of Things. 2018;1:1-2.\n"
+            "2. Doe J. On more things. Journal of Things. 2025;2:3-4.\n"
+            "3. Roe R. On other things. Journal of Things. 2024;3:5-6.\n",
+        ]
+    )
+    doc = _doc(lib, "real.pdf", text)
+    (row,) = reingest._load_docs([doc])
+    facts: dict[str, Any] = {}
+    assert reingest._rerun_references(row, facts)[0] == "ok"
+    assert facts["entries"] == 3 and facts["numbered"] is True
+    assert facts["newest_years"] == [2025, 2024] and facts["cited_up_to"] == 3
+
+
 def test_a_page_naming_a_table_none_was_extracted_from_is_named(lib: Path) -> None:
     doc = _doc(
         lib, "a.pdf", _pages(["Table 1: results\nrow", "as Table 1 shows", "Table 2 means"])

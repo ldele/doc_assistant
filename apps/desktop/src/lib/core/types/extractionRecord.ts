@@ -58,6 +58,8 @@ export interface ReferencesSection {
   numbered: boolean | null
   /** The highest reference number the body cites in brackets, when they read as citations. */
   cited_up_to: number | null
+  /** The newest years among the entries, at most two (record version 5). */
+  newest_years: number[]
   notes: string[]
   seconds: number | null
   reason: string | null

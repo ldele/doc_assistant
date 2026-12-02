@@ -227,7 +227,13 @@ def mixed(lib: Path) -> Path:
     # Record version 4: a numbered list the body cites past (its own issue, no other's).
     from doc_assistant.ingest import record
 
-    cut_refs = {"heading": True, "entries": 3, "numbered": True, "cited_up_to": 30}
+    cut_refs = {
+        "heading": True,
+        "entries": 3,
+        "numbered": True,
+        "cited_up_to": 30,
+        "newest_years": [2099, 2098],  # record version 5: later than any year the fixture sets
+    }
     record.write_record(cut, "index", {"references": ("ok", {**cut_refs, "notes": []})})
     return lib
 
@@ -298,6 +304,7 @@ def test_each_count_matches_its_filter(mixed: Path) -> None:
         "tables_missed": s.found.record.tables_missed,
         "tables_uncertain": s.found.record.tables_uncertain,
         "references_short_of_cited": s.found.record.references_short_of_cited,
+        "year_before_references": s.metadata.year_before_references,
     }
     assert set(expected) == set(ISSUE_IDS)
     for issue, count in expected.items():

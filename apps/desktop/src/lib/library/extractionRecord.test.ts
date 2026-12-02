@@ -23,7 +23,7 @@ function rec(over: Partial<ExtractionRecord> = {}): ExtractionRecord {
     stale: false,
     text: { pages: 28, chars: 90000, empty_pages: [], reading: NOT_READ },
     metadata: { title: true, authors: false, year: true, doi: true },
-    references: { heading: true, entries: 65, without_year: 1, matched: 4, numbered: true, cited_up_to: 65, notes: [], seconds: 0.1, reason: null, carried_from: null },
+    references: { heading: true, entries: 65, without_year: 1, matched: 4, numbered: true, cited_up_to: 65, newest_years: [2020, 2019], notes: [], seconds: 0.1, reason: null, carried_from: null },
     figures: { found: 8, cropped: 8, with_caption: 5, caption_only: 2, seconds: 0.5, reason: null, carried_from: null },
     tables: { extracted: 1, pages_naming_a_table: [6, 8], pages_without_one: [8], uncertain_pages: [], seconds: 1.3, reason: null },
     warnings: [],
@@ -39,6 +39,8 @@ test('each warning offers the fix that addresses it, and empty pages offer none'
   assert.equal(fixFor({ id: 'figures_descriptions_dropped', text: '' }), null)
   assert.deepEqual(fixFor({ id: 'tables_missed', text: '' }), { kind: 'rerun', parts: ['text'] })
   assert.deepEqual(fixFor({ id: 'metadata_missing', text: '' }), { kind: 'metadata' })
+  // A year earlier than its references is fixed in the metadata editor, not by a re-run.
+  assert.deepEqual(fixFor({ id: 'year_before_references', text: '' }), { kind: 'metadata' })
   assert.equal(fixFor({ id: 'text_empty_pages', text: '' }), null)
 })
 

@@ -1,4 +1,4 @@
-<!-- status: built · updated: 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
+<!-- status: built · updated: 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
 
 # Spec: indexing reads the whole document, and says what it found
 
@@ -55,6 +55,16 @@
   U09's, one entry short; it misses V07 and V12 (two and one short), whose last entries the body
   never cites in brackets. A record written before version 4 has no `cited_up_to` and warns as
   before.
+- **Record version 5** (2026-12-02): the second cross-check, the document's year against its own
+  reference list. `references` gains `newest_years`, the newest `LATER_REFERENCES` (two) entry
+  years and no more. A tenth warning and issue, `year_before_references`, after
+  `metadata_missing`, on the summary's Metadata card under *Year*, shown only when not zero, its
+  fix the metadata editor. **The one warning that reads beside the record:** `as_dict` takes the
+  document's year as it stands (its override, else what extraction found), so a correction in
+  the editor clears it with no re-run; `latest_records` joins `DocumentMeta` for it. On the 52
+  public papers it names one, V03 (stored 2021, published 2026; three entries after 2022). It
+  cannot see U04, U06 and V09 (stored 2025, published 2026: one 2026 entry each, no different
+  from a paper citing work in press) nor U05 (stored 2024, newest entries 2024).
 
 ## Goal
 
@@ -152,6 +162,7 @@ document page, the queue row and the summary, so their counts cannot disagree.
 | `figures_uncaptioned` | `figures.found > 0` and `with_caption < found` | *N figures without a caption* |
 | `tables_missed` | `pages_without_one` not empty | *Pages N, M name a table that wasn't extracted* |
 | `metadata_missing` | any of `metadata.*` false | *No authors* (each field named) |
+| `year_before_references` | the document's year **now** (not stored: an edit clears it at once), and `newest_years[1] > year + YEAR_SLACK` (1), on a `found` or `partial` list. Two entries, because one can be a misread (a *2030 Agenda* in a title, an access date) | *Year Y, but two of its references are from Z or later* |
 | `text_empty_pages` | `empty_pages` covers ≥ 20 % of `pages` | *N pages have no text* |
 | `stale` | `doc_hash` ≠ the document's | *Recorded for an earlier reading of this file* |
 
@@ -159,6 +170,9 @@ document page, the queue row and the summary, so their counts cannot disagree.
 five is below any real paper's reference list, and the share is of the document's own pages.
 `CITED_SHARE` is a share of 1..N for the same reason: every entry of a numbered list is cited, so
 real citations fill most of it, and a stray bracket (an interval, an exponent) leaves it empty.
+`LATER_REFERENCES` (2) is a count of independent readings, not a size: no single misread entry
+can produce two. `YEAR_SLACK` (1) is a preprint's lag: a paper posted late in a year cites work
+whose record is dated the next.
 
 ## Where it is shown (the wireframe decides the layout)
 

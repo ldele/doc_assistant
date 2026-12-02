@@ -46,6 +46,39 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-02 (5) — a document's year checked against its newest references
+
+**What.** The second cross-check. The references pass stores the two newest entry years
+(`newest_years`, record version 5). The warning and summary issue `year_before_references` fire
+when the second-newest is more than a year after the document's year: *Year 2021, but two of its
+references are from 2024 or later*. Unlike every other warning it reads the document's year as
+it stands (`as_dict` takes it; `current_record` and `latest_records` read the override), so a
+correction in the metadata editor clears it with no re-run. The index run's row now reads its
+record through `current_record` for the same reason. Frontend: a Metadata-card row under *Year*,
+shown only when not zero; the fix is the metadata editor. Six new tests, including the real
+references pass.
+
+On the 52 public papers (scratch data home, the real pass), it names one: V03, stored 2021,
+published 2026, three entries after 2022. Checked live: the row opens V03, its page offers *Edit
+metadata*, and saving 2026 there cleared the warning on the page and in the API. Stored years too
+early but invisible to it: U04, U06, V09 (2025 for 2026, one 2026 entry each) and U05 (2024,
+newest entries 2024).
+
+**Why.** KI-26's class: a wrong year read from the first page. The record said a year was present
+or missing, never whether the document's own list contradicted it.
+
+**Rejected.** One later entry: GPipe (2018) cites one 2019 work, U07 (2026) has a 2030 entry,
+most likely a report title. No slack: U04, U06 and V09 would need only one 2026 entry each,
+which is what citing work in press looks like. Storing the comparison in the record: it would
+outlive the user's correction. Storing every entry year: a few hundred integers per record, five
+records per document; two years answer the question.
+
+**Opens.** A missing year could be bounded from below by the newest references (V01, V02, V11
+have none): a hint, not a contradiction, so not a warning. Next cross-check: the title against
+the first page's text.
+
+---
+
 ## 2026-12-02 (4) — the body's citations checked against the reference list
 
 **What.** The first cross-check, two readings of one text that must agree.
@@ -56,7 +89,7 @@ only when the cited numbers fill half of 1..N (`CITED_SHARE`). `ExtractionResult
 most entries open with their number. Record version 4 stores both. The new warning and summary
 issue `references_short_of_cited` fires when a numbered or empty list holds fewer entries than
 the body cites, and stands in for *No reference list found*, *heading only* and *few* when it
-fires. Frontend: the label, a summary row shown only when not zero, the wire types. Ten new tests, and the summary fixtures and a frontend test extended.
+fires. Frontend: the label, a summary row shown only when not zero, the wire types. Ten new tests.
 
 On the 52 public papers through the real pass (scratch data home), two documents are named,
 both real. U08 cites up to [47] and its list was never found (KI-101; hand count 47). U09 cites

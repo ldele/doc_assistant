@@ -67,6 +67,8 @@ class ReferencesSection(BaseModel):
     numbered: bool | None = None
     #: The highest reference number the body cites in brackets, when they read as citations.
     cited_up_to: int | None = None
+    #: The newest years among the entries, at most two (record version 5).
+    newest_years: list[int] = []
     notes: list[str] = []
     seconds: float | None = None
     reason: str | None = None

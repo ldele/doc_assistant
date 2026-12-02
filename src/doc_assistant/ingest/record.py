@@ -37,8 +37,9 @@ log = structlog.get_logger(__name__)
 
 #: 2 since ADR-068: ``text.reading`` says what the reading changed in the passages. 3 since
 #: ADR-071: ``tables`` gains ``uncertain_pages`` and ``captions_without_table``. 4: ``references``
-#: gains ``numbered`` and ``cited_up_to``, for the cross-check of the body against the list.
-RECORD_VERSION = 4
+#: gains ``numbered`` and ``cited_up_to``, for the cross-check of the body against the list. 5:
+#: ``references`` gains ``newest_years``, for the cross-check of the year against the list.
+RECORD_VERSION = 5
 
 #: The newest rows kept per document. Enough for a fix's before and after with room for a few
 #: re-runs between; a structural bound so the table grows with the library, not with its history.
@@ -51,6 +52,15 @@ REFERENCES_FEW = 5
 
 #: A share of the document's own pages, so a 400-page book and a 4-page note are judged alike.
 EMPTY_PAGES_SHARE = 0.2
+
+#: This many entries dated after a document's year contradict it. One could be a single misread
+#: (a title holding a year, as in a *2030 Agenda*, or an access date); two independent entries
+#: cannot both be. A count of independent readings, not a share of the list. The record keeps the
+#: newest this many years and no more.
+LATER_REFERENCES = 2
+#: A paper posted late in a year cites work whose record is dated the next year, so an entry one
+#: year after the document's is no contradiction.
+YEAR_SLACK = 1
 
 #: ``found`` ran and found some · ``partial`` found some, with a named gap · ``none_found`` ran and
 #: found nothing · ``skipped`` not applicable (a reason says why) · ``error`` raised · ``not_run``
@@ -245,6 +255,20 @@ def _w_metadata_missing(r: dict[str, Any]) -> str | None:
     return "No " + ", no ".join(missing) if missing else None
 
 
+def _w_year_before_references(r: dict[str, Any]) -> str | None:
+    """The document's year, as it reads now (a correction in the metadata editor clears this at
+    once), against the newest years of its own reference list. Earlier than two of them by more
+    than :data:`YEAR_SLACK` and the year is wrong, or the list is not this document's."""
+    year = r.get("document_year")
+    newest = r["references"].get("newest_years") or []
+    if not year or r["states"]["references"] not in ("found", "partial"):
+        return None
+    if len(newest) < LATER_REFERENCES or int(newest[LATER_REFERENCES - 1]) <= year + YEAR_SLACK:
+        return None
+    edge = int(newest[LATER_REFERENCES - 1])
+    return f"Year {year}, but two of its references are from {edge} or later"
+
+
 def _w_text_empty_pages(r: dict[str, Any]) -> str | None:
     text = r["text"]
     pages, empty = int(text.get("pages") or 0), len(text.get("empty_pages") or [])
@@ -264,6 +288,7 @@ WARNINGS: tuple[tuple[str, Callable[[dict[str, Any]], str | None]], ...] = (
     ("tables_missed", _w_tables_missed),
     ("tables_uncertain", _w_tables_uncertain),
     ("metadata_missing", _w_metadata_missing),
+    ("year_before_references", _w_year_before_references),
     ("text_empty_pages", _w_text_empty_pages),
 )
 WARNING_IDS: frozenset[str] = frozenset(w for w, _ in WARNINGS)
@@ -449,8 +474,8 @@ def run_index_passes(
             row = write_record(doc.id, "index", passes)
             if row is not None:
                 written += 1
-                if on_found is not None:
-                    rec = as_dict(row, row.doc_hash)
+                rec = current_record(doc.id) if on_found is not None else None
+                if on_found is not None and rec is not None:
                     first = rec["warnings"][0]["text"] if rec["warnings"] else None
                     on_found(doc.source_original, rec["summary"], first)
         except Exception as e:
@@ -461,7 +486,12 @@ def run_index_passes(
 # --- reading ---------------------------------------------------------------------------------- #
 
 
-def as_dict(row: ExtractionRecord, current_hash: str | None) -> dict[str, Any]:
+def as_dict(
+    row: ExtractionRecord, current_hash: str | None, document_year: int | None = None
+) -> dict[str, Any]:
+    """The record as the screens read it. ``document_year`` is the document's year now (its
+    override, else what extraction found), read beside the record rather than stored in it, so
+    a warning that reads it follows an edit without a re-run."""
     detail = json.loads(row.detail_json)
     record: dict[str, Any] = {
         "created_at": row.created_at.isoformat(),
@@ -472,6 +502,7 @@ def as_dict(row: ExtractionRecord, current_hash: str | None) -> dict[str, Any]:
             "tables": row.tables_state,
         },
         "stale": current_hash is not None and row.doc_hash != current_hash,
+        "document_year": document_year,
         **{k: detail.get(k, {}) for k in ("text", "metadata", *_PASSES)},
     }
     record["warnings"] = [{"id": w.id, "text": w.text} for w in warnings_for(record)]
@@ -486,7 +517,12 @@ def current_record(document_id: str) -> dict[str, Any] | None:
         if row is None:
             return None
         doc = session.get(Document, document_id)
-        return as_dict(row, doc.doc_hash if doc else None)
+        if doc is None:
+            return as_dict(row, None)
+        from doc_assistant.library.documents import effective_metadata
+
+        year = effective_metadata(doc, session.get(DocumentMeta, document_id))[2]
+        return as_dict(row, doc.doc_hash, year)
 
 
 def latest_records(session: Session, document_ids: set[str] | None) -> dict[str, dict[str, Any]]:
@@ -500,17 +536,20 @@ def latest_records(session: Session, document_ids: set[str] | None) -> dict[str,
         .subquery()
     )
     query = (
-        select(ExtractionRecord, Document.doc_hash)
+        select(ExtractionRecord, Document, DocumentMeta)
         .join(
             newest,
             (ExtractionRecord.document_id == newest.c.doc_id)
             & (ExtractionRecord.created_at == newest.c.at),
         )
         .join(Document, Document.id == ExtractionRecord.document_id)
+        .outerjoin(DocumentMeta, DocumentMeta.document_id == ExtractionRecord.document_id)
     )
+    from doc_assistant.library.documents import effective_metadata
+
     out: dict[str, dict[str, Any]] = {}
-    for row, current_hash in session.execute(query).all():
+    for row, doc, meta in session.execute(query).all():
         if document_ids is not None and row.document_id not in document_ids:
             continue
-        out[row.document_id] = as_dict(row, current_hash)
+        out[row.document_id] = as_dict(row, doc.doc_hash, effective_metadata(doc, meta)[2])
     return out

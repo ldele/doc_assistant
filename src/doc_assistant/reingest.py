@@ -555,6 +555,7 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
         load_library_candidates,
         match_to_library,
     )
+    from doc_assistant.ingest.record import LATER_REFERENCES
 
     text = _cached_text(doc)
     if text is None:
@@ -591,6 +592,9 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
             matched=matched,
             numbered=result.numbered,
             cited_up_to=cited_up_to(text),
+            newest_years=sorted((c.year for c in result.citations if c.year), reverse=True)[
+                :LATER_REFERENCES
+            ],
             notes=list(result.notes),
             seconds=round(time.perf_counter() - started, 3),
         )

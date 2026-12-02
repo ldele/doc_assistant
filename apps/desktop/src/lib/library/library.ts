@@ -37,6 +37,7 @@ export const ISSUE_LABELS: Record<SummaryIssue, string> = {
   missing_title: 'No title',
   missing_authors: 'No authors',
   missing_year: 'No year',
+  year_before_references: 'Year earlier than its references',
   missing_doi: 'No DOI',
   no_references: 'No references on record',
   no_figures: 'No figures on record',

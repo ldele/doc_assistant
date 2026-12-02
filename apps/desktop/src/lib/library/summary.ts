@@ -271,6 +271,10 @@ export function metadataRows(s: CollectionSummary): CardRow[] {
     meter('missing_title', 'Title', n - m.missing_title, n, m.missing_title, 'missing'),
     meter('missing_authors', 'Authors', n - m.missing_authors, n, m.missing_authors, 'missing'),
     meter('missing_year', 'Year', n - m.missing_year, n, m.missing_year, 'missing'),
+    // Only when it happened: a year earlier than two of the document's own references.
+    ...(m.year_before_references > 0
+      ? [count('year_before_references', 'Year earlier than its references', m.year_before_references, 'year_before_references')]
+      : []),
     meter('missing_doi', 'DOI', n - m.missing_doi, n, m.missing_doi, 'missing'),
   ]
 }

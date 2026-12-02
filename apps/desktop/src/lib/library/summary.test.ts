@@ -44,6 +44,7 @@ function summary(over: Partial<CollectionSummary> = {}): CollectionSummary {
       missing_title: 0,
       missing_authors: 0,
       missing_year: 0,
+      year_before_references: 0,
       missing_doi: 0,
       implausible_year: 0,
       set_by_you: 0,
@@ -207,6 +208,14 @@ test('metadata meters: N of M, and the missing ones to open', () => {
       ['DOI', 0, 5, '5 missing', 'missing_doi'],
     ],
   )
+  // The row for a year earlier than its references sits under Year, only when it happened.
+  const late = metadataRows(summary({ documents: 5, metadata: { ...s.metadata, year_before_references: 1 } }))
+  assert.deepEqual(
+    late.map((r) => r.key),
+    ['missing_title', 'missing_authors', 'missing_year', 'year_before_references', 'missing_doi'],
+  )
+  const row = late[3] as CountRow
+  assert.deepEqual([row.count, row.issue, row.label], [1, 'year_before_references', 'Year earlier than its references'])
 })
 
 test('references and figures not looked for are said once; otherwise meters', () => {

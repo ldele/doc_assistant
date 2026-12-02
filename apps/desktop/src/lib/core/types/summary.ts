@@ -8,6 +8,7 @@ export type SummaryIssue =
   | 'missing_title'
   | 'missing_authors'
   | 'missing_year'
+  | 'year_before_references'
   | 'missing_doi'
   | 'no_references'
   | 'no_figures'
@@ -44,6 +45,8 @@ export interface SummaryMetadata {
   missing_authors: number
   missing_year: number
   missing_doi: number
+  /** The year is earlier than two of the document's own references (record version 5). */
+  year_before_references: number
   implausible_year: number
   set_by_you: number
   from_a_catalogue: number

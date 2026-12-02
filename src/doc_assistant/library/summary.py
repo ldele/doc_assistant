@@ -176,6 +176,7 @@ ISSUES: dict[str, Callable[[_Facts], bool]] = {
     "missing_title": lambda d: _blank(d.title),
     "missing_authors": lambda d: _blank(d.authors),
     "missing_year": lambda d: d.year is None,
+    "year_before_references": _warned("year_before_references"),
     "missing_doi": lambda d: _blank(d.doi),
     "no_references": lambda d: d.references == 0,
     # Figure detection reads PDFs only, so another format is never "without figures".
@@ -227,6 +228,8 @@ class MetadataCounts:
     missing_authors: int
     missing_year: int
     missing_doi: int
+    #: The year is earlier than two of the document's own references (record version 5).
+    year_before_references: int
     #: A year is set but cannot be a publication year (`plausible_year`); in no decade.
     implausible_year: int
     set_by_you: int
@@ -561,6 +564,7 @@ def summarise_collection(folder_id: str | None = None) -> CollectionSummary | No
             missing_authors=_count(facts, "missing_authors"),
             missing_year=_count(facts, "missing_year"),
             missing_doi=_count(facts, "missing_doi"),
+            year_before_references=_count(facts, "year_before_references"),
             implausible_year=len(years) - len(plausible),
             set_by_you=sum(1 for d in facts if d.customized),
             from_a_catalogue=sum(1 for d in facts if d.from_catalogue),

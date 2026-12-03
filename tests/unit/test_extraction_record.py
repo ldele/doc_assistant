@@ -305,9 +305,9 @@ def test_another_papers_title_is_named_and_the_documents_own_is_not(lib: Path) -
 
 
 def test_a_scans_misread_letters_do_not_hide_the_title(lib: Path) -> None:
-    """The case behind the share: a scanned page reads *Neuroanatom* and *Cireuits*."""
-    page = "Reprinted from a book.\n\n# A Revised Neuroanatom of Frontal-Subcortical Cireuits"
-    title = "A Revised Neuroanatomy of Frontal-Subcortical Circuits"
+    """The case behind the share: a scan drops a letter and reads a *c* as *e*."""
+    page = "Reprinted from a book.\n\n# A Revised Anatom of Cortieal Loop Cireuits"
+    title = "A Revised Anatomy of Cortical Loop Circuits"
     assert _title_warnings(lib, title, page) == []
 
 
@@ -333,6 +333,29 @@ def test_a_typed_title_is_not_checked_and_an_imported_one_is_without_a_re_run(li
     assert "title_not_on_first_page" not in _ids(record.current_record(doc))  # type: ignore[arg-type]
     with session_scope() as s:
         assert "title_not_on_first_page" not in _ids(record.latest_records(s, {doc})[doc])
+
+
+def test_a_title_that_is_page_text_is_named_once_and_a_typed_one_is_not(lib: Path) -> None:
+    from doc_assistant.db.models import DocumentMeta
+
+    doc = _doc(lib, "banner.pdf", _pages(["# On Things\n\nBody"]), title="Disclaimer")
+    record.write_record(doc, "index", {"references": _refs(30)})
+    rec = record.current_record(doc)
+    assert rec is not None
+    titled = [w for w in rec["warnings"] if w["id"].startswith("title_")]
+    assert titled == [
+        {
+            "id": "title_is_boilerplate",
+            "text": "The title "
+            + chr(0x201C)
+            + "Disclaimer"
+            + chr(0x201D)
+            + " is page text, not a title",
+        }
+    ]
+    with session_scope() as s:
+        s.add(DocumentMeta(document_id=doc, title_override="Disclaimer"))
+    assert "title_is_boilerplate" not in _ids(record.current_record(doc))  # type: ignore[arg-type]
 
 
 def test_the_opening_is_bounded_and_a_record_without_it_warns_as_before(lib: Path) -> None:

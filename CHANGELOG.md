@@ -17,7 +17,7 @@ The engineering record is finer-grained than this file: per-change entries live 
   A document whose text cites more numbered references than its list holds is named, with the
   highest number cited, so a list cut short or never found shows up. A document whose year is
   earlier than two of its own references is named too, and correcting the year clears it, as is
-  one whose title is not on its first page.
+  one whose title is not on its first page, or is page text such as a banner.
 
 ### Changed
 

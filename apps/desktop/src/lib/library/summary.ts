@@ -269,6 +269,10 @@ export function metadataRows(s: CollectionSummary): CardRow[] {
   }
   return [
     meter('missing_title', 'Title', n - m.missing_title, n, m.missing_title, 'missing'),
+    // Only when it happened: a title that is page text (a banner, a heading), not a title.
+    ...(m.title_is_boilerplate > 0
+      ? [count('title_is_boilerplate', 'Title is page text', m.title_is_boilerplate, 'title_is_boilerplate')]
+      : []),
     // Only when it happened: a title the document's first page does not carry.
     ...(m.title_not_on_first_page > 0
       ? [count('title_not_on_first_page', 'Title not on its first page', m.title_not_on_first_page, 'title_not_on_first_page')]

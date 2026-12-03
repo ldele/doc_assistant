@@ -33,6 +33,7 @@ class IndexingCountsPayload(BaseModel):
 
 class MetadataCountsPayload(BaseModel):
     missing_title: int
+    title_is_boilerplate: int
     title_not_on_first_page: int
     missing_authors: int
     missing_year: int

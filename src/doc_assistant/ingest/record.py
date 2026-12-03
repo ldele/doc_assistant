@@ -314,12 +314,24 @@ def _w_year_before_references(r: dict[str, Any]) -> str | None:
     return f"Year {year}, but two of its references are from {edge} or later"
 
 
+def _w_title_is_boilerplate(r: dict[str, Any]) -> str | None:
+    """The machine's title is page text the extractor never takes as a title (a banner, a heading
+    such as *Disclaimer*, a lead-in ending in a colon): left by an older extractor or a catalogue,
+    since indexing fills a blank title and never replaces one. A typed title is not checked."""
+    from doc_assistant.metadata_extractor import is_boilerplate_title
+
+    title = r.get("document_title")
+    if not title or not is_boilerplate_title(title):
+        return None
+    return f"The title “{title.strip()}” is page text, not a title"
+
+
 def _w_title_not_on_first_page(r: dict[str, Any]) -> str | None:
     """The title as the machine has it now (extracted, or a catalogue's), against the head of
     the first page. A title the user typed is theirs and not checked: correcting a scan's misread
     title is what the editor is for, and the page would disagree with the correction."""
     title, head = r.get("document_title"), r["metadata"].get("opening")
-    if not title or not head:
+    if not title or not head or _w_title_is_boilerplate(r):
         return None
     share = title_share(title, head)
     if share is None or share >= TITLE_ON_OPENING:
@@ -348,6 +360,7 @@ WARNINGS: tuple[tuple[str, Callable[[dict[str, Any]], str | None]], ...] = (
     ("tables_uncertain", _w_tables_uncertain),
     ("metadata_missing", _w_metadata_missing),
     ("year_before_references", _w_year_before_references),
+    ("title_is_boilerplate", _w_title_is_boilerplate),
     ("title_not_on_first_page", _w_title_not_on_first_page),
     ("text_empty_pages", _w_text_empty_pages),
 )

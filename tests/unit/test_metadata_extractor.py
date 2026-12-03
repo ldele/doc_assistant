@@ -12,6 +12,7 @@ from doc_assistant.metadata_extractor import (
     _looks_like_author_line,
     _reads_as_prose,
     extract_metadata,
+    is_boilerplate_title,
 )
 
 # ============================================================
@@ -166,6 +167,39 @@ def test_a_candidate_ending_in_a_colon_is_a_lead_in_not_a_title():
     assert _is_skippable_heading("Preprint of the paper:")
     assert _is_skippable_heading("## Cite this article as:")
     assert not _is_skippable_heading("ColBERT: Efficient and Effective Passage Search")
+
+
+def test_a_manuscript_banner_above_the_title_is_not_the_title():
+    """PubMed Central's banners, the real shapes of three manuscripts that re-extracted to the
+    banner where the stored title was right (2026-12-02)."""
+    nih = (
+        "## NIH Public Access **Author Manuscript** \n"
+        "_J Example_ . Author manuscript; available in PMC 2008 September 26. \n"
+        "Published in final edited form as: \n"
+        "## **A Study of Reaching in Two Arms** \nbody"
+    )
+    assert _extract_title(nih) == "A Study of Reaching in Two Arms"
+    hhs = "## **HHS Public Access** \n## **Neurons That Set a Mood** \nbody"
+    assert _extract_title(hhs) == "Neurons That Set a Mood"
+    assert not _is_skippable_heading("Public Access to Research Data")
+
+
+def test_a_link_above_the_title_is_not_the_title():
+    """A Nature Methods article prints its DOI link in bold above the title."""
+    md = (
+        "Articles \n**https://doi.org/10.1000/example-0001** \n"
+        "## **Tracking Many Animals at Once** \nbody"
+    )
+    assert _extract_title(md) == "Tracking Many Animals at Once"
+    assert _is_skippable_heading("10.1000/example-0001")
+    assert _is_skippable_heading("doi: 10.1000/example-0001")
+
+
+def test_a_stored_title_is_named_boilerplate_by_the_extractors_own_test():
+    for page_text in ("Disclaimer", "Published in final edited form as:", "HHS Public Access"):
+        assert is_boilerplate_title(page_text), page_text
+    for title in ("Human Connectomics", "Pointer Networks", "Attention Is All You Need"):
+        assert not is_boilerplate_title(title), title
 
 
 def test_title_skips_publisher_copyright_line():

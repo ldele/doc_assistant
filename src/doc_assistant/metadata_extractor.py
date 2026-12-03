@@ -171,6 +171,17 @@ _COPYRIGHT_HEADING = re.compile(
     re.IGNORECASE,
 )
 
+# The banner a funder's repository prints above an accepted manuscript: PubMed Central's "NIH
+# Public Access" / "HHS Public Access" and "Author Manuscript", Europe PMC's "Funders Group".
+# Found 2026-12-02: three such manuscripts re-extracted to "HHS Public Access" or "NIH Public
+# Access Author Manuscript" where the stored title was right. Never a real title.
+_MANUSCRIPT_BANNER = re.compile(
+    r"^(?:(?:nih|hhs|europe pmc funders group)\s+)?(?:public access)?\s*(?:author manuscripts?)?$"
+)
+# A link or a bare DOI is where a document lives, never what it is called: a Nature Methods
+# article prints `https://doi.org/…` in bold above its title.
+_LOCATOR = re.compile(r"^(?:https?://\S+|doi:\s*\S+|10\.\d{4,9}/\S+)$")
+
 
 @dataclass
 class DocMetadata:
@@ -239,6 +250,8 @@ def _is_skippable_heading(text: str) -> bool:
         return True
     if normalized in _SKIP_HEADINGS:
         return True
+    if _MANUSCRIPT_BANNER.match(normalized) or _LOCATOR.match(normalized):
+        return True
     if _COPYRIGHT_HEADING.search(normalized):
         return True
     if re.match(
@@ -247,6 +260,13 @@ def _is_skippable_heading(text: str) -> bool:
     ):
         return True
     return bool(_JOURNAL_HEADER.match(normalized))
+
+
+def is_boilerplate_title(title: str) -> bool:
+    """Whether a stored title is page text the extractor would never take as one (a section
+    heading, a banner, a lead-in ending in a colon, a link), so the record can name a title an
+    older extractor or a catalogue left in place. The extractor's own test, defined once."""
+    return _is_skippable_heading(title)
 
 
 def _citation_block_title(head: str) -> str | None:

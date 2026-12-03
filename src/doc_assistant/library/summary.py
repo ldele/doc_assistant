@@ -174,6 +174,7 @@ ISSUES: dict[str, Callable[[_Facts], bool]] = {
     "no_text": _no_text,
     "flagged": _flagged,
     "missing_title": lambda d: _blank(d.title),
+    "title_is_boilerplate": _warned("title_is_boilerplate"),
     "title_not_on_first_page": _warned("title_not_on_first_page"),
     "missing_authors": lambda d: _blank(d.authors),
     "missing_year": lambda d: d.year is None,
@@ -226,6 +227,8 @@ class IndexingCounts:
 @dataclass(frozen=True)
 class MetadataCounts:
     missing_title: int
+    #: The machine's title is page text, a banner or a heading, not a title.
+    title_is_boilerplate: int
     #: The machine's title is not on the document's first page (record version 6).
     title_not_on_first_page: int
     missing_authors: int
@@ -564,6 +567,7 @@ def summarise_collection(folder_id: str | None = None) -> CollectionSummary | No
         ),
         metadata=MetadataCounts(
             missing_title=_count(facts, "missing_title"),
+            title_is_boilerplate=_count(facts, "title_is_boilerplate"),
             title_not_on_first_page=_count(facts, "title_not_on_first_page"),
             missing_authors=_count(facts, "missing_authors"),
             missing_year=_count(facts, "missing_year"),

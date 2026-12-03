@@ -1,4 +1,4 @@
-<!-- status: built · updated: 2026-12-02 (record version 6: the title checked against the first page); 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
+<!-- status: built · updated: 2026-12-02 (a title that is page text is named); 2026-12-02 (record version 6: the title checked against the first page); 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
 
 # Spec: indexing reads the whole document, and says what it found
 
@@ -80,6 +80,16 @@
   read from the first page, so it rarely fires on them; what it catches is a title read past the
   first page, and an imported title that belongs to another file. A record written before
   version 6 has no `opening` and warns as before.
+- **A title that is page text** (2026-12-02, no new field): a twelfth warning and issue,
+  `title_is_boilerplate`, before `title_not_on_first_page`, which it holds back so one fault is
+  named once. It reads the same machine title through the extractor's own test
+  (`metadata_extractor.is_boilerplate_title`, the rule that skips a heading such as *Disclaimer*,
+  a lead-in ending in a colon, a funder's manuscript banner, a link), so the list is defined once.
+  It exists because indexing fills a blank title and never replaces one: a title an older
+  extractor or a catalogue stored stays until *Re-run… > Metadata*, which is its fix. The
+  extractor learned two shapes with it: PubMed Central's *NIH/HHS Public Access* and *Author
+  Manuscript* banners, and a candidate that is only a link or a DOI. On the 52 public papers the
+  extractor's output is unchanged and nothing is named.
 
 ## Goal
 
@@ -178,6 +188,7 @@ document page, the queue row and the summary, so their counts cannot disagree.
 | `tables_missed` | `pages_without_one` not empty | *Pages N, M name a table that wasn't extracted* |
 | `metadata_missing` | any of `metadata.*` false | *No authors* (each field named) |
 | `year_before_references` | the document's year **now** (not stored: an edit clears it at once), and `newest_years[1] > year + YEAR_SLACK` (1), on a `found` or `partial` list. Two entries, because one can be a misread (a *2030 Agenda* in a title, an access date) | *Year Y, but two of its references are from Z or later* |
+| `title_is_boilerplate` | the machine's title **now** (none when the user typed one) fails `is_boilerplate_title`: a heading the extractor skips, a lead-in ending in a colon, a manuscript banner, a link | *The title "T" is page text, not a title* |
 | `title_not_on_first_page` | the machine's title **now** (none when the user typed one), and under `TITLE_ON_OPENING` (half) of its letters and digits found in `metadata.opening`, in order, in runs of at least four, around the place it agrees most | *The title is not on the first page* (*on the start of the text* for a document with no pages) |
 | `text_empty_pages` | `empty_pages` covers ≥ 20 % of `pages` | *N pages have no text* |
 | `stale` | `doc_hash` ≠ the document's | *Recorded for an earlier reading of this file* |

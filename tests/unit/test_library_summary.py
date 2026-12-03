@@ -216,7 +216,7 @@ def mixed(lib: Path) -> Path:
     _text_check(clean, marked=1)
     _doc(lib, "scan.pdf", chunk_count=0, extraction_health="broken", page_count=12)
     thin = _doc(lib, "thin.pdf", extraction_health="marginal")
-    wreck = _doc(lib, "wreck.pdf", extraction_health="broken")
+    wreck = _doc(lib, "wreck.pdf", extraction_health="broken", title="HHS Public Access")
     untitled = _doc(lib, "untitled.pdf", title=None, authors="", year=None, doi=None)
     _records(lib, thin=thin, wreck=wreck, untitled=untitled)
     _doc(lib, "article.html", format="html", page_count=None)
@@ -306,6 +306,7 @@ def test_each_count_matches_its_filter(mixed: Path) -> None:
         "references_short_of_cited": s.found.record.references_short_of_cited,
         "year_before_references": s.metadata.year_before_references,
         "title_not_on_first_page": s.metadata.title_not_on_first_page,
+        "title_is_boilerplate": s.metadata.title_is_boilerplate,
     }
     assert set(expected) == set(ISSUE_IDS)
     for issue, count in expected.items():

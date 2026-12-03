@@ -46,6 +46,34 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-02 (7) — a title that is page text is named, and two more shapes skipped
+
+**What.** The extractor skips two more shapes it must never take as a title: PubMed Central's
+*NIH/HHS Public Access* and *Author Manuscript* banners (Europe PMC's *Funders Group* with them),
+and a candidate that is only a link or a DOI. A new warning and summary issue,
+`title_is_boilerplate`, names a stored machine title that fails the extractor's own test
+(`is_boilerplate_title`, so the list is defined once): *The title "Disclaimer" is page text, not
+a title*. Its fix is *Re-run… > Metadata*. It holds back the first-page warning, so one fault is
+named once; a typed title is not checked. Frontend: a Metadata-card row under *Title*, shown only
+when not zero. Four new tests and two extended.
+
+HEAD's extractor against the new one, on every cached document: the 53 of the scratch home are
+unchanged; on the owner's library four titles change, each from a banner or a DOI link to the
+real title, and the warning names the two stored titles that are page text.
+
+**Why.** Indexing fills a blank title and never replaces one, so a title an older extractor
+stored stays; and today's extractor would have read the banner on three manuscripts and the link
+on one if they were re-run or added now.
+
+**Rejected.** A second list for the warning: two lists drift. Re-reading every stored title at
+indexing: it would overwrite catalogue values (ADR-049's order). Matching "Public Access" anywhere
+in a candidate: a real title can hold the phrase; the banner is the whole line.
+
+**Opens.** One scanned thesis's text layer prints every word twice, so its title reads doubled:
+a reading fault, not boilerplate, logged here at its first sighting.
+
+---
+
 ## 2026-12-02 (6) — a document's title checked against its first page
 
 **What.** The third cross-check. The record keeps the head of the first page as letters and

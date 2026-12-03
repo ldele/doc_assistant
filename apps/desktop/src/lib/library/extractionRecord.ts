@@ -12,6 +12,7 @@ export type WarningFix = { kind: 'rerun'; parts: string[] } | { kind: 'metadata'
 export function fixFor(w: RecordWarning): WarningFix {
   if (w.id.startsWith('references_')) return { kind: 'rerun', parts: ['references'] }
   if (w.id === 'figures_uncaptioned') return { kind: 'rerun', parts: ['figures'] }
+  if (w.id === 'title_is_boilerplate') return { kind: 'rerun', parts: ['metadata'] }
   if (w.id === 'tables_missed' || w.id === 'stale') return { kind: 'rerun', parts: ['text'] }
   if (['metadata_missing', 'year_before_references', 'title_not_on_first_page'].includes(w.id)) {
     return { kind: 'metadata' }

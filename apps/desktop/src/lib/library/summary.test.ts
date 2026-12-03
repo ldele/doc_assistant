@@ -42,6 +42,7 @@ function summary(over: Partial<CollectionSummary> = {}): CollectionSummary {
     },
     metadata: {
       missing_title: 0,
+      title_is_boilerplate: 0,
       title_not_on_first_page: 0,
       missing_authors: 0,
       missing_year: 0,
@@ -223,6 +224,11 @@ test('metadata meters: N of M, and the missing ones to open', () => {
     off.map((r) => r.key),
     ['missing_title', 'title_not_on_first_page', 'missing_authors', 'missing_year', 'missing_doi'],
   )
+  const both = metadataRows(
+    summary({ documents: 5, metadata: { ...s.metadata, title_is_boilerplate: 1, title_not_on_first_page: 2 } }),
+  )
+  assert.deepEqual(both.slice(0, 3).map((r) => r.key), ['missing_title', 'title_is_boilerplate', 'title_not_on_first_page'])
+  assert.equal((both[1] as CountRow).label, 'Title is page text')
   const titled = off[1] as CountRow
   assert.deepEqual([titled.count, titled.issue, titled.label], [2, 'title_not_on_first_page', 'Title not on its first page'])
 })

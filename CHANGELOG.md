@@ -33,6 +33,8 @@ The engineering record is finer-grained than this file: per-change entries live 
   either way, so this is not a measured win.
 - **More figure captions are recognised**: a label alone on its line, `Figure S1`, a bar after
   the number, an *Extended Data* or *Supplementary* prefix, and a wide space before the title.
+  A caption set across both columns under a wide figure is read whole, where only its first
+  column was kept. *Re-run… > Figures* reads a stored caption again.
 - **A figure drawn in pieces is one figure**: panels, tiles and line drawings are joined under
   their caption, so more figures have both an image and a caption. Some crops still cut off
   labels at an edge. **A figure whose image area changes loses its stored description**, also

@@ -383,17 +383,75 @@ def _block_text(block: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _block_size(block: dict[str, Any]) -> float:
+    """The font size most of a text block's characters are set in (0 for an empty block)."""
+    weight: dict[float, int] = {}
+    for line in block.get("lines", []):
+        for span in line.get("spans", []):
+            size = round(float(span.get("size", 0.0)), 1)
+            weight[size] = weight.get(size, 0) + len(span.get("text", "").strip())
+    return max(weight, key=lambda size: weight[size]) if weight else 0.0
+
+
+@dataclass(frozen=True)
+class TextBlock:
+    """A page's text block: its text, rectangle and the font size most of it is set in."""
+
+    text: str
+    bbox: BBox
+    size: float
+
+
+# How far apart, in font sizes, two blocks' first lines may sit and still start on one line.
+CAPTION_ROW_TOLERANCE = 0.5  # half a line: the same line, never the next
+CAPTION_SIZE_TOLERANCE = 0.25  # points: one type size, allowing for rounding in the file
+
+
+def caption_continuations(caption: TextBlock, blocks: Sequence[TextBlock]) -> list[TextBlock]:
+    """The blocks that carry a caption on into the next columns, left to right. Pure.
+
+    A caption under a figure that spans the page is often set across both columns, and the
+    file holds each column as a block of its own: the caption block ends mid-legend and the
+    rest starts in the next column on the caption's first line. A block continues the caption
+    when it starts on that line, lies wholly to the right, is set in the caption's type size,
+    is not a caption itself, and is no taller than the caption by more than a line (a caption's
+    columns are balanced; running text beside it would run on). Structural: from how a caption
+    is set, not from any corpus.
+    """
+    out: list[TextBlock] = []
+    last = caption
+    while True:
+        line = max(caption.size, 1.0)
+        nxt = [
+            b
+            for b in blocks
+            if b.bbox[0] >= last.bbox[2]
+            and abs(b.bbox[1] - caption.bbox[1]) <= CAPTION_ROW_TOLERANCE * line
+            and abs(b.size - caption.size) <= CAPTION_SIZE_TOLERANCE
+            and (b.bbox[3] - b.bbox[1]) <= (caption.bbox[3] - caption.bbox[1]) + 1.5 * line
+            and not FIGURE_CAPTION_RE.search(b.text)
+        ]
+        if not nxt:
+            return out
+        last = min(nxt, key=lambda b: b.bbox[0])
+        out.append(last)
+
+
 def _caption_blocks(page: object) -> list[tuple[str, BBox]]:
-    """Text blocks on a page whose text reads as a figure caption."""
+    """Text blocks on a page whose text reads as a figure caption, with the columns that carry
+    each on (``caption_continuations``). The rectangle stays the caption block's own."""
     raw = page.get_text("dict")  # type: ignore[attr-defined]
+    blocks = [
+        TextBlock(_block_text(block), tuple(float(v) for v in block["bbox"]), _block_size(block))  # type: ignore[arg-type]
+        for block in raw.get("blocks", [])
+        if block.get("type") == 0  # text blocks only
+    ]
     out: list[tuple[str, BBox]] = []
-    for block in raw.get("blocks", []):
-        if block.get("type") != 0:  # text blocks only
-            continue
-        text = _block_text(block)
-        if FIGURE_CAPTION_RE.search(text):
-            caption = re.sub(r"\s+", " ", text).strip()
-            out.append((caption, tuple(float(v) for v in block["bbox"])))  # type: ignore[arg-type]
+    for block in blocks:
+        if FIGURE_CAPTION_RE.search(block.text):
+            parts = [block, *caption_continuations(block, blocks)]
+            caption = re.sub(r"\s+", " ", " ".join(b.text for b in parts)).strip()
+            out.append((caption, block.bbox))
     return out
 
 

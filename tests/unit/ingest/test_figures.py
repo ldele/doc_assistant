@@ -14,7 +14,10 @@ from doc_assistant.ingest.figures import (
     SKIP_NO_IMAGE,
     VLM_DESCRIBE_ATTEMPTS,
     FigureDescription,
+    TextBlock,
+    _caption_blocks,
     build_vlm_messages,
+    caption_continuations,
     describe_error_reason,
     describe_figure,
     extract_tool_use_input,
@@ -486,3 +489,84 @@ def test_describe_figure_attempts_one_makes_exactly_one_call(tmp_path):
     with pytest.raises(ValueError):
         describe_figure(png, None, always, model="m", attempts=1)
     assert always.calls == 1
+
+
+# ============================================================
+# caption_continuations — a caption set across two columns
+# ============================================================
+
+# A two-column page: the caption starts the left column under a page-wide figure, in 7 pt type;
+# the body is in 8.2 pt.
+LEFT_CAPTION = TextBlock(
+    "Fig. 2 | Overview of the data. a Counts by", (40.0, 489.0, 295.0, 536.0), 7.0
+)
+
+
+def test_the_rest_of_a_caption_in_the_next_column_is_joined():
+    rest = TextBlock("age group and b by organ class.", (306.0, 489.0, 561.0, 530.0), 7.0)
+    assert caption_continuations(LEFT_CAPTION, [LEFT_CAPTION, rest]) == [rest]
+
+
+def test_running_text_beside_a_caption_is_not_joined():
+    # Starts on the caption's line, but in the body's type size.
+    body = TextBlock(
+        "The portal hosts an extensive collection.", (306.0, 489.0, 561.0, 530.0), 8.2
+    )
+    # In the caption's type size, but on a later line.
+    lower = TextBlock("age group and b by organ class.", (306.0, 520.0, 561.0, 560.0), 7.0)
+    # Starts on the caption's line in its type size, but runs on far below it.
+    long = TextBlock("A note set in small type.", (306.0, 489.0, 561.0, 700.0), 7.0)
+    # Overlaps the caption's column.
+    level = TextBlock("a label", (200.0, 489.0, 260.0, 497.0), 7.0)
+    for other in (body, lower, long, level):
+        assert caption_continuations(LEFT_CAPTION, [LEFT_CAPTION, other]) == []
+
+
+def test_another_caption_beside_a_caption_is_its_own():
+    other = TextBlock("Fig. 3 | A second figure.", (306.0, 489.0, 561.0, 520.0), 7.0)
+    assert caption_continuations(LEFT_CAPTION, [LEFT_CAPTION, other]) == []
+
+
+def test_a_caption_over_three_columns_is_joined_left_to_right():
+    left = TextBlock("Fig. 1 | Three panels. a The", (20.0, 600.0, 190.0, 640.0), 7.0)
+    middle = TextBlock("first, b the second,", (205.0, 600.0, 375.0, 640.0), 7.0)
+    right = TextBlock("and c the third.", (390.0, 600.0, 560.0, 630.0), 7.0)
+    assert caption_continuations(left, [right, left, middle]) == [middle, right]
+
+
+class _Page:
+    """Enough of a PyMuPDF page for ``_caption_blocks``: ``get_text("dict")``."""
+
+    def __init__(self, blocks: list[tuple[str, tuple[float, float, float, float], float]]):
+        self._blocks = blocks
+
+    def get_text(self, kind: str) -> dict[str, object]:
+        assert kind == "dict"
+        return {
+            "blocks": [
+                {
+                    "type": 0,
+                    "bbox": bbox,
+                    "lines": [
+                        {"spans": [{"text": line, "size": size}]} for line in text.split("|")
+                    ],
+                }
+                for text, bbox, size in self._blocks
+            ]
+        }
+
+
+def test_caption_blocks_carry_the_next_column_and_keep_their_own_rectangle():
+    page = _Page(
+        [
+            ("Fig. 2. Overview of the data.|a Counts by", (40.0, 489.0, 295.0, 536.0), 7.0),
+            ("age group and|b by organ class.", (306.0, 489.0, 561.0, 530.0), 7.0),
+            ("Body text that runs on.", (306.0, 560.0, 561.0, 740.0), 8.2),
+        ]
+    )
+    assert _caption_blocks(page) == [
+        (
+            "Fig. 2. Overview of the data. a Counts by age group and b by organ class.",
+            (40.0, 489.0, 295.0, 536.0),
+        )
+    ]

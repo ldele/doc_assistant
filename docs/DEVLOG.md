@@ -46,6 +46,35 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-03 (7) — a caption set across two columns is read whole
+
+**What.** `ingest/figures.py`: `caption_continuations` (pure) finds the blocks that carry a
+caption on into the next columns: a block that starts on the caption's first line (within half
+a line), lies wholly to its right, is set in the caption's type size (the size most of its
+characters use, `_block_size`), is not a caption itself, and is no taller than the caption by
+more than a line. `_caption_blocks` joins them onto the caption text; the caption's rectangle
+stays its own block's, so figure regions do not move. Tests: the join, four kinds of
+neighbouring block that must not join, another caption beside it, three columns, and the
+wiring through `_caption_blocks` (fails on HEAD).
+
+Measured on the public papers, HEAD vs the working tree on all 53 documents: 18 captions
+change (the three Nature-family papers), each only gains text; 288 are unchanged; no region,
+kind or method changes; time 30.0 s vs 28.8 s. Against the publishers' XML for the 18 journal
+papers (`public-corpus/eda/ext_jats_measure.py`): captions with word recall of at least 0.9 go
+from 60 to 78 of 86, mean recall 0.877 to 0.965, precision unchanged (mean 0.991).
+
+**Why.** The measurement against the XML showed the shortest captions were all cut at the
+column's end: the file holds each column of a page-wide caption as its own block.
+
+**Rejected.** Joining when the caption ends mid-sentence: a column can end on a full stop and
+go on (*C Projected loss…*). Widening the caption's rectangle over both columns: it changes how
+figures gather their pieces, a separate change to measure.
+
+**Opens.** Stored captions change only through *Re-run… > Figures* or indexing again. A caption
+carried on below a figure's own column (not beside it) is not joined.
+
+---
+
 ## 2026-12-03 (6) — bold-author lists and broken-up author-year lists are read whole
 
 **What.** `ingest/citations.py`, author-year lists:

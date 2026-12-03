@@ -10,6 +10,8 @@ import type { DocumentExtractionRecord, ExtractionRecord, ReadingSection, Record
 export type WarningFix = { kind: 'rerun'; parts: string[] } | { kind: 'metadata' } | null
 
 export function fixFor(w: RecordWarning): WarningFix {
+  // Another re-run would read the same text: the rows it replaced are not in it.
+  if (w.id === 'references_fewer_than_before') return null
   if (w.id.startsWith('references_')) return { kind: 'rerun', parts: ['references'] }
   if (w.id === 'figures_uncaptioned') return { kind: 'rerun', parts: ['figures'] }
   if (w.id === 'title_is_boilerplate') return { kind: 'rerun', parts: ['metadata'] }

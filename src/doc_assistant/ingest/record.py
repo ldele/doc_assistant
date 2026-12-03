@@ -40,7 +40,8 @@ log = structlog.get_logger(__name__)
 #: gains ``numbered`` and ``cited_up_to``, for the cross-check of the body against the list. 5:
 #: ``references`` gains ``newest_years``, for the cross-check of the year against the list. 6:
 #: ``metadata`` gains ``opening``, the head of the first page, for the cross-check of the title.
-RECORD_VERSION = 6
+#: 7: ``references`` gains ``replaced``, the rows the run replaced, so a shorter list is named.
+RECORD_VERSION = 7
 
 #: The newest rows kept per document. Enough for a fix's before and after with room for a few
 #: re-runs between; a structural bound so the table grows with the library, not with its history.
@@ -221,6 +222,20 @@ def _w_figures_descriptions_dropped(r: dict[str, Any]) -> str | None:
     return f"{noun} dropped because the figure areas changed"
 
 
+def _w_references_fewer_than_before(r: dict[str, Any]) -> str | None:
+    """A references run that stored fewer rows than it replaced (KI-102). A re-run replaces the
+    list wholesale, so what it lost is gone: said once, on the record, where the user looks. Kept
+    while the pass is carried, since it still describes that run; the next references run clears
+    or restates it. A record written before version 7 has no ``replaced`` and never warns."""
+    refs = r["references"]
+    replaced = int(refs.get("replaced") or 0)
+    entries = int(refs.get("entries") or 0)
+    if replaced <= entries:
+        return None
+    found = _plural(entries, "reference", "references") if entries else "No references"
+    return f"{found} found, where {replaced} were stored before"
+
+
 def _cited_beyond(r: dict[str, Any]) -> int | None:
     """The highest number the body cites, when the reference list holds fewer entries: a list
     cut short, or one never found (KI-101). Two readings of the same text checked against each
@@ -351,6 +366,7 @@ def _w_text_empty_pages(r: dict[str, Any]) -> str | None:
 #: Every warning, in the order a reader should meet them. Ids are API values and summary issues.
 WARNINGS: tuple[tuple[str, Callable[[dict[str, Any]], str | None]], ...] = (
     ("figures_descriptions_dropped", _w_figures_descriptions_dropped),
+    ("references_fewer_than_before", _w_references_fewer_than_before),
     ("references_short_of_cited", _w_references_short_of_cited),
     ("references_none", _w_references_none),
     ("references_heading_only", _w_references_heading_only),

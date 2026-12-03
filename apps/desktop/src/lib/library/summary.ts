@@ -309,6 +309,10 @@ function recordedRows(s: CollectionSummary): CardRow[] {
     ...(r.references_short_of_cited > 0
       ? [count('references_short_of_cited', 'Cite more references than were found', r.references_short_of_cited, 'references_short_of_cited')]
       : []),
+    // Only when it happened: a re-run stored fewer references than it replaced (KI-102).
+    ...(r.references_fewer_than_before > 0
+      ? [count('references_fewer_than_before', 'Lost references when re-read', r.references_fewer_than_before, 'references_fewer_than_before')]
+      : []),
     count('references_not_looked_for', 'Not looked for yet', r.references_not_looked_for, 'references_not_looked_for'),
   ]
   if (pdfs > 0) {

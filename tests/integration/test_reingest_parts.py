@@ -211,6 +211,44 @@ def test_references_rerun_replaces_this_documents_rows(env: Path) -> None:
     assert len(second) == len(first)
 
 
+def test_a_references_rerun_that_stores_fewer_says_so_and_goes_on(env: Path) -> None:
+    """KI-102: the rows are replaced wholesale, so a shorter list is named, never refused."""
+    from doc_assistant.db.session import session_scope
+    from doc_assistant.ingest import record
+
+    doc_id, _ = _ingest_one(env)
+    first = reingest.rerun([doc_id], ["references"]).outcomes[0]
+    assert "stored before" not in first.detail
+    with session_scope() as session:
+        cache = session.execute(
+            select(DBDocument.source_cache).where(DBDocument.id == doc_id)
+        ).scalar_one()
+        before = len(
+            session.execute(select(Citation).where(Citation.source_document_id == doc_id))
+            .scalars()
+            .all()
+        )
+    assert before > 0
+    text = Path(str(cache)).read_text(encoding="utf-8")
+    Path(str(cache)).write_text(text.split("## References")[0], encoding="utf-8")
+
+    again = reingest.rerun([doc_id], ["references"]).outcomes[0]
+    assert again.status == "ok"
+    assert again.detail == f"no reference list found — the {before} stored before were cleared"
+    rec = record.current_record(doc_id)
+    assert rec is not None and rec["references"]["replaced"] == before
+    assert {
+        "id": "references_fewer_than_before",
+        "text": f"No references found, where {before} were stored before",
+    } in rec["warnings"]
+
+    # The next run replaces nothing, so it warns of nothing.
+    reingest.rerun([doc_id], ["references"])
+    rec = record.current_record(doc_id)
+    assert rec is not None
+    assert "references_fewer_than_before" not in {w["id"] for w in rec["warnings"]}
+
+
 def test_figures_are_skipped_for_a_non_pdf_with_the_reason(env: Path) -> None:
     doc_id, _ = _ingest_one(env)
     result = reingest.rerun([doc_id], ["figures"])

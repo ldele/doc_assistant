@@ -1,4 +1,4 @@
-<!-- status: built · updated: 2026-12-02 (a title that is page text is named); 2026-12-02 (record version 6: the title checked against the first page); 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
+<!-- status: built · updated: 2026-12-03 (record version 7: a re-run that stores fewer references than it replaced is named); 2026-12-02 (a title that is page text is named); 2026-12-02 (record version 6: the title checked against the first page); 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
 
 # Spec: indexing reads the whole document, and says what it found
 
@@ -90,6 +90,14 @@
   extractor learned two shapes with it: PubMed Central's *NIH/HHS Public Access* and *Author
   Manuscript* banners, and a candidate that is only a link or a DOI. On the 52 public papers the
   extractor's output is unchanged and nothing is named.
+- **Record version 7** (2026-12-03, KI-102): *Re-run… > References* replaces a document's
+  rows wholesale, so a run that stores fewer than it replaced loses the rest. `references` gains
+  `replaced`, the rows the run replaced (0 when indexing a new document). A thirteenth warning and
+  issue, `references_fewer_than_before`, after `figures_descriptions_dropped`, on the References
+  card only when not zero; the re-run's own row says it too (*… — N were stored before*). It
+  informs and never refuses, and it has no fix button: another run would read the same text. It
+  stays while the pass is carried and goes at the next references run. A record written before
+  version 7 has no `replaced` and never warns.
 
 ## Goal
 
@@ -180,6 +188,7 @@ document page, the queue row and the summary, so their counts cannot disagree.
 | Warning | Reads | Says |
 |---|---|---|
 | `figures_descriptions_dropped` | `figures.descriptions_dropped > 0` (a paid description whose figure area changed) | *N figure descriptions dropped because the figure areas changed* |
+| `references_fewer_than_before` | `references.replaced > entries` (record version 7): the run replaced more rows than it stored | *N references found, where M were stored before* (*No references found, …*) |
 | `references_short_of_cited` | `cited_up_to >= REFERENCES_FEW`, `entries < cited_up_to`, and the list is `numbered` or empty (beside an author-year list, bracketed numbers are footnotes). A lower bound: an entry the body never cites in brackets is not missed by it | *The text cites references up to [N], but only M were found* (or *none were*) |
 | `references_none` | `references_state == none_found`, and not `references_short_of_cited` | *No reference list found* + the parser's note |
 | `references_heading_only` | `references.heading` and `entries == 0` | *A references heading, but no entries* |

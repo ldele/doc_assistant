@@ -199,6 +199,21 @@ def test_a_body_citing_a_list_that_was_not_found_says_so_once(lib: Path) -> None
     ]
 
 
+def test_a_run_that_stored_fewer_references_than_it_replaced_is_named(lib: Path) -> None:
+    """KI-102. Fewer than before warns; as many, or more, does not; a record from before version
+    7 (no ``replaced``) never does."""
+    status, facts = _refs(21)
+    assert _refs_warnings(lib, (status, {**facts, "replaced": 24})) == [
+        {
+            "id": "references_fewer_than_before",
+            "text": "21 references found, where 24 were stored before",
+        }
+    ]
+    assert _refs_warnings(lib, (status, {**facts, "replaced": 21})) == []
+    assert _refs_warnings(lib, (status, {**facts, "replaced": 0})) == []
+    assert _refs_warnings(lib, _refs(21)) == []
+
+
 def test_a_numbered_list_one_short_of_the_body_is_named_and_a_full_one_is_not(lib: Path) -> None:
     short = _refs_warnings(lib, _refs(59, numbered=True, cited_up_to=60))
     assert [w["text"] for w in short] == [

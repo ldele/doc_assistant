@@ -69,6 +69,8 @@ class ReferencesSection(BaseModel):
     cited_up_to: int | None = None
     #: The newest years among the entries, at most two (record version 5).
     newest_years: list[int] = []
+    #: The rows the run replaced; more than ``entries`` warns (record version 7, KI-102).
+    replaced: int | None = None
     notes: list[str] = []
     seconds: float | None = None
     reason: str | None = None

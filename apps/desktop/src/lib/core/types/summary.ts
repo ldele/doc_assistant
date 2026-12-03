@@ -19,6 +19,7 @@ export type SummaryIssue =
   | 'addressed_to_ai'
   | 'text_not_checked'
   | 'figures_descriptions_dropped'
+  | 'references_fewer_than_before'
   | 'references_heading_only'
   | 'references_none'
   | 'references_few'
@@ -70,6 +71,7 @@ export interface SummaryRecord {
   references_none: number
   references_few: number
   references_short_of_cited: number
+  references_fewer_than_before: number
   references_not_looked_for: number
   figures_uncaptioned_documents: number
   figures_uncaptioned: number

@@ -70,6 +70,7 @@ function summary(over: Partial<CollectionSummary> = {}): CollectionSummary {
         figures_uncaptioned_documents: 0,
         figures_uncaptioned: 0,
         figures_descriptions_dropped: 0,
+      references_fewer_than_before: 0,
         tables_extracted: 0,
         tables_documents: 0,
         tables_missed: 0,
@@ -320,6 +321,12 @@ test('once a document has a record, each pass is split by state and a zero opens
     summary({ documents: 2, found: { ...summary().found, record: { ...summary().found.record, recorded: 2, references_short_of_cited: 1 } } }),
   ).find((r) => r.key === 'references_short_of_cited') as CountRow
   assert.deepEqual([short.count, short.issue, short.label], [1, 'references_short_of_cited', 'Cite more references than were found'])
+  // And the row for a re-run that stored fewer references than it replaced (KI-102).
+  assert.ok(!rows.some((r) => r.key === 'references_fewer_than_before'))
+  const fewer = foundRows(
+    summary({ documents: 2, found: { ...summary().found, record: { ...summary().found.record, recorded: 2, references_fewer_than_before: 1 } } }),
+  ).find((r) => r.key === 'references_fewer_than_before') as CountRow
+  assert.deepEqual([fewer.count, fewer.issue, fewer.label], [1, 'references_fewer_than_before', 'Lost references when re-read'])
   assert.ok(!rows.some((r) => r.key === 'references-not-read'))
   const none = foundRows(
     summary({

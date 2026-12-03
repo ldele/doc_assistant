@@ -60,6 +60,8 @@ export interface ReferencesSection {
   cited_up_to: number | null
   /** The newest years among the entries, at most two (record version 5). */
   newest_years: number[]
+  /** The rows the run replaced; more than `entries` warns (record version 7, KI-102). */
+  replaced: number | null
   notes: string[]
   seconds: number | null
   reason: string | null

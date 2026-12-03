@@ -46,6 +46,35 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-03 (4) — a references re-run that stores fewer than it replaced says so (KI-102)
+
+**What.** `reingest._rerun_references` counts the rows it replaces before deleting them and
+passes `replaced` to the extraction record (version 7). A new warning,
+`references_fewer_than_before` (*47 references found, where 50 were stored before*), and the
+summary issue of the same name, on the References card only when not zero (*Lost references when
+re-read*). The re-run's own line adds *— N were stored before*, and a run that finds none no
+longer says *previous references cleared* when there were none. No fix button: another run reads
+the same text. Tests: the warning's three cases (fewer, as many, a record without the fact), an
+integration run that cuts the list from the cached text and re-runs, the summary's issue-filter
+check, the frontend row and `fixFor`.
+
+Live on the scratch home: three dummy rows added to U08's stored list, *Re-run… > References*
+through the scratch API: the row, the record, the summary count and the document page all named
+it; a second run replaced 47 with 47 and the warning went.
+
+**Why.** KI-102's second piece. A re-run replaces a list wholesale by design, and the parser can
+read less than an earlier text gave (a doubled text layer, a list before its heading): the loss
+was silent.
+
+**Rejected.** Refusing a shorter list, or keeping the old rows beside the new: a re-run is asked
+for to replace what an earlier parse got wrong, and inform-don't-block is the house rule. Keeping
+the replaced rows so the user can put them back: the seam for it is `replaced`, but that is a
+store of its own, for when a real case asks.
+
+**Opens.** The rows a run replaced are not kept, so the warning cannot offer them back.
+
+---
+
 ## 2026-12-03 (3) — a numbered list set after the next section is read
 
 **What.** `ingest/citations.py` `_list_set_after`: when the references section holds no list (its

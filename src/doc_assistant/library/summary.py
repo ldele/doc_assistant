@@ -192,6 +192,7 @@ ISSUES: dict[str, Callable[[_Facts], bool]] = {
     # 0.9.0: the extraction record's warnings, one predicate each (`ingest.record.WARNINGS`), and
     # the documents no recorded run has looked at.
     "figures_descriptions_dropped": _warned("figures_descriptions_dropped"),
+    "references_fewer_than_before": _warned("references_fewer_than_before"),
     "references_heading_only": _warned("references_heading_only"),
     "references_none": _warned("references_none"),
     "references_few": _warned("references_few"),
@@ -293,6 +294,8 @@ class RecordCounts:
     references_few: int = 0
     #: Documents whose body cites more references than their list holds (record version 4).
     references_short_of_cited: int = 0
+    #: Documents whose last references run stored fewer rows than it replaced (record version 7).
+    references_fewer_than_before: int = 0
     references_not_looked_for: int = 0
     figures_uncaptioned_documents: int = 0
     figures_uncaptioned: int = 0
@@ -638,6 +641,7 @@ def _record_counts(facts: list[_Facts]) -> RecordCounts:
         references_none=_count(facts, "references_none"),
         references_few=_count(facts, "references_few"),
         references_short_of_cited=_count(facts, "references_short_of_cited"),
+        references_fewer_than_before=_count(facts, "references_fewer_than_before"),
         references_not_looked_for=_count(facts, "references_not_looked_for"),
         figures_uncaptioned_documents=_count(facts, "figures_uncaptioned"),
         figures_uncaptioned=sum(r.uncaptioned for r in recs),

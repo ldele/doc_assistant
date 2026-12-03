@@ -543,9 +543,10 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
     """Parse the reference list again and re-match it against the library.
 
     Replaces this document's `Citation` rows wholesale — a re-run that merged would keep whatever
-    the previous parse got wrong, which is the thing being re-run to fix.
+    the previous parse got wrong, which is the thing being re-run to fix. How many it replaced is
+    counted, so a run that stores fewer says so (KI-102): it warns and goes on, it never refuses.
     """
-    from sqlalchemy import delete
+    from sqlalchemy import delete, func, select
 
     from doc_assistant.db.models import Citation
     from doc_assistant.db.session import session_scope
@@ -566,6 +567,14 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
     candidates = load_library_candidates()
     matched = 0
     with session_scope() as session:
+        replaced = (
+            session.scalar(
+                select(func.count())
+                .select_from(Citation)
+                .where(Citation.source_document_id == doc.id)
+            )
+            or 0
+        )
         session.execute(delete(Citation).where(Citation.source_document_id == doc.id))
         for parsed in result.citations:
             target_id = match_to_library(parsed, candidates=candidates)
@@ -596,11 +605,18 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
                 :LATER_REFERENCES
             ],
             notes=list(result.notes),
+            replaced=replaced,
             seconds=round(time.perf_counter() - started, 3),
         )
-    if not result.citations:
-        return "ok", "no reference list found — previous references cleared"
-    return "ok", f"{len(result.citations)} reference(s), {matched} matched in your library"
+    found = len(result.citations)
+    if not found:
+        if replaced:
+            return "ok", f"no reference list found — the {replaced} stored before were cleared"
+        return "ok", "no reference list found"
+    line = f"{found} reference(s), {matched} matched in your library"
+    if replaced > found:
+        line += f" — {replaced} were stored before"
+    return "ok", line
 
 
 def _rerun_text(doc: _DocRow) -> tuple[str, str]:

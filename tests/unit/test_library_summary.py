@@ -276,7 +276,8 @@ def _records(lib: Path, *, thin: str, wreck: str, untitled: str) -> None:
     lost = ("ok", {**figs[1], "descriptions_dropped": 2})
     record.write_record(thin, "index", {"references": refs(0), "figures": lost})
     record.write_record(wreck, "index", {"references": refs(0, heading=False)})
-    record.write_record(untitled, "index", {"references": refs(2)})
+    # A re-run that stored 2 where 5 were (KI-102).
+    record.write_record(untitled, "rerun", {"references": ("ok", {**refs(2)[1], "replaced": 5})})
 
 
 def test_each_count_matches_its_filter(mixed: Path) -> None:
@@ -304,6 +305,7 @@ def test_each_count_matches_its_filter(mixed: Path) -> None:
         "tables_missed": s.found.record.tables_missed,
         "tables_uncertain": s.found.record.tables_uncertain,
         "references_short_of_cited": s.found.record.references_short_of_cited,
+        "references_fewer_than_before": s.found.record.references_fewer_than_before,
         "year_before_references": s.metadata.year_before_references,
         "title_not_on_first_page": s.metadata.title_not_on_first_page,
         "title_is_boilerplate": s.metadata.title_is_boilerplate,

@@ -411,3 +411,61 @@ def test_a_line_start_heading_leaves_a_table_that_names_references_alone() -> No
         "3. Roe R. Three. J. 2022.\n"
     )
     assert extract_from_markdown("d", md).count == 3
+
+
+# --- an entry set past the section's end, a link-only entry, a page marker ------------------- #
+
+
+def test_a_number_the_list_skips_is_found_past_the_heading_that_ended_it() -> None:
+    """Two columns read as one can set an entry behind the next heading: it goes back in place."""
+    md = (
+        "## References\n\n1. Smith J. One. J Things. 2020.\n2. Doe J. Two. J Things. 2021.\n"
+        "3. Roe R. Three. J Things. 2022.\n5. Moe M. Five. J Things. 2023.\n\n"
+        "## Publisher's note\n\nClaims stay neutral.\n\n"
+        "4. Lowe L. Four, set after the note. J Things. 2019.\n"
+    )
+    raw = [c.raw_text for c in extract_from_markdown("d", md).citations]
+    assert [r[:5] for r in raw] == ["Smith", "Doe J", "Roe R", "Lowe ", "Moe M"]
+
+
+def test_a_number_the_text_never_prints_stays_missing() -> None:
+    md = (
+        "## References\n\n1. Smith J. One. J Things. 2020.\n2. Doe J. Two. J Things. 2021.\n"
+        "3. Roe R. Three. J Things. 2022.\n5. Moe M. Five. J Things. 2023.\n\n"
+        "## Funding\n\nNone.\n"
+    )
+    assert extract_from_markdown("d", md).count == 4
+
+
+def test_a_numbered_entry_that_is_only_a_link_is_kept() -> None:
+    md = (
+        "## References\n\n[1] Smith J. One. J Things. 2020.\n"
+        "[2] https://github.com/example/tool\n[3] Doe J. Two. J Things. 2021.\n"
+    )
+    raw = [c.raw_text for c in extract_from_markdown("d", md).citations]
+    assert raw == [
+        "Smith J. One. J Things. 2020.",
+        "https://github.com/example/tool",
+        "Doe J. Two. J Things. 2021.",
+    ]
+
+
+def test_a_short_line_with_no_number_and_no_year_is_still_dropped() -> None:
+    md = (
+        "## References\n\nSmith J. One. J Things. 2020.\n\nsee www.example.org\n\n"
+        "Doe J. Two. J Things. 2021.\n"
+    )
+    assert "www.example.org" not in " ".join(
+        c.raw_text for c in extract_from_markdown("d", md).citations
+    )
+
+
+def test_a_page_marker_inside_an_entry_leaves_its_text() -> None:
+    md = (
+        "## References\n\n1. Smith J. One that runs over\n<!-- page:12 -->\n"
+        "a page break. J Things. 2020.\n2. Doe J. Two. J Things. 2021.\n"
+        "3. Roe R. Three. J Things. 2022.\n"
+    )
+    first = extract_from_markdown("d", md).citations[0]
+    assert "page:" not in first.raw_text and "<!--" not in first.raw_text
+    assert "over a page break" in first.raw_text

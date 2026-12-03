@@ -46,6 +46,33 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-03 (2) — a reference entry set past its heading, or only a link, is kept
+
+**What.** `ingest/citations.py` keeps three more shapes. A number the list skips is looked for
+after the section's end, as a paragraph opening with that number, and put back after the entry
+before it (`_skipped_entries`; the search for one entry is now `_entry_at`, shared with
+`_entries_after`). A numbered entry that is only a link (software, a dataset) is kept, where the
+year-or-DOI-or-60-characters floor dropped it; an unnumbered short line still goes. And a page
+marker inside an entry is taken out of its text. Five tests on made-up lists; three fail on HEAD.
+
+HEAD's module against the new one on every cached document: on the 53 of the scratch home U09
+goes 59 to 60 (entry 57 sat behind a publisher's note) and V12 95 to 96 (entry 80 is a GitHub
+link); nothing else changes (within tolerance 38 to 40 of 43 papers; references recovered 2,144
+to 2,146 of 2,165). On the owner's library two lists gain entries, each read and checked as a
+real reference; the marker strip changes stored text only, no count.
+
+**Why.** The misses left after KI-101, traced paper by paper against the hand counts.
+
+**Rejected.** Searching past the end for every number, not only skipped ones: `_entries_after`
+already does that for the numbers after the last, and stops at the first gap. Keeping link-only
+entries without a number: a stray URL line under the heading would read as a reference. Fixing
+V07's two empty entries here: the text layer has no words for them.
+
+**Opens.** A stored list changes on *Re-run… > References*. Two public misses stay: V07 (an
+extraction fault) and two author-year lists whose count is an estimate.
+
+---
+
 ## 2026-12-03 — a reference list set in a table, or split by another column, is read (KI-101)
 
 **What.** `ingest/citations.py` reads two shapes it lost. A references heading the markdown

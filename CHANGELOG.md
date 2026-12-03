@@ -42,8 +42,8 @@ The engineering record is finer-grained than this file: per-change entries live 
   table whose columns come out uncertain is left out and the document page says so.
 - **More references are read from each paper's list**: entries the page ran together are split by
   the list's own numbering, and a list with no heading is found. A list printed beside another
-  column, or broken by that column's headings, is read whole. *Re-run… > References* reads a
-  document's list again.
+  column, or broken by that column's headings, is read whole, and an entry that is only a link
+  is kept. *Re-run… > References* reads a document's list again.
 - **A figure on a page that also holds a table is labelled a figure**, not a table, in the
   Figures view. *Re-run… > Figures* fixes a stored label.
 

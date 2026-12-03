@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-11-27 · class: disposable -->
+<!-- status: archived · updated: 2026-12-03 · class: disposable -->
 
 # KNOWN ISSUES — resolved (archive 002)
 
@@ -1044,3 +1044,35 @@ line keeps it dated, so it is not a lie; it is the same stale-answer shape as th
 **Fix direction.** `General.svelte`'s `runUpdateCheck`: on a transport failure, set the shown
 state to *unknown* ("Couldn't check: the engine did not answer") instead of keeping the last one.
 A pure test in `lib/settings/updates.ts`'s style.
+
+## KI-101 — the markdown reader can turn a references page into a table, so the reference list is not found — **FIXED 2026-12-03** in `af1b339` (filed 2026-12-01)
+
+**Symptom.** One public paper (`U08_bmc_29630.pdf`, a BMC journal, in the public corpus outside
+the repo) parses **0 of its 47 references**, and *references section found* is false. Its last
+page sets an abbreviations list in two narrow columns beside the reference list; the markdown
+reader's own table pass reads the page as one table, so the markdown is
+`|MI|Myocardial infarction|**References**|**References**|` followed by rows whose cells hold
+`1.` and `Boutari C, Mantzoros CS. ...`. The references heading sits inside a table cell, and
+`citations.detect_references_section` looks for it at a line start.
+
+**Cause.** The markdown conversion (pymupdf4llm's table detection), not the reference parser:
+ADR-071's table finder never runs on that page (no table caption), and the page's text layer is
+clean.
+
+**Workaround.** None in the app. Measured only on the public corpus: 1 of 43 papers with a hand
+count (2026-11-30). How often it happens in a real library is not known.
+
+**Seen by the app since 2026-12-02** (record version 4): the cross-check of the body's citations
+against the list names it, *The text cites references up to [47], but none were found*, so it
+is counted in the Library summary instead of reading as a paper with no list. Still not fixed.
+
+**Fixed 2026-12-03 in `af1b339`, `citations.py`.** The table carrying the heading is read
+back as a list, and a numbered list goes on past the other column's headings for as long as its
+numbering is found. U08 now parses 47 of 47; nothing else on the public corpus changed. The
+reader's table stays wrong in the stored text: the layout path has no table switch, so the fix
+reads around it, the second direction below.
+
+**Fix direction.** Belongs with the markdown conversion step (the ADR-067 backend move places
+it): either keep the reader's table pass off a page that holds a references heading, or let
+`detect_references_section` read a heading inside a table row and unroll the rows. The second
+is local to `citations.py` but works around a wrong table rather than fixing it.

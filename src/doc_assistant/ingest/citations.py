@@ -226,22 +226,48 @@ def _entries_after(markdown: str, pos: int, expect: int, *, bracket: bool) -> li
     twice (``16. 16. World Health...``) is one opening, kept once.
     """
     out: list[str] = []
-    while True:
-        mark = rf"\[{expect}\]" if bracket else rf"{expect}\."
-        hit = re.compile(
-            rf"^[ \t]*(?:[-*]\s+)?(?:\*\*)?{mark}(?P<again>\s+{mark})?(?:\*\*)?\s+"
-            rf"(?=[A-Z\u00c0-\u024f\"\u201c'_])",
-            re.MULTILINE,
-        ).search(markdown, pos)
-        if hit is None:
-            return out
-        stop = re.compile(r"\n[ \t]*\n|\n#{1,6}\s").search(markdown, hit.end())
-        end = stop.start() if stop else len(markdown)
-        entry = markdown[hit.start() : end]
-        if hit.group("again"):
-            entry = markdown[hit.start() : hit.start("again")] + markdown[hit.end("again") : end]
-        out.append(entry.strip())
-        pos, expect = end, expect + 1
+    while (found := _entry_at(markdown, pos, expect, bracket=bracket)) is not None:
+        entry, pos = found
+        out.append(entry)
+        expect += 1
+    return out
+
+
+def _entry_at(markdown: str, pos: int, n: int, *, bracket: bool) -> tuple[str, int] | None:
+    """Entry ``n`` of a numbered list as the first paragraph after ``pos`` that opens with its
+    number, and where that paragraph ends; None when the text prints no such paragraph."""
+    mark = rf"\[{n}\]" if bracket else rf"{n}\."
+    hit = re.compile(
+        rf"^[ \t]*(?:[-*]\s+)?(?:\*\*)?{mark}(?P<again>\s+{mark})?(?:\*\*)?\s+"
+        rf"(?=[A-Z\u00c0-\u024f\"\u201c'_])",
+        re.MULTILINE,
+    ).search(markdown, pos)
+    if hit is None:
+        return None
+    stop = re.compile(r"\n[ \t]*\n|\n#{1,6}\s").search(markdown, hit.end())
+    end = stop.start() if stop else len(markdown)
+    entry = markdown[hit.start() : end]
+    if hit.group("again"):
+        entry = markdown[hit.start() : hit.start("again")] + markdown[hit.end("again") : end]
+    return entry.strip(), end
+
+
+def _skipped_entries(
+    markdown: str, pos: int, chunks: list[str], numbers: list[int], *, bracket: bool
+) -> list[str]:
+    """``chunks`` with the numbers the list skipped, found after its section's end, each put
+    after the entry before it. Two columns read as one can set an entry past the heading that
+    ended the section (U09: entry 57 behind a publisher's note). Only a number the list skips
+    is looked for, as a paragraph opening with it, so nothing is invented."""
+    have = set(numbers)
+    out = list(chunks)
+    for gap in sorted(set(range(1, max(have) + 1)) - have):
+        found = _entry_at(markdown, pos, gap, bracket=bracket)
+        if found is None:
+            continue
+        before = [i for i, c in enumerate(out) if (k := _entry_number(c)) is not None and k < gap]
+        out.insert(before[-1] + 1 if before else 0, found[0])
+    return out
 
 
 def _headless_numbered_list(markdown: str) -> tuple[int, int] | None:
@@ -487,6 +513,7 @@ def _score_confidence(c: ParsedCitation) -> float:
 def _parse_one(raw: str) -> ParsedCitation | None:
     """Parse a single reference string. Returns None if it's not ref-shaped."""
     body = _strip_marker(raw)
+    body = re.sub(r"<!--\s*page:\d+\s*-->", " ", body)
     body = re.sub(r"\s+", " ", body).strip()
     if len(body) < 20:
         return None
@@ -504,7 +531,10 @@ def _parse_one(raw: str) -> ParsedCitation | None:
         extraction_method="regex",
     )
     cite.confidence = _score_confidence(cite)
-    if cite.year is None and cite.doi is None and len(body) < 60:
+    # An entry that opens with its own number is an entry: one that is only a link (software, a
+    # dataset: V12's `[80] https://github.com/...`) has no year to show for it.
+    linked = _entry_number(raw.strip()) is not None and re.search(r"https?://|www\.", body, re.I)
+    if cite.year is None and cite.doi is None and len(body) < 60 and not linked:
         return None
     return cite
 
@@ -536,6 +566,7 @@ def extract_from_markdown(doc_id: str, markdown: str) -> ExtractionResult:
     numbers = [n for c in chunks if (n := _entry_number(c)) is not None]
     if result.numbered and numbers and end < len(markdown):
         bracket = chunks[-1].lstrip("-* ").lstrip("*").startswith("[")
+        chunks = _skipped_entries(markdown, end, chunks, numbers, bracket=bracket)
         chunks += _entries_after(markdown, end, max(numbers) + 1, bracket=bracket)
 
     for chunk in chunks:

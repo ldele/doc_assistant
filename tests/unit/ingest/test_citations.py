@@ -573,3 +573,149 @@ def test_an_author_year_list_is_kept_over_a_numbered_list_after_it() -> None:
     )
     raw = [c.raw_text for c in extract_from_markdown("d", md).citations]
     assert [r[:5] for r in raw] == ["Smith", "Doe J", "Roe R"]
+
+
+# Bold first authors, entries ending on a PMID or a link (eLife), and author-year lists the
+# reading order breaks up (two-column journals). Made-up entries in the journals' shapes.
+
+
+def test_split_reads_bold_first_authors_whose_entries_end_on_a_pmid_or_a_link():
+    block = (
+        "- **Alpha AB** , Beta C. 2020. One title. _Journal_ **19** :353-361. DOI: https://doi.org/"
+        "10.1/x, PMID: 32048687\n\n"
+        "**Gamma D** , Delta E. 2021. Two title. _Journal_ **5** :e2. DOI: https://doi.org/10.1/"
+        "s1046-2023(03)00029-x\n\n"
+        "**Epsilon F** . 2022. Three title. Computer Software. https:// cran.r-project.org/web/x/"
+        "index.html\n\n"
+        "**\u00d6zt\u00fcrk-\u00c7olak A** , Zeta G. 2024. Four title. _Genetics_ "
+        "**227** :1. PMID: 1\n\n"
+        "- **Eta H** , Theta I. 2023. Five title. _Journal_ **2** :3. PMID: 2\n"
+        "- **Iota J** . 2023. Six title. _Journal_ **2** :4. PMID: 5\n"
+        "- **Kappa K** . 2024. Seven title. _Journal_ **2** :5. PMID: 6\n"
+    )
+    parts = _split_refs(block)
+    assert len(parts) == 7
+    assert parts[3].startswith("**\u00d6zt")
+
+
+def test_split_parts_bold_authors_run_into_one_line_a_group_author_too():
+    block = (
+        "- **Alpha AB** , Beta C. 2018. One. _Genetics_ **210** :357. PMID: 30287514 "
+        "**Beta DR** , "
+        "Gamma LE. 2008. Two. _BMC_ **9** :90. PMID: 18803813\n\n"
+        "- **Gamma JA** , Delta G. 2024. Three. _Review_ **32** :869. PMID: 38602883 "
+        "**World Health Organization** . 2022. Four. Geneva.\n"
+        "- **Zhang X** , Yu HW. 2014. Five. _Frontiers_ **5** :689.\n"
+    )
+    parts = _split_refs(block)
+    assert len(parts) == 5
+    assert parts[3].startswith("**World Health Organization**")
+
+
+def test_split_reads_past_a_page_footer_set_as_n_of_m():
+    block = (
+        "- **Alpha AB** , Beta C. 2002. One. _Cytology_ **219** :1-60. PMID: 12211627\n\n\n"
+        "17 of 20\n\n<!-- page:18 -->\n\n\n"
+        "**Beta A** , Gamma SJ. 2024. Two. _Genetics_ **227** :2. PMID: 38301657\n\n"
+        "- **Gamma B** . 2025. Three. _Journal_ **1** :1. PMID: 3\n"
+        "- **Delta C** . 2025. Four. _Journal_ **1** :2. PMID: 4\n"
+    )
+    parts = _split_refs(block)
+    assert len(parts) == 4
+    assert "17 of 20" not in parts[0]
+
+
+def test_split_parts_author_year_entries_run_onto_one_line():
+    block = (
+        "Bannikova E. Y., Vakulik V. G., 2011, MNRAS, 411, 557 Bell E. F., McIntosh D. H., 2003, "
+        "ApJS, 149, 289\n\n"
+        "Zhang A., Kong X., 2025, ApJS, 279, 52 van den Bosch F. C., Aquino D., 2008, MNRAS, "
+        "387, 79\n\n"
+        "Graham A. W., 2005, Publ. Astron. Soc. Australia, 22, 118 Gil de Paz A., Madore B. F., "
+        "2005, ApJS, 156, 345\n"
+    )
+    parts = _split_refs(block)
+    assert [p.split(",")[0] for p in parts] == [
+        "Bannikova E. Y.",
+        "Bell E. F.",
+        "Zhang A.",
+        "van den Bosch F. C.",
+        "Graham A. W.",
+        "Gil de Paz A.",
+    ]
+
+
+def test_split_keeps_a_volume_and_page_inside_one_entry():
+    # A number then a capitalised word inside an entry is not a new author without initials.
+    block = (
+        "Alpha A., 2001, Proc. SPIE 4841 Instrument Design, 12\n\n"
+        "Beta B., 2002, ApJ, 570, 100\n\nGamma C., 2003, ApJ, 580, 200\n"
+    )
+    assert len(_split_refs(block)) == 3
+
+
+_SCRAMBLED = (
+    "We thank the survey team.\n\n## **DATA AVAILABILITY**\n\n"
+    "The data are public (Dey et al. 2019).\n\n"
+    "Kelvin L. S., Hasan I., 2023, MNRAS, 520, 2484\n\n"
+    "- Meert A., Vikram V., 2015, MNRAS, 446, 3943\n\n"
+    "Yang X., et al., 2021, ApJ, 909, 143\n\n"
+    "## **REFERENCES**\n\n"
+    "Abraham L., Abraham S., 2025, ApJ, 978, 137\n\n"
+    "Baldry I. K., Glazebrook K., 2004, ApJ, 600, 681\n\n"
+    "Bertin E., Arnouts S., 1996, A&AS, 117, 393\n\n"
+    "## **APPENDIX A: INDIVIDUAL GALAXY ATLAS**\n\n"
+    "Figures A1-A6 show the individual decomposition figures.\n\n"
+    "Blanton M. R., et al., 2001, AJ, 121, 2358\n\n"
+    "Dom\u00ednguez S\u00e1nchez H., Huertas-Company M., Tuccillo D., \n\n"
+    "Fischer J. L., 2018, MNRAS, 476, 3661\n\n"
+    "Kauffmann G., et al., 2003, MNRAS, 341, 54\n\n"
+    "**Figure A1.** Individual galaxy decomposition figures.\n"
+)
+
+
+def test_an_author_year_list_broken_by_reading_order_is_read_whole():
+    raw = [c.raw_text for c in extract_from_markdown("d", _SCRAMBLED).citations]
+    assert [r.split(",")[0] for r in raw] == [
+        "Kelvin L. S.",
+        "Meert A.",
+        "Yang X.",
+        "Abraham L.",
+        "Baldry I. K.",
+        "Bertin E.",
+        "Blanton M. R.",
+        "Dom\u00ednguez S\u00e1nchez H.",
+        "Kauffmann G.",
+    ]
+    assert "Fischer J. L." in raw[7]  # an author list cut by a paragraph break carries on
+    assert not any("Figures A1" in r or "data are public" in r for r in raw)
+
+
+def test_entries_outside_the_section_need_a_run_and_the_list_order():
+    # Two paragraphs before the heading are too few; entries after an appendix heading that sort
+    # before the list's last are another list.
+    md = (
+        "Kelvin L. S., 2023, MNRAS, 520, 2484\n\nYang X., 2021, ApJ, 909, 143\n\n"
+        "## References\n\nSmith J., 2020, ApJ, 1, 2\n\nTaylor K., 2021, ApJ, 3, 4\n\n"
+        "## Appendix\n\nAbel A., 2001, AJ, 1, 1\n\nBaker B., 2002, AJ, 2, 2\n\n"
+        "Cole C., 2003, AJ, 3, 3\n"
+    )
+    raw = [c.raw_text for c in extract_from_markdown("d", md).citations]
+    assert [r.split(",")[0] for r in raw] == ["Smith J.", "Taylor K."]
+
+
+def test_a_running_header_inside_the_list_is_not_an_entry():
+    header = "Alpha, Beta _et al_ . eLife 2023;12:e84566. DOI: https://doi.org/10.7554/eLife.84566"
+    pages = "".join(
+        f"<!-- page:{n} -->\n\n{header}\n\nBody text of page {n}, long enough to be a page.\n\n"
+        for n in range(1, 5)
+    )
+    md = pages + (
+        "## References\n\n**Alpha AB** , Beta C. 2020. One. _J_ **1** :1. PMID: 1\n\n"
+        f"<!-- page:5 -->\n\n{header}\n\n"
+        "**Beta CD** , Gamma E. 2021. Two. _J_ **2** :2. PMID: 2\n\n"
+        "**Gamma EF** . 2022. Three. _J_ **3** :3. PMID: 3\n"
+    )
+    raw = [c.raw_text for c in extract_from_markdown("d", md).citations]
+    assert len(raw) == 3
+    assert not any("eLife 2023;12" in r for r in raw)

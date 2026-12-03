@@ -46,6 +46,10 @@ The engineering record is finer-grained than this file: per-change entries live 
   column, broken by that column's headings, or set after the next section is read whole, and an
   entry that is only a link is kept. In an author-year list, the entries before the first bullet,
   an entry after a page number and a name with a loose accent are read as entries of their own.
+  Lists that set the first author in bold, as eLife does, are read entry by entry, and a
+  two-column author-year list that the page order breaks up (part above its heading, part past
+  an appendix heading, entries run onto one line) is read whole. A page's running header no
+  longer shows up as a reference.
   *Re-run… > References* reads a document's list again.
 - **A figure on a page that also holds a table is labelled a figure**, not a table, in the
   Figures view. *Re-run… > Figures* fixes a stored label.

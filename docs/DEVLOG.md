@@ -46,6 +46,39 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-03 (6) — bold-author lists and broken-up author-year lists are read whole
+
+**What.** `ingest/citations.py`, author-year lists:
+- a bold first author opens an entry (`**Berlew EE** ,`, `**World Health Organization** .`), and
+  is split off when run into a line; so do undotted initials, a particle inside a surname
+  (`Gil de Paz A.`) and a Latin-1 capital (`Öztürk-Çolak A`);
+- an entry may end on a number, a DOI or a link (`PMID: 32048687`), not only a stop (`_ENTRY_END`);
+- a footer `17 of 20` is furniture, like a lone page number;
+- entries run onto one line split where a number meets a surname and initials with a year soon
+  after (`3359 Finkelman I., Brosch N., 2011`);
+- entries just above the heading, and past a heading that ended the section, are the list's own
+  when at least three run in a row (`OUTSIDE_RUN_MIN`), the second kind only if it carries the
+  list's alphabetical order on;
+- running lines go before the list is read: `reading.without_running_lines`, ADR-068's definition.
+Nine tests on made-up lists; six fail on HEAD, three guard what must not be taken.
+
+The truth file gained U04-U06 and V04-V06 from the publishers' lists at Crossref (all 406 entries
+found in the PDFs) and V10's 52 from the page layout (outside the repo,
+EXTERNAL-REFS-2026-12-03.md). Public set: 48 of 50 within tolerance (from 44), 2,611 of 2,616
+references recovered (from 2,456); the eLife papers read 135, 101 and 58 (were 90, 55, 41), V10
+52 (was 5). The owner's library, read-only: each changed list read against HEAD; lists gain whole
+entries, and every entry a list lost is a running line.
+
+**Why.** The Crossref check showed the parser well short on lists the hand count had left out.
+
+**Rejected.** Splitting at any capital after a number (`SPIE 4841 Instrument Design`); taking any
+author-shaped paragraph outside the section (an appendix's list of studies).
+
+**Opens.** A year with a letter (`2019a`) is not read as a year. Entries run together with no bold
+and no surname-initials form stay joined (V04, one entry).
+
+---
+
 ## 2026-12-03 (5) — four splits in an author-year list
 
 **What.** `ingest/citations.py`, the bulleted (author-year) branch of `_split_refs`:

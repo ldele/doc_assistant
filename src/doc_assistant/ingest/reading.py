@@ -330,6 +330,16 @@ def _take_out_running_lines(
     return out
 
 
+def without_running_lines(markdown: str) -> str:
+    """``markdown`` with its running lines taken out of every page but the first, as the reading
+    takes them out of the passages: for a pass that reads the cached text itself (the reference
+    list, where an eLife header otherwise lands between two entries)."""
+    head, pages = _split(markdown)
+    if not pages:
+        return markdown
+    return _join(head, _take_out_running_lines(pages, {}))
+
+
 def summary(record: dict[str, Any] | None) -> dict[str, Any]:
     """What the extraction record carries of a reading: a count per change and the first
     examples. ``None`` (no sidecar: not a PDF, or read before 0.9.0) reads as all zero, with

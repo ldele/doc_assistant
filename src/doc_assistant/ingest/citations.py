@@ -36,6 +36,7 @@ from sqlalchemy import select
 
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
+from doc_assistant.ingest import reading
 
 log = structlog.get_logger(__name__)
 
@@ -71,23 +72,47 @@ _REF_START = re.compile(
 _ENTRY_NUMBER = re.compile(r"^(?:[-*]\s+)?(?:\*\*)?(?:\[(\d{1,3})\]|(\d{1,3})\.)")
 # A paragraph opening like an author list (`Cho, Kyunghyun,` · `Stephen Robertson and` ·
 # `Jacob Devlin, Ming-Wei`): in a bulleted list, the reader leaves an entry after a page or column
-# break unbulleted, so such a paragraph starts an entry of its own.
+# break unbulleted, so such a paragraph starts an entry of its own. Some journals set the first
+# author in bold (`**Berlew EE** , Kuznetsov IA`).
 # A PDF text layer often sets an accent as its own spacing character beside the letter
 # (`Koutn`, U+00B4, `ik` for Koutník): it is part of the name.
 _SPACING_ACCENTS = "\u0060\u00a8\u00b4\u00b8\u02c6\u02c7\u02d8\u02d9\u02da\u02dc\u02dd"
-_NAME = r"[A-Z][\w'\u2019\-" + _SPACING_ACCENTS + r"]+"
-_AUTHOR_OPENING = re.compile(
-    rf"^(?:{_NAME},\s|{_NAME}\s(?:[A-Z]\.\s?)+[A-Z]?|"
-    rf"[A-Z][a-z]+\s(?:[A-Z]\.\s)?{_NAME}(?:,|\sand\s))"
+_NAME = r"[A-Z\u00c0-\u00d6\u00d8-\u00de][\w'\u2019\-" + _SPACING_ACCENTS + r"]+"
+# The lowercase words that open or sit inside a surname (`van den Bosch F. C.`, `Gil de Paz A.`).
+_PARTICLES = "van|von|der|den|de|di|da|du|dos|del|la|le"
+_AUTHOR_OPENING_BASE = (
+    rf"^(?:\*\*)?(?:(?:{_PARTICLES})\s)*(?:{_NAME},\s|{_NAME}\s(?:[A-Z]\.\s?)+[A-Z]?|"
+    rf"[A-Z][a-z]+\s(?:[A-Z]\.\s)?{_NAME}(?:,|\sand\s)|"
+    # `Berlew EE` · `Tepass U.` · `Fitzsimmons- Craft EE` · `Gil de Paz A.`: surname, then initials
+    rf"{_NAME}(?:[\s-]+(?:(?:{_PARTICLES})\s)*{_NAME})*\s[A-Z]{{1,4}}(?:\*\*)?\s?[,.])"
 )
+# A first author set in bold, a group's name too (`**World Health Organization** . 2022`).
+_BOLD_AUTHOR = rf"\*\*{_NAME}(?:[\s-]+{_NAME})*(?:\s[A-Z]{{1,4}})?\*\*\s?[,.]"
+_AUTHOR_OPENING = re.compile(rf"{_AUTHOR_OPENING_BASE}|^{_BOLD_AUTHOR}")
 # The last characters of an entry cut off mid-sentence (`Survive and Resist: The`): an entry
 # itself ends on a full stop, a bracket or a number.
 _MID_SENTENCE_END = tuple("abcdefghijklmnopqrstuvwxyz,;:-\u2013&")
-# Page furniture between two paragraphs of a list: a page marker, a lone page number.
+# How an entry itself ends: a full stop, a bracket, a number (`PMID: 32048687`), or a link or DOI
+# as its last word (`https://doi.org/10.1016/s1046-2023(03)00029-x`, `cran.r-project.org/web/x`).
+_ENTRY_END = re.compile(
+    r"(?:[.)\d]|(?:https?://|doi:\s*|\b10\.)\S+|[\w.-]+\.[a-z]{2,}/\S*)$", re.IGNORECASE
+)
+# A bold first author inside a line (`PMID: 30287514 **Nässel DR** , Enell LE`): the reader ran two
+# entries of a bold-author list together. The split before it is then judged as any other; a
+# bullet before it (`- **Eta H**`) is the entry's own opening.
+_INLINE_BOLD_AUTHOR = re.compile(rf"(?<=[^\s*-])[ \t]+(?={_BOLD_AUTHOR})")
+# A first author written surname then initials, right after a number, with a year soon after
+# (`MNRAS, 441, 3359 Finkelman I., Brosch N., 2011, ...`): two entries of an author-year list
+# the reader ran onto one line.
+_INLINE_AUTHOR_YEAR = re.compile(
+    rf"(?<=\d)[ \t]+(?=(?:(?:{_PARTICLES})\s)*{_NAME}(?:\s(?:(?:{_PARTICLES})\s)*{_NAME})*"
+    rf"\s(?:[A-Z]\.(?:-?[A-Za-z]\.)*\s?)+,[^\n]{{0,250}}?\b(?:19|20)\d{{2}}[a-z]?\b)"
+)
+# Page furniture between two paragraphs of a list: a page marker, a lone page number or `17 of 20`.
 _PAGE_MARKER = re.compile(r"<!--\s*page:\d+\s*-->")
-_PAGE_NUMBER_LINE = re.compile(r"^[ \t]*\d{1,4}[ \t]*$", re.MULTILINE)
+_PAGE_NUMBER_LINE = re.compile(r"^[ \t]*\d{1,4}(?:\s+of\s+\d{1,4})?[ \t]*$", re.MULTILINE)
 # A lowercase word that opens a surname (`van Merrienboer, Bart`), not a sentence carried over.
-_SURNAME_PARTICLE = re.compile(r"^(?:van|von|der|den|de|di|da|du|dos|del|la|le)\s")
+_SURNAME_PARTICLE = re.compile(rf"^(?:{_PARTICLES})\s")
 # A bracket-numbered list with no heading over it opens `[1]` at a line start.
 _FIRST_BRACKET = re.compile(r"^[ \t]*(?:[-*]\s+)?\[1\]\s+\S", re.MULTILINE)
 
@@ -281,6 +306,89 @@ def _list_set_after(markdown: str, pos: int, chunks: list[str]) -> list[str] | N
     return None
 
 
+def _entry_paragraph(paragraph: str) -> str | None:
+    """A paragraph as an author-year entry would read (its bullet and page furniture taken off), or
+    None when it does not open like an author list with a year near its start."""
+    p = _PAGE_NUMBER_LINE.sub("", _PAGE_MARKER.sub("", paragraph)).strip()
+    p = re.sub(r"^[-*]\s+", "", p)
+    if p and len(p) < 1500 and _AUTHOR_OPENING.match(p) and _YEAR_LOOSE.search(p[:300]):
+        return p
+    return None
+
+
+def _surname_key(entry: str) -> str:
+    """The first letter an alphabetical list sorts an entry by (surname particles skipped)."""
+    text = re.sub(r"^[-*]\s+", "", entry.strip())
+    text = re.sub(rf"^(?:\*\*)?(?:(?:{_PARTICLES})\s)*", "", text)
+    return text[:1].upper()
+
+
+#: A paragraph break, or a line that opens with a bullet: outside the section, a bulleted entry can
+#: follow the one before it with no blank line.
+_PARAGRAPH_BREAK = re.compile(r"\n\s*\n|\n(?=[ \t]*[-*]\s)")
+
+#: Entries of an author-year list a rule reads outside the section: at least this many in a row,
+#: so a stray paragraph that happens to open with a name and a year is never taken for a list.
+OUTSIDE_RUN_MIN = 3
+
+
+def _outside_paragraphs(text: str) -> list[str]:
+    """The paragraphs of text outside the section, page furniture dropped, bullets taken off, and a
+    paragraph cut mid-sentence (`... Tuccillo D.,`) joined to the one after it."""
+    out: list[str] = []
+    for raw in _PARAGRAPH_BREAK.split(text):
+        p = re.sub(r"^[-*]\s+", "", _PAGE_NUMBER_LINE.sub("", _PAGE_MARKER.sub("", raw)).strip())
+        if not p:
+            continue
+        # A comma (an author list cut short) always carries on; a cut word only into a paragraph
+        # that is not an entry itself (`... Argentina` then `Shen S., ..., 2003` are two).
+        cut = out[-1].endswith(_MID_SENTENCE_END) if out else False
+        if cut and (out[-1].endswith((",", ";", "&")) or _entry_paragraph(p) is None):
+            out[-1] = out[-1] + " " + p
+        else:
+            out.append(p)
+    return out
+
+
+def _entries_before(markdown: str, heading_start: int) -> list[str]:
+    """The author-year entries set just before the references heading: reading order can put part
+    of a two-column list above its own heading (`Kelvin L. S., ..., 2023` then `## REFERENCES`).
+    Paragraphs are taken back from the heading while each reads as an entry."""
+    run: list[str] = []
+    for paragraph in reversed(_outside_paragraphs(markdown[:heading_start])):
+        if _entry_paragraph(paragraph) is None:
+            break
+        run.append(paragraph)
+    if len(run) < OUTSIDE_RUN_MIN:
+        return []
+    return [e for p in reversed(run) for e in _split_unbulleted(p)]
+
+
+def _entries_past_heading(markdown: str, end: int, chunks: list[str]) -> list[str]:
+    """The author-year entries set after a heading that ended the section (`APPENDIX A`) when they
+    carry the list on: up to two other paragraphs first (the appendix's own opening), then a run of
+    entries whose first sorts at or after the list's last, read up to the first paragraph that is
+    not one or the next heading."""
+    if not chunks or end >= len(markdown):
+        return []
+    body = markdown[end:].split("\n", 1)[1] if "\n" in markdown[end:] else ""
+    nxt = re.search(r"^#{1,6}\s+\S", body, re.MULTILINE)
+    run: list[str] = []
+    skipped = 0
+    for paragraph in _outside_paragraphs(body[: nxt.start()] if nxt else body):
+        if _entry_paragraph(paragraph) is not None:
+            run.append(paragraph)
+        elif run:
+            break
+        else:
+            skipped += 1
+            if skipped > 2:
+                return []
+    if len(run) < OUTSIDE_RUN_MIN or _surname_key(run[0]) < _surname_key(chunks[-1]):
+        return []
+    return [e for p in run for e in _split_unbulleted(p)]
+
+
 def _skipped_entries(
     markdown: str, pos: int, chunks: list[str], numbers: list[int], *, bracket: bool
 ) -> list[str]:
@@ -362,7 +470,9 @@ def _split_refs(refs_block: str) -> list[str]:
         if len(out) >= 3:
             return out
 
-    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", refs_block) if p.strip()]
+    # Entries the reader ran together on a line are split first, as in a bulleted list.
+    block = _INLINE_AUTHOR_YEAR.sub("\n\n", _INLINE_BOLD_AUTHOR.sub("\n\n", refs_block))
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", block) if p.strip()]
     return paragraphs
 
 
@@ -431,15 +541,17 @@ def _join_indented_continuations(raw_chunks: list[str]) -> list[str]:
 
 def _split_unbulleted(chunk: str) -> list[str]:
     """One bulleted entry, split where a paragraph after a break opens like a new author list and
-    the text before it ends as an entry does (a full stop or a closing bracket). Page furniture
-    between the two (a page marker, a lone page number) is not the end of the text before; a page
-    number is dropped."""
+    the text before it ends as an entry does (`_ENTRY_END`). Page furniture
+    between the two (a page marker, a page number) is not the end of the text before; a page
+    number is dropped. A first author run into the line before (in bold, or surname and initials
+    after a number) starts a paragraph of its own first."""
+    chunk = _INLINE_AUTHOR_YEAR.sub("\n\n", _INLINE_BOLD_AUTHOR.sub("\n\n", chunk))
     parts = re.split(r"\n\s*\n", chunk)
     out = [parts[0]]
     for part in parts[1:]:
         p = part.strip()
         before = _PAGE_MARKER.sub("", _PAGE_NUMBER_LINE.sub("", out[-1])).rstrip()
-        if p and _AUTHOR_OPENING.match(p) and before.endswith((".", ")")):
+        if p and _AUTHOR_OPENING.match(p) and _ENTRY_END.search(before):
             out.append(p)
         else:
             out[-1] = out[-1] + "\n\n" + _PAGE_NUMBER_LINE.sub("", part)
@@ -587,7 +699,9 @@ def _parse_one(raw: str) -> ParsedCitation | None:
 def extract_from_markdown(doc_id: str, markdown: str) -> ExtractionResult:
     """Run tier-1 extraction on already-extracted markdown for one document."""
     result = ExtractionResult(doc_id=doc_id)
-    markdown = _unroll_reference_table(markdown)
+    # A page's running header (`Gouveia, Germann et al. eLife 2023;12:e84566 ...`) reads as an
+    # entry of its own, or splits one, when it falls inside the list: it goes first (ADR-068).
+    markdown = _unroll_reference_table(reading.without_running_lines(markdown))
     section = detect_references_section(markdown)
     if section is None:
         result.notes.append("no references heading detected")
@@ -605,6 +719,12 @@ def extract_from_markdown(doc_id: str, markdown: str) -> ExtractionResult:
         result.notes.append("references heading found but no entries parsed")
         return result
     result.numbered = 2 * sum(_entry_number(c) is not None for c in chunks) > len(chunks)
+    heading = _SECTION_HEADING.search(markdown)
+    if not result.numbered and heading is not None:
+        before = _entries_before(markdown, heading.start())
+        if before:
+            chunks = before + chunks
+        chunks += _entries_past_heading(markdown, end, chunks)
     numbers = [n for c in chunks if (n := _entry_number(c)) is not None]
     if result.numbered and numbers and end < len(markdown):
         bracket = chunks[-1].lstrip("-* ").lstrip("*").startswith("[")

@@ -46,6 +46,37 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-03 (3) — a numbered list set after the next section is read
+
+**What.** `ingest/citations.py` `_list_set_after`: when the references section holds no list (its
+paragraphs are mostly unnumbered and mostly without a year), entries 1, 2, 3, ... are looked for
+after the section's end, in either marker style, and taken when at least three are found and most
+carry a year. Reading order can set a figure, a table and the next section (*Conclusion*) between
+the heading and entry 1, so the section ended before the list began. Three tests on a made-up page:
+the list is read; a list of steps after the section is not; an author-year list is kept over a
+numbered list after it. The first fails on HEAD.
+
+Found by putting the current parser beside the stored rows of the owner's library (read-only):
+most documents with no stored references now read a list, and a few stored lists would get
+shorter on a re-run. Each of those was traced: every revision since `ef2b545` reads the same, so
+the cached text differs from what was parsed when the rows were stored, not the parser. One is
+this shape (its stored entries all read again, numbered without a gap). One has a doubled text
+layer (KI-102). One sets author-year entries before its heading, which no rule claims safely.
+HEAD against the new module: nothing changes on the 53 of the scratch home; on the owner's
+library only the document above.
+
+**Why.** A re-run of References replaces a document's rows wholesale (`reingest.py`), so a list
+the parser no longer finds is lost at the next re-run.
+
+**Rejected.** Taking a numbered list after the section whatever the section holds: an author-year
+list followed by a numbered appendix would be replaced. Requiring a year on every entry found: a
+link-only entry has none (2026-12-03 (2)).
+
+**Opens.** A re-run that would store fewer references than it replaces says nothing about it;
+the record shows the new count only (KI-102).
+
+---
+
 ## 2026-12-03 (2) — a reference entry set past its heading, or only a link, is kept
 
 **What.** `ingest/citations.py` keeps three more shapes. A number the list skips is looked for

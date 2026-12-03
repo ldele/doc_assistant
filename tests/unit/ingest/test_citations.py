@@ -469,3 +469,43 @@ def test_a_page_marker_inside_an_entry_leaves_its_text() -> None:
     first = extract_from_markdown("d", md).citations[0]
     assert "page:" not in first.raw_text and "<!--" not in first.raw_text
     assert "over a page break" in first.raw_text
+
+
+# --- a list set after the next section, behind a figure and a table --------------------------- #
+
+_DEFERRED = (
+    "Body that cites [1] to [3].\n\n## **REFERENCES**\n\n"
+    "**----- Start of picture text -----**<br>\nImages GT Model-A<br>"
+    "**----- End of picture text -----**<br>\n\n"
+    "Fig. 7. Examples of the results of both models, side by side on one page.\n\n"
+    "|Model|AP|\n|---|---|\n|A|70.4|\n\n"
+    "## **5 CONCLUSION**\n\nWe present a simple block and show where it helps.\n\n"
+)
+
+
+def test_a_numbered_list_set_after_the_next_section_is_read() -> None:
+    md = _DEFERRED + (
+        "- [1] Smith J. One. J Things. 2020.\n\n- [2] Doe J. Two. J Things. 2021.\n\n"
+        "- [3] Roe R. Three. J Things. 2022.\n"
+    )
+    result = extract_from_markdown("d", md)
+    raw = [c.raw_text for c in result.citations]
+    assert result.numbered and len(raw) == 3
+    assert not any("picture text" in r or "Fig. 7" in r or "|Model|" in r for r in raw)
+
+
+def test_a_list_of_steps_after_the_section_is_not_taken_as_references() -> None:
+    md = _DEFERRED + ("1. Load the images.\n\n2. Train the model.\n\n3. Score the results.\n")
+    raw = [c.raw_text for c in extract_from_markdown("d", md).citations]
+    assert not any("Load the images" in r for r in raw)
+
+
+def test_an_author_year_list_is_kept_over_a_numbered_list_after_it() -> None:
+    md = (
+        "## References\n\nSmith J. 2020. One. J Things.\n\nDoe J. 2021. Two. J Things.\n\n"
+        "Roe R. 2022. Three. J Things.\n\n## Appendix\n\n"
+        "1. Moe M. A cited note. 2019.\n\n2. Lowe L. Another. 2018.\n\n"
+        "3. Poe P. A third. 2017.\n"
+    )
+    raw = [c.raw_text for c in extract_from_markdown("d", md).citations]
+    assert [r[:5] for r in raw] == ["Smith", "Doe J", "Roe R"]

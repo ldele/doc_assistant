@@ -252,6 +252,26 @@ def _entry_at(markdown: str, pos: int, n: int, *, bracket: bool) -> tuple[str, i
     return entry.strip(), end
 
 
+def _list_set_after(markdown: str, pos: int, chunks: list[str]) -> list[str] | None:
+    """The numbered list that starts after the section's end, when the section holds none.
+
+    Reading order can set a figure, a table and the next section between a references heading
+    and its list, so the section ends before entry 1. The section holds no list when fewer than
+    half its paragraphs carry a year and they are not numbered; then entries 1, 2, 3, ... are
+    looked for after it, in either marker style, and taken when at least three are found
+    (`_split_refs`'s floor) and most of them carry a year. None when the section holds a list or
+    nothing after it reads as one."""
+    if 2 * sum(_entry_number(c) is not None for c in chunks) > len(chunks):
+        return None
+    if 2 * sum(_extract_year(c) is not None for c in chunks) > len(chunks):
+        return None
+    for bracket in (True, False):
+        found = _entries_after(markdown, pos, 1, bracket=bracket)
+        if len(found) >= 3 and 2 * sum(_extract_year(e) is not None for e in found) > len(found):
+            return found
+    return None
+
+
 def _skipped_entries(
     markdown: str, pos: int, chunks: list[str], numbers: list[int], *, bracket: bool
 ) -> list[str]:
@@ -559,6 +579,8 @@ def extract_from_markdown(doc_id: str, markdown: str) -> ExtractionResult:
     refs_block = markdown[start:end]
 
     chunks = _split_refs(refs_block)
+    if (deferred := _list_set_after(markdown, end, chunks)) is not None:
+        chunks = deferred
     if not chunks:
         result.notes.append("references heading found but no entries parsed")
         return result

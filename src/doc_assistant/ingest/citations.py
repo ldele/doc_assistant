@@ -72,13 +72,22 @@ _ENTRY_NUMBER = re.compile(r"^(?:[-*]\s+)?(?:\*\*)?(?:\[(\d{1,3})\]|(\d{1,3})\.)
 # A paragraph opening like an author list (`Cho, Kyunghyun,` · `Stephen Robertson and` ·
 # `Jacob Devlin, Ming-Wei`): in a bulleted list, the reader leaves an entry after a page or column
 # break unbulleted, so such a paragraph starts an entry of its own.
+# A PDF text layer often sets an accent as its own spacing character beside the letter
+# (`Koutn`, U+00B4, `ik` for Koutník): it is part of the name.
+_SPACING_ACCENTS = "\u0060\u00a8\u00b4\u00b8\u02c6\u02c7\u02d8\u02d9\u02da\u02dc\u02dd"
+_NAME = r"[A-Z][\w'\u2019\-" + _SPACING_ACCENTS + r"]+"
 _AUTHOR_OPENING = re.compile(
-    r"^(?:[A-Z][\w'\u2019\-]+,\s|[A-Z][\w'\u2019\-]+\s(?:[A-Z]\.\s?)+[A-Z]?|"
-    r"[A-Z][a-z]+\s(?:[A-Z]\.\s)?[A-Z][\w'\u2019\-]+(?:,|\sand\s))"
+    rf"^(?:{_NAME},\s|{_NAME}\s(?:[A-Z]\.\s?)+[A-Z]?|"
+    rf"[A-Z][a-z]+\s(?:[A-Z]\.\s)?{_NAME}(?:,|\sand\s))"
 )
 # The last characters of an entry cut off mid-sentence (`Survive and Resist: The`): an entry
 # itself ends on a full stop, a bracket or a number.
 _MID_SENTENCE_END = tuple("abcdefghijklmnopqrstuvwxyz,;:-\u2013&")
+# Page furniture between two paragraphs of a list: a page marker, a lone page number.
+_PAGE_MARKER = re.compile(r"<!--\s*page:\d+\s*-->")
+_PAGE_NUMBER_LINE = re.compile(r"^[ \t]*\d{1,4}[ \t]*$", re.MULTILINE)
+# A lowercase word that opens a surname (`van Merrienboer, Bart`), not a sentence carried over.
+_SURNAME_PARTICLE = re.compile(r"^(?:van|von|der|den|de|di|da|du|dos|del|la|le)\s")
 # A bracket-numbered list with no heading over it opens `[1]` at a line start.
 _FIRST_BRACKET = re.compile(r"^[ \t]*(?:[-*]\s+)?\[1\]\s+\S", re.MULTILINE)
 
@@ -331,6 +340,11 @@ def _split_refs(refs_block: str) -> list[str]:
         numbers = [_entry_number(c) for c in chunks]
         if sum(n is not None for n in numbers) * 2 > len(chunks):
             return _fill_number_gaps(chunks, numbers)
+        # The reader bullets some entries of an author-year list and not others: the entries
+        # before the first bullet are the list's own (`Bayer, Justin, ...` then `- Cheng, ...`).
+        head = refs_block[: starts[0]]
+        if head.strip():
+            raw.insert(0, head.strip())
         return [p for c in _join_indented_continuations(raw) for p in _split_unbulleted(c)]
 
     pieces = _INLINE_REF_BREAK.split(refs_block)
@@ -397,16 +411,19 @@ def _fill_number_gaps(chunks: list[str], numbers: list[int | None]) -> list[str]
 
 
 def _join_indented_continuations(raw_chunks: list[str]) -> list[str]:
-    """Bulleted entries, with an indented bullet joined to the entry before it when that entry
-    stops mid-sentence: the reader nests the rest of an entry broken across a page that way."""
+    """Bulleted entries, with a bullet joined to the entry before it when that entry stops
+    mid-sentence and the bullet is indented (the reader nests the rest of an entry broken across a
+    page that way) or opens on a lowercase word (`- database gdb-17. J. Chem. Inf.`)."""
     out: list[str] = []
     for raw in raw_chunks:
         chunk = raw.strip()
         if not chunk:
             continue
         indented = raw[:1] in (" ", "\t")
-        if out and indented and out[-1].endswith(_MID_SENTENCE_END):
-            out[-1] = out[-1] + " " + re.sub(r"^[-*]\s+", "", chunk)
+        text = re.sub(r"^[-*]\s+", "", chunk)
+        carried = text[:1].islower() and not _SURNAME_PARTICLE.match(text)
+        if out and (indented or carried) and out[-1].endswith(_MID_SENTENCE_END):
+            out[-1] = out[-1] + " " + text
         else:
             out.append(chunk)
     return out
@@ -414,15 +431,18 @@ def _join_indented_continuations(raw_chunks: list[str]) -> list[str]:
 
 def _split_unbulleted(chunk: str) -> list[str]:
     """One bulleted entry, split where a paragraph after a break opens like a new author list and
-    the text before it ends as an entry does (a full stop or a closing bracket)."""
+    the text before it ends as an entry does (a full stop or a closing bracket). Page furniture
+    between the two (a page marker, a lone page number) is not the end of the text before; a page
+    number is dropped."""
     parts = re.split(r"\n\s*\n", chunk)
     out = [parts[0]]
     for part in parts[1:]:
         p = part.strip()
-        if p and _AUTHOR_OPENING.match(p) and out[-1].rstrip().endswith((".", ")")):
+        before = _PAGE_MARKER.sub("", _PAGE_NUMBER_LINE.sub("", out[-1])).rstrip()
+        if p and _AUTHOR_OPENING.match(p) and before.endswith((".", ")")):
             out.append(p)
         else:
-            out[-1] = out[-1] + "\n\n" + part
+            out[-1] = out[-1] + "\n\n" + _PAGE_NUMBER_LINE.sub("", part)
     return [o.strip() for o in out if o.strip()]
 
 

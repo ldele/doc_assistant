@@ -44,7 +44,9 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **More references are read from each paper's list**: entries the page ran together are split by
   the list's own numbering, and a list with no heading is found. A list printed beside another
   column, broken by that column's headings, or set after the next section is read whole, and an
-  entry that is only a link is kept. *Re-run… > References* reads a document's list again.
+  entry that is only a link is kept. In an author-year list, the entries before the first bullet,
+  an entry after a page number and a name with a loose accent are read as entries of their own.
+  *Re-run… > References* reads a document's list again.
 - **A figure on a page that also holds a table is labelled a figure**, not a table, in the
   Figures view. *Re-run… > Figures* fixes a stored label.
 

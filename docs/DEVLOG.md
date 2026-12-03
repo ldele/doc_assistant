@@ -46,6 +46,39 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-03 (5) — four splits in an author-year list
+
+**What.** `ingest/citations.py`, the bulleted (author-year) branch of `_split_refs`:
+- the text before the first bullet is kept: the reader bullets some entries and not others, and
+  the list's first entries were dropped when they were not;
+- a name with a spacing accent (`Koutn´ık`, `J¨urgen`: the PDF sets the accent as a character of
+  its own) opens an entry (`_SPACING_ACCENTS` in `_AUTHOR_OPENING`);
+- a lone page number or a page marker between two entries is not the end of the first, so the
+  entry after a page break is split off, and the page number is dropped from the entry's text;
+- a bullet opening on a lowercase word after an entry cut mid-sentence carries the entry on
+  (`- database gdb-17. …`), unless the word opens a surname (`van`, `von`, `de` …).
+Five tests on made-up lists; four fail on HEAD, the fifth guards the surname particle.
+
+`mpnn_gilmer_2017` reads 37, which the PDF's layout gives too (an entry's first line at the
+column's edge): the truth file's 44 was wrong and is corrected (outside the repo). Against the
+corrected truth, public set: 42 of 43 papers within tolerance (from 41), references recovered
+2,154 of 2,158 (from 2,145); `rnn_regularization_zaremba_2014` now reads its 34, and only `V07`
+is left out. The owner's library, read-only: each changed list read against HEAD; every change
+is an entry recovered, an entry rejoined or a page number taken out of an entry's text.
+
+**Why.** The two papers left short of their truth after 2026-12-03 (3), both author-year; the
+four faults are shapes of the markdown reader, not of a paper.
+
+**Rejected.** Joining every lowercase bullet: a surname particle opens real entries. Treating a
+running header between two entries as furniture too: its text varies by paper, and no rule
+names it safely.
+
+**Opens.** Entries the reader runs together in one paragraph (no bullet, no line between them)
+are kept as one long entry; splitting them needs the year-then-capital pattern the numbered
+branch does not use. `V07`'s two empty entries are an extraction fault.
+
+---
+
 ## 2026-12-03 (4) — a references re-run that stores fewer than it replaced says so (KI-102)
 
 **What.** `reingest._rerun_references` counts the rows it replaces before deleting them and

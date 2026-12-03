@@ -178,6 +178,70 @@ def test_split_joins_an_indented_bullet_that_finishes_a_cut_entry():
     assert parts[0].endswith("City University Press.")
 
 
+def test_split_keeps_the_entries_before_the_first_bullet():
+    # The reader bullets some entries of an author-year list and not others.
+    block = (
+        "Bayer, Justin and Osendorfer, Christian. One title. arXiv, 2013.\n\n"
+        "Bourlard, H. and Morgan, N. Two title. Kluwer, 1993.\n\n"
+        "- Cheng, Wei-Chen and Kok, Stanley. Three title. In Interspeech, 2014.\n\n"
+        "- Cho, Kyunghyun. Four title. arXiv, 2014.\n\n"
+        "- Devlin, Jacob. Five title. In ACL, 2014.\n"
+    )
+    parts = _split_refs(block)
+    assert len(parts) == 5
+    assert parts[0].startswith("Bayer") and parts[1].startswith("Bourlard")
+
+
+def test_split_reads_a_surname_with_a_spacing_accent_as_an_author():
+    # A PDF text layer sets the accent of Koutník (U+00B4) as a character of its own.
+    block = (
+        "- Jaeger, Herbert. One title. Neural Networks, 2007.\n\n"
+        "Kalchbrenner, N. and Blunsom, P. Two title. In EMNLP, 2013.\n\n"
+        "Koutn\u00b4ik, Jan and Schmidhuber, J\u00a8urgen. Three title. arXiv, 2014.\n\n"
+        "- Lin, Tsung-Yi. Four title. arXiv, 2014.\n"
+        "- Marcus, Mitchell. Five title. Computational linguistics, 1993.\n"
+    )
+    parts = _split_refs(block)
+    assert len(parts) == 5
+    assert parts[2].startswith("Koutn")
+
+
+def test_split_reads_past_a_page_number_between_two_entries():
+    block = (
+        "- Mikolov, Tomas. One title. PhD thesis, 2012.\n\n"
+        "- Mikolov, Tomas and Zweig, Geoffrey. Two title. In SLT, 2012.\n\n"
+        "7\n<!-- page:8 -->\n\n\n"
+        "Mikolov, Tomas, Martin, Burget. Three title. In INTERSPEECH, 2010.\n\n"
+        "- Pascanu, Razvan. Four title. arXiv, 2013.\n"
+    )
+    parts = _split_refs(block)
+    assert len(parts) == 4
+    assert parts[1].rstrip().endswith("-->")  # the page number is dropped, the marker kept
+    assert parts[2].startswith("Mikolov, Tomas, Martin")
+
+
+def test_split_joins_a_bullet_that_carries_on_a_cut_sentence():
+    block = (
+        "- Rogers, David. One title. J. Chem. Inf., 2010.\n\n"
+        "- Ruddigkeit, Lars. Enumeration of 166 billion small molecules in the universe\n\n"
+        "- database gdb-17. J. Chem. Inf., 52(11), 2012.\n\n"
+        "- Rupp, Matthias. Three title. Phys. Rev. Lett., 2012.\n"
+    )
+    parts = _split_refs(block)
+    assert len(parts) == 3
+    assert parts[1].endswith("52(11), 2012.")
+
+
+def test_split_keeps_an_entry_that_opens_on_a_surname_particle():
+    # `van Bentham` after an entry cut short is an author, not the cut sentence going on.
+    block = (
+        "- Alpha, Ann. One title. In Proceedings of the\n\n"
+        "- van Bentham, J. Two title. Kluwer, 1983.\n"
+        "- Beta, Bob. Three title. Press, 2020.\n"
+    )
+    assert len(_split_refs(block)) == 3
+
+
 def test_detects_a_numbered_list_with_no_heading():
     md = (
         "# A letter\n\nBody text citing [1] and [3].\n\n"

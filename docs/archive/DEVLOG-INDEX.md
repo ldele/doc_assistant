@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-01 · class: living -->
+<!-- status: archived · updated: 2026-12-03 · class: living -->
 
 # DEVLOG archive index
 
@@ -9,6 +9,17 @@ is off; docs_check rule 17 fails while any archived entry is missing here.
 
 ## DEVLOG-archive-011.md
 
+- **2026-12-01** — One definition of a table caption
+- **2026-11-30** (4) — A table carried onto the next page is read (ADR-071)
+- **2026-11-30** (3) — An entry broken across a page stays one reference
+- **2026-11-30** (2) — Reference lists split by their own numbering
+- **2026-11-30** — Tables read between their rules, built for review (ADR-071)
+- **2026-11-29** — More figures keep their caption and their image
+- **2026-11-28** (2) — Passages read as the page shows them; the reranker reads the header
+- **2026-11-28** — The installer on torch 2.14.1, and what indexing costs in it
+- **2026-11-27** (8) — torch 2.14.1, and setuptools with it
+- **2026-11-27** (7) — What indexing found, in three places
+- **2026-11-27** (6) — Indexing reads figures, references and tables, and records what it found
 - **2026-11-27** (5) — The Library summary waits for the engine
 - **2026-11-27** (4) — A read-only extraction report, and what it found
 - **2026-11-27** (3) — S-15: CI installs a named uv, and its token reads only

@@ -167,6 +167,83 @@ def detect_references_section(markdown: str) -> tuple[int, int] | None:
     return (body_start, body_end)
 
 
+#: A references heading as a table cell's whole text, emphasis allowed (KI-101).
+_HEADING_CELL = re.compile(
+    r"^\*{0,2}\s*(references?(?:\s+cited)?|bibliography|works\s+cited|literature\s+cited)"
+    r"\s*\*{0,2}$",
+    re.IGNORECASE,
+)
+
+
+def _cells(row: str) -> list[str]:
+    return [c.strip() for c in row.strip().strip("|").split("|")]
+
+
+def _unroll_reference_table(markdown: str) -> str:
+    """A references heading the markdown reader set inside a table, read back as a list (KI-101).
+
+    A page that prints a narrow list (abbreviations) beside the reference list can come out as
+    one table: ``|MI|Myocardial infarction|**References**|**References**|``, then rows whose
+    right-hand cells hold ``1.`` and the entry's lines. The columns from the heading's onward are
+    the list, so each row's cells there, joined, is a line of it, under a heading at a line
+    start. Only for parsing: the stored text is not changed. Unchanged when a line-start heading
+    exists or no table carries one.
+    """
+    if _SECTION_HEADING.search(markdown):
+        return markdown
+    lines = markdown.split("\n")
+    for i, line in enumerate(lines):
+        if not line.lstrip().startswith("|"):
+            continue
+        col = next((k for k, c in enumerate(_cells(line)) if _HEADING_CELL.match(c)), None)
+        if col is None:
+            continue
+        start = i
+        while start > 0 and lines[start - 1].lstrip().startswith("|"):
+            start -= 1
+        end = i
+        while end + 1 < len(lines) and lines[end + 1].lstrip().startswith("|"):
+            end += 1
+        rows = []
+        for row in lines[i + 1 : end + 1]:
+            cells = _cells(row)[col:]
+            if all(re.fullmatch(r":?-+:?", c) or not c for c in cells):
+                continue
+            rows.append(" ".join(c for c in cells if c and not _HEADING_CELL.match(c)))
+        unrolled = ["## References", ""] + [r for r in rows if r]
+        return "\n".join(lines[:start] + unrolled + lines[end + 1 :])
+    return markdown
+
+
+def _entries_after(markdown: str, pos: int, expect: int, *, bracket: bool) -> list[str]:
+    """The entries of a numbered list that go on past the heading that ended its section.
+
+    Two columns read as one can set another section's heading and text between a list's entries
+    (KI-101: entry 3, *Supplementary Information*, entry 4, *Acknowledgements*, entry 5...). Each
+    next number is looked for as a paragraph opening, in order, and taken to the paragraph's end;
+    the search stops at the first number the text does not print, so nothing is invented and a
+    later list that starts again from 1 is never read into this one. A number the reader printed
+    twice (``16. 16. World Health...``) is one opening, kept once.
+    """
+    out: list[str] = []
+    while True:
+        mark = rf"\[{expect}\]" if bracket else rf"{expect}\."
+        hit = re.compile(
+            rf"^[ \t]*(?:[-*]\s+)?(?:\*\*)?{mark}(?P<again>\s+{mark})?(?:\*\*)?\s+"
+            rf"(?=[A-Z\u00c0-\u024f\"\u201c'_])",
+            re.MULTILINE,
+        ).search(markdown, pos)
+        if hit is None:
+            return out
+        stop = re.compile(r"\n[ \t]*\n|\n#{1,6}\s").search(markdown, hit.end())
+        end = stop.start() if stop else len(markdown)
+        entry = markdown[hit.start() : end]
+        if hit.group("again"):
+            entry = markdown[hit.start() : hit.start("again")] + markdown[hit.end("again") : end]
+        out.append(entry.strip())
+        pos, expect = end, expect + 1
+
+
 def _headless_numbered_list(markdown: str) -> tuple[int, int] | None:
     """The reference list of a paper that prints no heading over it (a letters journal's style).
 
@@ -440,6 +517,7 @@ def _parse_one(raw: str) -> ParsedCitation | None:
 def extract_from_markdown(doc_id: str, markdown: str) -> ExtractionResult:
     """Run tier-1 extraction on already-extracted markdown for one document."""
     result = ExtractionResult(doc_id=doc_id)
+    markdown = _unroll_reference_table(markdown)
     section = detect_references_section(markdown)
     if section is None:
         result.notes.append("no references heading detected")
@@ -455,6 +533,10 @@ def extract_from_markdown(doc_id: str, markdown: str) -> ExtractionResult:
         result.notes.append("references heading found but no entries parsed")
         return result
     result.numbered = 2 * sum(_entry_number(c) is not None for c in chunks) > len(chunks)
+    numbers = [n for c in chunks if (n := _entry_number(c)) is not None]
+    if result.numbered and numbers and end < len(markdown):
+        bracket = chunks[-1].lstrip("-* ").lstrip("*").startswith("[")
+        chunks += _entries_after(markdown, end, max(numbers) + 1, bracket=bracket)
 
     for chunk in chunks:
         parsed = _parse_one(chunk)

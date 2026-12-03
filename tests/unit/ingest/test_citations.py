@@ -353,3 +353,61 @@ def test_a_list_whose_entries_open_with_their_number_is_numbered():
     )
     assert extract_from_markdown("d", numbered).numbered is True
     assert extract_from_markdown("d", author_year).numbered is False
+
+
+# --- a list the reader set in a table, or ran past another heading (KI-101) ------------------- #
+
+_TABLE_PAGE = (
+    "Body text that cites [1] to [6].\n\n"
+    "|MI|Myocardial infarction|**References**|**References**|\n"
+    "|---|---|---|---|\n"
+    "|OR|Odds ratio|1.|Smith J. On things and how they are. J Things.|\n"
+    "|SBP|Systolic blood pressure||2020;1:1-2.|\n"
+    "|TG|Triglycerides|2.|Doe J. On more things. J Things. 2021;2:3-4.|\n"
+    "|WC|Waist circumference||Roe R. Still entry two, continued. 2021.|\n"
+    "|**Notes**|**Notes**|3.|Hoe H. Entry three. J Things. 2020;3:1-2.|\n\n"
+    "## **Supplementary Information**\n\n"
+    "4. Poe P. On other things. J Things. 2019;3:5-6.\n\n"
+    "The online version contains supplementary material.\n\n"
+    "5. 5. Lowe L. A number printed twice. J Things. 2018;4:7-8.\n\n"
+    "## **Acknowledgements**\n\n"
+    "We thank everyone.\n\n"
+    "6. Moe M. The last entry. J Things. 2017;5:9-10.\n\n"
+    "## **Funding**\n\n"
+    "None.\n"
+)
+
+
+def test_a_references_heading_inside_a_table_is_read_with_its_rows() -> None:
+    result = extract_from_markdown("d", _TABLE_PAGE)
+    assert result.references_section_found and result.numbered
+    raw = [c.raw_text for c in result.citations]
+    assert len(raw) == 6
+    assert raw[0].startswith("Smith J") and "2020;1:1-2." in raw[0]
+    assert "Myocardial" not in " ".join(raw) and "Odds ratio" not in " ".join(raw)
+    assert "Still entry two" in raw[1]
+
+
+def test_a_numbered_list_goes_on_past_headings_set_between_its_entries() -> None:
+    raw = [c.raw_text for c in extract_from_markdown("d", _TABLE_PAGE).citations]
+    assert [r[:6] for r in raw[3:]] == ["Poe P.", "Lowe L", "Moe M."]
+    assert not any("We thank" in r or "supplementary material" in r for r in raw)
+
+
+def test_the_list_stops_at_the_first_number_it_does_not_print() -> None:
+    """Nothing is invented: a later list that starts again from 1 is not read into this one."""
+    md = (
+        "## References\n\n1. Smith J. One. J. 2020.\n2. Doe J. Two. J. 2021.\n"
+        "3. Roe R. Three. J. 2022.\n\n## Appendix\n\n1. First step of a method.\n\n"
+        "5. Moe M. Five, with four missing. J. 2023.\n"
+    )
+    assert extract_from_markdown("d", md).count == 3
+
+
+def test_a_line_start_heading_leaves_a_table_that_names_references_alone() -> None:
+    md = (
+        "|Section|Pages|\n|---|---|\n|References|12|\n\n"
+        "## References\n\n1. Smith J. One. J. 2020.\n2. Doe J. Two. J. 2021.\n"
+        "3. Roe R. Three. J. 2022.\n"
+    )
+    assert extract_from_markdown("d", md).count == 3

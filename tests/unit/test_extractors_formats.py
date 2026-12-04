@@ -166,6 +166,89 @@ def test_docx_round_trips_non_ascii(tmp_path: Path) -> None:
     assert ACCENTED in extract_docx(_write_docx(tmp_path / "a.docx"))
 
 
+def _write_docx_with_tables(path: Path) -> Path:
+    """Prose, a captioned data table with a merged row, prose, then a one-cell box."""
+    from docx import Document as DocxDocument
+
+    doc = DocxDocument()
+    doc.add_paragraph("Before the table.")
+    doc.add_paragraph("Table 1. Primer sequences.")
+    grid = doc.add_table(rows=4, cols=3)
+    rows = [["Gene", "Forward", "Reverse"], ["actin", "TTG|T", "ACC"], ["tk", "TGG", ACCENTED]]
+    for r, cells in enumerate(rows):
+        for c, value in enumerate(cells):
+            grid.cell(r, c).text = value
+    grid.cell(3, 0).text = "Total"
+    grid.cell(3, 0).merge(grid.cell(3, 2))  # one cell across the whole row
+    doc.add_paragraph("After the table.")
+    doc.add_table(rows=1, cols=1).cell(0, 0).text = "A note set in a one-cell box."
+    doc.save(str(path))
+    return path
+
+
+def test_docx_keeps_a_table_as_a_grid_in_its_place(tmp_path: Path) -> None:
+    """A DOCX table was dropped whole; it is now a framed grid between the paragraphs around it."""
+    md = extract_docx(_write_docx_with_tables(tmp_path / "t.docx"))
+    grid = "\n".join(
+        [
+            "<!-- table:docx:table=1:begin -->",
+            "<!-- table-extracted-by: docx table=1 -->",
+            "| Gene | Forward | Reverse |",
+            "| --- | --- | --- |",
+            "| actin | TTG\\|T | ACC |",
+            f"| tk | TGG | {ACCENTED} |",
+            "| Total |  |  |",
+            "<!-- table:docx:table=1:end -->",
+        ]
+    )
+    # The caption sits one newline above, so the chunker keeps it with the grid.
+    assert f"Table 1. Primer sequences.\n{grid}\n\nAfter the table." in md
+    assert md.index("Before the table.") < md.index(grid)
+
+
+def test_docx_keeps_the_text_of_a_table_that_is_not_a_grid(tmp_path: Path) -> None:
+    md = extract_docx(_write_docx_with_tables(tmp_path / "t.docx"))
+    assert md.endswith("After the table.\n\nA note set in a one-cell box.")
+    assert md.count("table-extracted-by") == 1
+
+
+def test_a_docx_table_longer_than_a_passage_stays_whole_with_its_caption(tmp_path: Path) -> None:
+    """The chunker keeps a DOCX table's block whole with the caption before it, as it does a PDF
+    table's: the caption is what a question finds, the grid holds the values."""
+    from docx import Document as DocxDocument
+
+    from doc_assistant import config
+    from doc_assistant.ingest import build_parent_child_chunks
+
+    doc = DocxDocument()
+    doc.add_paragraph("Table 1. Measurements per site.")
+    rows = 3 + config.PARENT_CHUNK_SIZE // 30  # well over one passage of grid text
+    grid = doc.add_table(rows=rows, cols=3)
+    for r in range(rows):
+        for c in range(3):
+            grid.cell(r, c).text = f"site {r}" if c == 0 else f"{r * 10 + c}.5"
+    doc.add_paragraph("Discussion follows.")
+    doc.save(str(tmp_path / "long.docx"))
+
+    md = extract_docx(tmp_path / "long.docx")
+    assert len(md) > config.PARENT_CHUNK_SIZE
+    chunks = build_parent_child_chunks(md, {"filename": "long.docx"})
+    parents = {str(c.metadata.get("parent_text", "")) for c in chunks}
+    holding = [p for p in parents if f"site {rows - 1}" in p]
+    assert len(holding) == 1
+    assert "Table 1. Measurements per site." in holding[0] and "| site 1 |" in holding[0]
+
+
+def test_docx_table_limits_match_the_pdf_table_finder() -> None:
+    """The DOCX reader repeats the PDF finder's limits (``ingest`` imports ``extractors``)."""
+    from doc_assistant import extractors
+    from doc_assistant.ingest import tables
+
+    assert extractors.DOCX_TABLE_MIN_ROWS == tables.MIN_ROWS
+    assert extractors.DOCX_TABLE_MIN_COLS == tables.MIN_COLS
+    assert extractors.DOCX_TABLE_MAX_CELL_CHARS == tables.MAX_CELL_CHARS
+
+
 # ============================================================
 # ODT
 # ============================================================

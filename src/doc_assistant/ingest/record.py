@@ -84,6 +84,8 @@ _PASSES = ("references", "figures", "tables")
 _TABLE_MARKER = re.compile(
     r"<!-- table-extracted-by: (?:pdfplumber|rules) page=(\d+) table=\d+ -->"
 )
+# The per-table marker in a DOCX's text (``extractors.DOCX_TABLE_MARKER``).
+_DOCX_TABLE_MARKER = re.compile(r"<!-- table-extracted-by: docx table=\d+ -->")
 
 # --- facts read from the text ----------------------------------------------------------------- #
 
@@ -136,13 +138,27 @@ def text_facts(markdown: str) -> dict[str, Any]:
     }
 
 
-def table_facts(markdown: str, splice: dict[str, Any] | None, *, is_pdf: bool) -> dict[str, Any]:
+def table_facts(markdown: str, splice: dict[str, Any] | None, *, source: str) -> dict[str, Any]:
     """What the table splice did, the pages that name a table none was extracted from, the pages
-    whose table was found but left out as uncertain, and the captions that own no table."""
+    whose table was found but left out as uncertain, and the captions that own no table.
+
+    ``source`` is the document's format. A DOCX's tables come with its text (``extractors``):
+    only their count is known, since a DOCX has no pages to name a table on."""
     from doc_assistant.ingest.extraction_report import table_mentions
     from doc_assistant.ingest.reading import page_segments
     from doc_assistant.ingest.tables import strip_spliced_tables
 
+    if source == "docx":
+        return {
+            "extracted": len(_DOCX_TABLE_MARKER.findall(markdown)),
+            "pages_naming_a_table": [],
+            "pages_without_one": [],
+            "uncertain_pages": [],
+            "captions_without_table": [],
+            "seconds": None,
+            "reason": None,
+        }
+    is_pdf = source == "pdf"
     naming = sorted(table_mentions(page_segments(strip_spliced_tables(markdown))))
     with_table = {int(m) for m in _TABLE_MARKER.findall(markdown)}
     uncertain = sorted({int(u["page"]) for u in (splice or {}).get("uncertain") or []})
@@ -156,7 +172,7 @@ def table_facts(markdown: str, splice: dict[str, Any] | None, *, is_pdf: bool) -
         "reason": None,
     }
     if not is_pdf:
-        facts["reason"] = "tables are read from PDFs only"
+        facts["reason"] = "tables are read from PDFs and DOCX files only"
     elif splice is None:
         facts["reason"] = "the text was read before indexing read tables"
     else:
@@ -183,8 +199,12 @@ def figures_state(status: str, facts: dict[str, Any]) -> str:
     return "found" if int(facts.get("found") or 0) > 0 else "none_found"
 
 
-def tables_state(facts: dict[str, Any], *, is_pdf: bool, ran: bool) -> str:
-    if not is_pdf:
+def tables_state(facts: dict[str, Any], *, source: str, ran: bool) -> str:
+    """``ran``: the PDF splice wrote its sidecar. A DOCX's tables are read with its text, so they
+    always ran when there is text."""
+    if source == "docx":
+        return "found" if facts["extracted"] else "none_found"
+    if source != "pdf":
         return "skipped"
     if not ran:
         return "not_run"
@@ -493,9 +513,10 @@ def write_record(
                 states[name] = "not_run"
 
         splice = read_tables_record(cache_path) if cache_path is not None else None
-        tables = table_facts(text or "", splice, is_pdf=is_pdf)
+        source = (doc.format or "").lower()
+        tables = table_facts(text or "", splice, source=source)
         detail["tables"] = tables
-        states["tables"] = tables_state(tables, is_pdf=is_pdf, ran=splice is not None)
+        states["tables"] = tables_state(tables, source=source, ran=splice is not None)
 
         row = ExtractionRecord(
             document_id=document_id,

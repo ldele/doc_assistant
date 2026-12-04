@@ -653,18 +653,109 @@ def extract_html(html_path: Path) -> str:
     )
 
 
+#: A DOCX table's block in the text: the same ``table:<engine>:…:begin/end`` frame the PDF splice
+#: writes (``ingest.tables``), so the chunker keeps it whole with its caption
+#: (``ingest.tables_marker.TABLE_BLOCK_RE``), and a per-table marker the record counts.
+DOCX_TABLE_MARKER = "<!-- table-extracted-by: docx table={index} -->"
+_DOCX_TABLE_BEGIN = "<!-- table:docx:table={index}:begin -->"
+_DOCX_TABLE_END = "<!-- table:docx:table={index}:end -->"
+
+# What makes a DOCX table a grid rather than a box or a page layout: the shape and cell size the
+# PDF table finder asks of a table (``ingest.tables.MIN_ROWS``/``MIN_COLS``/``MAX_CELL_CHARS``,
+# repeated here because ``ingest`` imports this module; a test keeps them equal).
+DOCX_TABLE_MIN_ROWS = 2
+DOCX_TABLE_MIN_COLS = 2
+DOCX_TABLE_MAX_CELL_CHARS = 500
+# A paragraph that is a table's caption ("Table 2. ...", "Table 2: ..."). The chunker joins a table
+# to the paragraph set one newline before it (``ingest.chunking._split_trailing_paragraph``), so
+# a caption just above its table is set that way, as the PDF splice sets it.
+_DOCX_TABLE_CAPTION = re.compile(r"(?i)^(?:\*+\s*)?table\s+\d+\b")
+
+
+def _docx_table_rows(table: Any) -> list[list[str]]:
+    """A DOCX table as rows of cell text, one entry per grid column.
+
+    Word repeats a merged cell in every grid position it covers; the grid shows its text once,
+    so a position held by the same cell as the one to its left or above is left empty.
+    """
+    rows: list[list[str]] = []
+    above: list[Any] = []
+    for row in table.rows:
+        cells = list(row.cells)
+        texts: list[str] = []
+        for col, cell in enumerate(cells):
+            left = cells[col - 1]._tc if col else None
+            up = above[col]._tc if col < len(above) else None
+            texts.append("" if cell._tc is left or cell._tc is up else cell.text.strip())
+        rows.append(texts)
+        above = cells
+    return rows
+
+
+def _is_docx_grid(rows: list[list[str]]) -> bool:
+    """True when the rows read as a data table: two rows, two columns holding text, no cell the
+    size of a paragraph (a table used to lay out a page holds prose)."""
+    if len(rows) < DOCX_TABLE_MIN_ROWS:
+        return False
+    if any(len(cell) > DOCX_TABLE_MAX_CELL_CHARS for row in rows for cell in row):
+        return False
+    width = max(len(row) for row in rows)
+    filled = sum(1 for col in range(width) if any(col < len(row) and row[col] for row in rows))
+    return filled >= DOCX_TABLE_MIN_COLS
+
+
+def _docx_table_block(rows: list[list[str]], index: int) -> str:
+    """The rows as a framed GitHub-flavoured markdown table, the first row its header."""
+    width = max(len(row) for row in rows)
+
+    def line(cells: list[str]) -> str:
+        padded = [*cells, *[""] * (width - len(cells))]
+        return "| " + " | ".join(" ".join(c.split()).replace("|", r"\|") for c in padded) + " |"
+
+    return "\n".join(
+        [
+            _DOCX_TABLE_BEGIN.format(index=index),
+            DOCX_TABLE_MARKER.format(index=index),
+            line(rows[0]),
+            "| " + " | ".join(["---"] * width) + " |",
+            *(line(row) for row in rows[1:]),
+            _DOCX_TABLE_END.format(index=index),
+        ]
+    )
+
+
 def extract_docx(docx_path: Path) -> str:
-    """Extract DOCX to markdown."""
+    """Extract DOCX to markdown: paragraphs, with headings from their style names, and tables,
+    in the order the document holds them.
+
+    A table that reads as a grid (``_is_docx_grid``) becomes a framed markdown table; any other
+    (a one-cell box, a table laying out a page) gives its cells' text as paragraphs, row by row.
+    Either way its text is kept: it used to be dropped.
+    """
     from docx import Document as DocxDocument
+    from docx.table import Table
 
     doc = DocxDocument(str(docx_path))
     parts: list[str] = []
-    for para in doc.paragraphs:
-        text = para.text.strip()
+    tables = 0
+    for item in doc.iter_inner_content():
+        if isinstance(item, Table):
+            rows = _docx_table_rows(item)
+            if _is_docx_grid(rows):
+                tables += 1
+                block = _docx_table_block(rows, tables)
+                if parts and _DOCX_TABLE_CAPTION.match(parts[-1]):
+                    parts[-1] += "\n" + block
+                else:
+                    parts.append(block)
+            else:
+                parts.extend(cell for row in rows for cell in row if cell)
+            continue
+        text = item.text.strip()
         if not text:
             continue
         # Heuristic: detect headings from style names
-        style = para.style.name.lower() if para.style else ""
+        style = item.style.name.lower() if item.style else ""
         if "heading 1" in style:
             parts.append(f"# {text}")
         elif "heading 2" in style:

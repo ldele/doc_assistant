@@ -433,6 +433,25 @@ def test_a_non_pdf_skips_figures_and_tables_with_a_reason(lib: Path) -> None:
     assert rec["states"]["references"] == "none_found"  # read from its text, none in it
 
 
+def test_a_docx_counts_the_tables_its_text_carries(lib: Path) -> None:
+    grid = (
+        "<!-- table:docx:table=1:begin -->\n<!-- table-extracted-by: docx table=1 -->\n"
+        "| a | b |\n| --- | --- |\n| 1 | 2 |\n<!-- table:docx:table=1:end -->"
+    )
+    # "Table 2" is named in the text and has no grid: a DOCX has no pages to say where, so it is
+    # not reported as missed.
+    with_one = _doc(lib, "a.docx", f"Table 1. Values.\n\n{grid}\n\nSee Table 2.", fmt="docx")
+    without = _doc(lib, "b.docx", "Prose only.", fmt="docx", splice=None)
+    record.run_index_passes([with_one, without])
+    rec = record.current_record(with_one)
+    assert rec is not None
+    assert rec["states"]["tables"] == "found" and rec["tables"]["extracted"] == 1
+    assert rec["tables"]["reason"] is None and "tables_missed" not in _ids(rec)
+    assert rec["states"]["figures"] == "skipped"
+    rec = record.current_record(without)
+    assert rec is not None and rec["states"]["tables"] == "none_found"
+
+
 def test_a_pass_that_raises_leaves_the_record_with_its_reason(
     lib: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

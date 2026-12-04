@@ -46,6 +46,39 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-04 — DOCX tables are kept, as grids in their place
+
+**What.** `extractors.extract_docx` walks the body in order (`iter_inner_content`), paragraphs
+and tables. A table that reads as a grid (two rows, two columns holding text, no cell over 500
+characters: the PDF finder's limits, repeated because `ingest` imports `extractors`, a test keeps
+them equal) becomes a markdown table framed `table:docx:table=N:begin/end` with a per-table
+marker. A merged cell shows its text once. A table that is not a grid (a one-row strip, a box, a
+page layout) gives its cells' text as paragraphs. A "Table N" paragraph just above a grid is
+joined to it by one newline, as the PDF splice sets a caption, so the chunker keeps caption and
+grid in one passage. `tables_marker.TABLE_BLOCK_RE` also matches `table=N` blocks. The record
+reads a DOCX's tables from its text: `found` with the count or `none_found`, never missed (no
+pages to name one on); other non-PDF formats stay `skipped`. Tests: the grid in its place, the
+box kept as text, a table longer than a passage kept whole with its caption, the limits, the
+record (all fail on HEAD).
+
+Checked on a fresh data home: a generated DOCX indexes with `tables: found, 1` and one passage
+holding caption and grid. On 125 DOCX files from other producers on this machine (counts only):
+no errors, no paragraph of the old output lost, 110 unchanged, 15 gain 21 grids; 12 one-row
+tables become paragraphs.
+
+**Why.** The old reader walked paragraphs only, so every DOCX table was silently dropped: its
+text never reached the passages.
+
+**Rejected.** Splicing DOCX tables like the PDF ones: the PDF splice repairs text the extractor
+flattened; a DOCX holds its tables, so the extractor reads them where they are. A frame with a
+fake page number: a DOCX has no pages, and the record would report pages it does not have.
+
+**Opens.** Every DOCX is *changed* once. A table nested in a cell gives only its text. A caption
+set below its table is not joined. Grids of long cells (one here: 9 rows of ~150 characters) make
+a passage over the parent size, as a PDF table does.
+
+---
+
 ## 2026-12-03 (7) — a caption set across two columns is read whole
 
 **What.** `ingest/figures.py`: `caption_continuations` (pure) finds the blocks that carry a

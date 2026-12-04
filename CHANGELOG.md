@@ -35,6 +35,9 @@ The engineering record is finer-grained than this file: per-change entries live 
   the number, an *Extended Data* or *Supplementary* prefix, and a wide space before the title.
   A caption set across both columns under a wide figure is read whole, where only its first
   column was kept. *Re-run… > Figures* reads a stored caption again.
+- **Tables in a DOCX file are kept**, as tables in their place in the text, where they used
+  to be left out. A one-row table or one used to lay out a page is kept as text. The
+  document's page counts them.
 - **A figure drawn in pieces is one figure**: panels, tiles and line drawings are joined under
   their caption, so more figures have both an image and a caption. Some crops still cut off
   labels at an edge. **A figure whose image area changes loses its stored description**, also
@@ -58,9 +61,9 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Install
 
-- **Every PDF is listed as *changed* after this update**, because changes above alter how a
-  PDF is read. Indexing the library again reads each one once, at the speed of a first index;
-  until then a PDF keeps its old passages.
+- **Every PDF and DOCX is listed as *changed* after this update**, because changes above alter
+  how they are read. Indexing the library again reads each one once, at the speed of a first
+  index; until then a document keeps its old passages.
 
 ## [0.8.0] — 2026-11-27
 

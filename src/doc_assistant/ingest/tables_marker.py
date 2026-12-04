@@ -51,9 +51,11 @@ _MARKER_BLOCK_RE = re.compile(
 # surrounding-newline padding ``_MARKER_BLOCK_RE`` uses for stripping. The chunker
 # (``ingest.build_parent_child_chunks``) keeps this whole so a wide table's header
 # row and numeric data rows never split across parents. Engine-generic: matches any
-# ``table:<engine>:page=N`` block following the ``_BLOCK_BEGIN`` convention.
+# ``table:<engine>:page=N`` block following the ``_BLOCK_BEGIN`` convention, and the
+# ``table:docx:table=N`` block a DOCX's text carries (a DOCX has no pages; ``extractors``).
 TABLE_BLOCK_RE = re.compile(
-    r"<!--\s*table:\w+:page=\d+:begin\s*-->.*?<!--\s*table:\w+:page=\d+:end\s*-->",
+    r"<!--\s*table:\w+:(?:page|table)=\d+:begin\s*-->.*?"
+    r"<!--\s*table:\w+:(?:page|table)=\d+:end\s*-->",
     re.DOTALL,
 )
 

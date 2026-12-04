@@ -1,4 +1,4 @@
-<!-- status: built · updated: 2026-12-03 (record version 7: a re-run that stores fewer references than it replaced is named); 2026-12-02 (a title that is page text is named); 2026-12-02 (record version 6: the title checked against the first page); 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
+<!-- status: built · updated: 2026-12-04 (a DOCX records the tables its text carries); 2026-12-03 (record version 7: a re-run that stores fewer references than it replaced is named); 2026-12-02 (a title that is page text is named); 2026-12-02 (record version 6: the title checked against the first page); 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
 
 # Spec: indexing reads the whole document, and says what it found
 
@@ -154,7 +154,8 @@ that.
 **A state** is one of: `found` (the pass ran and found at least one) · `none_found` (it ran and
 found nothing, with a reason) · `partial` (it ran and found something, but the record names a gap:
 a heading with fewer entries than the parser expects, pages naming a table none was extracted
-from) · `skipped` (not applicable: not a PDF, the file not reachable, with the reason) · `error`
+from) · `skipped` (not applicable: not a PDF, the file not reachable, with the reason; tables are
+read from a DOCX too) · `error`
 (it raised; the reason is the exception's type and message) · `not_run` (no recorded run has looked
 for it). **Each row is complete:** a run that did not run a pass (a *Re-run… › References* alone)
 copies that pass's state and section from the newest row, marked `carried_from` with that row's
@@ -240,7 +241,9 @@ summary, so the queue needs no second request.
 1. Indexing a PDF with a reference list, a figure and a table writes one record with all three
    `found`, and the chunks contain the table's rows.
 2. A pass that raises leaves the document indexed and the record's state `error` with the reason.
-3. A non-PDF records figures and tables `skipped` ("PDF-only"), references from its text.
+3. A non-PDF records figures and tables `skipped` ("PDF-only"), references from its text. A DOCX
+   is the exception for tables: they come with its text, so it records `found` with their count
+   or `none_found`, never a missed table (a DOCX has no pages to name one on).
 4. `references_heading_only` fires on a heading with no entries; `references_none` on no heading.
 5. A change to a function in `tables.py` changes the PDF fingerprint and not the EPUB one.
 6. *Re-run… › References* writes a new record with `references` fresh and figures carried from

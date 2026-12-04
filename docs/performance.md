@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-04 (§1 and §2: the test suite, timed and sped up); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -230,6 +230,28 @@ object overhead another ~40%** — which is why the on-disk index removed effect
 than a slice. Method and per-site numbers:
 [`memory_and_lazy_reranker_2026-07-30.md`](../tests/eval/baselines/memory_and_lazy_reranker_2026-07-30.md) §3.
 
+### The test suite (what a change costs the person making it)
+
+Not the app's cost, but the price of every change: the full suite runs before each push, and a
+slow one gets skipped. Same device as above; counts are `tests/unit tests/integration`.
+
+| Run (2026-12-04) | Before | After | Counts |
+|---|---|---|---|
+| Serial, `just test` | 16 min 56 s | **7 min 09 s** | 3,959 passed, 3 skipped |
+| 6 processes, `just test-parallel` | 7 min 05 s | **2 min 40 s** (4 min 11 s on a busier machine) | same |
+| 10 processes | — | 2 min 22 s, free memory down to 4.5 GB of 32 | same |
+| CI, ubuntu, 4 cores, with coverage | 6 min 35 s and 8 min 56 s serial (two runs) | `-n auto`: the first run after the push | 3,954 passed, 6 skipped there |
+
+**Where the time went.** A probe around `MetaData.create_all` counted **1,410 schema builds** a
+run, 36 tables at ~0.53 s each: three quarters of the suite. The suite now copies one built
+schema per process (`tests/conftest.py` `_create_all_from_template`, guarded by
+`tests/unit/test_suite_schema_template.py`); 238 real builds remain, 14 s in all. The slowest
+single tests are the ingest integrations, 10–32 s each.
+
+**What to re-measure in a performance review:** serial and parallel wall time with the counts,
+the top `--durations=25`, and the probe's count of the costliest fixture step. A per-test setup
+cost that grows with the schema or the corpus is invisible test by test, like the DEVLOG once was.
+
 ---
 
 ## 2. The optimisation ledger — what each change bought and what it cost
@@ -249,6 +271,7 @@ Every row is a trade, not a free win. This is the section to read before "improv
 | **Deduplicated parent text** (KI-32 step 1, 2026-07-30) | Heap **265 → 195 MB (1.36x)**, snapshot **85 → 40 MB (2.1x)**, retrieval **identical** | A per-turn lookup instead of a carried string, and a second place the parent text can come from (metadata first, then the map). Snapshot payload v2, so an existing snapshot is rebuilt once | Cuts the per-document term ~26%: the wall moves ~3,700 → ~5,000 documents on 16 GB. **Does not change the shape** | None (the map *is* the corpus now) |
 | **Sparse arm on disk** (ADR-036 / KI-32 step 2, 2026-07-30; sole arm since ADR-038) | Heap **195 → 21 MB (8.8x, no corpus resident)**, construction **4.53 → 2.79 s**, sparse query **66.6 → 27.4 ms**, per turn **336 → 279 ms** | **Retrieval changes**: FTS5's BM25 (k1=1.2, no IDF floor) is not `rank_bm25`'s. Re-measured on the private 35-case set (2026-08-01): **post-rerank recall identical**, pre-rerank +0.0147 to the on-disk arm — but **9 of 35 queries return a different evidence set**. Plus a 41 MB on-disk artifact | **Changes the shape.** Memory stops scaling with the corpus altogether; launch keeps an O(corpus) id scan | — (no fallback since ADR-038; a failed build is vector-only and reported) |
 | **A page's drawings read once** (ADR-071's table finder, 2026-12-02) | The table splice **18.4 → 8.6 s** over the 52 public papers (median **0.18 → 0.11 s** a paper, slowest **4.7 → 1.3 s**), **the same output on every one of 1,057 pages**, gated and ungated | One re-read of every PDF: the finder's bytecode is in the PDF fingerprint (0.9.0 pays it once either way, `6f75916` had moved it). A chart's strokes are counted by MuPDF's rule written out, which two tests pin to PyMuPDF's own | **Lowers the constant per page, keeps the slope:** what is left is `get_drawings` itself, linear in a page's drawings | None: the output is identical, so there is nothing to turn off |
+| **Test schema copied, suite on processes** (2026-12-04) | Serial suite **16 min 56 s → 7 min 09 s**, six processes **2 min 40 s**, the same counts | Test databases come from a per-process template, not a fresh build: a test of `create_all` itself must opt out (`DOC_TESTS_REAL_CREATE_ALL=1`), and six processes hold up to ~12 GB of memory | The copy is constant per test whatever the schema grows to; processes are bounded by memory, not cores | `DOC_TESTS_REAL_CREATE_ALL=1`; `just test` stays serial |
 
 **The meta-trade worth naming.** The first four of these lowered a *constant* on the launch path.
 That is real, and it also removed the symptom that would have made the *slope* visible: launch no
@@ -445,6 +468,9 @@ settings stay locked.
 uv run --no-sync python -m scripts.profile_stages -r 3 --ingest --docs 8 --extract
 uv run --no-sync python -m scripts.profile_stages -r 1 --sidecars --sidecar-timeout 900
 ```
+
+The test suite: `just test` and `just test-parallel`, each with `--durations=25` for the slowest
+steps (§1, The test suite).
 
 The profiler prints corpus size and torch device in its header; both belong in any quoted figure.
 Re-record a new dated file in `tests/eval/baselines/` rather than editing an existing one, then

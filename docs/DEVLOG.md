@@ -46,6 +46,25 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-04 (9) — CI runs the suite on every runner core; the suite's cost is on record
+
+**What.** `.github/workflows/ci.yml`: the pytest step gains `-n auto` (one process per runner
+core, coverage combined across them). `docs/performance.md` §1 gets *The test suite*: before and
+after times, where the time went, and what a performance review re-measures; §2 a ledger row for
+(7) and (8); §7 the commands.
+
+CI's command run here on 4 processes: 3,959 passed, 3 skipped, coverage 94.39% (CI's last serial
+run: 94.36%), 3 min 27 s. CI's own time is the first run after the push; serial it was 6 min 35 s
+and 8 min 56 s on two runs.
+
+**Why.** The owner: test benchmarks belong in performance reviews, beside the app's own costs.
+CI's runner has 4 cores and 16 GB; four processes of up to ~2 GB fit.
+
+**Rejected.** A fixed `-n 4`: `auto` follows the runner if it changes. A separate file for the
+suite's cost: `docs/performance.md` is the one home for what things cost.
+
+**Opens.** Read CI's time on the next push and fill the §1 row.
+
 ## 2026-12-04 (8) — `just test-parallel`: the suite on several processes
 
 **What.** `pytest-xdist` 3.8 joins the `dev` extra (lock: it and `execnet`, nothing else moved).

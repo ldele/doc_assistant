@@ -64,10 +64,13 @@ jobs:
 
       # --- Tests (unit only — no API calls, no cost) ---
       - name: pytest with coverage
-        # ~3.5 min when green. A hang is not red: on 2026-10-17 a fork deadlock sat "in progress"
-        # for three hours (KI-58's shape, silent), so a stuck run now fails where a reader looks.
+        # -n auto: one test process per runner core (pytest-xdist; coverage is combined across
+        # them). Serial it took 6.5 min on 2026-12-04; each process holds up to ~2 GB, which the
+        # runner's 16 GB carries at four. A hang is not red: on 2026-10-17 a fork deadlock sat
+        # "in progress" for three hours (KI-58's shape, silent), so a stuck run fails where a
+        # reader looks.
         timeout-minutes: 20
-        run: uv run pytest tests/unit/ tests/integration/ --cov=src --cov-report=term-missing --cov-fail-under=40 --ignore=tests/eval/
+        run: uv run pytest -n auto tests/unit/ tests/integration/ --cov=src --cov-report=term-missing --cov-fail-under=40 --ignore=tests/eval/
 
       # --- Security ---
       - name: bandit SAST

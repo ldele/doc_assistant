@@ -43,6 +43,7 @@ Rule = tuple[float, float, float]
 Box = tuple[float, float, float, float]
 
 _DASHES = "".join(chr(c) for c in range(0x2010, 0x2016)) + "-"
+_MINUS = chr(0x2212)
 _APPENDIX = r"(?:appendix\s+[A-Z0-9]+\s*[" + _DASHES + r"]\s*)?"
 #: After the number: punctuation, or a space and a capital or a bracket. *Table 2 Sociodemographic*
 #: and *Table 1 | Overview* are captions; *Table 13 reports…* is a sentence.
@@ -404,19 +405,25 @@ def _open_foot(
 
 
 def _foot_holds_no_row(
-    lines: Sequence[tuple[float, float, list[Word]]], above: Rule, foot: Rule, down: Sequence[Rule]
+    lines: Sequence[tuple[float, float, list[Word]]], g: Sequence[Rule], down: Sequence[Rule]
 ) -> bool:
-    """The stretch between a table's last two rules holds text, none of it a row: every line is
-    a single cell. A table's own link or note set under its foot rule, with the page's footer
-    rule below it, is not part of the table; the box stops at the rule above."""
+    """The stretch between a table's last two rules holds text, none of it a row, and its rule
+    lies far under it: every line is a single cell, and the space left below the last of them is
+    taller than the table's other stretches (their median). A table's own link or note set under
+    its foot rule, with the page's footer rule further down, is not part of the table; the box
+    stops at the rule above. A ruled one-cell row (a group's label) fills its stretch and stays."""
+    above, foot = g[-2], g[-1]
     x0, x1 = min(above[1], foot[1]), max(above[2], foot[2])
     held = [
-        [w for w in ws if x0 - 3 <= w[0] and w[2] <= x1 + 3]
+        (b, [w for w in ws if x0 - 3 <= w[0] and w[2] <= x1 + 3])
         for t, b, ws in lines
         if above[0] < (t + b) / 2 < foot[0]
     ]
-    held = [ws for ws in held if ws]
-    return bool(held) and all(len(_split_cells(ws, down)) == 1 for ws in held)
+    held = [(b, ws) for b, ws in held if ws]
+    if not held or any(len(_split_cells(ws, down)) != 1 for _, ws in held):
+        return False
+    usual = median(lo[0] - hi[0] for hi, lo in pairwise(g[:-1]))
+    return foot[0] - max(b for b, _ in held) > usual
 
 
 def _boxes(p: _Page) -> list[tuple[Box, list[Word], list[Rule]]]:
@@ -447,7 +454,7 @@ def _boxes(p: _Page) -> list[tuple[Box, list[Word], list[Rule]]]:
             groups.append([(y, x0, x1)])
     out = []
     for g in groups:
-        while len(g) > 2 and _foot_holds_no_row(lines, g[-2], g[-1], down):
+        while len(g) > 2 and _foot_holds_no_row(lines, g, down):
             g.pop()
         if len(g) < 2:
             continue
@@ -503,6 +510,15 @@ def _columns_grid(words: Sequence[Word], down: Sequence[Rule]) -> list[list[str]
     return out
 
 
+def _number_under_number(upper: Sequence[str], lower: Sequence[str]) -> bool:
+    """A cell that is a number with a cell under it that starts with one: two values, not one
+    cell set on two lines (a value's interval below it opens with a bracket)."""
+    return any(
+        a and b and _NUMERIC.match(a.strip()) and b.lstrip("+-" + _MINUS)[:1].isdigit()
+        for a, b in zip(upper, lower, strict=False)
+    )
+
+
 def _tight_gap(gaps: Sequence[float]) -> float | None:
     """The tighter of two clearly different line gaps, or None when the gaps do not split."""
     s = sorted(gaps)
@@ -522,7 +538,8 @@ def grid(words: Sequence[Word], down: Sequence[Rule]) -> list[list[str]]:
     is the median distance at which a line starts a row (fills a column the line above leaves
     empty, or every column), so a table whose lines are all evenly set folds nothing. Either
     way the line fills no column the line just above leaves empty: a short line between two
-    rows, such as a formula's exponent, would otherwise bring the next row up to it."""
+    rows, such as a formula's exponent, would otherwise bring the next row up to it. And no
+    line folds that sets a number under a number (:func:`_number_under_number`)."""
     rows = _columns_grid(words, down)
     if len(rows) < 3:
         return rows
@@ -545,7 +562,9 @@ def grid(words: Sequence[Word], down: Sequence[Rule]) -> list[list[str]]:
         grouped = tight is not None and gaps[i - 1] <= tight
         margin = WRAP_MARGIN * (lines[i][1] - lines[i][0])
         tighter = row_pitch is not None and row_pitch - pitch[i] > margin
-        if (grouped or tighter) and cols and cols < out_filled[-1] and cols <= filled[i - 1]:
+        stacked = _number_under_number(rows[i - 1], cur)
+        subset = bool(cols) and cols < out_filled[-1] and cols <= filled[i - 1]
+        if (grouped or tighter) and subset and not stacked:
             prev = out[-1]
             out[-1] = [(p + " " + c).strip() if c else p for p, c in zip(prev, cur, strict=False)]
         else:

@@ -259,6 +259,34 @@ def test_a_link_under_the_table_is_not_taken_in_down_to_the_page_footer_rule(
     assert rows == [["Model", "Score", "Error"], ["Alpha", "0.91", "0.03"]]
 
 
+def test_a_one_cell_row_filling_its_ruled_stretch_is_not_a_note_under_the_foot() -> None:
+    # Rules every 15 points; a group's label alone in the last stretch fills it. A link under a
+    # table's foot rule, with the page's footer rule 50 points down, does not.
+    label = table_rules._visual_lines([(80, 130, 190, 139, "Level of consciousness")])
+    rules = [(100.0, X0, X1), (115.0, X0, X1), (130.0 - 2, X0, X1), (141.0, X0, X1)]
+    assert not table_rules._foot_holds_no_row(label, rules, [])
+    link = table_rules._visual_lines([(80, 130, 300, 139, "https://doi.org/10.1371/x.t001")])
+    rules = [(100.0, X0, X1), (115.0, X0, X1), (128.0, X0, X1), (190.0, X0, X1)]
+    assert table_rules._foot_holds_no_row(link, rules, [])
+
+
+def test_a_number_set_under_a_number_is_a_new_row(page: pymupdf.Page) -> None:
+    # Closer than the other rows, and filling fewer columns, but a value under a value: two
+    # rows (a label spanning both sits on the first).
+    rows = _coding_table(
+        page,
+        [
+            (142, ["Angles", "0.77", "0.62"]),
+            (157, ["", "0.70", "0.65"]),
+            (174, ["Coordinates", "0.48", "0.57"]),
+            (191, ["Tracks", "0.51", "0.49"]),
+            (208, ["Points", "0.33", "0.35"]),
+        ],
+    )
+    assert ["", "0.70", "0.65"] in rows
+    assert len(rows) == 6
+
+
 def test_a_page_with_no_rules_has_no_table(page: pymupdf.Page) -> None:
     page.insert_text((X0, 100), "Table 1: Results.", fontsize=9)
     _row(page, 120, ["Model", "Score", "Error"])

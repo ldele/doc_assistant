@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-03 · class: living -->
+<!-- status: archived · updated: 2026-12-04 · class: living -->
 
 # DEVLOG archive index
 
@@ -9,6 +9,17 @@ is off; docs_check rule 17 fails while any archived entry is missing here.
 
 ## DEVLOG-archive-011.md
 
+- **2026-12-03** (2) — a reference entry set past its heading, or only a link, is kept
+- **2026-12-03** — a reference list set in a table, or split by another column, is read (KI-101)
+- **2026-12-02** (7) — a title that is page text is named, and two more shapes skipped
+- **2026-12-02** (6) — a document's title checked against its first page
+- **2026-12-02** (5) — a document's year checked against its newest references
+- **2026-12-02** (4) — the body's citations checked against the reference list
+- **2026-12-02** (3) — the table finder reads a page's drawings once
+- **2026-12-02** (2) — ADR-071's table splice on the installed build
+- **2026-12-02** — a table caption set on several lines owns the table under it
+- **2026-12-01** (3) — mypy no longer re-checks torch and transformers on every run
+- **2026-12-01** (2) — A table with no rule at its foot is read (ADR-071)
 - **2026-12-01** — One definition of a table caption
 - **2026-11-30** (4) — A table carried onto the next page is read (ADR-071)
 - **2026-11-30** (3) — An entry broken across a page stays one reference

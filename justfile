@@ -10,6 +10,9 @@ set windows-shell := ["cmd.exe", "/c"]
 
 torch := env_var_or_default("DOC_TORCH", "cpu")
 
+# Test processes for `just test-parallel`; each holds up to ~2 GB, so more is not always faster.
+workers := env_var_or_default("DOC_TEST_WORKERS", "6")
+
 # Show the resolved backend for this machine.
 default:
     @echo "DOC_TORCH backend = {{torch}}  (set DOC_TORCH=cu130 on the GPU box)"
@@ -88,6 +91,10 @@ preflight:
 # Full test suite (always needs dev).
 test:
     uv run --extra {{torch}} --extra dev pytest tests/unit tests/integration
+
+# Same tests on DOC_TEST_WORKERS processes (default 6): same counts, 2.5-4 min instead of ~7 here.
+test-parallel:
+    uv run --extra {{torch}} --extra dev pytest -n {{workers}} tests/unit tests/integration
 
 # Dependency advisories, blocking — the CI gate (reviewed ignores in pip-audit-ignore.toml).
 audit:

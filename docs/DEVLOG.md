@@ -46,6 +46,27 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-04 (8) — `just test-parallel`: the suite on several processes
+
+**What.** `pytest-xdist` 3.8 joins the `dev` extra (lock: it and `execnet`, nothing else moved).
+`just test-parallel` runs `tests/unit tests/integration` on `DOC_TEST_WORKERS` processes, 6 by
+default; `just test` stays serial. One test made robust: the preset-key test in
+`test_api_setup.py` asserts what the setup state reads after a 2 s probe, and under ten processes
+the probe of its in-process fake server came late; it now gives the probe 30 s. Forcing the probe
+timeout near zero gave the same failure, so it was load, not the tests sharing state.
+
+Measured here, same counts as serial (3,959 passed, 3 skipped): 6 processes 2 min 40 s and
+4 min 11 s on two runs (other work on the machine), 10 processes 2 min 22 s with free memory down
+to 4.5 GB; serial 7 min 09 s.
+
+**Why.** Each test process already has its own data home (`tests/conftest.py`), so the suite was
+ready to split; after (7) the schema no longer dominates, and the rest divides by process.
+
+**Rejected.** `-n auto`: 28 processes here at up to ~2 GB each. Making `just test` parallel: the
+serial run stays the one CI's command matches.
+
+**Opens.** CI on `-n auto` (four cores there); affected-only runs and a `slow` mark.
+
 ## 2026-12-04 (7) — the suite copies its database schema instead of building it 1,400 times
 
 **What.** `tests/conftest.py` `_create_all_from_template`: when `Base.metadata.create_all` runs on

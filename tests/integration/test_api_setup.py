@@ -216,9 +216,13 @@ def _provider(body: dict, pid: str) -> dict:
 def test_a_preset_key_is_checked_on_its_free_list_and_bound_to_its_address(
     clean_install: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from doc_assistant import providers
+    from doc_assistant import llm, providers
     from tests.fixtures.compatible_server import FakeCompatibleServer
 
+    # The setup state probes the saved key within PROBE_TIMEOUT_SECONDS (2 s), and a late probe
+    # reads "not ready". On a loaded machine (ten test processes, 2026-12-04) the in-process fake
+    # server missed it. This test is about the free list and the binding, not that timeout.
+    monkeypatch.setattr(llm, "PROBE_TIMEOUT_SECONDS", 30.0)
     with FakeCompatibleServer(key="gsk-good") as server:
         row = providers.Preset("groq", "Groq", server.url("cloud"), "Groq", "https://x", "2026")
         monkeypatch.setitem(providers._PRESETS_BY_ID, "groq", row)

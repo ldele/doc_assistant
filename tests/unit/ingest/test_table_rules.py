@@ -171,6 +171,76 @@ def test_a_cell_set_on_two_lines_is_one_cell(page: pymupdf.Page) -> None:
     assert len(rows) == 4
 
 
+def _coding_table(
+    page: pymupdf.Page, baselines: list[tuple[float, list[str]]], heads: float = 124
+) -> list[list[str]]:
+    page.insert_text((X0, 100), "Table 1: Coding.", fontsize=9)
+    _rule(page, 110)
+    _row(page, heads, ["Item", "Coding", "Note"])
+    _rule(page, heads + 3)
+    for y, cells in baselines:
+        _row(page, y, cells)
+    _rule(page, baselines[-1][0] + 6)
+    return table_rules.find_on_page(page).tables[0].rows
+
+
+def test_a_cell_on_two_lines_in_rows_padded_only_a_little_is_one_cell(page: pymupdf.Page) -> None:
+    # Rows 17 points apart, a cell's second line 15 under its first (V04's Table 3 has 14.7 and
+    # 12.5): the gaps differ by under 1.8 times, so they do not split in two, but the second
+    # line sits closer than any row.
+    rows = _coding_table(
+        page,
+        [
+            (142, ["Grade", "reference grade 10", "a"]),
+            (157, ["", "indicators for 11", ""]),
+            (174, ["Sex", "0 = male", "b"]),
+            (189, ["", "1 = female", ""]),
+            (206, ["Age", "in years", "c"]),
+            (223, ["Weight", "in kg", "d"]),
+        ],
+    )
+    assert rows == [
+        ["Item", "Coding", "Note"],
+        ["Grade", "reference grade 10 indicators for 11", "a"],
+        ["Sex", "0 = male 1 = female", "b"],
+        ["Age", "in years", "c"],
+        ["Weight", "in kg", "d"],
+    ]
+
+
+def test_a_row_with_an_empty_cell_set_like_the_others_stays_a_row(page: pymupdf.Page) -> None:
+    rows = _coding_table(
+        page,
+        [
+            (142, ["Grade", "reference", "a"]),
+            (157, ["Sex", "0 = male", ""]),  # a value left blank, at the table's row pitch
+            (172, ["Age", "in years", "c"]),
+            (187, ["Weight", "in kg", "d"]),
+        ],
+        heads=127,  # every line 15 points apart, the heads included
+    )
+    assert ["Sex", "0 = male", ""] in rows
+    assert len(rows) == 5
+
+
+def test_a_short_line_between_two_rows_does_not_bring_the_next_row_up(page: pymupdf.Page) -> None:
+    # A formula's exponent set between two rows: the row under it is far from the row above,
+    # but close to the exponent, and fills a column the exponent leaves empty.
+    page.insert_text((X0, 100), "Table 1: Fits.", fontsize=9)
+    _rule(page, 110)
+    _row(page, 124, ["Quantity", "Fit", "Scale"])
+    _rule(page, 128)
+    _row(page, 142, ["N", "0.73", "params"])
+    _row(page, 160, ["B", "0.24 x B*", "tokens"])
+    page.insert_text((COLS[1] + 30, 166), "1/a", fontsize=6)
+    _row(page, 178, ["S", "", "steps"])
+    _row(page, 196, ["D", "0.27", "tokens"])
+    _rule(page, 202)
+    rows = table_rules.find_on_page(page).tables[0].rows
+    assert ["S", "", "steps"] in rows
+    assert len(rows) == 5
+
+
 def test_a_page_with_no_rules_has_no_table(page: pymupdf.Page) -> None:
     page.insert_text((X0, 100), "Table 1: Results.", fontsize=9)
     _row(page, 120, ["Model", "Score", "Error"])

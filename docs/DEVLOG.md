@@ -46,6 +46,38 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-04 (3) — a table cell on two lines stays one cell
+
+**What.** `ingest/table_rules.py` `grid()`: a line that fills fewer columns than the row above,
+all filled there, folds into it when it sits in the tighter of two clearly different line gaps
+(as before, `_tight_gap`) **or** its centre-to-centre distance from the line above is shorter than
+the table's row pitch by more than `WRAP_MARGIN` (0.05) of a line. The row pitch is the median
+distance at which a line starts a row (fills a column the line above leaves empty, or every
+column). Either way it fills no column the line just above leaves empty, so a formula's exponent
+does not bring the next row up. Three tests: V04's spacing and the exponent (both fail on HEAD), a
+row with an empty cell at the row pitch (a guard).
+
+Measured by running HEAD's finder and the new one on all 52 public PDFs (`public-corpus/eda/
+ext_tables_run.py`), scored against the publishers' XML (`ext_tables_score.py`): tables found 97
+to 98 of 102 (V07 Table 1, uncertain before), cell recall 0.907 to 0.925, precision 0.919 to
+0.944, row count right on 67 of 85 to 78 of 86; no XML table got worse. Hand grids: V04 p5 rows 5
+to 11 of 11, V06 p5 2 to 6 of 6, the other 13 unchanged. Of the 16 pages that change, those
+outside the XML read by eye: U10 pp107, 110, 112, 113 better; U10 p111 worse (one wrapped line);
+SPECTER2 p8 a different wrong split; RAG p7 now uncertain where it joined two questions.
+
+**Why.** Nine of the 18 XML tables with wrong row counts had a cell's second line as a row: those
+house styles pad rows by 1.38 to 1.73 times the wrapped gap, under the old 1.8.
+
+**Rejected.** The smallest row-start distance as the pitch (U07 p7's two-line labels carry the
+next row); edge-to-edge gaps (line heights shift them: U09's Constant row folded); dropping the
+gap split when its one wide gap is under the heads (it folds U12 p4 and DeepSpeech2's heads
+right). Fitted on V04 and V06; V07, U07, U08 and U10 were not looked at first.
+
+**Opens.** An evenly set body under padded heads still folds every line with an empty cell (kept;
+never seen wrong on the 52). Left: a DOI footer under two PLOS tables, row-group labels set
+between rows (V03, U05, U08), U08's two tables in one wrap. In the PDF fingerprint; the
+CHANGELOG's *every PDF is changed* line covers it.
+
 ## 2026-12-04 — `dompurify` 3.5.1: two high advisories in the app's answer sanitiser
 
 **What changed.** `apps/desktop/package-lock.json` only: `dompurify` 3.4.17 → 3.5.1

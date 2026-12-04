@@ -33,6 +33,7 @@ import struct
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
+from statistics import median
 from typing import Any
 
 #: A word as ``page.get_text("words")`` gives it: x0, y0, x1, y1, text, block, line, word.
@@ -115,6 +116,10 @@ OPEN_FOOT_GAP = 1.1
 #: A caption's next line sits within this share of a line's height under the one before; a wider
 #: gap ends the caption (a paragraph break), as does a rule between the two (the table below).
 CAPTION_LEADING = 0.6
+#: A cell's second line sits closer to its first than rows sit to each other, by more than this
+#: share of a line's height: the cell's own leading against the padding between rows. Above
+#: layout jitter (hundredths of a point), well under any row padding.
+WRAP_MARGIN = 0.05
 
 
 @dataclass
@@ -480,28 +485,54 @@ def _columns_grid(words: Sequence[Word], down: Sequence[Rule]) -> list[list[str]
     return out
 
 
+def _tight_gap(gaps: Sequence[float]) -> float | None:
+    """The tighter of two clearly different line gaps, or None when the gaps do not split."""
+    s = sorted(gaps)
+    jump = max(range(len(s) - 1), key=lambda j: s[j + 1] - s[j])
+    if s[jump + 1] - s[jump] < 1.0 or s[jump + 1] < 1.8 * max(s[jump], 0.5):
+        return None
+    return s[jump]
+
+
 def grid(words: Sequence[Word], down: Sequence[Rule]) -> list[list[str]]:
-    """The table's rows. A line folds into the row above when it sits in the tighter of two
-    clearly different line gaps and fills fewer columns than that row, all filled there: a cell
-    set on two lines."""
+    """The table's rows. A line folds into the row above when it fills fewer columns than that
+    row, all filled there, and is set closer to it than rows are set: a cell set on two lines.
+
+    Closer, either way: the line sits in the tighter of two clearly different line gaps (a table
+    whose rows are packed in groups), or its distance from the line above, centre to centre, is
+    shorter than the table's row pitch by more than :data:`WRAP_MARGIN` of a line. The row pitch
+    is the median distance at which a line starts a row (fills a column the line above leaves
+    empty, or every column), so a table whose lines are all evenly set folds nothing. Either
+    way the line fills no column the line just above leaves empty: a short line between two
+    rows, such as a formula's exponent, would otherwise bring the next row up to it."""
     rows = _columns_grid(words, down)
     if len(rows) < 3:
         return rows
     lines = _visual_lines(words)
     gaps = [lines[i + 1][0] - lines[i][1] for i in range(len(lines) - 1)]
-    s = sorted(gaps)
-    jump = max(range(len(s) - 1), key=lambda j: s[j + 1] - s[j])
-    if s[jump + 1] - s[jump] < 1.0 or s[jump + 1] < 1.8 * max(s[jump], 0.5):
-        return rows  # one line gap throughout: every line is a row
-    tight = s[jump]
-    out = [rows[0]]
+    mids = [(t + b) / 2 for t, b, _ in lines]
+    pitch = [mids[i] - mids[i - 1] if i else 0.0 for i in range(len(lines))]
+    filled = [{j for j, c in enumerate(r) if c} for r in rows]
+    width = len(rows[0])
+    starts = [
+        pitch[i]
+        for i in range(1, len(rows))
+        if not filled[i] <= filled[i - 1] or len(filled[i]) == width
+    ]
+    tight = _tight_gap(gaps)
+    row_pitch = median(starts) if starts else None
+    out, out_filled = [rows[0]], [filled[0]]
     for i in range(1, len(rows)):
-        prev, cur = out[-1], rows[i]
-        cols = {j for j, c in enumerate(cur) if c}
-        if gaps[i - 1] <= tight and cols and cols < {j for j, c in enumerate(prev) if c}:
+        cur, cols = rows[i], filled[i]
+        grouped = tight is not None and gaps[i - 1] <= tight
+        margin = WRAP_MARGIN * (lines[i][1] - lines[i][0])
+        tighter = row_pitch is not None and row_pitch - pitch[i] > margin
+        if (grouped or tighter) and cols and cols < out_filled[-1] and cols <= filled[i - 1]:
+            prev = out[-1]
             out[-1] = [(p + " " + c).strip() if c else p for p, c in zip(prev, cur, strict=False)]
         else:
             out.append(cur)
+            out_filled.append(cols)
     return out
 
 

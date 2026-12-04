@@ -46,6 +46,31 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-04 (7) — the suite copies its database schema instead of building it 1,400 times
+
+**What.** `tests/conftest.py` `_create_all_from_template`: when `Base.metadata.create_all` runs on
+an empty SQLite file, the suite copies in a schema built once per process (SQLite's backup API)
+instead of building it from nothing. Another metadata, a subset of tables, an in-memory database
+or one already holding tables (the migration tests) gets the real call;
+`DOC_TESTS_REAL_CREATE_ALL=1` turns the copy off. `tests/unit/test_suite_schema_template.py`
+compares the copy with a real build, row by row of `sqlite_master`, and checks that an older
+schema keeps its rows.
+
+Measured on this machine, same counts before and after (3,957 passed + the 2 new, 3 skipped):
+serial 16 min 56 s → 7 min 09 s; on six `pytest-xdist` workers 7 min 05 s → 2 min 40 s. A probe
+around `create_all` counted 1,410 real builds a run (36 tables, ~0.53 s each, ~2,000 s across the
+six workers); 238 remain, 14 s in all.
+
+**Why.** Three quarters of the suite's time was this one fixture step, repeated by 31 copies of a
+`temp_db` fixture and by the app's own `init_db()` on each test client.
+
+**Rejected.** One shared fixture replacing the 31 copies: 95 call sites in 87 files, and
+`init_db()` inside the app would still build from nothing. An in-memory database: the tests and
+the app open the file by path.
+
+**Opens.** `pytest-xdist` as a dev dependency and a parallel recipe; then affected-only runs
+(`pytest-testmon`) and a `slow` mark for the dozen ingest tests of 10–32 s.
+
 ## 2026-12-04 (6) — `pin-project-lite` 0.2.19: CI's Rust audit was red on a yanked crate
 
 **What.** `apps/desktop/src-tauri/Cargo.lock`: `pin-project-lite` 0.2.17 → 0.2.19

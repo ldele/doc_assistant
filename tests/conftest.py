@@ -28,6 +28,10 @@ not flip the next test's assertion about a keyless provider. And Starlette's ``T
 through the API's host guard (security S-5): it sends ``Host: testserver``, which the guard
 refuses by design. ``test_api_host_guard.py`` sets its own list to test the guard itself. A
 launch token set in the shell (S-6) is removed for the same reason.
+
+One job is about speed. A test database built on an empty SQLite file gets a copy of the library
+schema built once per process, instead of building all of it again (``_create_all_from_template``;
+``DOC_TESTS_REAL_CREATE_ALL=1`` turns it off).
 """
 
 from __future__ import annotations
@@ -35,12 +39,15 @@ from __future__ import annotations
 import contextlib
 import os
 import shutil
+import sqlite3
 import sys
 import time
 import uuid
 from pathlib import Path
 
 import pytest
+from sqlalchemy import MetaData
+from sqlalchemy.engine import Engine
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -109,6 +116,73 @@ if DATA_HOME.resolve() != app_config.DATA_PATH:
         "Nothing was run. Find what imports doc_assistant ahead of the tests' conftest "
         "(a plugin, a conftest above tests/, a sitecustomize) and remove it."
     )
+
+
+#: Set to anything to build every test database with the real ``create_all``, not the copy below.
+REAL_SCHEMA_VAR = "DOC_TESTS_REAL_CREATE_ALL"
+
+
+def _schema_template() -> Path:
+    """This process's library schema, built once by the real ``create_all``: a file in the data
+    home, so each xdist worker (its own process, its own data home) builds its own."""
+    template = DATA_HOME / "schema-template.db"
+    if not template.exists():
+        from sqlalchemy import create_engine
+
+        engine = create_engine(f"sqlite:///{template}", future=True)
+        _real_create_all(_library_metadata(), engine)
+        engine.dispose()
+    return template
+
+
+def _library_metadata() -> MetaData:
+    from doc_assistant.db.models import Base
+
+    return Base.metadata
+
+
+def _is_empty_sqlite_file(bind: object) -> bool:
+    if not isinstance(bind, Engine) or bind.dialect.name != "sqlite":
+        return False
+    if bind.url.database in (None, "", ":memory:"):
+        return False
+    with bind.connect() as conn:
+        return conn.exec_driver_sql("SELECT count(*) FROM sqlite_master").scalar() == 0
+
+
+def _create_all_from_template(
+    self: MetaData, bind: object = None, tables: object = None, checkfirst: bool = True
+) -> None:
+    """``create_all`` for the suite: the library schema on an empty SQLite file is copied in.
+
+    The suite built the full schema from nothing about 1,400 times a run, half a second each on
+    Windows: three quarters of its time (measured 2026-12-04). On an empty database the real call
+    can only produce the template's exact contents, so this copies them with SQLite's backup API
+    instead (milliseconds). Anything else — another metadata, a subset of tables, an in-memory
+    database, a database already holding tables, as the migration tests build — gets the real
+    call. ``test_suite_schema_template.py`` checks the copy against a real build."""
+    if (
+        self is _library_metadata()
+        and tables is None
+        and not os.environ.get(REAL_SCHEMA_VAR, "").strip()
+        and _is_empty_sqlite_file(bind)
+    ):
+        assert isinstance(bind, Engine)
+        source = sqlite3.connect(_schema_template())
+        raw = bind.raw_connection()
+        try:
+            source.backup(raw.driver_connection)  # type: ignore[arg-type]
+        finally:
+            raw.close()
+            source.close()
+        return
+    _real_create_all(self, bind, tables=tables, checkfirst=checkfirst)  # type: ignore[arg-type]
+
+
+# Kept on the class, so loading this file twice in one interpreter never wraps the wrapper.
+_real_create_all = MetaData.__dict__.get("_suite_real_create_all", MetaData.create_all)
+MetaData._suite_real_create_all = _real_create_all  # type: ignore[attr-defined]
+MetaData.create_all = _create_all_from_template  # type: ignore[assignment,method-assign]
 
 
 def _release_open_stores() -> None:

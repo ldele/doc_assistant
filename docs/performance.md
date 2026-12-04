@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-04 (§1 and §2: the test suite, timed and sped up); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -240,7 +240,7 @@ slow one gets skipped. Same device as above; counts are `tests/unit tests/integr
 | Serial, `just test` | 16 min 56 s | **7 min 09 s** | 3,959 passed, 3 skipped |
 | 6 processes, `just test-parallel` | 7 min 05 s | **2 min 40 s** (4 min 11 s on a busier machine) | same |
 | 10 processes | — | 2 min 22 s, free memory down to 4.5 GB of 32 | same |
-| CI, ubuntu, 4 cores, with coverage | 6 min 35 s and 8 min 56 s serial (two runs) | `-n auto`: the first run after the push | 3,954 passed, 6 skipped there |
+| CI, ubuntu, 4 cores, with coverage | 6 min 35 s, 8 min 56 s, 8 min 24 s serial (three runs) | **2 min 42 s** on 4 processes (`-n auto`); 4 min 48 s serial with the schema copy alone | 3,956 passed, 6 skipped there; coverage 94.36% both ways |
 
 **Where the time went.** A probe around `MetaData.create_all` counted **1,410 schema builds** a
 run, 36 tables at ~0.53 s each: three quarters of the suite. The suite now copies one built

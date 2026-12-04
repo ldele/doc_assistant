@@ -46,6 +46,20 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-04 (6) — `pin-project-lite` 0.2.19: CI's Rust audit was red on a yanked crate
+
+**What.** `apps/desktop/src-tauri/Cargo.lock`: `pin-project-lite` 0.2.17 → 0.2.19
+(`cargo update -p pin-project-lite`, nothing else moved). `scripts.cargo_audit_gate` passes again.
+
+**Why.** 0.2.17 was yanked from the registry; the gate fails on a yanked crate with no fixed
+release named, so the Rust job went red on every push since 2026-12-03 while the other three jobs
+passed. Nobody saw it, because the push is made from the terminal and nothing reports CI back.
+
+**Rejected.** A reviewed ignore: the fix is a patch release, and an ignore for a yanked crate
+would hide the next yank too.
+
+**Opens.** CI's colour is read by nobody after a push; a red job can sit for days.
+
 ## 2026-12-04 (5) — a ruled group label stays in its table; a number under a number is a row
 
 **What.** `ingest/table_rules.py`, two guards on (3) and (4). `_foot_holds_no_row` now also asks

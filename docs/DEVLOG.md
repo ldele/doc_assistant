@@ -46,6 +46,30 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-04 (4) — a table's box stops at its own foot, not the page's footer rule
+
+**What.** `ingest/table_rules.py` `_foot_holds_no_row`: when the stretch between a table's last
+two rules holds text and every line of it is a single cell, the box stops at the rule above (a
+group keeps at least two rules). The open foot already refuses one-cell lines under a box of three
+rules or more, so the line stays out. One test, a link under the table and a footer rule below
+(fails on HEAD).
+
+PLOS prints each table's own DOI link (`….t001`) under its foot rule, and the page's footer rule,
+the same width, lies further down: the two paired and the link became the table's last row
+(ADR-071 cause 3). Measured as in (3), HEAD against the working tree on all 52 public PDFs: 3 pages
+change. U01's Tables 1 and 3 lose the link row (row count right 78 to 80 of 86 against the XML,
+cell precision 0.944 to 0.945; the hand grid of U01 p9 11 of 11 rows, was 11 of 12); U06 p14 loses
+a *Continued on next page* row.
+
+**Why.** The last fault of that kind in the XML misses (entry (3)'s Opens).
+
+**Rejected.** Stopping at a line that is a link: a table of software or datasets wraps its links,
+and the stretch rule also drops a lone note or *Continued* line. Telling the page's footer rule
+apart by its running line below: the reading pass finds running lines per document, not per page.
+
+**Opens.** A table whose real last row fills one cell, alone between its last two rules, now ends
+above it. None seen on the 52.
+
 ## 2026-12-04 (3) — a table cell on two lines stays one cell
 
 **What.** `ingest/table_rules.py` `grid()`: a line that fills fewer columns than the row above,

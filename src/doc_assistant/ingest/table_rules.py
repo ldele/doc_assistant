@@ -403,6 +403,22 @@ def _open_foot(
 # --- boxes and grids --------------------------------------------------------------------------- #
 
 
+def _foot_holds_no_row(
+    lines: Sequence[tuple[float, float, list[Word]]], above: Rule, foot: Rule, down: Sequence[Rule]
+) -> bool:
+    """The stretch between a table's last two rules holds text, none of it a row: every line is
+    a single cell. A table's own link or note set under its foot rule, with the page's footer
+    rule below it, is not part of the table; the box stops at the rule above."""
+    x0, x1 = min(above[1], foot[1]), max(above[2], foot[2])
+    held = [
+        [w for w in ws if x0 - 3 <= w[0] and w[2] <= x1 + 3]
+        for t, b, ws in lines
+        if above[0] < (t + b) / 2 < foot[0]
+    ]
+    held = [ws for ws in held if ws]
+    return bool(held) and all(len(_split_cells(ws, down)) == 1 for ws in held)
+
+
 def _boxes(p: _Page) -> list[tuple[Box, list[Word], list[Rule]]]:
     """Each table's box, its words (heads above the top rule included) and the page's verticals.
     A page drawing fewer than two horizontal rules has none, and its words are not grouped."""
@@ -431,6 +447,8 @@ def _boxes(p: _Page) -> list[tuple[Box, list[Word], list[Rule]]]:
             groups.append([(y, x0, x1)])
     out = []
     for g in groups:
+        while len(g) > 2 and _foot_holds_no_row(lines, g[-2], g[-1], down):
+            g.pop()
         if len(g) < 2:
             continue
         box: Box = (min(s[1] for s in g), g[0][0], max(s[2] for s in g), g[-1][0])

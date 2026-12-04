@@ -46,7 +46,8 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **Tables are found far more often** (ADR-071): a table ruled only across, as most papers print
   them, is now read, and each table sits on its own page in the passages, after its caption. A
   table whose columns come out uncertain is left out and the document page says so. A cell
-  whose text runs onto a second line stays one cell, where it used to become a row of its own.
+  whose text runs onto a second line stays one cell, where it used to become a row of its own,
+  and a link printed under a table is no longer read as its last row.
 - **More references are read from each paper's list**: entries the page ran together are split by
   the list's own numbering, and a list with no heading is found. A list printed beside another
   column, broken by that column's headings, or set after the next section is read whole, and an

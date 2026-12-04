@@ -241,6 +241,24 @@ def test_a_short_line_between_two_rows_does_not_bring_the_next_row_up(page: pymu
     assert len(rows) == 5
 
 
+def test_a_link_under_the_table_is_not_taken_in_down_to_the_page_footer_rule(
+    page: pymupdf.Page,
+) -> None:
+    # PLOS sets the table's own DOI link under its foot rule, and the page's footer rule, the
+    # same width, lies further down: the stretch between the two holds no row.
+    page.insert_text((X0, 100), "Table 1: Results.", fontsize=9)
+    foot = _table(page, 110, [["Model", "Score", "Error"], ["Alpha", "0.91", "0.03"]])
+    page.insert_text(
+        (X0, foot + 12), "https://doi.org/10.1371/journal.pone.0000000.t001", fontsize=8
+    )
+    _rule(page, foot + 60)
+    page.insert_text(
+        (X0, foot + 72), "Journal | https://doi.org/10.1371/journal.pone.0000000", fontsize=8
+    )
+    rows = table_rules.find_on_page(page).tables[0].rows
+    assert rows == [["Model", "Score", "Error"], ["Alpha", "0.91", "0.03"]]
+
+
 def test_a_page_with_no_rules_has_no_table(page: pymupdf.Page) -> None:
     page.insert_text((X0, 100), "Table 1: Results.", fontsize=9)
     _row(page, 120, ["Model", "Score", "Error"])

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-03 · class: append-only -->
+<!-- status: active · updated: 2026-12-04 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -45,6 +45,23 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-04 — `dompurify` 3.5.1: two high advisories in the app's answer sanitiser
+
+**What changed.** `apps/desktop/package-lock.json` only: `dompurify` 3.4.17 → 3.5.1
+(`npm update dompurify`, inside `package.json`'s `^3.4.15`; no 3.4.x carries the fix).
+**Found by:** the local `npm audit --audit-level=high` before a push — two `SAFE_FOR_TEMPLATES`
+bypasses (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j) rated high.
+
+**Why.** The app never sets `SAFE_FOR_TEMPLATES` (`Markdown.svelte` passes `FORBID_TAGS` only),
+so the bypass does not reach it, but CI's audit fails at high and the sanitiser cleans every chat
+answer (security S-3). Checked: `npm audit` 0; `svelte-check` 0 errors over 311 files; 477 unit
+tests; a production build; `tests/unit/test_desktop_security_config.py` (9); and, in the browser
+pane, 3.5.1 with the app's own options on hostile input — an `onerror` handler, a `javascript:`
+link, a script, a form and a style block removed, links, a table and code kept.
+
+**Rejected.** Pinning `package.json` to `^3.5.1`: the lockfile already holds the version CI
+installs, and the earlier bump changed only the lock.
 
 ## 2026-12-04 — DOCX tables are kept, as grids in their place
 

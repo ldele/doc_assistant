@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-13 · class: living -->
+<!-- status: active · updated: 2026-12-05 · class: living -->
 
 # Local-only working docs
 

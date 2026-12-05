@@ -231,34 +231,45 @@ recent open-access papers (18 journal, 6 arXiv) whose table truth was written be
 finder ran on them. **The truth.** Reference lists counted by hand (exact for numbered lists, ±2
 for author-year ones); titles and years from OpenAlex and the corpus manifest, with a printed title
 taking precedence where the paper was retitled; table pieces counted per page; figures from the
-publishers' XML (18 journal papers only). **The run.** One fresh index at `fb8d4cf`, scored once
-(2026-12-05). Intervals are Wilson 95% on the counts. The unit is the document, except for tables
-(the page).
+publishers' XML (18 journal papers only). **The runs.** A fresh index at `fb8d4cf`, then a second
+fresh index with the two fixes below, each scored once (2026-12-05). Intervals are Wilson 95% on
+the counts. The unit is the document, except for tables (the page).
 
 | Warning | Raised | Right | Wrong | Faults it missed | False alarms on documents with no fault |
 |---|--:|--:|--:|---|---|
 | Reference list short (any of the four) | 0 | – | – | 2 of 2 (lists short by 1 and by 2) | 0/48 (0–7%) |
 | `year_before_references` | 1 | 1 | 0 | 4 of 5 | 0/47 (0–8%) |
 | Title (`title_is_boilerplate` or `title_not_on_first_page`) | 0 | – | – | none to find | 0/50 (0–7%) |
-| `tables_missed` (pages) | 8 | 2 | **6** | 2 of 4 | precision 2/8 (7–59%) |
-| `figures_uncaptioned` | 3 | 0 | **3** | none to find | 3/18 (6–39%) |
+| `tables_missed` (pages), at `fb8d4cf` | 8 | 2 | **6** | 2 of 4 | precision 2/8 (7–59%) |
+| `tables_missed` (pages), fixed | 2 | 2 | 0 | 2 of 4 | precision 2/2 (34–100%) |
+| `figures_uncaptioned`, at `fb8d4cf` | 3 | 0 | **3** | none to find | 3/18 (6–39%) |
+| `figures_uncaptioned`, fixed | 0 | – | – | none to find | 0/18 (0–18%) |
 
-**Two warnings are wrong more often than right, each for a single cause.**
+The other rows are the same in both runs.
 
-- `tables_missed`: 6 of the 8 pages it named hold no table. Each opens a line of running text with
-  *Table N shows / compares / summarizes*, and the mention pattern (`ingest/extraction_report.py`
-  `_TABLE_MENTION`, any line that starts with *Table N*) reads that as a caption. Five of those six
-  are eval-set pages judged from renders **after** the warning fired; the unseen papers' truth was
-  written blind. Neither page it missed can be named by a caption check: a notation table with no
-  caption (U10, p. 108), and a page the text reader turned into one table, dropping its caption
-  (V08, p. 14).
-- `figures_uncaptioned`: all three are the same empty row on the first page of three Frontiers
-  papers. The page is classed as a figure page, no region and no caption are found, and a
-  `caption_only` row holding neither is stored (`ingest/figures.py` `select_region_bboxes`). The
-  document page also reports it as *1 found by their caption only*.
+**Two warnings were wrong more often than right, each for one cause. Both are fixed.**
 
-Both now meet the rule set for every warning: one that is wrong more often than right has its cause
-fixed and is measured again, or is reworded as a hint.
+- `tables_missed` named 8 pages, and 6 of them hold no table. Each has a line of running text that
+  opens with *Table N shows / compares / summarizes*. The record's own pattern took any line
+  starting *Table N* for a caption. Five of the six are eval-set pages, judged from renders
+  **after** the warning fired; the unseen papers' truth was written blind. **Fix:** a page names a
+  table when a line of it passes the table finder's own caption test
+  (`table_rules.TABLE_CAPTION_PATTERN`): punctuation after the number, or a space and a capital.
+  On the 52 cached texts that drops exactly those six pages. It adds 33 pages that do hold a
+  table (one more page has no truth yet), because eLife's *Appendix 1—table N* and an upper-case
+  *TABLE 1* now count. Neither page it still misses can be named by a caption check: a notation
+  table with no caption (U10, p. 108), and a page the text reader turned into one table, dropping
+  its caption (V08, p. 14).
+- `figures_uncaptioned`: all three were one empty row, on the first page of three Frontiers
+  papers. An image block there has an inverted box that runs off the page. The page classifier
+  summed its area unclipped, read the page as 3.2 pages of image and classed it a photo page. The
+  figure pass then found no region and no caption, and stored a `caption_only` row holding
+  neither. The document page also showed it as *1 found by their caption only*. **Fix:** the
+  classifier counts only image area on the page (`regions.image_area_on_page`), and the figure
+  pass keeps no row that has neither a region nor a caption. The second fix also dropped a
+  fourth empty row, a table of photographs in relation_networks (no publisher XML, so not in the
+  table above). No other figure row and no extracted text changed (52 of 52 cached texts
+  identical).
 
 **The quiet warnings are untested here, not proven.** The public set gives them almost nothing to
 find. The reference lists are complete to within 2 entries on 48 of 50 papers, and no stored title

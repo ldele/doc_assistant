@@ -573,8 +573,9 @@ def detect_figure_regions(pdf_path: str) -> list[FigureRegion]:
     detector). On a page with captions, the pieces under each caption are one
     figure (ADR-070); large images left over pair with a caption left over, as
     before. Where no caption gathers anything, region bboxes follow ADR-1 and
-    each pairs with its nearest unused caption. Returns regions in (page,
-    reading) order. A document with no figure page yields ``[]``.
+    each pairs with its nearest unused caption. A region with neither a box nor
+    a caption is not kept. Returns regions in (page, reading) order. A document
+    with no figure page yields ``[]``.
     """
     import pymupdf
 
@@ -638,6 +639,12 @@ def detect_figure_regions(pdf_path: str) -> list[FigureRegion]:
                     if pair is not None:
                         caption, caption_bbox = pair
                         remaining.remove(pair)
+                if bbox is None and caption is None:
+                    # Nothing to show and nothing to read: a page classed a figure page whose
+                    # region and caption both failed. A row would report a figure that the
+                    # document page cannot point to (12-05 warnings measure: 3 of 3 such rows
+                    # were not figures).
+                    continue
                 if is_page_scan(bbox, page_bbox, caption=caption, page_text_lines=page_lines):
                     continue
                 out.append(

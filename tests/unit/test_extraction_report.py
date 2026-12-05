@@ -67,5 +67,41 @@ def test_a_hyphen_split_counts_only_when_the_word_occurs_whole() -> None:
 
 
 def test_table_mentions_are_found_at_a_line_start_by_page() -> None:
-    segs = page_segments(_doc(["Table 2: results\nrow", "as Table 3 shows", "**Table IV** Means"]))
+    pages = ["Table 2: results\nrow", "as Table 3 shows", "**Table IV.** Means"]
+    segs = page_segments(_doc(pages))
     assert table_mentions(segs) == {1: ["2"], 3: ["IV"]}
+
+
+def test_a_sentence_opening_with_table_n_is_not_a_caption() -> None:
+    """The 12-05 warnings measure: 6 of 8 pages the record said name a table held none, each
+    with a line of running text like these. The finder's caption test (`table_rules`) decides."""
+    pages = [
+        "Table 4 summarizes our final end-to-end QA results.",
+        f"Table{chr(0xA0)} 1 shows the differences between the survivors",
+        "Table 2 and 3 report the ablations.",
+        "Table 3, middle, uses the dense CRF.",
+    ]
+    assert table_mentions(page_segments(_doc(pages))) == {}
+
+
+def test_captions_in_the_shapes_publishers_print_are_mentions() -> None:
+    """Shapes the old pattern missed or that markdown wraps: eLife's appendix tables, an upper-
+    case label, a pipe, a wide space then a capital, emphasis around the label, a heading mark."""
+    pages = [
+        f"Appendix 1{chr(0x2014)}table 5. Model parameters",
+        "TABLE 1 Characteristics of the participants",
+        "Table 1 | HuBMAP Data Portal use cases",
+        f"Table 7{chr(0x2002)}Hazard ratio for myocardial infarction.",
+        "**Table 2** Results of the second study",
+        "## Table S1: Primers",
+        "Key resources table",
+    ]
+    assert table_mentions(page_segments(_doc(pages))) == {
+        1: ["5"],
+        2: ["1"],
+        3: ["1"],
+        4: ["7"],
+        5: ["2"],
+        6: ["S1"],
+        7: ["key resources"],
+    }

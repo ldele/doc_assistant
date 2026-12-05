@@ -125,6 +125,22 @@ def classify_page(sig: PageSignals) -> PageClassification:
 # ============================================================
 
 
+def image_area_on_page(
+    bbox: tuple[float, float, float, float], page_bbox: tuple[float, float, float, float]
+) -> float:
+    """The area of an image block that lies on the page. An inverted box (``x1 < x0`` or
+    ``y1 < y0``) is not an image the page shows, the same signed check the figure pass applies
+    to its regions; a box running off the page counts only where it overlaps it. Without this, an
+    inverted box off the first page of three Frontiers papers read as 3.2 pages of image, classed
+    the page a photo and left an empty figure row (12-05 warnings measure)."""
+    x0, y0, x1, y1 = bbox
+    if x1 <= x0 or y1 <= y0:
+        return 0.0
+    width = min(x1, page_bbox[2]) - max(x0, page_bbox[0])
+    height = min(y1, page_bbox[3]) - max(y0, page_bbox[1])
+    return width * height if width > 0 and height > 0 else 0.0
+
+
 def page_signals(page: object, page_number: int) -> PageSignals:
     """Compute ``PageSignals`` for one PyMuPDF page.
 
@@ -136,11 +152,11 @@ def page_signals(page: object, page_number: int) -> PageSignals:
     page_rect = page.rect  # type: ignore[attr-defined]
     page_area = abs(page_rect.width * page_rect.height) or 1.0
 
-    image_area = 0.0
-    for block in raw.get("blocks", []):
-        if block.get("type") == 1:  # raster image block
-            x0, y0, x1, y1 = block["bbox"]
-            image_area += abs((x1 - x0) * (y1 - y0))
+    image_area = sum(
+        image_area_on_page(block["bbox"], (page_rect.x0, page_rect.y0, page_rect.x1, page_rect.y1))
+        for block in raw.get("blocks", [])
+        if block.get("type") == 1  # raster image block
+    )
 
     curve_count = 0
     for drawing in page.get_drawings():  # type: ignore[attr-defined]

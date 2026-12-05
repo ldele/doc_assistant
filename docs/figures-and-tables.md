@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-07-03 · class: living -->
+<!-- status: active · updated: 2026-12-05 (image area counted on the page only); 2026-07-03 · class: living -->
 
 # Figures & Tables — detection and extraction (Phase 6 / Feature 4)
 
@@ -77,6 +77,10 @@ orders of magnitude, so cheap heuristics suffice — **no ML, no Marker**:
 
 Thresholds (in `regions.py`, tunable): `CHART_CURVE_MIN = 1000`,
 `IMAGE_AREA_MIN = 0.05`.
+
+`image_area_fraction` counts only image area on the page (`image_area_on_page`): an inverted
+box counts nothing and a box running off the page counts its overlap. Summed unclipped, one
+inverted box made a Frontiers first page read as 3.2 pages of image (2026-12-05).
 
 ### The routing rule (`classify_page`)
 

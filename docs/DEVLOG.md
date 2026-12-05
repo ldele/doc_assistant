@@ -46,6 +46,48 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-05 (2) — Two warnings stop naming what is not there
+
+**What.**
+- `ingest/extraction_report.py` `table_mentions`: a page *names a table* when a line of it
+  passes the table finder's caption test (`table_rules.TABLE_CAPTION_PATTERN`), after taking off
+  markdown's emphasis and heading marks. The record's own pattern, any line starting *Table N*,
+  is gone.
+- `ingest/regions.py` `image_area_on_page`: the page classifier counts only image area on the
+  page. An inverted box counts nothing, and a box running off the page counts its overlap.
+- `ingest/figures.py` `detect_figure_regions` keeps no region that has neither a box nor a
+  caption.
+- Tests for each; the record spec's `tables_missed` row and `docs/figures-and-tables.md` say
+  the new rules.
+
+**Measured.** A second fresh index of the 52 public papers (`C:/Projects/pv-warn2`, working
+tree on `bfa34b6`), scored with `warnings_measure.py`. The evals section has both runs.
+- `tables_missed`: right on 2 of 2 pages, was 2 of 8. Its two misses are unchanged and out of a
+  caption check's reach.
+- `figures_uncaptioned`: 0 raised, was 3 wrong of 3.
+- On the 52 cached texts the new mention rule drops exactly the six false pages and adds 33 that
+  hold a table: eLife's *Appendix 1—table N* and the upper-case *TABLE 1* were missed before.
+- Four empty figure rows dropped: the three Frontiers first pages and a table of photographs in
+  relation_networks.
+- Nothing else moved. All 52 cached texts are identical between the runs, every other figure
+  row and table count is the same, and so are the other warnings.
+
+**Why.** The first measure (entry below) found both warnings wrong more often than right, each
+for one cause. The owner chose fixing the causes over rewording them as hints.
+
+**Rejected.**
+- Excluding *Table N* followed by a verb with a word list: the finder already has a caption
+  definition (one since `754014f`), and two definitions drift.
+- Only the empty-row guard in the figure pass: the classifier would still read an off-page
+  image as a page of photo, and a photo page is never a table candidate.
+- Only clipping the box to the page: an inverted box clipped still covered 13% of page 1.
+
+**Opens.**
+- `regions` is in the table fingerprint, so every PDF re-reads its tables at the next indexing.
+  0.9.0 already does that, since the 2026-12-04 `table_rules` fixes.
+- The roman-numeral caption needs punctuation after the number (*Table IV.*), as in the finder,
+  so *Table IV Means* no longer counts. One unit test changed for that.
+
 ## 2026-12-05 — The extraction warnings, scored against the public set's truth
 
 **What.** `evals/README.md` gains *Extraction warnings, checked against truth*: for each warning

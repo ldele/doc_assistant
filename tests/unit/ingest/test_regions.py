@@ -18,6 +18,7 @@ from doc_assistant.ingest.regions import (
     PageSignals,
     analyze_pages,
     classify_page,
+    image_area_on_page,
     table_candidate_pages,
 )
 
@@ -110,6 +111,7 @@ def test_thresholds_are_inclusive_boundaries():
 
 
 class _FakeRect:
+    x0, y0, x1, y1 = 0.0, 0.0, 100.0, 100.0
     width = 100.0
     height = 100.0
 
@@ -246,3 +248,28 @@ def test_a_page_names_a_table_by_the_table_finders_own_test(tmp_path: Any) -> No
     doc.save(str(path))
     doc.close()
     assert table_candidate_pages(str(path)) == [1, 2]
+
+
+# ============================================================
+# Image area: only what lies on the page
+# ============================================================
+
+_PAGE = (0.0, 0.0, 600.0, 800.0)
+
+
+def test_an_image_inside_the_page_counts_whole() -> None:
+    assert image_area_on_page((100.0, 100.0, 200.0, 150.0), _PAGE) == 5000.0
+
+
+def test_an_inverted_box_is_no_image() -> None:
+    """Page 1 of three Frontiers papers carries an image block whose box is inverted and runs off
+    the page; summed as abs(width * height) it made the page 3.2 pages of image (12-05)."""
+    assert image_area_on_page((866.1, 139.1, 122.7, -2040.9), _PAGE) == 0.0
+
+
+def test_a_box_running_off_the_page_counts_only_its_overlap() -> None:
+    assert image_area_on_page((500.0, -100.0, 700.0, 100.0), _PAGE) == 100.0 * 100.0
+
+
+def test_a_box_wholly_off_the_page_counts_nothing() -> None:
+    assert image_area_on_page((350.0, -246.0, 364.0, -232.0), _PAGE) == 0.0

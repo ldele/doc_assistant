@@ -273,6 +273,48 @@ def test_page_scan_yields_no_figures(env: SimpleNamespace, tmp_path: Path) -> No
     assert detect_figure_regions(str(scan)) == []
 
 
+def _text_pdf(path: Path, line: str) -> None:
+    import pymupdf
+
+    doc = pymupdf.open()
+    doc.new_page(width=300, height=400).insert_text((40, 60), line, fontsize=10)
+    doc.save(str(path))
+    doc.close()
+
+
+def _classed_a_photo_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    from doc_assistant.ingest.regions import PageClassification
+
+    monkeypatch.setattr(
+        figures,
+        "analyze_pages",
+        lambda _path: [PageClassification(1, "photo", False, True, "forced for the test")],
+    )
+
+
+def test_a_figure_page_that_finds_neither_region_nor_caption_keeps_no_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """12-05 warnings measure: three such rows (page 1 of three Frontiers papers) were each
+    reported as *a figure without a caption*, and none was a figure."""
+    pdf = tmp_path / "plain.pdf"
+    _text_pdf(pdf, "Body text with no caption and no picture.")
+    _classed_a_photo_page(monkeypatch)
+    assert detect_figure_regions(str(pdf)) == []
+
+
+def test_a_figure_page_with_only_a_caption_keeps_its_caption_only_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pdf = tmp_path / "caption.pdf"
+    _text_pdf(pdf, CAPTION)
+    _classed_a_photo_page(monkeypatch)
+    regions = detect_figure_regions(str(pdf))
+    assert [(r.bbox, r.caption, r.extraction_method) for r in regions] == [
+        (None, CAPTION, "caption_only")
+    ]
+
+
 def test_force_clears_rows_when_detection_drops_to_zero(
     env: SimpleNamespace, tmp_path: Path
 ) -> None:

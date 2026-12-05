@@ -41,13 +41,21 @@ from doc_assistant.ingest.reading import RUNNING_MIN_CHARS as RUNNING_MIN_CHARS
 from doc_assistant.ingest.reading import RUNNING_MIN_PAGES as RUNNING_MIN_PAGES
 from doc_assistant.ingest.reading import RUNNING_MIN_SHARE as RUNNING_MIN_SHARE
 from doc_assistant.ingest.reading import fold, page_segments, running_lines
+from doc_assistant.ingest.table_rules import TABLE_CAPTION_PATTERN
 
 #: How many examples a report keeps per flag (what a reader can check by hand).
 EXAMPLES_KEPT = 5
 
 _HYPHEN_SPLIT = re.compile(r"\b([A-Za-z]{2,})-[ \t]*\n[ \t]*([a-z]{2,})\b")
 _WORD = re.compile(r"[A-Za-z]{4,}")
-_TABLE_MENTION = re.compile(r"(?m)^\W{0,6}Table\s+([0-9]+|[IVXLC]+)\b")
+#: A line that is a table caption: the table finder's own definition (`table_rules`), so a page
+#: is said to name a table exactly when the finder would look on it. *Table 4 summarizes…* is a
+#: sentence, not a caption (12-05 warnings measure: 6 of 8 pages named that way held no table).
+_TABLE_CAPTION_LINE = re.compile(TABLE_CAPTION_PATTERN)
+#: Markdown's marks around a caption, taken off before the caption test reads the line.
+_EMPHASIS = re.compile(r"[*_`]")
+_LINE_LEAD = re.compile(r"^[\s#>|\-]*")
+_TABLE_LABEL = re.compile(r"(?i)table\s*((?-i:[IVXL]+)|[A-Z]?\.?\d+)")
 
 
 # ============================================================
@@ -81,12 +89,18 @@ def hyphen_splits(markdown: str) -> list[str]:
 
 
 def table_mentions(segments: Sequence[tuple[int, str]]) -> dict[int, list[str]]:
-    """Pages whose text opens a line with *Table N* (a caption or its label), by page."""
+    """Pages with a line that is a table caption, by page, with each caption's label (*2*,
+    *IV*, *S1*; *key resources* for a caption that has no number)."""
     out: dict[int, list[str]] = {}
     for page, text in segments:
-        labels = sorted({m.group(1) for m in _TABLE_MENTION.finditer(text)})
+        labels: set[str] = set()
+        for line in text.splitlines():
+            plain = _LINE_LEAD.sub("", _EMPHASIS.sub("", line))
+            if _TABLE_CAPTION_LINE.match(plain):
+                label = _TABLE_LABEL.search(plain)
+                labels.add(label.group(1) if label else "key resources")
         if labels:
-            out[page] = labels
+            out[page] = sorted(labels)
     return out
 
 

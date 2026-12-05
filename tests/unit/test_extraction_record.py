@@ -388,7 +388,7 @@ def test_the_opening_is_bounded_and_a_record_without_it_warns_as_before(lib: Pat
 
 def test_a_page_naming_a_table_none_was_extracted_from_is_named(lib: Path) -> None:
     doc = _doc(
-        lib, "a.pdf", _pages(["Table 1: results\nrow", "as Table 1 shows", "Table 2 means"])
+        lib, "a.pdf", _pages(["Table 1: results\nrow", "as Table 1 shows", "Table 2. Means"])
     )
     record.write_record(doc, "index", {"references": _refs(10), "figures": _figs(0, 0)})
     rec = record.current_record(doc)

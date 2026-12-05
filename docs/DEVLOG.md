@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-04 · class: append-only -->
+<!-- status: active · updated: 2026-12-05 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -45,6 +45,45 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-05 — The extraction warnings, scored against the public set's truth
+
+**What.** `evals/README.md` gains *Extraction warnings, checked against truth*: for each warning
+the extraction record raises, how often it was raised, right, wrong, the faults it missed, and its
+false alarms, on the 52 public papers (one fresh index at `fb8d4cf`, data home
+`C:/Projects/pv-warn`). The scorer is `public-corpus/eda/warnings_measure.py`, outside the repo
+like the `ext_*` scripts. It reads every warning through `ingest.record.as_dict`, so it scores
+what the app shows. Two pieces of truth were added by eye on 2026-12-05: the five eval-set pages
+`tables_missed` named (`truth/eval_tables.py` `WARNED_PAGES`, all without a table), and two
+printed titles (gpipe's pinned version was retitled; OpenAlex adds "(HyDE)").
+
+Result:
+- `tables_missed` is right on 2 of 8 pages. All six wrong pages open a line of running text with
+  *Table N shows…*, which `_TABLE_MENTION` takes for a caption.
+- `figures_uncaptioned` is wrong on 3 of 3, all one empty `caption_only` row on page 1 of three
+  Frontiers papers.
+- `year_before_references` is right on 1 of 1. It missed 4 of the 5 years that are too early;
+  all four are within its one-year slack.
+- The reference and title warnings never fired. They had 0 false alarms on 48 and on 50
+  documents with no fault, and nearly nothing to find: 2 lists short by 1 and 2, no wrong title.
+
+**Why.** First item of the 0.9.0 plan's reliability stack. A warning nobody has measured is a
+guess shown as a fact. The plan's rule: a warning that is wrong more often than right gets its
+cause fixed, or it is reworded as a hint.
+
+**Rejected.**
+- Scoring the records already in `pv-071-cost`: they predate the 2026-12-04 table fixes.
+- Counting a later stored year as a fault the year warning missed: it can only see a year that
+  is too early, and on the arXiv papers a later year is the venue's.
+- Calling a blank title a miss of the title warnings: blanks are `metadata_missing`'s.
+
+**Opens.**
+- The owner's choice for the two failing warnings: fix the cause or reword. The fixes are a
+  caption-shaped `_TABLE_MENTION` (`ingest/extraction_report.py:50`) and no row for a figure
+  page that found neither a region nor a caption (`ingest/figures.py:183`). Either way, re-run
+  the scorer afterwards.
+- The lonely-caption fact (`captions_without_table`, not a warning, not shown anywhere) is right
+  on 2 of 18. Seven of the wrong ones are eLife's *Continued on next page* lines.
 
 ## 2026-12-04 (9) — CI runs the suite on every runner core; the suite's cost is on record
 

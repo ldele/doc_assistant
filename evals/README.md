@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-24 (§ The chat benchmark (0.8.0): the release baseline, H6); 2026-11-16 (§ The judge, checked against a person: H5); 2026-08-11 (chunk sizes re-measured 2026-08-08 — RG-026 closed, the lock holds) · class: living -->
+<!-- status: active · updated: 2026-12-05 (§ Extraction warnings, checked against truth); 2026-11-24 (§ The chat benchmark (0.8.0): the release baseline, H6); 2026-11-16 (§ The judge, checked against a person: H5); 2026-08-11 (chunk sizes re-measured 2026-08-08 — RG-026 closed, the lock holds) · class: living -->
 
 # Evals — benchmark results
 
@@ -217,6 +217,76 @@ re-sorts — the final top-K doesn't move. (The *pre*-rerank candidate order *do
 weight, which is how the measurement is shown to discriminate — a flat curve from a live knob, not a
 dead one.) Full method, the structural explanation, and when the weight *would* matter:
 [`tests/eval/baselines/bm25_weight_sweep_2026-07-03.md`](../tests/eval/baselines/bm25_weight_sweep_2026-07-03.md).
+
+## Extraction warnings, checked against truth
+
+When indexing reads a document it writes an *extraction record*, and the record raises warnings
+(`ingest/record.py` `WARNINGS`): the reference list looks short, the year contradicts the
+references, a page names a table that was not extracted, and so on. The document page, the queue
+and the Library summary all show them. This section asks of each warning: when it speaks, is there
+a fault, and when there is a fault, does it speak?
+
+**The set.** The 52 public papers: the 28 arXiv papers of the eval and demo collections, and 24
+recent open-access papers (18 journal, 6 arXiv) whose table truth was written before any table
+finder ran on them. **The truth.** Reference lists counted by hand (exact for numbered lists, ±2
+for author-year ones); titles and years from OpenAlex and the corpus manifest, with a printed title
+taking precedence where the paper was retitled; table pieces counted per page; figures from the
+publishers' XML (18 journal papers only). **The run.** One fresh index at `fb8d4cf`, scored once
+(2026-12-05). Intervals are Wilson 95% on the counts. The unit is the document, except for tables
+(the page).
+
+| Warning | Raised | Right | Wrong | Faults it missed | False alarms on documents with no fault |
+|---|--:|--:|--:|---|---|
+| Reference list short (any of the four) | 0 | – | – | 2 of 2 (lists short by 1 and by 2) | 0/48 (0–7%) |
+| `year_before_references` | 1 | 1 | 0 | 4 of 5 | 0/47 (0–8%) |
+| Title (`title_is_boilerplate` or `title_not_on_first_page`) | 0 | – | – | none to find | 0/50 (0–7%) |
+| `tables_missed` (pages) | 8 | 2 | **6** | 2 of 4 | precision 2/8 (7–59%) |
+| `figures_uncaptioned` | 3 | 0 | **3** | none to find | 3/18 (6–39%) |
+
+**Two warnings are wrong more often than right, each for a single cause.**
+
+- `tables_missed`: 6 of the 8 pages it named hold no table. Each opens a line of running text with
+  *Table N shows / compares / summarizes*, and the mention pattern (`ingest/extraction_report.py`
+  `_TABLE_MENTION`, any line that starts with *Table N*) reads that as a caption. Five of those six
+  are eval-set pages judged from renders **after** the warning fired; the unseen papers' truth was
+  written blind. Neither page it missed can be named by a caption check: a notation table with no
+  caption (U10, p. 108), and a page the text reader turned into one table, dropping its caption
+  (V08, p. 14).
+- `figures_uncaptioned`: all three are the same empty row on the first page of three Frontiers
+  papers. The page is classed as a figure page, no region and no caption are found, and a
+  `caption_only` row holding neither is stored (`ingest/figures.py` `select_region_bboxes`). The
+  document page also reports it as *1 found by their caption only*.
+
+Both now meet the rule set for every warning: one that is wrong more often than right has its cause
+fixed and is measured again, or is reworded as a hint.
+
+**The quiet warnings are untested here, not proven.** The public set gives them almost nothing to
+find. The reference lists are complete to within 2 entries on 48 of 50 papers, and no stored title
+is wrong; one is cut short and one carries page text (*( RESEARCH Open Access …*), and neither
+title warning claims to catch those. What this run does show is that they raise no false alarm.
+The faults they exist for are on other documents. Dismissing a warning (*this is right*) is planned
+as a correction, and the dismissals will count the false alarms there.
+
+**`year_before_references`** was right the one time it spoke (V03: 2021 stored for a 2026 paper).
+Of the four it missed, three store the year before publication (2025 for a 2026 paper) and U05
+stores 2024 for 2026; in all four the second-newest reference is within the deliberate one-year
+slack, so the warning cannot fire. A later stored year (4 arXiv papers, the venue's year) is never
+a fault it claims and is not counted.
+
+**Not scored**, with how often each was raised on the 52: `metadata_missing` (25) reads the store's
+own blanks; `text_empty_pages` (1) has no page-level truth; `references_fewer_than_before`,
+`figures_descriptions_dropped` and `stale` (0 each) need an earlier run of the same library.
+
+**Reproduce.** The scorer and the truth live in the public-corpus working folder beside the
+earlier `ext_*` scripts (outside this repository). Index the 52 papers into a new data home, then:
+
+```bash
+PYTHONPATH=src uv run --no-sync python <public-corpus>/eda/warnings_measure.py <data home> <label>
+```
+
+It reads the home read-only, takes each warning from the app's own `ingest.record.as_dict`, and
+writes every hit, false alarm and miss by paper and page to `eda/outputs/warnings-<label>.json`.
+Re-run it when a warning or an extraction pass changes.
 
 ## Reproducing
 

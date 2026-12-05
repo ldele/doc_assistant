@@ -66,6 +66,13 @@ docs/archive/local/
 .pre-commit-config.cpc.yaml
 tools/conventions/
 
+# Measurement material kept beside the code and never published (2026-12-05): the public test
+# corpus with its truth files and scorers (local/public-corpus/), scratch data homes from
+# measurement and check runs (local/homes/), run stores (local/runs/), a shipped build kept for
+# the next upgrade test (local/releases/) and closed side experiments (local/archive/). The
+# documents there are downloaded for local measurement only, never re-hosted.
+local/
+
 # Runtime data
 # settings.json is the app's persisted per-machine settings (provider/model selection, U1c) —
 # written by the app at runtime, never committed (it would pin one user's choice for everyone).

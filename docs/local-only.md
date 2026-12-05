@@ -24,6 +24,7 @@ trade-offs (including this one — dangling links) are recorded in
 | `docs/ui-checklist.md` | The per-feature UI review gate (its queue moved into `docs/ROADMAP.md` on 2026-09-10). |
 | `docs/archive/local/` | Closed PLAN_/REVIEW_ docs and rotated narrative from `.claude/CONTEXT.md` / `RIGOR_TODO.md` — archived, still local-only. |
 | `docs/archive/local/REVIEW_2026-09-07_crossover-daily-learn.md` | Archived 2026-11-02. A cross-project review (Daily Learn ↔ doc_assistant) whose §3 feeds ROADMAP rows 52–54. |
+| `local/` | Measurement material, gitignored since 2026-12-05: the public test corpus with its truth files and scorers (`local/public-corpus/`, formerly `C:/Projects/public-corpus`), scratch data homes from measurement and check runs (`local/homes/`), run stores (`local/runs/`), a shipped build kept for the next upgrade test (`local/releases/`) and closed side experiments (`local/archive/`). Older ADRs, baselines and DEVLOG entries name the earlier `C:/Projects/<name>` paths. The documents are downloaded for local measurement only and never re-hosted. |
 | `docs/archive/lab4tech/` | The retired second machine's baton history (49 rotated archives + its final baton), rescued from its backup 2026-07-25. Per-machine session history — and the only record of the 2026-07-23/24 taxonomy + UI sessions. |
 
 **What *is* the public record:** [`README.md`](../README.md) ·

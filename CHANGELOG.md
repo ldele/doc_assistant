@@ -60,11 +60,24 @@ The engineering record is finer-grained than this file: per-change entries live 
   *Re-run… > References* reads a document's list again.
 - **A figure on a page that also holds a table is labelled a figure**, not a table, in the
   Figures view. *Re-run… > Figures* fixes a stored label.
+- **An ODT document is read whole.** Its headings, any text with formatting (bold, italic, a
+  link), its notes, lists, tables and text boxes used to be left out, often mid-sentence.
+  Deleted tracked changes, comments and the table of contents stay out.
+- **A DOCX file keeps its footnotes and endnotes**, each after the paragraph that cites it, and
+  reads text inserted with tracked changes, while deleted text, the table of contents and a
+  heading-styled paragraph of body text stay out. A document that marks its headings only in
+  bold gets them as headings.
+- **A web page is read without its menus, banners and footers** when it marks its main content,
+  and a heading broken over two lines stays one heading.
+- **Tables in web pages, EPUB and ODT files are kept as tables**, like DOCX ones, and the
+  document's page counts them. A table with a paragraph-sized cell stays text.
+- **A formula is written once**, as its TeX, where a web page or EPUB used to give it twice.
+- **An EPUB is read in its reading order**, and its title is not repeated.
 
 ### Install
 
-- **Every PDF and DOCX is listed as *changed* after this update**, because changes above alter
-  how they are read. Indexing the library again reads each one once, at the speed of a first
+- **Every PDF, DOCX, ODT, EPUB and web page is listed as *changed* after this update**,
+  because changes above alter how they are read. Indexing the library again reads each one once, at the speed of a first
   index; until then a document keeps its old passages.
 
 ## [0.8.0] — 2026-11-27

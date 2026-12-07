@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-05 · class: append-only -->
+<!-- status: active · updated: 2026-12-07 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -45,6 +45,63 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-07 (2) — DOCX, HTML and EPUB keep their structure
+
+**What.** `extractors.py`, each change answering a miss the truth notes show:
+- HTML: `_html_main` reads the one `main` (or outermost `article`) holding over half the words,
+  plus the title block and notes outside it; ARIA landmarks, `hidden` parts and non-note asides
+  are dropped; a heading stays on one line.
+- HTML, EPUB and ODT tables become framed grids like DOCX (`TEXT_TABLE_MARKER`, was
+  `DOCX_TABLE_MARKER`); a LaTeXML equation layout is not a table. `ingest/record.py` counts
+  them (`TEXT_TABLE_FORMATS`).
+- MathML is written once, as its TeX. EPUB reads in spine order, numbers tables across
+  documents and adds its title only when no heading says it.
+- DOCX: notes as `[^n]`, tracked insertions in and deletions out, text boxes once, content
+  controls read, the contents page not; Title and outline levels are headings.
+- A heading-styled paragraph over 50 words or starting *Table N* stays text
+  (`STYLED_HEADING_MAX_WORDS`, structural: true headings top out at 35 words of 2,709). With no
+  styled heading at all, one-line bold paragraphs of at most 14 words become headings.
+
+**Measured.** 26 public files, HEAD → working tree: HTML furniture 0.46 → 0.10, grids 0 → 0.92;
+EPUB headings 0.73 → 1.00; DOCX furniture 0.23 → 0.04, headings 0.58 → 0.78, notes 0.20 → 1.00.
+Body text unchanged. Full table: `evals/README.md`. PDF's fingerprint is unchanged.
+
+**Why.** Cleaning per format (plan 2026-12-05), session 2.
+
+**Rejected.** Dropping Gutenberg's licence pages (a rule for a source, not a format); bold
+lines as headings in styled documents (there they are emphasis); lifting the 500-character
+cell limit the PDF finder shares.
+
+**Opens.** EPUB furniture stays 0.80; GffTchad's italic headings (24%, 4 false); the quick
+subset has no DOCX contents page.
+
+## 2026-12-07 — The ODT reader reads the whole document (KI-103); the text formats get a scorer
+
+**What.**
+- `extract_odt` is rewritten as `_OdtReader`: document order over `office:text`, whole inline
+  text (spans, links, spaces, tabs, line breaks), headings by outline level or style, lists,
+  framed grid tables, notes as `[^n]`, text boxes. Tracked deletions, comments and the table
+  of contents are skipped. Tests: `tests/unit/test_extractors_structure.py`.
+- `local/public-corpus/eda/formats_measure.py` (local, like the other EDA scripts) scores every
+  reader on the 32-file public format set against the truth notes: body sentences, furniture,
+  headings found and their precision and order, grids, table text, notes, references, encoding.
+  `--quick` runs a 14-file subset; `--compare` prints the deltas against a saved run.
+
+**Measured.** ODT, 6 public files: body sentences 0.28 → 0.98, headings 0 → 0.89 (precision
+0.97), notes 0.05 → 1.00, grids 0 → 0.70. Furniture reads 0.01 → 0.34, one artifact: a
+repeated hashtag that is also body text.
+
+**Why.** KI-103: a styled run of text was silently dropped, mid-sentence. The scorer is the
+before-and-after the plan asked for, and a check any later reader change can re-run.
+
+**Rejected.**
+- `odf.teletype.extractText` on each paragraph: whole text, but no notes, boxes or tables, and
+  it reads deleted text.
+- Scoring with a greedy order walk: one moved heading scored a document 0.01; the scorer uses
+  the longest common subsequence.
+
+**Opens.** The 10 files of the format set not yet given truth notes.
 
 ## 2026-12-05 (2) — Two warnings stop naming what is not there
 

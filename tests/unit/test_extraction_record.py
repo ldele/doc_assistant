@@ -424,7 +424,7 @@ def test_a_table_left_out_as_uncertain_is_said_and_not_called_missed(lib: Path) 
 
 
 def test_a_non_pdf_skips_figures_and_tables_with_a_reason(lib: Path) -> None:
-    doc = _doc(lib, "a.epub", "# A book\n\nText.", fmt="epub", splice=None)
+    doc = _doc(lib, "a.rtf", "# A note\n\nText.", fmt="rtf", splice=None)
     record.run_index_passes([doc])
     rec = record.current_record(doc)
     assert rec is not None
@@ -433,15 +433,16 @@ def test_a_non_pdf_skips_figures_and_tables_with_a_reason(lib: Path) -> None:
     assert rec["states"]["references"] == "none_found"  # read from its text, none in it
 
 
-def test_a_docx_counts_the_tables_its_text_carries(lib: Path) -> None:
+@pytest.mark.parametrize("fmt", ["docx", "odt", "html", "epub"])
+def test_a_document_counts_the_tables_its_text_carries(lib: Path, fmt: str) -> None:
     grid = (
-        "<!-- table:docx:table=1:begin -->\n<!-- table-extracted-by: docx table=1 -->\n"
-        "| a | b |\n| --- | --- |\n| 1 | 2 |\n<!-- table:docx:table=1:end -->"
+        f"<!-- table:{fmt}:table=1:begin -->\n<!-- table-extracted-by: {fmt} table=1 -->\n"
+        f"| a | b |\n| --- | --- |\n| 1 | 2 |\n<!-- table:{fmt}:table=1:end -->"
     )
-    # "Table 2" is named in the text and has no grid: a DOCX has no pages to say where, so it is
-    # not reported as missed.
-    with_one = _doc(lib, "a.docx", f"Table 1. Values.\n\n{grid}\n\nSee Table 2.", fmt="docx")
-    without = _doc(lib, "b.docx", "Prose only.", fmt="docx", splice=None)
+    # "Table 2" is named in the text and has no grid: these formats have no pages to say where,
+    # so it is not reported as missed.
+    with_one = _doc(lib, f"a.{fmt}", f"Table 1. Values.\n\n{grid}\n\nSee Table 2.", fmt=fmt)
+    without = _doc(lib, f"b.{fmt}", "Prose only.", fmt=fmt, splice=None)
     record.run_index_passes([with_one, without])
     rec = record.current_record(with_one)
     assert rec is not None

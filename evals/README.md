@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-05 (§ Extraction warnings, checked against truth); 2026-11-24 (§ The chat benchmark (0.8.0): the release baseline, H6); 2026-11-16 (§ The judge, checked against a person: H5); 2026-08-11 (chunk sizes re-measured 2026-08-08 — RG-026 closed, the lock holds) · class: living -->
+<!-- status: active · updated: 2026-12-07 (§ The non-PDF readers, checked against truth); 2026-12-05 (§ Extraction warnings, checked against truth); 2026-11-24 (§ The chat benchmark (0.8.0): the release baseline, H6); 2026-11-16 (§ The judge, checked against a person: H5); 2026-08-11 (chunk sizes re-measured 2026-08-08 — RG-026 closed, the lock holds) · class: living -->
 
 # Evals — benchmark results
 
@@ -298,6 +298,103 @@ PYTHONPATH=src uv run --no-sync python <public-corpus>/eda/warnings_measure.py <
 It reads the home read-only, takes each warning from the app's own `ingest.record.as_dict`, and
 writes every hit, false alarm and miss by paper and page to `eda/outputs/warnings-<label>.json`.
 Re-run it when a warning or an extraction pass changes.
+
+## The non-PDF readers, checked against truth
+
+What do the HTML, EPUB, DOCX and ODT readers keep of a document, and what do they let in that is
+not the document? PDF has its reading pass (ADR-068); these four had almost no cleaning and had
+never been measured.
+
+**The set.** 32 public files: 8 HTML pages (two journal articles, three arXiv HTML renderings, a
+Wikipedia article, a Python documentation page, a GOV.UK guidance page), 6 EPUB books (four
+Project Gutenberg, two open textbooks), 12 DOCX and 6 ODT documents deposited on Zenodo under open
+licences (manuscripts, templates, reports, a response to reviewers) plus a GOV.UK form. One
+document is in both DOCX and ODT. **The truth.** A note per file, drafted by a script from the raw
+markup (lxml, never the app's readers or their libraries) and checked by hand, written before any
+reader ran: its headings in order, the first and last sentence of each section, its tables, notes,
+references, and the furniture present (menus, cookie banner, running heads, contents page), each
+named by a string it contains. Decisions the markup cannot make (which bold lines are headings,
+which heading-styled paragraphs are not) are hand decisions kept beside the notes.
+
+**The runs.** Each file through the app's own `extract_to_markdown`, HEAD (`9d4b14b`) against the
+working tree, same files and same scorer (2026-12-07). Shares are the mean over a format's files
+of what each note lists; *furniture* is kept furniture, so lower is better. With 6 to 12 files a
+format these are indicative, not a benchmark.
+
+| Format (files) | Body sentences kept | Furniture kept | Headings found | Heading precision | Data tables as grids | Notes kept |
+|---|---|---|---|---|---|---|
+| HTML (8) | 1.00 → 1.00 | 0.46 → **0.10** | 0.91 → **1.00** | 0.79 → **0.96** | 0.00 → **0.92** | 1.00 → 1.00 |
+| EPUB (6) | 1.00 → 1.00 | 0.80 → 0.80 | 0.73 → **1.00** | 0.72 → **0.97** | 0.00 → **1.00** | 1.00 → 1.00 |
+| DOCX (12) | 0.99 → 0.99 | 0.23 → **0.04** | 0.58 → **0.78** | 0.80 → **0.89** | 0.87 → 0.87 | 0.20 → **1.00** |
+| ODT (6) | **0.28 → 0.98** | 0.01 → 0.34 | **0.00 → 0.89** | – → 0.97 | **0.00 → 0.70** | 0.05 → **1.00** |
+
+No file lost on any column. The one rise in kept furniture (ODT, one file) is a running-header
+string the body also contains, readable now that the body is read.
+
+**What moved, by cause.**
+
+- **ODT kept a quarter of its text (KI-103).** The reader took only the text directly inside a
+  paragraph: no heading, no styled run, no link, no note. A template came out with 0 words, a
+  report with 80. Rewritten to walk the body in order: headings by outline level or style,
+  every run, lists, tables framed as DOCX tables are, notes after the paragraph that cites them;
+  deleted tracked text, comments and the generated contents page left out.
+- **Headings lost their text in HTML and EPUB.** A heading was written as `#` plus its raw text,
+  so a newline or `<br>` inside the heading tag left a bare `#` line. Two Gutenberg books and the
+  GOV.UK page lost most of their headings this way.
+- **Site furniture.** An HTML page is read from its one `main` (else its one `article`) when that
+  holds most of the page's words, with the title block when the `h1` sits above it; navigation,
+  search, banner and site-footer landmarks, hidden elements and asides that are not notes are
+  dropped. Wikipedia kept 82% of its furniture strings, now 5%.
+- **Tables were flattened in HTML and EPUB**, a cell to a line. A data table now becomes a framed
+  grid, kept whole by the chunker as a DOCX table is. An aligned equation that a converter lays
+  out as a table (no header cell, math in most cells) stays text: on this set the two kinds never
+  met on both signs (19 equation layouts, 33 data tables).
+- **Math was read twice**: MathML's presentation tokens and then its TeX (`20` came out `20 20`),
+  each on lines of its own that split the sentence. A formula is now its TeX once, `$…$` inline;
+  the arXiv pages lost 13 to 23% of their words, all of it duplicated math.
+- **DOCX notes were never read**; footnotes and endnotes now leave `[^n]` and follow their
+  paragraph. Tracked insertions are read (they were dropped), content controls are read except a
+  contents-page gallery, contents-page lines are left out. Headings come from the Title style,
+  levels 4 to 9 and outline levels as well; a caption or a whole paragraph set in a heading style
+  (one report sets its 55 key messages, 40 to 457 words, in *Heading 3*) stays text.
+- **Documents with no heading style** (4 of 18 DOCX and ODT) mark sections by bold lines. In such
+  a document only, a whole bold line of at most 14 words that does not end like a sentence and is
+  not a caption is a heading. Three of the four documents go from no heading found to all of
+  them; the fourth gets 24% of its headings and four false ones, bold comment lines in an R
+  script in its appendix.
+- **EPUB** reads its spine in reading order (it read the manifest's) and states the book title
+  only when no heading already does.
+
+**Out of reach, by choice or for now.**
+
+- **Tables with a cell over 500 characters stay text**, the rule the PDF table finder and the
+  DOCX reader share: a grid with paragraph-sized cells is one oversized chunk. Their text is all
+  there. Of the notes' 162 data tables, 24 are not found as grids, for this rule or for the
+  measure: every grid-shaped DOCX and ODT table the readers left as text (25) has such a cell,
+  as does one arXiv table, while some notes glue a cell's paragraphs into their first cell and
+  cannot match a grid that is there (one WUR table is framed and still counted as missed).
+- **EPUB furniture is unchanged (0.80)**: Project Gutenberg's licence pages and the books' typed
+  contents pages. Removing them needs a rule for a source, not a format; not done.
+- **The measure's own limits.** Lists are counted, not scored. A note's furniture string that the
+  body also contains counts as kept furniture. A few note samples glue a cell's paragraphs or a
+  publisher's name spans together and cannot match; the scorer works around the known shapes
+  (doubled note labels, math markers, a citation glued to its word) and the rest show as misses.
+
+**The quick subset.** 14 of the 32 files, chosen so that every failure kind above appears at
+least once, smallest file first (`QUICK` in the scorer, each line saying what its file is there
+for). On the runs above it moved the same way as the full set on every column. The scorer runs
+the full set in about 11 seconds, so the subset is for what costs per word: indexing a fresh data
+home, an app check, reading outputs by eye.
+
+**Reproduce.** The set, the notes and the scorer live in the public-corpus working folder
+(outside this repository):
+
+```bash
+PYTHONPATH=src uv run --no-sync python -X utf8 <public-corpus>/eda/formats_measure.py <label> [--quick] [--dump] [--extractors <copy of extractors.py>] [--compare <label>]
+```
+
+`--extractors` reads with another copy of `extractors.py` (a `git show HEAD:` copy for a before
+and after on identical files); `--dump` writes every output beside the scores for reading.
 
 ## Reproducing
 

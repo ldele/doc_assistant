@@ -84,8 +84,11 @@ _PASSES = ("references", "figures", "tables")
 _TABLE_MARKER = re.compile(
     r"<!-- table-extracted-by: (?:pdfplumber|rules) page=(\d+) table=\d+ -->"
 )
-# The per-table marker in a DOCX's text (``extractors.DOCX_TABLE_MARKER``).
-_DOCX_TABLE_MARKER = re.compile(r"<!-- table-extracted-by: docx table=\d+ -->")
+# The per-table marker in the text of a format that carries its tables in its text
+# (``extractors.TEXT_TABLE_MARKER``): DOCX and ODT since their readers framed grids, HTML and EPUB
+# since 2026-12-07. Such a document has no pages to name a table on.
+TEXT_TABLE_FORMATS = frozenset({"docx", "odt", "html", "htm", "epub"})
+_TEXT_TABLE_MARKER = re.compile(r"<!-- table-extracted-by: (?:docx|odt|html|epub) table=\d+ -->")
 
 # --- facts read from the text ----------------------------------------------------------------- #
 
@@ -142,15 +145,15 @@ def table_facts(markdown: str, splice: dict[str, Any] | None, *, source: str) ->
     """What the table splice did, the pages that name a table none was extracted from, the pages
     whose table was found but left out as uncertain, and the captions that own no table.
 
-    ``source`` is the document's format. A DOCX's tables come with its text (``extractors``):
-    only their count is known, since a DOCX has no pages to name a table on."""
+    ``source`` is the document's format. The tables of a DOCX, ODT, HTML or EPUB come with its
+    text (``extractors``): only their count is known, since it has no pages to name a table on."""
     from doc_assistant.ingest.extraction_report import table_mentions
     from doc_assistant.ingest.reading import page_segments
     from doc_assistant.ingest.tables import strip_spliced_tables
 
-    if source == "docx":
+    if source in TEXT_TABLE_FORMATS:
         return {
-            "extracted": len(_DOCX_TABLE_MARKER.findall(markdown)),
+            "extracted": len(_TEXT_TABLE_MARKER.findall(markdown)),
             "pages_naming_a_table": [],
             "pages_without_one": [],
             "uncertain_pages": [],
@@ -172,7 +175,7 @@ def table_facts(markdown: str, splice: dict[str, Any] | None, *, source: str) ->
         "reason": None,
     }
     if not is_pdf:
-        facts["reason"] = "tables are read from PDFs and DOCX files only"
+        facts["reason"] = "tables are read from PDF, DOCX, ODT, HTML and EPUB files only"
     elif splice is None:
         facts["reason"] = "the text was read before indexing read tables"
     else:
@@ -200,9 +203,9 @@ def figures_state(status: str, facts: dict[str, Any]) -> str:
 
 
 def tables_state(facts: dict[str, Any], *, source: str, ran: bool) -> str:
-    """``ran``: the PDF splice wrote its sidecar. A DOCX's tables are read with its text, so they
-    always ran when there is text."""
-    if source == "docx":
+    """``ran``: the PDF splice wrote its sidecar. The tables of a DOCX, ODT, HTML or EPUB are read
+    with its text, so they always ran when there is text."""
+    if source in TEXT_TABLE_FORMATS:
         return "found" if facts["extracted"] else "none_found"
     if source != "pdf":
         return "skipped"

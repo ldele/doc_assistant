@@ -598,23 +598,116 @@ _INLINE_TAGS = (
 )  # fmt: skip
 
 
-def _soup_to_markdown(soup: BeautifulSoup) -> str:
+# Landmarks that are a site's furniture wherever they sit (WAI-ARIA roles: menus, the search box,
+# the site header, the site footer).
+_FURNITURE_ROLES = ("navigation", "search", "banner", "contentinfo")
+# DPUB-ARIA roles of a note or a list of notes: content, even in an ``aside`` or outside ``main``.
+_NOTE_ROLES = frozenset({"doc-footnote", "doc-endnote", "doc-endnotes", "doc-footnotes", "note"})
+
+
+def _is_note(tag: Any) -> bool:
+    return bool(_NOTE_ROLES.intersection(str(tag.get("role") or "").split()))
+
+
+def _html_table_rows(table: Any) -> list[list[str]]:
+    """A table's rows as cell text, a spanned cell followed by empty cells for the columns it
+    spans. Rows of a nested table belong to that table, not this one."""
+    rows: list[list[str]] = []
+    for tr in table.find_all("tr"):
+        if tr.find_parent("table") is not table:
+            continue
+        row: list[str] = []
+        for cell in tr.find_all(["td", "th"], recursive=False):
+            row.append(" ".join(cell.get_text(" ").split()))
+            span = str(cell.get("colspan") or "1")
+            row.extend([""] * (min(int(span), _ODT_MAX_REPEAT) - 1 if span.isdigit() else 0))
+        if any(row):
+            rows.append(row)
+    return rows
+
+
+def _math_to_tex(math: Any) -> None:
+    """A MathML formula once, as its TeX: ``$…$`` inline, ``$$…$$`` on its own line for display
+    math. MathML carries the formula twice, its presentation tokens and a TeX annotation, and
+    ``get_text`` read both (``20`` came out ``20 20``). The TeX is the ``alttext`` attribute or
+    the ``application/x-tex`` annotation; without either, the presentation text alone."""
+    tex = str(math.get("alttext") or "").strip()
+    if not tex:
+        annotation = math.find("annotation", attrs={"encoding": "application/x-tex"})
+        tex = annotation.get_text().strip() if annotation is not None else ""
+    if not tex:
+        for extra in math.find_all(["annotation", "annotation-xml"]):
+            extra.decompose()
+        math.replace_with(" ".join(math.get_text(" ").split()))
+        return
+    tex = " ".join(tex.split())
+    math.replace_with(f"\n$${tex}$$\n" if math.get("display") == "block" else f"${tex}$")
+
+
+def _is_equation_layout(table: Any) -> bool:
+    """A table that lays out an equation over lines (a converter's aligned equations): no header
+    cell, and math in most of its cells. A data table has a header or holds mostly text; on the
+    format set the two kinds never met on both signs (19 layouts, 33 data tables)."""
+    if table.find(["th", "thead"]):
+        return False
+    cells = [
+        c for tr in table.find_all("tr") if tr.find_parent("table") is table
+        for c in tr.find_all(["td", "th"], recursive=False) if c.get_text(strip=True)
+    ]  # fmt: skip
+    return 2 * sum(1 for c in cells if c.find("math")) > len(cells)
+
+
+def _soup_to_markdown(
+    soup: BeautifulSoup, fmt: str = "html", tables: list[int] | None = None
+) -> str:
     """Reduce parsed HTML to markdown-ish text. Shared by the EPUB and HTML extractors.
 
     One function on purpose. These two extractors held the same rule twice and had already drifted
     apart — HTML dropped page chrome and EPUB did not — which is the shape of the ADR-013 display
     bug (2026-08-19): a rule written twice is a rule that disagrees with itself.
 
-    Order matters. Chrome goes first so its text can never reach the output; headings are converted
-    while they are still elements; inline tags are unwrapped and the tree smoothed **last**, so the
-    adjacent text nodes an unwrap leaves behind are merged into one before ``get_text`` sees them.
-    Without ``smooth()`` the newline simply moves from the tag boundary to the string boundary.
+    Order matters. Chrome goes first so its text can never reach the output: the non-content
+    tags, the furniture landmarks, hidden elements and every ``aside`` that is not a note. A table
+    that reads as a grid (``_is_docx_grid``) becomes a framed markdown table, numbered on
+    ``tables`` (the EPUB reader counts across its documents). Headings are converted while they
+    are still elements, their text on one line; inline tags are unwrapped and the tree smoothed
+    **last**, so the adjacent text nodes an unwrap leaves behind are merged into one before
+    ``get_text`` sees them. Without ``smooth()`` the newline simply moves from the tag boundary
+    to the string boundary.
     """
     for tag in soup(list(_NON_CONTENT_TAGS)):
         tag.decompose()
+    for tag in soup.find_all(attrs={"role": True}):
+        if not tag.decomposed and set(str(tag.get("role")).split()) & set(_FURNITURE_ROLES):
+            tag.decompose()
+    for tag in soup.find_all(True, attrs={"hidden": True}):
+        if not tag.decomposed:
+            tag.decompose()
+    for tag in soup.find_all("aside"):
+        if not tag.decomposed and not _is_note(tag) and not tag.find(_is_note):
+            tag.decompose()
+    layouts = [t for t in soup.find_all("table") if _is_equation_layout(t)]  # before the TeX swap
+    for math in soup.find_all("math"):
+        _math_to_tex(math)
+    counter = tables if tables is not None else [0]
+    for table in soup.find_all("table"):
+        if table.decomposed or table.find("table") or "presentation" in str(table.get("role")):
+            continue
+        if any(table is t for t in layouts):
+            continue
+        rows = _html_table_rows(table)
+        if not rows or not _is_docx_grid(rows):
+            continue
+        counter[0] += 1
+        caption = table.find("caption")
+        lead = " ".join(caption.get_text(" ").split()) + "\n" if caption else ""
+        table.replace_with(f"\n{lead}{_table_block(rows, counter[0], fmt)}\n")
     for level in range(1, 7):
         for tag in soup.find_all(f"h{level}"):
-            tag.replace_with(f"\n{'#' * level} {tag.get_text()}\n")
+            for br in tag.find_all("br"):
+                br.replace_with(" ")
+            text = " ".join(tag.get_text().split())
+            tag.replace_with(f"\n{'#' * level} {text}\n" if text else "\n")
     for name in _INLINE_TAGS:
         for tag in soup.find_all(name):
             tag.unwrap()
@@ -623,42 +716,87 @@ def _soup_to_markdown(soup: BeautifulSoup) -> str:
 
 
 def extract_epub(epub_path: Path) -> str:
-    """Extract EPUB to markdown by parsing inner HTML."""
+    """Extract EPUB to markdown: the documents of its spine in reading order, each through
+    ``_soup_to_markdown``. The book's title opens the text unless a heading already says it."""
     from ebooklib import ITEM_DOCUMENT, epub
 
     book = epub.read_epub(str(epub_path))
     parts: list[str] = []
+    tables = [0]
 
-    # Add title if available
-    title = book.get_metadata("DC", "title")
-    if title:
-        parts.append(f"# {title[0][0]}\n")
-
-    for item in book.get_items_of_type(ITEM_DOCUMENT):
+    documents = {item.get_id(): item for item in book.get_items_of_type(ITEM_DOCUMENT)}
+    spine = [documents[idref] for idref, _ in book.spine if idref in documents]
+    # A document the spine leaves out is still read, after it: the manifest is all the book has.
+    spine += [item for item in documents.values() if item not in spine]
+    for item in spine:
         # The generated navigation document is a manifest item like any other, so this loop would
         # otherwise emit the book's own table of contents as body prose.
         if isinstance(item, epub.EpubNav):
             continue
-        text = _soup_to_markdown(BeautifulSoup(item.get_content(), "lxml"))
+        text = _soup_to_markdown(BeautifulSoup(item.get_content(), "lxml"), "epub", tables)
         if text:
             parts.append(text)
 
+    title = book.get_metadata("DC", "title")
+    if title:
+        name = " ".join(str(title[0][0]).split())
+        said = re.compile(r"(?im)^#{1,6} +" + re.escape(name) + r"\s*$")
+        if not any(said.search(p) for p in parts):
+            parts.insert(0, f"# {name}\n")
     return "\n\n".join(parts)
 
 
+def _html_main(soup: BeautifulSoup) -> BeautifulSoup:
+    """The page's own content, when it marks it: its one ``main`` (or ``role="main"``), else its
+    one outermost ``article``, provided it holds most of the page's words (a page that marks a
+    small ``main`` is read whole). An ``h1`` outside it comes along with its block (a title and
+    date set in a header above ``main``), and so do notes outside it. Otherwise the whole page."""
+    body = soup.body or soup
+    total = len(body.get_text(" ").split())
+    mains: list[Any] = list(soup.find_all("main") or soup.find_all(attrs={"role": "main"}))
+    if len(mains) != 1:
+        mains = [a for a in soup.find_all("article") if a.find_parent("article") is None]
+    if len(mains) != 1 or 2 * len(mains[0].get_text(" ").split()) <= total:
+        return soup
+    root = mains[0]
+    keep = []
+    h1 = soup.find("h1")
+    if h1 is not None and root not in h1.parents:
+        top = h1
+        for ancestor in h1.parents:
+            if ancestor is body or root in ancestor.descendants:
+                break
+            top = ancestor
+        keep.append(top)
+    keep.append(root)
+    keep += [
+        n
+        for n in soup.find_all(_is_note)
+        if root not in n.parents and n.find_parent(_is_note) is None
+    ]
+    page = BeautifulSoup("", "lxml")
+    container = page.new_tag("div")
+    page.append(container)
+    for el in keep:
+        container.append(el.extract())
+    return page
+
+
 def extract_html(html_path: Path) -> str:
-    """Extract HTML to markdown-ish text."""
-    return _soup_to_markdown(
-        BeautifulSoup(html_path.read_text(encoding="utf-8", errors="ignore"), "lxml")
-    )
+    """Extract HTML to markdown-ish text: the page's own content (``_html_main``), through
+    ``_soup_to_markdown``."""
+    soup = BeautifulSoup(html_path.read_text(encoding="utf-8", errors="ignore"), "lxml")
+    return _soup_to_markdown(_html_main(soup), "html")
 
 
-#: A DOCX table's block in the text: the same ``table:<engine>:…:begin/end`` frame the PDF splice
-#: writes (``ingest.tables``), so the chunker keeps it whole with its caption
-#: (``ingest.tables_marker.TABLE_BLOCK_RE``), and a per-table marker the record counts.
-DOCX_TABLE_MARKER = "<!-- table-extracted-by: docx table={index} -->"
-_DOCX_TABLE_BEGIN = "<!-- table:docx:table={index}:begin -->"
-_DOCX_TABLE_END = "<!-- table:docx:table={index}:end -->"
+#: A DOCX or ODT table's block in the text: the same ``table:<engine>:…:begin/end`` frame the PDF
+#: splice writes (``ingest.tables``), so the chunker keeps it whole with its caption
+#: (``ingest.tables_marker.TABLE_BLOCK_RE``), and a per-table marker the record counts
+#: (``ingest.record``). ``fmt`` is the format, ``docx`` or ``odt``: these documents carry their
+#: tables in their text, with no page to name them on.
+TEXT_TABLE_MARKER = "<!-- table-extracted-by: {fmt} table={index} -->"
+_TEXT_TABLE_BEGIN = "<!-- table:{fmt}:table={index}:begin -->"
+_TEXT_TABLE_END = "<!-- table:{fmt}:table={index}:end -->"
 
 # What makes a DOCX table a grid rather than a box or a page layout: the shape and cell size the
 # PDF table finder asks of a table (``ingest.tables.MIN_ROWS``/``MIN_COLS``/``MAX_CELL_CHARS``,
@@ -704,7 +842,7 @@ def _is_docx_grid(rows: list[list[str]]) -> bool:
     return filled >= DOCX_TABLE_MIN_COLS
 
 
-def _docx_table_block(rows: list[list[str]], index: int) -> str:
+def _table_block(rows: list[list[str]], index: int, fmt: str) -> str:
     """The rows as a framed GitHub-flavoured markdown table, the first row its header."""
     width = max(len(row) for row in rows)
 
@@ -714,56 +852,266 @@ def _docx_table_block(rows: list[list[str]], index: int) -> str:
 
     return "\n".join(
         [
-            _DOCX_TABLE_BEGIN.format(index=index),
-            DOCX_TABLE_MARKER.format(index=index),
+            _TEXT_TABLE_BEGIN.format(fmt=fmt, index=index),
+            TEXT_TABLE_MARKER.format(fmt=fmt, index=index),
             line(rows[0]),
             "| " + " | ".join(["---"] * width) + " |",
             *(line(row) for row in rows[1:]),
-            _DOCX_TABLE_END.format(index=index),
+            _TEXT_TABLE_END.format(fmt=fmt, index=index),
         ]
     )
 
 
+#: A paragraph styled as a heading is read as a paragraph when it is longer than this, in words:
+#: a whole paragraph set in a heading style (one report sets its 55 key messages, 40-457 words, in
+#: "Heading 3"). Structural, not tuned: the longest real heading of the 32-document format set is
+#: 35 words (a book's chapter title) of 2,709, and a title of 50 words is a paragraph anywhere.
+STYLED_HEADING_MAX_WORDS = 50
+# A caption set in a heading style: "Table 2", "Figure 3:", "Fig. 4.", "Box 1". A caption is text
+# about a table or figure, not a section, and as a paragraph it joins the table that follows it.
+_CAPTION_START = re.compile(r"(?i)^(?:table|figure|fig\.|box|chart|plate)\s+[A-Z]?\d+\b")
+
+
+def _styled_heading(text: str, level: int) -> str:
+    """A paragraph whose style makes it a heading, as markdown: a ``#`` line, or the plain text
+    when it is a caption or a whole paragraph in a heading style (``STYLED_HEADING_MAX_WORDS``)."""
+    flat = " ".join(text.split())
+    if len(flat.split()) > STYLED_HEADING_MAX_WORDS or _CAPTION_START.match(flat):
+        return text
+    return f"{'#' * max(1, min(level, 6))} {flat}"
+
+
+#: A bold line is a heading, in a document that styles none, when it is at most this many words:
+#: the length of a section title, not of a sentence set in bold for emphasis.
+BOLD_HEADING_MAX_WORDS = 14
+
+
+def _is_bold_line(text: str) -> bool:
+    """A line that could be a section title set in bold: one line, short, not ending like a
+    sentence or a lead-in (``.``, ``,``, ``;``, ``:``, ``!``), not a caption."""
+    flat = " ".join(text.split())
+    return (
+        "\n" not in text
+        and len(flat.split()) <= BOLD_HEADING_MAX_WORDS
+        and not flat.endswith((".", ",", ";", ":", "!"))
+        and not _CAPTION_START.match(flat)
+    )
+
+
+def _docx_all_bold(item: Any) -> bool:
+    """Every run of the paragraph that holds text is bold: by the run, its character style or the
+    paragraph's style (up its ``based on`` chain)."""
+
+    def style_bold(style: Any) -> bool | None:
+        seen: set[int] = set()
+        while style is not None and id(style) not in seen:
+            seen.add(id(style))
+            if style.font.bold is not None:
+                return bool(style.font.bold)
+            style = style.base_style
+        return None
+
+    runs = [r for r in item.runs if r.text.strip()]
+    if not runs:
+        return False
+    para = style_bold(item.style)
+    for run in runs:
+        bold = run.bold
+        if bold is None and run.style is not None:
+            bold = style_bold(run.style)
+        if not (bold if bold is not None else para):
+            return False
+    return True
+
+
+def _add_table(parts: list[str], block: str) -> None:
+    """Append a table block, joined to the caption paragraph just above it when there is one."""
+    if parts and _DOCX_TABLE_CAPTION.match(parts[-1]):
+        parts[-1] += "\n" + block
+    else:
+        parts.append(block)
+
+
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_MC_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
+# Run content that is not the document's current text: deleted runs and their text, a field's
+# instruction (``PAGE``, ``TOC \o``), a run's or paragraph's properties.
+_DOCX_SKIP = frozenset(
+    _W + t for t in ("del", "delText", "moveFrom", "instrText", "rPr", "pPr", "footnoteRef")
+) | {_MC_FALLBACK}  # the copy of a drawing for older readers: its text box would read twice
+# A style named for a heading level, the house styles that keep the word ("QES Heading 2").
+_DOCX_HEADING_STYLE = re.compile(r"(?i)\bheading\s*([1-9])\b")
+# A contents page line ("toc 1", "TOC Heading", "Contents 2"), as Word styles one.
+_DOCX_CONTENTS_STYLE = re.compile(r"(?i)^(?:toc|contents)\s*(?:\d+|heading)?$")
+
+
+class _DocxNotes:
+    """A DOCX's footnotes and endnotes by id, numbered in the order the text cites them."""
+
+    def __init__(self, doc: Any) -> None:
+        from docx.opc.constants import RELATIONSHIP_TYPE as RT
+        from docx.oxml import parse_xml
+
+        self.text: dict[tuple[str, str], str] = {}
+        self.cited: dict[tuple[str, str], str] = {}
+        for rel in doc.part.rels.values():
+            kind = {RT.FOOTNOTES: "footnote", RT.ENDNOTES: "endnote"}.get(rel.reltype)
+            if kind is None or rel.is_external:
+                continue
+            root = parse_xml(rel.target_part.blob)
+            for note in root.iter(_W + kind):
+                note_id = note.get(_W + "id")
+                if note_id is None or note.get(_W + "type") in (
+                    "separator",
+                    "continuationSeparator",
+                ):
+                    continue
+                paras = [_docx_text(p, self, []) for p in note.iter(_W + "p")]
+                self.text[(kind, note_id)] = " ".join(
+                    " ".join(t.split()) for t in paras if t.strip()
+                )
+
+    def cite(self, kind: str, note_id: str) -> str:
+        key = (kind, note_id)
+        if key not in self.cited:
+            n = sum(1 for k in self.cited if k[0] == kind) + 1
+            self.cited[key] = str(n) if kind == "footnote" else f"e{n}"
+        return self.cited[key]
+
+
+def _docx_text(
+    el: Any, notes: _DocxNotes | None, boxes: list[Any], pending: list[str] | None = None
+) -> str:
+    """A paragraph's current text in order: runs, hyperlinks and tracked insertions, never deleted
+    text. A note reference becomes ``[^n]`` and its label goes to ``pending``; a text box's content
+    goes to ``boxes``, read after the paragraph."""
+    out: list[str] = []
+    for child in el:
+        tag = child.tag
+        if not isinstance(tag, str) or tag in _DOCX_SKIP:
+            continue
+        if tag == _W + "t":
+            out.append(child.text or "")
+        elif tag in (_W + "tab", _W + "ptab"):
+            out.append(" ")
+        elif tag in (_W + "br", _W + "cr"):
+            out.append("\n")
+        elif tag == _W + "noBreakHyphen":
+            out.append("-")
+        elif tag in (_W + "footnoteReference", _W + "endnoteReference"):
+            kind = "footnote" if tag == _W + "footnoteReference" else "endnote"
+            note_id = child.get(_W + "id")
+            if notes is not None and note_id is not None:
+                label = notes.cite(kind, note_id)
+                out.append(f"[^{label}]")
+                if pending is not None:
+                    pending.append(f"[^{label}]: {notes.text.get((kind, note_id), '')}")
+        elif tag == _W + "txbxContent":
+            boxes.append(child)
+        else:
+            out.append(_docx_text(child, notes, boxes, pending))
+    return "".join(out)
+
+
+def _docx_style_level(style: Any) -> int | None:
+    """A paragraph style's heading level, up its ``based on`` chain: an outline level, a name
+    holding "Heading N", the Title style (level 1). None for a body style."""
+    seen: set[int] = set()
+    while style is not None and id(style) not in seen:
+        seen.add(id(style))
+        outline = style.element.xpath("./w:pPr/w:outlineLvl/@w:val")
+        if outline and outline[0].isdigit() and int(outline[0]) < 9:
+            return int(outline[0]) + 1
+        name = style.name or ""
+        m = _DOCX_HEADING_STYLE.search(name)
+        if m:
+            return int(m.group(1))
+        if name.lower() == "title":
+            return 1
+        style = style.base_style
+    return None
+
+
 def extract_docx(docx_path: Path) -> str:
-    """Extract DOCX to markdown: paragraphs, with headings from their style names, and tables,
-    in the order the document holds them.
+    """Extract DOCX to markdown: paragraphs and tables in the order the document holds them.
+
+    A paragraph is a heading by its style (``_docx_style_level``) or its own outline level,
+    unless it is a caption or a whole paragraph (``_styled_heading``). Its text is the current
+    text: tracked insertions in, deletions out. A footnote or endnote leaves ``[^n]`` where it is
+    cited and its text follows the paragraph; a text box follows its paragraph too.
 
     A table that reads as a grid (``_is_docx_grid``) becomes a framed markdown table; any other
     (a one-cell box, a table laying out a page) gives its cells' text as paragraphs, row by row.
-    Either way its text is kept: it used to be dropped.
+
+    Not read: headers and footers, comments, the deleted text of tracked changes.
     """
     from docx import Document as DocxDocument
     from docx.table import Table
+    from docx.text.paragraph import Paragraph
 
     doc = DocxDocument(str(docx_path))
+    notes = _DocxNotes(doc)
     parts: list[str] = []
     tables = 0
-    for item in doc.iter_inner_content():
-        if isinstance(item, Table):
-            rows = _docx_table_rows(item)
-            if _is_docx_grid(rows):
-                tables += 1
-                block = _docx_table_block(rows, tables)
-                if parts and _DOCX_TABLE_CAPTION.match(parts[-1]):
-                    parts[-1] += "\n" + block
+    styled = [0]  # paragraphs whose style or outline level made them headings
+    bold_lines: list[int] = []  # parts that are a whole bold short line (``_is_bold_line``)
+
+    def paragraph(item: Paragraph, in_body: bool = True) -> None:
+        boxes: list[Any] = []
+        pending: list[str] = []
+        lines = [
+            " ".join(line.split())
+            for line in _docx_text(item._p, notes, boxes, pending).split("\n")
+        ]
+        text = "\n".join(line for line in lines if line)
+        if text:
+            own = item._p.xpath("./w:pPr/w:outlineLvl/@w:val")
+            level = (
+                int(own[0]) + 1 if own and own[0].isdigit() and int(own[0]) < 9
+                else _docx_style_level(item.style)
+            )  # fmt: skip
+            if level is not None:
+                styled[0] += 1
+            elif in_body and _is_bold_line(text) and _docx_all_bold(item):
+                bold_lines.append(len(parts))
+            parts.append(_styled_heading(text, level) if level is not None else text)
+        for box in boxes:
+            for p in box.iter(_W + "p"):
+                paragraph(Paragraph(p, item._parent), in_body=False)
+        parts.extend(pending)
+
+    def blocks(container: Any) -> None:
+        nonlocal tables
+        for el in container:
+            if el.tag == _W + "p":
+                item = Paragraph(el, doc.part)
+                if item.style is not None and _DOCX_CONTENTS_STYLE.match(item.style.name or ""):
+                    continue  # a contents page line: a heading again, with its page number
+                paragraph(item)
+            elif el.tag == _W + "tbl":
+                rows = _docx_table_rows(Table(el, doc.part))
+                if _is_docx_grid(rows):
+                    tables += 1
+                    _add_table(parts, _table_block(rows, tables, "docx"))
                 else:
-                    parts.append(block)
-            else:
-                parts.extend(cell for row in rows for cell in row if cell)
-            continue
-        text = item.text.strip()
-        if not text:
-            continue
-        # Heuristic: detect headings from style names
-        style = item.style.name.lower() if item.style else ""
-        if "heading 1" in style:
-            parts.append(f"# {text}")
-        elif "heading 2" in style:
-            parts.append(f"## {text}")
-        elif "heading 3" in style:
-            parts.append(f"### {text}")
-        else:
-            parts.append(text)
+                    parts.extend(cell for row in rows for cell in row if cell)
+            elif el.tag == _W + "sdt":
+                # A content control: a template's fields, a cover page, or the generated contents
+                # page (its gallery says so), which is skipped like a contents line.
+                gallery = el.xpath(
+                    "./w:sdtPr/w:docPartObj/w:docPartGallery/@w:val", namespaces={"w": _W[1:-1]}
+                )
+                if gallery and "contents" in gallery[0].lower():
+                    continue
+                for content in el.iter(_W + "sdtContent"):
+                    blocks(content)
+                    break
+
+    blocks(doc.element.body)
+    if not styled[0]:
+        # A document with no heading style at all marks its sections by bold lines.
+        for i in bold_lines:
+            parts[i] = f"## {parts[i]}"
     return "\n\n".join(parts)
 
 
@@ -775,18 +1123,312 @@ def extract_rtf(rtf_path: Path) -> str:
     return str(rtf_to_text(text))  # type: ignore[no-untyped-call]
 
 
+_ODF_TEXT = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+_ODF_TABLE = "urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+_ODF_OFFICE = "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+_ODF_DRAW = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+
+#: Body elements that are not the document's text: a tracked change's *deleted* text (the
+#: inserted text is in the body already), comments, field declarations, forms, and the generated
+#: indexes (a contents page repeats the headings with page numbers). A bibliography is text.
+_ODT_SKIP = frozenset(
+    [
+        (_ODF_TEXT, "tracked-changes"),
+        (_ODF_OFFICE, "annotation"),
+        (_ODF_OFFICE, "annotation-end"),
+        (_ODF_OFFICE, "forms"),
+        (_ODF_TEXT, "sequence-decls"),
+        (_ODF_TEXT, "variable-decls"),
+        (_ODF_TEXT, "user-field-decls"),
+        (_ODF_TEXT, "dde-connection-decls"),
+        (_ODF_TEXT, "table-of-content"),
+        (_ODF_TEXT, "illustration-index"),
+        (_ODF_TEXT, "table-index"),
+        (_ODF_TEXT, "object-index"),
+        (_ODF_TEXT, "user-index"),
+        (_ODF_TEXT, "alphabetical-index"),
+    ]
+)
+# A paragraph style named for a heading level ("Heading 2", stored as ``Heading_20_2``) that
+# carries no outline level, and one named for a contents page line ("Contents 1", "TOC 2").
+_ODT_HEADING_STYLE = re.compile(r"(?i)^heading(?:\s|_20_)?([1-9])$")
+_ODT_CONTENTS_STYLE = re.compile(r"(?i)^(?:contents|toc)(?:\s|_20_)?\d*(?:\s|_20_)?(?:heading)?$")
+# How far a cell's ``number-columns-repeated`` is followed: a text document's table holds a
+# handful of columns, and a spreadsheet pasted into one can claim the sheet's full width.
+_ODT_MAX_REPEAT = 64
+
+
+def _odt_paragraph_styles(doc: Any) -> dict[str, tuple[list[str], int | None]]:
+    """Paragraph style name -> (its names up the parent chain, its outline level or None)."""
+    from odf.style import Style
+
+    raw: dict[str, tuple[str, str | None, int | None]] = {}
+    for container in (doc.styles, doc.automaticstyles):
+        for s in container.getElementsByType(Style):
+            if s.getAttribute("family") != "paragraph":
+                continue
+            level = s.getAttribute("defaultoutlinelevel")
+            raw[str(s.getAttribute("name"))] = (
+                str(s.getAttribute("displayname") or s.getAttribute("name")),
+                s.getAttribute("parentstylename"),
+                int(level) if level else None,
+            )
+    out: dict[str, tuple[list[str], int | None]] = {}
+    for name, (display, parent, level) in raw.items():
+        names, seen = [name, display], {name}
+        while parent in raw and parent not in seen:
+            seen.add(parent)
+            p_display, next_parent, p_level = raw[parent]
+            names += [parent, p_display]
+            level = level if level is not None else p_level
+            parent = next_parent
+        out[name] = (names, level)
+    return out
+
+
+def _odt_bold_styles(doc: Any) -> dict[tuple[str, str], bool]:
+    """(family, style name) -> whether the style sets its text bold, up the parent chain, for the
+    paragraph and text families. A style that says nothing is left out."""
+    from odf.style import Style, TextProperties
+
+    raw: dict[tuple[str, str], tuple[str | None, bool | None]] = {}
+    for container in (doc.styles, doc.automaticstyles):
+        for s in container.getElementsByType(Style):
+            family = str(s.getAttribute("family"))
+            if family not in ("paragraph", "text"):
+                continue
+            weight = None
+            for props in s.getElementsByType(TextProperties):
+                w = props.getAttribute("fontweight")
+                if w:
+                    weight = str(w) in ("bold", "600", "700", "800", "900")
+            raw[(family, str(s.getAttribute("name")))] = (
+                s.getAttribute("parentstylename"),
+                weight,
+            )
+    out: dict[tuple[str, str], bool] = {}
+    for key, (parent, weight) in raw.items():
+        seen = {key}
+        while weight is None and parent is not None and (key[0], parent) in raw:
+            if (key[0], parent) in seen:
+                break
+            seen.add((key[0], parent))
+            parent, weight = raw[(key[0], parent)]
+        if weight is not None:
+            out[key] = weight
+    return out
+
+
+class _OdtReader:
+    """An ODT body in document order, as markdown (``extract_odt``)."""
+
+    def __init__(
+        self,
+        styles: dict[str, tuple[list[str], int | None]],
+        bold: dict[tuple[str, str], bool] | None = None,
+    ) -> None:
+        self.styles = styles
+        self.bold = bold or {}
+        self.parts: list[str] = []
+        self.tables = 0
+        self.styled = 0  # headings from text:h or a paragraph style
+        self.bold_lines: list[tuple[int, str]] = []  # (part index, text) of whole bold short lines
+        self.in_table = 0
+
+    def all_bold(self, el: Any) -> bool:
+        """Every character of the paragraph's text is bold, by its paragraph or span styles."""
+        counts = [0, 0]  # bold, all
+
+        def walk(node: Any, bold: bool) -> None:
+            for child in node.childNodes:
+                if child.nodeType == child.TEXT_NODE:
+                    n = len(str(child.data).strip())
+                    counts[1] += n
+                    counts[0] += n if bold else 0
+                elif child.nodeType == child.ELEMENT_NODE and child.qname not in _ODT_SKIP:
+                    if child.qname == (_ODF_TEXT, "note"):
+                        continue
+                    name = str(child.getAttrNS(_ODF_TEXT, "style-name") or "")
+                    walk(child, self.bold.get(("text", name), bold))
+
+        name = str(el.getAttrNS(_ODF_TEXT, "style-name") or "")
+        walk(el, self.bold.get(("paragraph", name), False))
+        return counts[1] > 0 and counts[0] == counts[1]
+
+    def inline(self, el: Any, notes: list[tuple[str, str]], boxes: list[Any]) -> str:
+        """A paragraph's whole text: every run, link and field, with spacing elements as spaces.
+        A note leaves its citation (``[^1]``) and goes to ``notes``; a text box goes to
+        ``boxes``."""
+        out: list[str] = []
+        for node in el.childNodes:
+            if node.nodeType == node.TEXT_NODE:
+                out.append(str(node.data))
+                continue
+            if node.nodeType != node.ELEMENT_NODE or node.qname in _ODT_SKIP:
+                continue
+            ns, tag = node.qname
+            if ns == _ODF_TEXT and tag == "s":
+                out.append(" " * int(node.getAttrNS(_ODF_TEXT, "c") or 1))
+            elif ns == _ODF_TEXT and tag == "tab":
+                out.append(" ")
+            elif ns == _ODF_TEXT and tag == "line-break":
+                out.append("\n")
+            elif ns == _ODF_TEXT and tag == "note":
+                citation, body = "", ""
+                for part in node.childNodes:
+                    if part.nodeType != part.ELEMENT_NODE:
+                        continue
+                    if part.qname == (_ODF_TEXT, "note-citation"):
+                        citation = self.inline(part, [], []).strip()
+                    elif part.qname == (_ODF_TEXT, "note-body"):
+                        body = self.flat(part, notes)
+                label = citation or str(len(notes) + 1)
+                out.append(f"[^{label}]")
+                notes.append((label, body))
+            elif ns == _ODF_DRAW and tag == "frame":
+                boxes.extend(
+                    c for c in node.childNodes if c.nodeType == c.ELEMENT_NODE
+                    and c.qname == (_ODF_DRAW, "text-box")
+                )  # fmt: skip
+            else:
+                out.append(self.inline(node, notes, boxes))
+        return "".join(out)
+
+    def flat(self, el: Any, notes: list[tuple[str, str]]) -> str:
+        """All the text of a block container on one line: a note's body, a table cell."""
+        texts: list[str] = []
+        for node in el.childNodes:
+            if node.nodeType != node.ELEMENT_NODE or node.qname in _ODT_SKIP:
+                continue
+            if node.qname in ((_ODF_TEXT, "p"), (_ODF_TEXT, "h")):
+                texts.append(self.inline(node, notes, []))
+            else:
+                texts.append(self.flat(node, notes))
+        return " ".join(" ".join(t.split()) for t in texts if t.strip())
+
+    def heading_level(self, el: Any) -> int | None:
+        """A paragraph's heading level from its style: an outline level, a "Heading N" name, the
+        Title style (level 1). None for a body paragraph."""
+        names, level = self.styles.get(str(el.getAttrNS(_ODF_TEXT, "style-name")), ([], None))
+        if level is not None:
+            return level
+        for n in names:
+            m = _ODT_HEADING_STYLE.match(n)
+            if m:
+                return int(m.group(1))
+        return 1 if any(n.lower() == "title" for n in names) else None
+
+    def paragraph(self, el: Any, level: int | None, prefix: str = "") -> None:
+        notes: list[tuple[str, str]] = []
+        boxes: list[Any] = []
+        lines = [" ".join(line.split()) for line in self.inline(el, notes, boxes).split("\n")]
+        text = "\n".join(line for line in lines if line)
+        if text:
+            if level is not None:
+                self.styled += 1
+            elif not self.in_table and _is_bold_line(text) and self.all_bold(el):
+                self.bold_lines.append((len(self.parts), text))
+            self.parts.append(_styled_heading(text, level) if level is not None else prefix + text)
+        for box in boxes:
+            self.blocks(box)
+        self.parts.extend(f"[^{label}]: {body}" for label, body in notes if body)
+
+    def table(self, el: Any) -> None:
+        rows: list[list[str]] = []
+        cells: list[Any] = []
+        notes: list[tuple[str, str]] = []
+
+        def collect(node: Any) -> None:
+            for child in node.childNodes:
+                if child.nodeType != child.ELEMENT_NODE:
+                    continue
+                if child.qname == (_ODF_TABLE, "table-row"):
+                    row: list[str] = []
+                    for cell in child.childNodes:
+                        if cell.nodeType != cell.ELEMENT_NODE:
+                            continue
+                        repeat = int(cell.getAttrNS(_ODF_TABLE, "number-columns-repeated") or 1)
+                        if cell.qname == (_ODF_TABLE, "table-cell"):
+                            row.extend([self.flat(cell, notes)] * min(repeat, _ODT_MAX_REPEAT))
+                            cells.append(cell)
+                        elif cell.qname == (_ODF_TABLE, "covered-table-cell"):
+                            row.extend([""] * min(repeat, _ODT_MAX_REPEAT))
+                    while row and not row[-1]:
+                        row.pop()
+                    rows.append(row)
+                elif child.qname[0] == _ODF_TABLE and child.qname[1] in (
+                    "table-header-rows", "table-rows", "table-row-group",
+                ):  # fmt: skip
+                    collect(child)
+
+        collect(el)
+        rows = [r for r in rows if r] or [[]]
+        if _is_docx_grid(rows):
+            self.tables += 1
+            _add_table(self.parts, _table_block(rows, self.tables, "odt"))
+            self.parts.extend(f"[^{label}]: {body}" for label, body in notes if body)
+        else:
+            # A one-cell box or a table laying out the page: its cells are text, read as blocks.
+            self.in_table += 1
+            for cell in cells:
+                self.blocks(cell)
+            self.in_table -= 1
+
+    def blocks(self, el: Any, prefix: str = "") -> None:
+        for node in el.childNodes:
+            if node.nodeType != node.ELEMENT_NODE or node.qname in _ODT_SKIP:
+                continue
+            ns, tag = node.qname
+            if ns == _ODF_TEXT and tag == "h":
+                self.paragraph(node, int(node.getAttrNS(_ODF_TEXT, "outline-level") or 1))
+            elif ns == _ODF_TEXT and tag == "p":
+                names, _ = self.styles.get(
+                    str(node.getAttrNS(_ODF_TEXT, "style-name")), ([], None)
+                )
+                if any(_ODT_CONTENTS_STYLE.match(n) for n in names):
+                    continue  # a contents page typed out by hand: the headings, with page numbers
+                self.paragraph(node, self.heading_level(node), prefix)
+            elif ns == _ODF_TEXT and tag == "list":
+                depth = prefix.count("  ") + 1 if prefix else 0
+                for item in node.childNodes:
+                    if item.nodeType == item.ELEMENT_NODE and item.qname in (
+                        (_ODF_TEXT, "list-item"), (_ODF_TEXT, "list-header"),
+                    ):  # fmt: skip
+                        self.blocks(item, "  " * depth + "- ")
+            elif ns == _ODF_TABLE and tag == "table":
+                self.table(node)
+            elif ns == _ODF_DRAW and tag == "frame":
+                for box in node.childNodes:
+                    if box.nodeType == box.ELEMENT_NODE and box.qname == (_ODF_DRAW, "text-box"):
+                        self.blocks(box)
+            else:
+                # a section, an index body (a bibliography), a numbered paragraph: its blocks
+                self.blocks(node, prefix)
+
+
 def extract_odt(odt_path: Path) -> str:
-    """Extract odt to markdown."""
+    """Extract ODT to markdown, in document order (KI-103).
+
+    Headings come from ``text:h`` (its outline level) and from a paragraph style with an outline
+    level, a "Heading N" name or the Title style. A paragraph keeps its whole text, its styled
+    runs, links and fields included. List items become ``- `` lines; a table that reads as a grid
+    becomes a framed markdown table as a DOCX's does (``_is_docx_grid``), any other gives its
+    cells' text as blocks. A footnote or endnote leaves ``[^n]`` where it is cited, and its text
+    follows the paragraph (or table) that cites it. Text boxes follow their paragraph.
+
+    Not read: deleted text of tracked changes, comments, the generated contents page and other
+    indexes, headers and footers (they live in the styles, not the body), images.
+    """
     from odf.opendocument import load
-    from odf.text import P
 
     doc = load(str(odt_path))
-    paragraphs: list[str] = []
-    for p in doc.getElementsByType(P):
-        para_text = "".join(node.data for node in p.childNodes if hasattr(node, "data"))
-        if para_text.strip():
-            paragraphs.append(para_text)
-    return "\n\n".join(paragraphs)
+    reader = _OdtReader(_odt_paragraph_styles(doc), _odt_bold_styles(doc))
+    reader.blocks(doc.text)
+    if not reader.styled:
+        # A document with no heading style at all marks its sections by bold lines.
+        for i, text in reader.bold_lines:
+            reader.parts[i] = f"## {' '.join(text.split())}"
+    return "\n\n".join(reader.parts)
 
 
 def extract_text(path: Path) -> str:

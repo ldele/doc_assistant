@@ -46,6 +46,25 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-07 (3) — `filelock` 4.3.3, `serde_json` 1.0.157: both audits red on new advisories
+
+**What.** `uv.lock`: `filelock` 4.2.4 → 4.3.3 (`uv lock --upgrade-package filelock`); the
+4.1.0 branch, for Python < 3.11 only, is unchanged. `apps/desktop/src-tauri/Cargo.lock`:
+`serde_json` 1.0.150 → 1.0.157 (`cargo update -p serde_json`, nothing else moved).
+**Found by:** the pre-commit audit run for the ODT change: 30 `filelock` advisories (29 fixed in
+4.3.0, one in 4.2.12) and RUSTSEC-2026-0649/-0650 (`RawValue` validation skip, stack overflow).
+
+**Why.** CI runs both gates as blocking, so every push went red, whatever it touched. Nothing
+here imports `filelock` (huggingface_hub, torch and virtualenv do); the advisories need another
+local account writing to a shared lock directory. Checked: both gates pass (pip-audit on a
+`uv export` of CI's three extras: 0 unreviewed; 4.2.4 flagged, 4.3.3 clean on the same command);
+on 4.3.3 via a `--target` overlay, a lock-contention probe (8 threads + 4 processes, 600/600)
+and the embedding, retrieval and reranker tests (44 passed). Not compiled: the Rust tree.
+
+**Rejected.** Reviewed ignores: a fixed release resolves for both packages.
+
+**Opens.** Nothing new.
+
 ## 2026-12-07 (2) — DOCX, HTML and EPUB keep their structure
 
 **What.** `extractors.py`, each change answering a miss the truth notes show:

@@ -487,7 +487,7 @@ wheels = [
 [package.optional-dependencies]
 filecache = [
     { name = "filelock", version = "4.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
-    { name = "filelock", version = "4.2.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
+    { name = "filelock", version = "4.3.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
 ]
 
 [[package]]
@@ -1363,7 +1363,7 @@ wheels = [
 
 [[package]]
 name = "filelock"
-version = "4.2.4"
+version = "4.3.3"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and extra != 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130'",
@@ -1383,9 +1383,9 @@ resolution-markers = [
     "python_full_version == '3.13.*' and extra != 'extra-13-doc-assistant-cpu' and extra != 'extra-13-doc-assistant-cu130'",
     "python_full_version >= '3.11' and python_full_version < '3.13' and extra != 'extra-13-doc-assistant-cpu' and extra != 'extra-13-doc-assistant-cu130'",
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d8/28/3893324bcadf8f89b1616637468d766af3f625008c0735bf704fdfa86617/filelock-4.2.4.tar.gz", hash = "sha256:c6d8663535e1650ee430507b4ffbac7b464dd64b7647ea0112a9f406499d163d", size = 652444, upload-time = "2026-10-19T01:57:51.001Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/40/b8/a74f3f881abc18a1c5a79db682eeaef2913703dc9c1b7abb39b880285f5b/filelock-4.3.3.tar.gz", hash = "sha256:91d2427a74e2a5e78a1c94fc348dc8803b5f3f64dc5d6e6bab10bad29278650f", size = 746439, upload-time = "2026-12-04T18:20:48.789Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e0/1b/5e74289a1878e666bb4b65fe5805a04cafcac2aa5f519ef1ead67ef91c56/filelock-4.2.4-py3-none-any.whl", hash = "sha256:301241438c57936ef93f4243a94f2559022268bfcf9b375a9a72eb0f8db8358e", size = 162475, upload-time = "2026-10-19T01:57:49.419Z" },
+    { url = "https://files.pythonhosted.org/packages/89/27/26e0ff3ad56081f0b33527ca308ff7ca75bbb6783013f63ba4f1f6cfa894/filelock-4.3.3-py3-none-any.whl", hash = "sha256:a03c1dac54ffe24bd0e8478b37aa19d8f89186a9ccc90e2acac88ad809deb3b3", size = 245561, upload-time = "2026-12-04T18:20:47.249Z" },
 ]
 
 [[package]]
@@ -1824,7 +1824,7 @@ version = "1.15.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "filelock", version = "4.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
-    { name = "filelock", version = "4.2.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
+    { name = "filelock", version = "4.3.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "fsspec" },
     { name = "hf-xet", marker = "platform_machine == 'AMD64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "httpx" },
@@ -5009,7 +5009,7 @@ version = "1.6.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "filelock", version = "4.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
-    { name = "filelock", version = "4.2.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
+    { name = "filelock", version = "4.3.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0c/57/250bd238b966cece44328235eb85290045d059265fdaf7527a3a958123db/python_discovery-1.6.1.tar.gz", hash = "sha256:cf87d3627dfb4412437fdd5b13eae402607722998d21567993aedbc59b23c15e", size = 84338, upload-time = "2026-09-18T01:31:53.971Z" }
 wheels = [
@@ -6103,7 +6103,7 @@ resolution-markers = [
 ]
 dependencies = [
     { name = "filelock", version = "4.1.0", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.11' and sys_platform == 'darwin' and extra == 'extra-13-doc-assistant-cpu') or (python_full_version >= '3.11' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130') or (sys_platform != 'darwin' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
-    { name = "filelock", version = "4.2.4", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.11' and sys_platform == 'darwin' and extra == 'extra-13-doc-assistant-cpu') or (python_full_version < '3.11' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130') or (sys_platform != 'darwin' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
+    { name = "filelock", version = "4.3.3", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.11' and sys_platform == 'darwin' and extra == 'extra-13-doc-assistant-cpu') or (python_full_version < '3.11' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130') or (sys_platform != 'darwin' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "fsspec", marker = "(sys_platform == 'darwin' and extra == 'extra-13-doc-assistant-cpu') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "jinja2", marker = "(sys_platform == 'darwin' and extra == 'extra-13-doc-assistant-cpu') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "networkx", version = "3.4.2", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.11' and sys_platform == 'darwin' and extra == 'extra-13-doc-assistant-cpu') or (python_full_version >= '3.11' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130') or (sys_platform != 'darwin' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
@@ -6138,7 +6138,7 @@ dependencies = [
     { name = "cuda-bindings", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra != 'extra-13-doc-assistant-cpu' and extra != 'extra-13-doc-assistant-cu130') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra != 'extra-13-doc-assistant-cpu' and extra != 'extra-13-doc-assistant-cu130') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "filelock", version = "4.1.0", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.11' and extra != 'extra-13-doc-assistant-cpu' and extra != 'extra-13-doc-assistant-cu130') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
-    { name = "filelock", version = "4.2.4", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.11' and extra != 'extra-13-doc-assistant-cpu' and extra != 'extra-13-doc-assistant-cu130') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
+    { name = "filelock", version = "4.3.3", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.11' and extra != 'extra-13-doc-assistant-cpu' and extra != 'extra-13-doc-assistant-cu130') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "fsspec", marker = "(extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130') or (extra != 'extra-13-doc-assistant-cpu' and extra != 'extra-13-doc-assistant-cu130')" },
     { name = "jinja2", marker = "(extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130') or (extra != 'extra-13-doc-assistant-cpu' and extra != 'extra-13-doc-assistant-cu130')" },
     { name = "networkx", version = "3.4.2", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.11' and extra != 'extra-13-doc-assistant-cpu' and extra != 'extra-13-doc-assistant-cu130') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
@@ -6192,7 +6192,7 @@ resolution-markers = [
 ]
 dependencies = [
     { name = "filelock", version = "4.1.0", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.11' and sys_platform != 'darwin' and extra == 'extra-13-doc-assistant-cpu') or (python_full_version >= '3.11' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130') or (sys_platform == 'darwin' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
-    { name = "filelock", version = "4.2.4", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.11' and sys_platform != 'darwin' and extra == 'extra-13-doc-assistant-cpu') or (python_full_version < '3.11' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130') or (sys_platform == 'darwin' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
+    { name = "filelock", version = "4.3.3", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.11' and sys_platform != 'darwin' and extra == 'extra-13-doc-assistant-cpu') or (python_full_version < '3.11' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130') or (sys_platform == 'darwin' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "fsspec", marker = "(sys_platform != 'darwin' and extra == 'extra-13-doc-assistant-cpu') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "jinja2", marker = "(sys_platform != 'darwin' and extra == 'extra-13-doc-assistant-cpu') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "networkx", version = "3.4.2", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.11' and sys_platform != 'darwin' and extra == 'extra-13-doc-assistant-cpu') or (python_full_version >= '3.11' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130') or (sys_platform == 'darwin' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
@@ -6252,7 +6252,7 @@ dependencies = [
     { name = "cuda-bindings", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-13-doc-assistant-cu130') or (python_full_version >= '3.15' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130') or (sys_platform != 'linux' and extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra == 'extra-13-doc-assistant-cu130') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "filelock", version = "4.1.0", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.11' and extra == 'extra-13-doc-assistant-cu130') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
-    { name = "filelock", version = "4.2.4", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.11' and extra == 'extra-13-doc-assistant-cu130') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
+    { name = "filelock", version = "4.3.3", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.11' and extra == 'extra-13-doc-assistant-cu130') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "fsspec", marker = "extra == 'extra-13-doc-assistant-cu130'" },
     { name = "jinja2", marker = "extra == 'extra-13-doc-assistant-cu130'" },
     { name = "networkx", version = "3.4.2", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.11' and extra == 'extra-13-doc-assistant-cu130') or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
@@ -6642,7 +6642,7 @@ resolution-markers = [
 ]
 dependencies = [
     { name = "distlib", version = "0.4.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
-    { name = "filelock", version = "4.2.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
+    { name = "filelock", version = "4.3.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "packaging", version = "26.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "platformdirs", marker = "python_full_version >= '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },
     { name = "python-discovery", marker = "python_full_version >= '3.11' or (extra == 'extra-13-doc-assistant-cpu' and extra == 'extra-13-doc-assistant-cu130')" },

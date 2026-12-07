@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (references and warnings runnable on a scratch home, `index-home`); 2026-12-07 (PDF tables and figures runnable; the PDF manifest and fetch); 2026-12-07 (created: one report per ingestion category, the scorers and truth moved in from the local EDA folder) · class: living -->
+<!-- status: active · updated: 2026-12-07 (passages runnable on a home with the two wide DOCX); 2026-12-07 (references and warnings runnable on a scratch home, `index-home`); 2026-12-07 (PDF tables and figures runnable; the PDF manifest and fetch); 2026-12-07 (created: one report per ingestion category, the scorers and truth moved in from the local EDA folder) · class: living -->
 
 # Ingestion — what indexing keeps of a document
 
@@ -21,7 +21,7 @@ Every report has the same seven sections: *How it is read* · *How it is measure
 | PDF figures and captions | [pdf-figures.md](pdf-figures.md) | 18 journal papers | publisher XML | measured, runnable |
 | References | [references.md](references.md) | 50 papers | hand counts, Crossref (6) | measured, runnable on a home |
 | Metadata and warnings | [metadata-and-warnings.md](metadata-and-warnings.md) | 52 papers | hand counts, OpenAlex, publisher XML | measured, runnable on a home |
-| Passages | [passages.md](passages.md) | 52 papers + 2 DOCX | retrieval cases | measured; report to complete |
+| Passages | [passages.md](passages.md) | 52 papers + 2 DOCX | 9 long-table cases, 19 control cases | measured, runnable on a home |
 | PDF text and reading order | pdf-text.md | 52 papers | none yet | truth to write |
 
 `python -m evals.ingestion.measure list` prints the same, with which categories already run.
@@ -61,10 +61,13 @@ uv run python -m evals.ingestion.measure pdf-figures --quick           # 6 paper
 uv run python -m evals.ingestion.measure index-home local/homes/eval-X # index the 52 PDFs
 uv run python -m evals.ingestion.measure references local/homes/eval-X
 uv run python -m evals.ingestion.measure metadata-and-warnings local/homes/eval-X
+uv run python -m evals.ingestion.measure index-home local/homes/eval-Y --wide-docx  # + 2 DOCX
+uv run python -m evals.ingestion.measure passages local/homes/eval-Y
 ```
 
-The references and the metadata-and-warnings measures score what indexing **stored** (the cached
-text, the metadata, the extraction record), so they read a library the app itself indexed:
+The references, metadata-and-warnings and passages measures score what indexing **stored** (the
+cached text, the metadata, the extraction record, the search index), so they read a library the
+app itself indexed:
 `index-home` copies the PDF set into a new scratch data home (never the repository's `data/`,
 always an ASCII path) and runs the app's indexer there, with any model call sent to a local
 Ollama.

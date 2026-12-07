@@ -46,6 +46,33 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-07 (12) — Passages measured from the repo
+
+**What.**
+- `measure/passages.py`, `passages HOME`: each case through the app's own retrieval
+  (`RAGPipeline.retrieve`, top `TOP_K`, query expansion off, no answer model) in a child process
+  with `DOC_DATA_DIR=HOME`; scores value in the prompt, rank of the first passage holding it all,
+  source found, and the longest passage made and returned.
+- `truth/passages/long-tables.yaml`: the 9 ADR-072 long-table cases moved in; the 18 public
+  cases and the table case are the control.
+- `index-home --wide-docx` adds the NPOS and FAIR DOCX; `index-home` now puts the checkout's
+  `src` first on the path, so a worktree at another commit indexes with its own chunker.
+- `passages.md` rebuilt in seven sections; index tables; 3 tests.
+
+**Measured** on a fresh index at `73a9e41` (52 PDFs and 2 DOCX, about 19 minutes): long-table
+values in the prompt 7 of 9, 4 at rank 1; control 17 of 19, 12 at rank 1; longest passage
+returned 2,849. ADR-072's last row exactly. Its *longest passage* was the longest returned to a
+case; the longest made is 3,335, a FAIR row kept whole (point 2), and all 11 passages over 2,000
+are FAIR rows.
+
+**Why.** Session 4 of the ingestion-reports plan.
+
+**Rejected.** Running the probe in the runner's own process: `doc_assistant.config` fixes the data
+folder on first import, so a process that had imported it could search the repository's `data/`.
+A chunks-only rebuild to make an arm cheap: not built yet, listed as a next step.
+
+**Opens.** No cases about prose cuts; over-long table rows (FAIR) still run to 3,335 characters.
+
 ## 2026-12-07 (11) — References, metadata and warnings measured from the repo
 
 **What.**

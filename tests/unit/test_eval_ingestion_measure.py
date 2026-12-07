@@ -17,6 +17,7 @@ from evals.ingestion.measure import (
     home,
     jats,
     metadata_warnings,
+    passages,
     pdf_figures,
     pdf_tables,
     references,
@@ -316,3 +317,35 @@ def test_the_home_quick_subset_names_files_of_the_pdf_set() -> None:
     files = [f["file"] for f in fetch.entries("pdf")[0]]
     for q in home.QUICK:
         assert sum(f.startswith(q) for f in files) == 1, q
+
+
+def test_the_wide_docx_are_files_of_the_text_formats_set() -> None:
+    files = {f["file"] for f in fetch.entries("text-formats")[0]}
+    assert set(home.WIDE_DOCX) <= files
+
+
+def test_a_passage_judgement_reads_the_prompt_the_rank_and_the_source() -> None:
+    returned = [
+        ("other.pdf", "Nothing here."),
+        ("v09_paper.pdf", "Tonatia maresi: Least Concern"),
+        ("v09_paper.pdf", "TONATIA MARESI is listed as least concern in Table 2"),
+    ]
+    r = passages.judge(["Tonatia maresi", "least concern"], ["v09_paper"], returned)
+    assert r == {"in_prompt": True, "rank": 2, "source": True, "missing": []}
+    spread = [("a.pdf", "BMI 27.1"), ("b.pdf", "current smoker")]
+    r = passages.judge(["current smoker", "27.1", "kg"], ["u08"], spread)
+    assert (r["in_prompt"], r["rank"], r["source"], r["missing"]) == (False, None, False, ["kg"])
+    assert passages.judge(["x"], [], [("a.pdf", "x")])["source"] is None
+
+
+def test_the_passage_cases_load_and_cite_documents_of_the_measured_home() -> None:
+    from doc_assistant.eval import load_cases_yaml
+
+    long = load_cases_yaml(passages.CASE_SETS["long-tables"])
+    assert len(long) == 9
+    assert all(c.expected_substrings and c.expected_citations for c in long)
+    names = [f["file"].split("/")[-1] for f in fetch.entries("pdf")[0]]
+    names += [w.split("/")[-1] for w in home.WIDE_DOCX]
+    for c in long:
+        assert any(cite in n for cite in c.expected_citations for n in names), c.id
+    assert len(load_cases_yaml(passages.CASE_SETS["public"])) == 18

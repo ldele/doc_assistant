@@ -1,0 +1,42 @@
+# Passages: retrieval cases asking for a value in the later rows of a long table (ADR-072).
+# Written 2026-12-07 from the tables' extracted text, before the row-group change was measured,
+# on public documents only: five CC BY papers of the PDF set (V09 twice, U08, V10, U10) and the
+# two CC BY DOCX reports of the text-format set (NPOS, FAIR). The three FAIR cases need the profile
+# named in the table's header: the three profiles share their row labels, so only a passage that
+# keeps the header says which profile a row belongs to. Same format as tests/eval/cases.*.yaml.
+- id: v09_tonatia_maresi_status
+  query: In the table of priority hidden species complexes, what is the IUCN status of Tonatia maresi and its projected area loss under ssp585?
+  expected_substrings: ["60.88", "Tonatia maresi"]
+  expected_citations: [V09_ncomm_78393]
+- id: v09_anoura_peruana_eoo
+  query: What terrestrial extent of occurrence (EOO) is given for Anoura peruana among the priority hidden species complexes?
+  expected_substrings: ["2,454,375"]
+  expected_citations: [V09_ncomm_78393]
+- id: u08_current_smoker_bmi
+  query: In the association of anthropometric measurements with cardiovascular risk factors, what odds ratio is reported for current smokers with BMI?
+  expected_substrings: ["5.45", "11.98"]
+  expected_citations: [U08_bmc_29630]
+- id: v10_hoags_object_gband
+  query: What g-band absolute magnitude is listed for Hoag's Object in the table of core properties?
+  expected_substrings: ["20.13", "Hoag"]
+  expected_citations: [V10_arxiv_2610.39629]
+- id: u10_symbol_cc
+  query: What does the symbol C_c denote in the table of notation, and in which section is it used?
+  expected_substrings: ["consumption envelope", "A.4.2"]
+  expected_citations: [U10_arxiv_2609.38503]
+- id: npos_glossary_zonmw
+  query: What is ZonMw, according to the glossary of the data stewardship report?
+  expected_substrings: ["Health Research and Development"]
+  expected_citations: [NPOS]
+- id: fair_policy_network
+  query: For the data steward – policy profile, what is the network responsibility?
+  expected_substrings: ["obtaining and maintaining a network of aligned expertise"]
+  expected_citations: [FAIR]
+- id: fair_research_network
+  query: For the data steward – research profile, what is the network responsibility?
+  expected_substrings: ["liaison and alignment of RDM within the department"]
+  expected_citations: [FAIR]
+- id: fair_infrastructure_network
+  query: For the data steward – infrastructure profile, what is the network responsibility?
+  expected_substrings: ["liaison and alignment of the data-infrastructure"]
+  expected_citations: [FAIR]

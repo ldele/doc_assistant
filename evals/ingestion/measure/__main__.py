@@ -9,6 +9,7 @@
     pdf-figures          score the PDF figure finder and its captions (publisher XML)
     references HOME      score the reference parser's entry counts, on an indexed home
     metadata-and-warnings HOME   score the extraction record's warnings, on an indexed home
+    passages HOME        retrieval of long-table values once tables are cut, on an indexed home
 
 Each command takes `--help`. The reports are in evals/ingestion/<category>.md.
 """
@@ -27,7 +28,7 @@ CATEGORIES: dict[str, tuple[str, str]] = {
     "pdf-figures": ("pdf-figures.md", "measured"),
     "references": ("references.md", "measured; reads a home (index-home)"),
     "metadata-and-warnings": ("metadata-and-warnings.md", "measured; reads a home"),
-    "passages": ("passages.md", "probe not yet moved in"),
+    "passages": ("passages.md", "measured; reads a home (--wide-docx)"),
     "pdf-text": ("pdf-text.md", "no truth yet"),
 }
 
@@ -37,6 +38,7 @@ def _commands() -> dict[str, Callable[[list[str]], int]]:
         fetch,
         home,
         metadata_warnings,
+        passages,
         pdf_figures,
         pdf_tables,
         references,
@@ -51,6 +53,7 @@ def _commands() -> dict[str, Callable[[list[str]], int]]:
         "pdf-figures": pdf_figures.main,
         "references": references.main,
         "metadata-and-warnings": metadata_warnings.main,
+        "passages": passages.main,
     }
 
 

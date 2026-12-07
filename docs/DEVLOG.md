@@ -46,6 +46,35 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-07 (7) — The mermaid charts redrawn against the code
+
+**What.**
+- `README.md`: indexing, stores and answering as three bands. It now shows all eight formats,
+  the reading and table passes, row groups (ADR-072), the figure, reference and metadata passes
+  with the extraction record, and providers other than Claude and Ollama (ADR-060).
+- `docs/architecture.md`, full pipeline: the passes run after the loop on what the run added
+  (`_read_whole_documents`, `ingest/record.py`), the record lookups that need no model, the
+  rerank with running lines (ADR-069), the FTS5 keyword index as a store, and the runners as
+  optional. Parent-child chart: row groups, table pieces with the caption and header in front,
+  and a figure's parent carrying its citing prose. The paragraph beneath it no longer calls a
+  table "atomic" or "parent==child": the chunker cuts children from a table's parent too.
+- `docs/how-answers-work.md`: questions about the library itself are answered from its records.
+- `docs/knowledge-layer.md`: derived and curated groups; the wiki fed by document similarity.
+- One look everywhere: four `classDef` colours (steps, stores, model, checks) with their own
+  text colour, and dashed transparent frames, so a chart reads the same in GitHub's light and
+  dark themes.
+
+**Checked.** Every chart rendered with mermaid 11.17.2 in the `default` and `dark` themes
+(headless Chrome), re-extracted from the edited files; no parse errors.
+
+**Why.** The README chart still showed five formats and an ingest that stopped at embedding.
+
+**Rejected.** Subgraph frames on the parent-child chart: their centred titles sat under the
+edges, so each tier's sizes went into its node labels. Node-level edges across frames in the
+two pipeline charts: mermaid then ignores a frame's direction and stacks its chain.
+
+**Opens.** The plain-text "High-level flow" in `docs/architecture.md` still lists five formats.
+
 ## 2026-12-07 (6) — The evals split by kind; the text-format measure moves into the repo
 
 **What.**

@@ -123,24 +123,45 @@ the chunk-size and weight sweeps, the caveats and the reproduction steps are in
 ## How it works
 
 ```mermaid
-flowchart LR
-    subgraph Ingest
-        A["data/sources/<br/>PDF · EPUB · HTML · DOCX · MD"] --> B["extract to markdown<br/>(cached, page-marked)"]
-        B --> C["chunk<br/>(parent-child + baseline)"]
-        C --> D["embed<br/>(bge-base, local)"]
+flowchart TB
+    subgraph IDX["Indexing · once per document"]
+        direction LR
+        F["Your files<br/>PDF · EPUB · HTML · DOCX<br/>ODT · MD · TXT · RTF"] --> X["Read to text<br/>cached, page by page"]
+        X --> T["Tidy the text<br/>running heads, hyphens,<br/>tables found and kept"]
+        T --> C["Cut into passages<br/>a long table in row groups"]
+        C --> E["Embed<br/>on this computer"]
+        E --> P["Figures, references<br/>and metadata, plus a<br/>record with warnings"]
     end
-    D --> E[("Chroma ×2<br/>vector stores")]
-    C --> F[("SQLite<br/>documents")]
-    B -. "idempotent sidecar runners:<br/>citations · figures · tables ·<br/>keywords · doc vectors" .-> F
-    subgraph Query
-        Q["question"] --> R["hybrid retrieve<br/>(BM25 + vector)"]
-        R --> RR["cross-encoder rerank"]
-        RR --> G["LLM synthesis<br/>(Claude API or Ollama)"]
-        G --> H["answer + inline citations<br/>+ provenance record"]
-        H -. "flagged" .-> V["reviewer agent<br/>(separate context)"]
+
+    subgraph STO["Stores"]
+        direction LR
+        V[("Passages<br/>vectors + keyword index")]
+        L[("Library<br/>documents, records, sidecars")]
+        V ~~~ L
     end
-    E --> R
-    F --> R
+
+    subgraph ASK["Answering · each question"]
+        direction LR
+        Q["Your question"] --> R["Find passages<br/>keyword + vector"]
+        R --> K["Rerank<br/>cross-encoder"]
+        K --> G["Write the answer<br/>Claude, Ollama or<br/>another provider"]
+        G --> A["Answer with citations<br/>+ provenance record"]
+        A -. "if flagged" .-> RV["Reviewer<br/>separate context"]
+    end
+
+    IDX --> STO --> ASK
+
+    classDef step fill:#dbe8f7,stroke:#4a74a8,color:#10243d
+    classDef store fill:#f3e6c9,stroke:#a07a2c,color:#3a2a08
+    classDef model fill:#e7def5,stroke:#7656a3,color:#2a1a45
+    classDef check fill:#d9eedd,stroke:#3f8550,color:#0e2c16
+    class F,X,T,C,E,P,Q,R,K step
+    class V,L store
+    class G model
+    class A,RV check
+    style IDX fill:none,stroke:#8b949e,stroke-dasharray:4 3
+    style STO fill:none,stroke:#8b949e,stroke-dasharray:4 3
+    style ASK fill:none,stroke:#8b949e,stroke-dasharray:4 3
 ```
 
 Retrieval is hybrid: BM25 and vector search, then a cross-encoder rerank. The

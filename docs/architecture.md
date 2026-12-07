@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
+<!-- status: active · updated: 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
 
 # Architecture
 
@@ -24,53 +24,73 @@ LLM (Claude or local Ollama) → streamed answer with citations
 
 ### Full pipeline (Mermaid)
 
-The ingest path, the post-ingest enrichment layers, and the query→answer path,
-with the stores they read/write:
+Indexing (each document, then the passes run on what the run added), the optional
+enrichment runners, the stores, and the answer path:
 
 ```mermaid
-flowchart TD
-    subgraph ING["Ingest (incremental)"]
-        SRC["Sources<br/>PDF · EPUB · HTML · DOCX · MD"] --> EXT["extractors.py"]
-        EXT --> CACHE[("Markdown cache<br/>data/cache")]
-        CACHE --> CHUNK["ingest/chunking.py<br/>table-aware parent–child chunker"]
-        CHUNK --> EMB["embeddings.py<br/>BGE-base"]
+flowchart TB
+    subgraph ING["Indexing · each document · ingest/"]
+        direction LR
+        SRC["Source file<br/>8 formats"] --> EXT["extractors.py<br/>to markdown"]
+        EXT --> RD["reading.py<br/>PDF: text as the page<br/>shows it · ADR-068"]
+        RD --> TBL["tables.py<br/>PDF: tables between<br/>rules · ADR-071"]
+        TBL --> CH["chunking.py<br/>parents + children<br/>row groups · ADR-072"]
+        CH --> EMB["embeddings.py<br/>BGE-base, local"]
     end
 
-    subgraph ENR["Enrichment layers — post-ingest · idempotent · sidecar"]
-        REG["ingest/regions.py<br/>page classifier"] --> TBL["ingest/tables_marker.py / ingest/tables.py<br/>Marker · pdfplumber"]
-        CIT["ingest/citations.py"]
-        MD["metadata_extractor.py"]
-        DV["doc_vectors.py"]
-        KNW["knowledge/ (ADR-023)<br/>keywords · concept skeleton (Node A/B) · wiki<br/>gaps · epistemics · graph view"]
+    subgraph AFT["Indexing · after the loop, on what the run added"]
+        direction LR
+        MET["metadata_enrich.py<br/>catalogue first, then<br/>fill what is blank"] --> CHK["document_checks.py<br/>text addressed to AI"]
+        CHK --> FR["reingest.py<br/>figure + reference<br/>passes"]
+        FR --> REC["ingest/record.py<br/>extraction record<br/>+ warnings"]
     end
 
-    subgraph ST["Stores"]
-        CHROMA[("Chroma<br/>vectors")]
-        SQL[("SQLite<br/>Document · DocumentMeta · SourceFile · Citation · DocSimilarity<br/>AnswerRecord · AnswerClaim · AnswerReview<br/>(+ Concept* · chunk_epistemics · Figure · Keyword sidecars)")]
+    subgraph ST["Stores · data/"]
+        direction LR
+        CACHE[("Markdown cache<br/>+ reading, table records")]
+        CHROMA[("Chroma<br/>parent-child + baseline")]
+        FTS[("Keyword index<br/>SQLite FTS5")]
+        SQL[("library.db<br/>documents, figures, citations,<br/>records, answers, concepts")]
+        CACHE ~~~ CHROMA ~~~ FTS ~~~ SQL
     end
 
-    subgraph QRY["Query → Answer"]
-        Q["User query"] --> ROUTE["query_router.py<br/>library vs content"]
-        ROUTE -->|content| RET["pipeline.retrieve<br/>FTS5 sparse arm (sparse_index.py) + vector → CANDIDATE_K=20 candidates/retriever"]
-        RET --> RR["cross-encoder rerank<br/>→ TOP_K=10 parents (+ scores)"]
-        RR --> GEN["LLM generate<br/>Claude / Ollama (cited)"]
-        GEN --> SYN["synthesis.py — Chunk 2a<br/>evidence (deterministic) + AI interpretation<br/>per-claim markers from rerank scores"]
-        SYN --> PROV["provenance.py<br/>answer record + confidence signals"]
-        PROV -->|flagged only| REV["reviewer.py<br/>LLM reviewer"]
+    subgraph ENR["Optional runners · scripts/"]
+        direction TB
+        DV["doc_vectors.py<br/>document similarity"] ~~~ FD["figure descriptions<br/>vision model, paid"] ~~~ KN["knowledge/<br/>keywords, concept graph,<br/>gaps, epistemics, wiki"]
     end
 
-    EMB --> CHROMA
-    CHUNK --> SQL
-    CIT --> SQL
-    MD --> SQL
-    DV --> SQL
-    KNW --> SQL
-    TBL -. splices tables .-> CACHE
-    CHROMA --> RET
-    SQL --> ROUTE
-    RR --> PROV
-    SYN --> SQL
-    REV --> SQL
+    subgraph QRY["Answering · each question · chat_controller/"]
+        direction LR
+        Q["Question"] --> RT["query_router.py<br/>record_lookups.py"]
+        RT -->|"about the<br/>library"| LIB["Answer from records<br/>no model"]
+        RT -->|content| RET["pipeline.py<br/>keyword + vector arms<br/>CANDIDATE_K=20 each"]
+        RET --> RR["Cross-encoder rerank<br/>with running lines<br/>TOP_K=10 parents"]
+        RR --> GEN["llm.py<br/>Claude, Ollama<br/>or compatible"]
+        GEN --> SYN["synthesis.py<br/>provenance.py<br/>claims, markers, record"]
+        SYN -. flagged .-> REV["reviewer.py<br/>separate context"]
+    end
+
+    ING --> AFT
+    ING --> ST
+    AFT --> ST
+    ENR <-.-> ST
+    ST --> QRY
+
+    classDef step fill:#dbe8f7,stroke:#4a74a8,color:#10243d
+    classDef store fill:#f3e6c9,stroke:#a07a2c,color:#3a2a08
+    classDef model fill:#e7def5,stroke:#7656a3,color:#2a1a45
+    classDef check fill:#d9eedd,stroke:#3f8550,color:#0e2c16
+    classDef optional fill:#eceff2,stroke:#6e7781,color:#1f2328,stroke-dasharray:4 3
+    class SRC,EXT,RD,TBL,CH,EMB,MET,FR,Q,RT,RET,RR step
+    class CACHE,CHROMA,FTS,SQL store
+    class GEN,FD model
+    class CHK,REC,LIB,SYN,REV check
+    class DV,KN optional
+    style ING fill:none,stroke:#8b949e,stroke-dasharray:4 3
+    style AFT fill:none,stroke:#8b949e,stroke-dasharray:4 3
+    style ST fill:none,stroke:#8b949e,stroke-dasharray:4 3
+    style ENR fill:none,stroke:#8b949e,stroke-dasharray:4 3
+    style QRY fill:none,stroke:#8b949e,stroke-dasharray:4 3
 ```
 
 ## Module responsibilities
@@ -302,14 +322,41 @@ precision, large unit for context.
 
 ```mermaid
 flowchart TB
-    D["Source document (.md)<br/>cached, page/section markers"]
-    D -->|"split · 2000/200"| P0["parent_index 0<br/>'## Method  We use a hybrid…'"]
-    D --> P1["parent_index 1<br/>'The ensemble fuses results…'"]
-    D --> PN["parent_index N<br/>table / figure chunk (atomic)"]
-    P0 -->|"split · 400/50"| C0["child_index 0"]
-    P0 --> C1["child_index 1<br/>'The dense retriever embeds…'"]
-    C1 -->|"only children are embedded"| CH[("Chroma vector<br/>+ metadata")]
-    CH -->|"child wins → unpack parent_text"| LLM["LLM context = parent_text"]
+    D["Cached markdown<br/>page markers, spliced tables"]
+
+    P0["Parent · prose<br/>'## Method  We use a hybrid…'"]
+    P1["Parent · table + caption<br/>one passage when it fits"]
+    P2["Parents · long table<br/>row groups, each repeating<br/>the caption and header row"]
+    P3["Parent · figure<br/>caption + description,<br/>with the prose that cites it"]
+
+    C0["Children · prose spans<br/>'The dense retriever embeds…'"]
+    C1["Children · table pieces<br/>caption + header row in front"]
+    C3["One child<br/>the figure's own text"]
+
+    CH[("Chroma<br/>vector + metadata")]
+    LLM["Model context<br/>the child's parent_text"]
+
+    D -->|"split · 2,000 / 200"| P0
+    D -->|"kept whole"| P1
+    D -->|"cut between rows"| P2
+    D -.->|"after figure<br/>descriptions"| P3
+    P0 -->|"split · 400 / 50"| C0
+    P1 --> C1
+    P2 --> C1
+    P3 --> C3
+    C0 -->|"only children<br/>are embedded"| CH
+    C1 --> CH
+    C3 --> CH
+    CH -->|"a child wins:<br/>unpack parent_text"| LLM
+
+    classDef step fill:#dbe8f7,stroke:#4a74a8,color:#10243d
+    classDef store fill:#f3e6c9,stroke:#a07a2c,color:#3a2a08
+    classDef model fill:#e7def5,stroke:#7656a3,color:#2a1a45
+    classDef optional fill:#eceff2,stroke:#6e7781,color:#1f2328,stroke-dasharray:4 3
+    class D,P0,P1,P2,C0,C1 step
+    class P3,C3 optional
+    class CH store
+    class LLM model
 ```
 
 **What a stored record looks like** (Chroma, not SQL — metadata *is* the schema):
@@ -328,11 +375,14 @@ flowchart TB
 }
 ```
 
-**Tables & figures are atomic chunks.** A table is spliced into the cached markdown
-and merged with its caption into a single parent==child block (the caption is the
-retrieval "magnet"). A figure becomes a `chunk_type="figure"` chunk only *after* the
-VLM description pass — `(caption + vlm_description)`; the PNG image itself is never
-embedded. See `figures-and-tables.md`.
+**Tables and figures.** A table is spliced into the cached markdown and kept with its
+caption as one parent (the caption is the retrieval "magnet"). A table longer than a
+parent is cut into row groups, each repeating the caption and the header row (ADR-072),
+and every child cut from a table carries the caption and header row in front of its own
+text, so a piece holding one row still names its columns. A figure becomes a
+`chunk_type="figure"` chunk only *after* the VLM description pass: one child,
+`(caption + vlm_description)`, whose parent also carries the prose passage that cites
+the figure; the PNG image itself is never embedded. See `figures-and-tables.md`.
 
 **Document structure is scaffolded but unused.** The `DocumentPart` table
 (`db/models.py`) can hold a chapter/section tree (`kind`, `title`,

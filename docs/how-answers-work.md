@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-20 (A8b: claims coloured in the answer; What it looked up; What the answer carried); 2026-11-20 (A8a: a chat's mode and folders are set when it starts; Continue in a new chat carries its exchanges); 2026-11-20 (A7b: asking within several folders or one concept; `/folder` and `/concept` questions); 2026-11-20 (A7: chat modes; evidence only calls no model); 2026-11-19 (A6: questions about the library itself, answered from its records); 2026-09-17 (KL1: contested?/superseded? chips labelled experimental; unsourced_claim shown as Uncited in answers) · class: living -->
+<!-- status: active · updated: 2026-12-07 (the mermaid charts redrawn against the code and restyled: the flow shows questions answered from the library's records); 2026-11-20 (A8b: claims coloured in the answer; What it looked up; What the answer carried); 2026-11-20 (A8a: a chat's mode and folders are set when it starts; Continue in a new chat carries its exchanges); 2026-11-20 (A7b: asking within several folders or one concept; `/folder` and `/concept` questions); 2026-11-20 (A7: chat modes; evidence only calls no model); 2026-11-19 (A6: questions about the library itself, answered from its records); 2026-09-17 (KL1: contested?/superseded? chips labelled experimental; unsourced_claim shown as Uncited in answers) · class: living -->
 
 # How answers work — evidence vs. interpretation
 
@@ -165,12 +165,21 @@ it, with the document count; a folder that no longer holds a document is named t
 
 ```mermaid
 flowchart LR
-    Q[Your question] --> R["Retrieve + rerank<br/>(top passages + scores)"]
-    R --> EV["Evidence layer<br/>passages shown verbatim"]
-    R -->|mode = ai| GEN["AI interpretation<br/>cited, claim by claim"]
+    Q["Your question"] --> LQ{"About the<br/>library itself?"}
+    LQ -->|yes| REC["Answer from its records<br/>no passage, no model"]
+    LQ -->|no| R["Find and rerank passages<br/>top passages + scores"]
+    R --> EV["Evidence<br/>passages shown verbatim<br/>all you get in human mode"]
+    R -->|"mode = ai"| GEN["AI interpretation<br/>cited, claim by claim"]
     GEN --> MK["Per-claim markers<br/>from rerank scores"]
-    MK --> ADJ["Accept / reject / edit<br/>(logged)"]
-    R -->|mode = human| EVONLY["Evidence only —<br/>you interpret"]
+    MK --> ADJ["Accept, reject or edit<br/>logged with the answer"]
+    MK -. "if flagged" .-> REV["Reviewer<br/>separate context"]
+
+    classDef step fill:#dbe8f7,stroke:#4a74a8,color:#10243d
+    classDef model fill:#e7def5,stroke:#7656a3,color:#2a1a45
+    classDef check fill:#d9eedd,stroke:#3f8550,color:#0e2c16
+    class Q,LQ,R step
+    class GEN model
+    class REC,EV,MK,ADJ,REV check
 ```
 
 ## What the markers can and can't tell you

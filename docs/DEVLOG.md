@@ -46,6 +46,13 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-07 (8) — The High-level flow names the eight formats
+
+**What.** `docs/architecture.md`, the plain-text High-level flow: PDF/EPUB/HTML/DOCX/MD becomes
+PDF/EPUB/HTML/DOCX/ODT/MD/TXT/RTF, the reader's own list (`extractors.SUPPORTED_EXTENSIONS`).
+
+**Why.** Closes what entry (7) left open.
+
 ## 2026-12-07 (7) — The mermaid charts redrawn against the code
 
 **What.**

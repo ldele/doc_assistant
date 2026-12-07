@@ -46,6 +46,19 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-07 (10) — The High-level flow says what the SQLite store holds
+
+**What.** `docs/architecture.md`, the plain-text High-level flow: "SQLite document store (Folder →
+Document → Part → Chunk)" becomes "SQLite library store (folders ↔ documents, figures,
+citations, records; no chunks)". Chunks live only in Chroma, `document_parts` is never filled,
+and a document can sit in several nested folders (`document_folders`).
+
+**Where it landed.** In `ac1715f` (*docs: add PDF table and figure reports*), not a commit of its
+own: two sessions share this checkout's index, and that commit took the staged line with it.
+Left there rather than rewriting a pushed commit.
+
+**Why.** The old line contradicted the parent-child section of the same document.
+
 ## 2026-12-07 (9) — PDF tables and figures measured from the repo
 
 **What.**

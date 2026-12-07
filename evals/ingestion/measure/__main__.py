@@ -2,9 +2,13 @@
 
     list                 the categories, their report and their re-run command
     fetch <set>          fetch a document set by manifest (`--verify-only` checks what is there)
+    index-home HOME      index the PDF set into a new scratch data home, for the measures that
+                         read a library (references, metadata-and-warnings)
     text-formats         score the HTML, EPUB, DOCX and ODT readers (`--quick` for the subset)
     pdf-tables           score the PDF table finder (pieces, cells, publisher XML)
     pdf-figures          score the PDF figure finder and its captions (publisher XML)
+    references HOME      score the reference parser's entry counts, on an indexed home
+    metadata-and-warnings HOME   score the extraction record's warnings, on an indexed home
 
 Each command takes `--help`. The reports are in evals/ingestion/<category>.md.
 """
@@ -21,21 +25,32 @@ CATEGORIES: dict[str, tuple[str, str]] = {
     "text-formats": ("text-formats.md", "measured"),
     "pdf-tables": ("pdf-tables.md", "measured"),
     "pdf-figures": ("pdf-figures.md", "measured"),
-    "references": ("references.md", "scorer not yet moved in"),
-    "metadata-and-warnings": ("metadata-and-warnings.md", "scorer not yet moved in"),
+    "references": ("references.md", "measured; reads a home (index-home)"),
+    "metadata-and-warnings": ("metadata-and-warnings.md", "measured; reads a home"),
     "passages": ("passages.md", "probe not yet moved in"),
     "pdf-text": ("pdf-text.md", "no truth yet"),
 }
 
 
 def _commands() -> dict[str, Callable[[list[str]], int]]:
-    from . import fetch, pdf_figures, pdf_tables, text_formats
+    from . import (
+        fetch,
+        home,
+        metadata_warnings,
+        pdf_figures,
+        pdf_tables,
+        references,
+        text_formats,
+    )
 
     return {
         "fetch": fetch.main,
+        "index-home": home.main,
         "text-formats": text_formats.main,
         "pdf-tables": pdf_tables.main,
         "pdf-figures": pdf_figures.main,
+        "references": references.main,
+        "metadata-and-warnings": metadata_warnings.main,
     }
 
 

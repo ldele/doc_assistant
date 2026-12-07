@@ -11,7 +11,17 @@ from pathlib import Path
 import pytest
 import yaml
 from evals.ingestion.measure import __main__ as runner
-from evals.ingestion.measure import common, fetch, jats, pdf_figures, pdf_tables, text_formats
+from evals.ingestion.measure import (
+    common,
+    fetch,
+    home,
+    jats,
+    metadata_warnings,
+    pdf_figures,
+    pdf_tables,
+    references,
+    text_formats,
+)
 
 TEXT_FORMATS_TRUTH = common.TRUTH / "text-formats"
 
@@ -247,3 +257,62 @@ def test_the_figures_quick_subset_has_publisher_xml() -> None:
 def test_every_unseen_paper_is_cc_by() -> None:
     for f in fetch.load_manifest("pdf-unseen")["files"]:
         assert f["licence"] == "CC-BY-4.0", f["file"]
+
+
+# --- the scratch home, references, metadata and warnings ---
+
+
+def test_a_home_is_never_the_owners_library_nor_a_non_ascii_path(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit):
+        home.check_home(common.REPO / "data")
+    with pytest.raises(SystemExit):
+        home.check_home(common.REPO / "data" / "inner")
+    with pytest.raises(SystemExit):
+        home.check_home(Path("C:/homes/café"))
+    assert home.check_home(Path("C:/homes/eval-x")).name == "eval-x"
+
+
+def test_a_paper_key_comes_from_its_file_name() -> None:
+    assert home.key_of("U01_plos_0359542.pdf") == "U01"
+    assert home.key_of("V12_arxiv_2610.40766.pdf") == "V12"
+    assert home.key_of("resnet_he_2015.pdf") == "resnet_he_2015"
+
+
+def test_a_reference_count_is_exact_for_a_numbered_list_and_within_two_for_author_year() -> None:
+    exact = {"count": 40, "kind": "exact"}
+    assert references.score_paper(40, exact)["within"]
+    r = references.score_paper(39, exact)
+    assert not r["within"] and r["short"] == 1 and r["recovered"] == 39
+    est = {"count": 37, "kind": "estimate"}
+    assert references.score_paper(35, est)["within"]
+    r = references.score_paper(44, est)
+    assert not r["within"] and r["over"] == 5 and r["recovered"] == 37
+    assert references.score_paper(12, None) == {"parsed": 12, "count": None}
+
+
+def test_a_stored_title_is_right_padded_cut_or_wrong() -> None:
+    true = "Attention Is All You Need"
+    assert metadata_warnings.title_kind("Attention is all you need", true)[0] == "right"
+    assert metadata_warnings.title_kind("Attention Is All You Need Ashish Vaswani", true)[0] == (
+        "padded"
+    )
+    assert metadata_warnings.title_kind("Attention Is All", true)[0] == "cut"
+    assert metadata_warnings.title_kind("Provided proper attribution", true)[0] == "wrong"
+    assert metadata_warnings.title_kind("", true)[0] == "blank"
+
+
+def test_the_reference_and_metadata_truth_cover_files_of_the_pdf_set() -> None:
+    files = {f["file"] for f in fetch.entries("pdf")[0]}
+    for key, paper in references.load_truth().items():
+        assert paper["file"] in files, key
+        assert paper["kind"] in references.TOLERANCE and paper["count"] > 0, key
+    meta = yaml.safe_load(metadata_warnings.META_TRUTH.read_text(encoding="utf-8"))
+    keys = {home.key_of(f.split("/")[-1]) for f in files}
+    assert set(meta["openalex"]) == keys
+    assert all(v["year"] and v["title"] for v in meta["openalex"].values())
+
+
+def test_the_home_quick_subset_names_files_of_the_pdf_set() -> None:
+    files = [f["file"] for f in fetch.entries("pdf")[0]]
+    for q in home.QUICK:
+        assert sum(f.startswith(q) for f in files) == 1, q

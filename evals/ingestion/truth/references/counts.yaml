@@ -1,0 +1,221 @@
+# References: how many entries each paper's reference list holds, read from the PDF's text layer
+# and layout, never from the parser (2026-11-30, corrected and extended 2026-12-03).
+#
+# kind exact: a numbered list; the count is the last number of the list counting up from 1,
+#   checked against the list's last lines. Also the six papers whose publisher deposited the list
+#   with Crossref (note: Crossref), each entry found in the PDF text by title or author and year.
+# kind estimate: an author-year list; entry starts counted from the layout (a reference's first
+#   line at the column's left edge, its continuation indented), page by page to the list's end,
+#   running heads taken off. Scored with a tolerance of 2.
+# Not counted: U11 and U12 (their layout does not separate entries).
+papers:
+  U01:
+    file: unseen1/U01_plos_0359542.pdf
+    count: 97
+    kind: exact
+  U02:
+    file: unseen1/U02_plos_0359565.pdf
+    count: 67
+    kind: exact
+  U03:
+    file: unseen1/U03_plos_0357768.pdf
+    count: 76
+    kind: exact
+  U04:
+    file: unseen1/U04_elife_109426.pdf
+    count: 135
+    kind: exact
+    note: Crossref
+  U05:
+    file: unseen1/U05_elife_105146.pdf
+    count: 101
+    kind: exact
+    note: Crossref
+  U06:
+    file: unseen1/U06_elife_108588.pdf
+    count: 58
+    kind: exact
+    note: Crossref
+  U07:
+    file: unseen1/U07_bmc_29675.pdf
+    count: 61
+    kind: exact
+  U08:
+    file: unseen1/U08_bmc_29630.pdf
+    count: 47
+    kind: exact
+  U09:
+    file: unseen1/U09_bmc_29728.pdf
+    count: 60
+    kind: exact
+  U10:
+    file: unseen1/U10_arxiv_2609.38503.pdf
+    count: 37
+    kind: estimate
+  V01:
+    file: unseen2/V01_srep_75061.pdf
+    count: 22
+    kind: exact
+  V02:
+    file: unseen2/V02_srep_76813.pdf
+    count: 95
+    kind: exact
+  V03:
+    file: unseen2/V03_srep_72569.pdf
+    count: 29
+    kind: exact
+  V04:
+    file: unseen2/V04_front_2008072.pdf
+    count: 32
+    kind: exact
+    note: Crossref
+  V05:
+    file: unseen2/V05_front_1890841.pdf
+    count: 52
+    kind: exact
+    note: Crossref
+  V06:
+    file: unseen2/V06_front_1910559.pdf
+    count: 28
+    kind: exact
+    note: Crossref
+  V07:
+    file: unseen2/V07_ncomm_78281.pdf
+    count: 76
+    kind: exact
+  V08:
+    file: unseen2/V08_ncomm_77835.pdf
+    count: 71
+    kind: exact
+  V09:
+    file: unseen2/V09_ncomm_78393.pdf
+    count: 88
+    kind: exact
+  V10:
+    file: unseen2/V10_arxiv_2610.39629.pdf
+    count: 52
+    kind: exact
+    note: 'layout: entry starts at x=42 and x=305 on page 13 (28 + 24)'
+  V11:
+    file: unseen2/V11_arxiv_2610.40685.pdf
+    count: 29
+    kind: exact
+  V12:
+    file: unseen2/V12_arxiv_2610.40766.pdf
+    count: 96
+    kind: exact
+    note: no References heading; [1] to [96] each at a line start
+  ai_usage_cards_2023:
+    file: eval/ai_usage_cards_2023.pdf
+    count: 23
+    kind: exact
+  bge_cpack_xiao_2023:
+    file: eval/bge_cpack_xiao_2023.pdf
+    count: 65
+    kind: exact
+  coffee_automaton_aaronson_2014:
+    file: eval/coffee_automaton_aaronson_2014.pdf
+    count: 13
+    kind: exact
+  colbert_khattab_2020:
+    file: eval/colbert_khattab_2020.pdf
+    count: 42
+    kind: exact
+  deep_speech2_amodei_2015:
+    file: eval/deep_speech2_amodei_2015.pdf
+    count: 70
+    kind: exact
+  dilated_conv_yu_2015:
+    file: eval/dilated_conv_yu_2015.pdf
+    count: 35
+    kind: estimate
+  dpr_karpukhin_2020:
+    file: eval/dpr_karpukhin_2020.pdf
+    count: 48
+    kind: estimate
+  gpipe_huang_2018:
+    file: eval/gpipe_huang_2018.pdf
+    count: 49
+    kind: exact
+  hyde_gao_2022:
+    file: eval/hyde_gao_2022.pdf
+    count: 39
+    kind: estimate
+  identity_mappings_he_2016:
+    file: eval/identity_mappings_he_2016.pdf
+    count: 23
+    kind: exact
+  llm_judge_zheng_2023:
+    file: eval/llm_judge_zheng_2023.pdf
+    count: 52
+    kind: exact
+  mdl_tutorial_grunwald_2004:
+    file: eval/mdl_tutorial_grunwald_2004.pdf
+    count: 93
+    kind: estimate
+  mpnn_gilmer_2017:
+    file: eval/mpnn_gilmer_2017.pdf
+    count: 37
+    kind: estimate
+    note: 'corrected 2026-12-03 from 44: entry starts at x=55 and x=307 on pages 9-10 (18 + 19)'
+  nmt_attention_bahdanau_2014:
+    file: eval/nmt_attention_bahdanau_2014.pdf
+    count: 29
+    kind: estimate
+  ntm_graves_2014:
+    file: eval/ntm_graves_2014.pdf
+    count: 42
+    kind: estimate
+  order_matters_vinyals_2015:
+    file: eval/order_matters_vinyals_2015.pdf
+    count: 23
+    kind: estimate
+  pointer_networks_vinyals_2015:
+    file: eval/pointer_networks_vinyals_2015.pdf
+    count: 20
+    kind: exact
+  rag_lewis_2020:
+    file: eval/rag_lewis_2020.pdf
+    count: 68
+    kind: exact
+  relation_networks_santoro_2017:
+    file: eval/relation_networks_santoro_2017.pdf
+    count: 48
+    kind: exact
+  relational_rnn_santoro_2018:
+    file: eval/relational_rnn_santoro_2018.pdf
+    count: 47
+    kind: exact
+  reranking_bert_nogueira_2019:
+    file: eval/reranking_bert_nogueira_2019.pdf
+    count: 22
+    kind: estimate
+  resnet_he_2015:
+    file: eval/resnet_he_2015.pdf
+    count: 50
+    kind: exact
+  rnn_regularization_zaremba_2014:
+    file: eval/rnn_regularization_zaremba_2014.pdf
+    count: 34
+    kind: estimate
+  sbert_reimers_2019:
+    file: eval/sbert_reimers_2019.pdf
+    count: 38
+    kind: estimate
+  scaling_laws_kaplan_2020:
+    file: eval/scaling_laws_kaplan_2020.pdf
+    count: 50
+    kind: estimate
+  specter2_scirepeval_singh_2022:
+    file: eval/specter2_scirepeval_singh_2022.pdf
+    count: 57
+    kind: estimate
+  transformer_vaswani_2017:
+    file: eval/transformer_vaswani_2017.pdf
+    count: 40
+    kind: exact
+  vlae_chen_2016:
+    file: eval/vlae_chen_2016.pdf
+    count: 50
+    kind: estimate
+    note: main list; the appendix prints a second list of 13, not counted

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (PDF tables and figures runnable; the PDF manifest and fetch); 2026-12-07 (created: one report per ingestion category, the scorers and truth moved in from the local EDA folder) · class: living -->
+<!-- status: active · updated: 2026-12-07 (references and warnings runnable on a scratch home, `index-home`); 2026-12-07 (PDF tables and figures runnable; the PDF manifest and fetch); 2026-12-07 (created: one report per ingestion category, the scorers and truth moved in from the local EDA folder) · class: living -->
 
 # Ingestion — what indexing keeps of a document
 
@@ -19,8 +19,8 @@ Every report has the same seven sections: *How it is read* · *How it is measure
 | HTML, EPUB, DOCX, ODT | [text-formats.md](text-formats.md) | 32 files | hand notes | measured, runnable |
 | PDF tables | [pdf-tables.md](pdf-tables.md) | 24 papers + 27 eval pages | hand counts per page, 15 cell grids, publisher XML (18) | measured, runnable |
 | PDF figures and captions | [pdf-figures.md](pdf-figures.md) | 18 journal papers | publisher XML | measured, runnable |
-| References | references.md | 52 papers | hand counts | to move in |
-| Metadata and warnings | [metadata-and-warnings.md](metadata-and-warnings.md) | 52 papers | hand counts, OpenAlex | measured; report to complete |
+| References | [references.md](references.md) | 50 papers | hand counts, Crossref (6) | measured, runnable on a home |
+| Metadata and warnings | [metadata-and-warnings.md](metadata-and-warnings.md) | 52 papers | hand counts, OpenAlex, publisher XML | measured, runnable on a home |
 | Passages | [passages.md](passages.md) | 52 papers + 2 DOCX | retrieval cases | measured; report to complete |
 | PDF text and reading order | pdf-text.md | 52 papers | none yet | truth to write |
 
@@ -58,7 +58,16 @@ uv run python -m evals.ingestion.measure fetch pdf                     # the 52 
 uv run python -m evals.ingestion.measure fetch jats                    # the 18 publishers' XML
 uv run python -m evals.ingestion.measure pdf-tables --quick            # 8 papers, about 9 seconds
 uv run python -m evals.ingestion.measure pdf-figures --quick           # 6 papers, about 13 seconds
+uv run python -m evals.ingestion.measure index-home local/homes/eval-X # index the 52 PDFs
+uv run python -m evals.ingestion.measure references local/homes/eval-X
+uv run python -m evals.ingestion.measure metadata-and-warnings local/homes/eval-X
 ```
+
+The references and the metadata-and-warnings measures score what indexing **stored** (the cached
+text, the metadata, the extraction record), so they read a library the app itself indexed:
+`index-home` copies the PDF set into a new scratch data home (never the repository's `data/`,
+always an ASCII path) and runs the app's indexer there, with any model call sent to a local
+Ollama.
 
 A run reads each document through the app's own entry point, so what is scored is what indexing
 stores. It prints a table per file and per format and writes
@@ -69,7 +78,7 @@ earlier run. Nothing is written to the repository or to a library.
 
 | Path | Holds |
 |---|---|
-| `measure/` | the scorers and the runner (`__main__.py`), the fetch step, the note drafter, the publisher-XML reader (`jats.py`) |
+| `measure/` | the scorers and the runner (`__main__.py`), the fetch step, the scratch home (`home.py`), the note drafter, the publisher-XML reader (`jats.py`) |
 | `truth/` | the hand truth, one folder per category |
 | `corpus/` | the manifests: what to fetch, from where, under which licence, with which hash |
 

@@ -1,0 +1,218 @@
+# Metadata truth: each paper's title and publication year as OpenAlex records them (fetched
+# 2026-12-03 to 12-05; OpenAlex data is CC0). For the 28 arXiv papers the eval manifest's title
+# and year (tests/eval/corpus_manifest.yaml) are read too: the manifest's title wins, and both
+# years count as right. `printed` is the title the PDF prints on its first page where both others
+# differ from it (read 2026-12-05): gpipe's pinned version was retitled after v1; OpenAlex adds
+# "(HyDE)" to hyde's.
+openalex:
+  U01:
+    title: Using GIS, remote-sensing and linear modeling to prioritize spatially explicit action against erosion and sediment transport within Lake Victoria watershed in Kenya
+    year: 2026
+    openalex: https://openalex.org/W7215045951
+  U02:
+    title: Genome‑wide identification of the NHX gene family in Forsythia identifies FsNHX3 and FsNHX6 as potential candidates involved in abiotic stress responses
+    year: 2026
+    openalex: https://openalex.org/W7215127281
+  U03:
+    title: Protective effects of Crocin on hepatic steatosis, oxidative stress, and lipid profile in an animal model of non-alcoholic fatty liver disease
+    year: 2026
+    openalex: https://openalex.org/W7215038979
+  U04:
+    title: Sex-biased expression of enteroendocrine cell-derived hormones contributes to higher fat storage in Drosophila females
+    year: 2026
+    openalex: https://openalex.org/W7116666901
+  U05:
+    title: Negative affect influences the computations underlying food choice in bulimia nervosa
+    year: 2026
+    openalex: https://openalex.org/W4400016354
+  U06:
+    title: Bidirectional redistribution of actomyosin drives epithelial invagination in ascidian siphon tube morphogenesis
+    year: 2026
+    openalex: https://openalex.org/W7105989980
+  U07:
+    title: 'Preparedness, awareness and ownership of young future healthcare professionals are associated with their willingness to contribute to health system resilience in a NATO collective defense scenario: a cross-sectional study among medical, nursing and paramedic students in Germany'
+    year: 2026
+    openalex: https://openalex.org/W7216029252
+  U08:
+    title: Six anthropometric indicators and their associations with myocardial infarction and death in Swedish automotive industry male workers followed for 28 years
+    year: 2026
+    openalex: https://openalex.org/W7216521995
+  U09:
+    title: 'Should I drink water or wine? Impacts of online nutritional counseling on the alcohol consumption of elderly individuals with mild cognitive impairment: Secondary Data Analysis from the RCT “BrainFit-Nutrition”'
+    year: 2026
+    openalex: https://openalex.org/W7218623214
+  U10:
+    title: Network Origins of the Money-Output Relation
+    year: 2026
+    openalex: https://openalex.org/W7215050011
+  U11:
+    title: Partial identification with entropy regularized optimal transport
+    year: 2026
+    openalex: https://openalex.org/W7215042924
+  U12:
+    title: Task Architecture and Learning from Coarse Performance
+    year: 2026
+    openalex: https://openalex.org/W7204638941
+  V01:
+    title: Awareness and factors associated with improved cookstove choice among end users in Kericho County, Rift Valley, Kenya
+    year: 2026
+    openalex: https://openalex.org/W7220888983
+  V02:
+    title: Causal machine learning reveals heterogeneous effects of loss versus gain framing on retirement savings
+    year: 2026
+    openalex: https://openalex.org/W7171724802
+  V03:
+    title: Diurnal variation of islet autoantibody titers in established type 1 diabetes suggests restricted-time sampling improves aab measurement and detection
+    year: 2026
+    openalex: https://openalex.org/W7160413277
+  V04:
+    title: 'Screening-positive subclinical eating disorder symptoms and associated factors among high school students: a cross-sectional study'
+    year: 2026
+    openalex: https://openalex.org/W7225094295
+  V05:
+    title: 'Professional choice motivation and flow experience in specialized skill courses: a three-way interaction analysis among undergraduate physical education majors'
+    year: 2026
+    openalex: https://openalex.org/W7225076208
+  V06:
+    title: 'Organizational trust in the workplace: explainable machine learning evidence from Ecuadorian workers'
+    year: 2026
+    openalex: https://openalex.org/W7225111092
+  V07:
+    title: Techno-economic and environmental assessment of next-generation battery-powered farming robots
+    year: 2026
+    openalex: https://openalex.org/W7225085090
+  V08:
+    title: 'HuBMAP Data Portal: a resource for multimodal spatial and single-cell data of healthy human tissues'
+    year: 2026
+    openalex: https://openalex.org/W4416156676
+  V09:
+    title: Substantial Neotropical bat diversity likely remains undescribed and vulnerable to extinction
+    year: 2026
+    openalex: https://openalex.org/W7225200602
+  V10:
+    title: 'Hoag-type Galaxies: A Photometric Study of the Cores and Rings of Thirty Systems from the DESI Legacy Survey'
+    year: 2026
+    openalex: https://openalex.org/W7224838868
+  V11:
+    title: Agentic Systems for Calibrating Cosmological Simulations
+    year: 2026
+    openalex: https://openalex.org/W7225094368
+  V12:
+    title: Hints of self-interacting dark matter from strong gravitational lensing
+    year: 2026
+    openalex: https://openalex.org/W7225094956
+  ai_usage_cards_2023:
+    title: 'AI Usage Cards: Responsibly Reporting AI-generated Content'
+    year: 2023
+    openalex: https://openalex.org/W4323651041
+  bge_cpack_xiao_2023:
+    title: 'C-Pack: Packed Resources For General Chinese Embeddings'
+    year: 2024
+    openalex: https://openalex.org/W4400531953
+  coffee_automaton_aaronson_2014:
+    title: 'Quantifying the Rise and Fall of Complexity in Closed Systems: The Coffee Automaton'
+    year: 2014
+    openalex: https://openalex.org/W1757869357
+  colbert_khattab_2020:
+    title: 'ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT'
+    year: 2020
+    openalex: https://openalex.org/W3034439313
+  deep_speech2_amodei_2015:
+    title: 'Deep Speech 2: End-to-End Speech Recognition in English and Mandarin'
+    year: 2016
+    openalex: https://openalex.org/W2193413348
+  dilated_conv_yu_2015:
+    title: Multi-Scale Context Aggregation by Dilated Convolutions
+    year: 2015
+    openalex: https://openalex.org/W2286929393
+  dpr_karpukhin_2020:
+    title: Dense Passage Retrieval for Open-Domain Question Answering
+    year: 2020
+    openalex: https://openalex.org/W3015883388
+  gpipe_huang_2018:
+    title: 'GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism'
+    year: 2019
+    openalex: https://openalex.org/W2901299405
+  hyde_gao_2022:
+    title: Precise Zero-Shot Dense Retrieval without Relevance Labels
+    year: 2023
+    openalex: https://openalex.org/W4385565351
+  identity_mappings_he_2016:
+    title: Identity Mappings in Deep Residual Networks
+    year: 2016
+    openalex: https://openalex.org/W2302255633
+  llm_judge_zheng_2023:
+    title: Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena
+    year: 2023
+    openalex: https://openalex.org/W7133239970
+  mdl_tutorial_grunwald_2004:
+    title: A tutorial introduction to the minimum description length principle
+    year: 2004
+    openalex: https://openalex.org/W1585280831
+  mpnn_gilmer_2017:
+    title: Neural Message Passing for Quantum Chemistry
+    year: 2017
+    openalex: https://openalex.org/W2606780347
+  nmt_attention_bahdanau_2014:
+    title: Neural Machine Translation by Jointly Learning to Align and Translate
+    year: 2014
+    openalex: https://openalex.org/W2133564696
+  ntm_graves_2014:
+    title: Neural Turing Machines
+    year: 2014
+    openalex: https://openalex.org/W2167839676
+  order_matters_vinyals_2015:
+    title: 'Order Matters: Sequence to sequence for sets'
+    year: 2015
+    openalex: https://openalex.org/W2173183968
+  pointer_networks_vinyals_2015:
+    title: Pointer Networks
+    year: 2015
+    openalex: https://openalex.org/W4394639039
+  rag_lewis_2020:
+    title: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks
+    year: 2020
+    openalex: https://openalex.org/W3027879771
+  relation_networks_santoro_2017:
+    title: A simple neural network module for relational reasoning
+    year: 2017
+    openalex: https://openalex.org/W2624614404
+  relational_rnn_santoro_2018:
+    title: Relational recurrent neural networks
+    year: 2018
+    openalex: https://openalex.org/W2807290615
+  reranking_bert_nogueira_2019:
+    title: Passage Re-ranking with BERT
+    year: 2019
+    openalex: https://openalex.org/W2909544278
+  resnet_he_2015:
+    title: Deep Residual Learning for Image Recognition
+    year: 2015
+    openalex: https://openalex.org/W2949650786
+  rnn_regularization_zaremba_2014:
+    title: Recurrent Neural Network Regularization
+    year: 2014
+    openalex: https://openalex.org/W1591801644
+  sbert_reimers_2019:
+    title: 'Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks'
+    year: 2019
+    openalex: https://openalex.org/W2971193649
+  scaling_laws_kaplan_2020:
+    title: Scaling Laws for Neural Language Models
+    year: 2020
+    openalex: https://openalex.org/W3001279689
+  specter2_scirepeval_singh_2022:
+    title: 'SciRepEval: A Multi-Format Benchmark for Scientific Document Representations'
+    year: 2023
+    openalex: https://openalex.org/W4389524502
+  transformer_vaswani_2017:
+    title: Attention Is All You Need
+    year: 2017
+    openalex: https://openalex.org/W2626778328
+  vlae_chen_2016:
+    title: Variational Lossy Autoencoder
+    year: 2016
+    openalex: https://openalex.org/W2560512785
+printed:
+  gpipe_huang_2018: 'GPipe: Easy Scaling with Micro-Batch Pipeline Parallelism'
+  hyde_gao_2022: Precise Zero-Shot Dense Retrieval without Relevance Labels

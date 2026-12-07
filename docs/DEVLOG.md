@@ -46,6 +46,36 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-07 (11) — References, metadata and warnings measured from the repo
+
+**What.**
+- `measure/home.py`, `index-home HOME [--quick]`: copies the PDF set into a new scratch data home
+  and runs the app's own indexer there (`python -m doc_assistant.ingest`, `DOC_DATA_DIR=HOME`,
+  `LLM_PROVIDER=ollama`, the Anthropic key blanked). Refuses the repository's `data/` and any
+  non-ASCII path.
+- `measure/references.py`: the parser's entry counts on the home's cached markdown against
+  `truth/references/counts.yaml` (50 papers); `--citations FILE` for a before and after.
+- `measure/metadata_warnings.py`: the local `warnings_measure.py` moved in, scoring unchanged,
+  truth from `truth/metadata/titles-years.yaml` (OpenAlex, CC0), the reference counts, the table
+  truth and the publishers' XML.
+- `references.md` written; `metadata-and-warnings.md` rebuilt in seven sections; index tables.
+- Tests: 6 more (the home's guards, paper keys, the tolerance rule, title kinds, truth coverage).
+
+**Measured** on a fresh index at `ac1715f` (52 PDFs, about 14 minutes): references 48 of 50 within
+tolerance, 2,611 of 2,616 entries, the 2026-12-03 figures exactly; every warning row the same as
+the second 2026-12-05 run. New in the report: titles right on 48 of 52, years on 40 of 52, and 22
+papers stored with no authors.
+
+**Why.** Session 3 of the ingestion-reports plan.
+
+**Rejected.** Rebuilding the record outside indexing to skip the index run: the record is written
+with a database session inside indexing, so a copy of its passes would score something the app
+does not store. Running the parser through `cache.load_or_extract` as the old script did: without
+a home it writes a cache into the repository's `data/`.
+
+**Opens.** No author truth yet, and 22 papers without authors. The reference and title warnings
+stay untested here: the set has almost no faults for them.
+
 ## 2026-12-07 (10) — The High-level flow says what the SQLite store holds
 
 **What.** `docs/architecture.md`, the plain-text High-level flow: "SQLite document store (Folder →

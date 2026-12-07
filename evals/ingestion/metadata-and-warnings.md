@@ -1,113 +1,159 @@
-<!-- status: active · updated: 2026-12-07 (created: the section moved verbatim from evals/README.md; the seven-section report to complete) · class: living -->
+<!-- status: active · updated: 2026-12-07 (rebuilt in seven sections; the scorer and truth moved into the repository, re-run at ac1715f on a fresh scratch home); 2026-12-07 (created: the section moved verbatim from evals/README.md) · class: living -->
 
 # Metadata and warnings
 
-Does the extraction record's metadata hold, and when a warning speaks, is there a fault?
-
-> **This report is being rebuilt to the seven-section form** (the scorer and its truth are still in the local EDA folder). Until then its measured
-> result is below as first written, and the other sections are empty.
+Does indexing store the right title and year for a paper, and when the extraction record raises
+a warning, is there a fault? Measured on the 52 public papers of the PDF set.
 
 ## How it is read
 
-To write.
+- **Metadata** (`metadata_extractor.py`). Title, authors, year and DOI are read from the first
+  3,000 characters of the cached markdown, with no model. The year prefers a *published* or
+  *copyright* date over a *received* or *accepted* one. A value the owner types wins over what
+  was read and is never overwritten.
+- **The extraction record** (`ingest/record.py`). Indexing writes one record per document: what
+  the text, metadata, references, figures and tables passes found. Each warning is a predicate
+  over the record (`WARNINGS`), and the document page, the indexing list and the Library summary
+  show the same text:
+
+| Warning | Says |
+|---|---|
+| `references_short_of_cited`, `references_none`, `references_heading_only`, `references_few` | the reference list looks short or absent (the text cites numbers beyond it, no list, a heading with no entries, fewer than five) |
+| `year_before_references` | the stored year is earlier than the paper's own newest references allow (one year of slack) |
+| `title_is_boilerplate`, `title_not_on_first_page` | the stored title is page furniture, or does not appear on the first page |
+| `tables_missed` | a page sets a table caption and no table was read from it |
+| `tables_uncertain` | a table was found but set aside, its columns uncertain |
+| `figures_uncaptioned` | a figure was stored with no caption |
+| `metadata_missing` | no title, authors or year |
+| `text_empty_pages`, `references_fewer_than_before`, `figures_descriptions_dropped`, `stale` | pages with no text; a re-run that stored fewer references or dropped descriptions; a record older than its file |
 
 ## How it is measured
 
-See *Results*.
+**The set.** The 52 PDFs, indexed by the app itself into a new scratch data home (`index-home`).
+
+**The truth**, each item from a source the app does not read:
+
+- **References:** [`truth/references/counts.yaml`](truth/references/counts.yaml), 50 papers (see
+  [references.md](references.md)). A list is *short* when its entries fall below the count by more
+  than the tolerance (0 exact, 2 estimate).
+- **Titles and years:** [`truth/metadata/titles-years.yaml`](truth/metadata/titles-years.yaml),
+  OpenAlex's record of each paper, and for the 28 arXiv papers the eval manifest's title and year
+  too (the manifest's title wins; both years count as right). Two printed titles take precedence
+  where the paper was retitled.
+- **Tables:** the hand counts of [pdf-tables.md](pdf-tables.md), complete per page on the 24
+  unseen papers, chosen pages only on the eval papers.
+- **Figures:** the publishers' XML of the 18 journal papers.
+
+**The scores** (`measure/metadata_warnings.py`). Every warning is read through the app's own
+`ingest.record.as_dict`, so what is scored is what the app shows. For each warning: how often it
+was raised, *right* (a fault is there), *wrong*, the faults it *missed*, and the *false alarm*
+rate on documents with no fault. The unit is the document, except for tables (the page). Each
+title is sorted as *right* (letters agree to 0.9), *padded* (the true title with page text around
+it), *cut* (a start of it), *wrong* or *blank*. The title warnings claim to catch *wrong* only.
+`year_before_references` can see only a year *earlier* than the truth; a later one is listed apart.
+Intervals are Wilson 95% on the counts.
 
 ## Results
 
-When indexing reads a document it writes an *extraction record*, and the record raises warnings
-(`ingest/record.py` `WARNINGS`): the reference list looks short, the year contradicts the
-references, a page names a table that was not extracted, and so on. The document page, the queue
-and the Library summary all show them. This section asks of each warning: when it speaks, is there
-a fault, and when there is a fault, does it speak?
+**At `ac1715f`, 2026-12-07**, one fresh index of the 52 PDFs (about 14 minutes), one run.
 
-**The set.** The 52 public papers: the 28 arXiv papers of the eval and demo collections, and 24
-recent open-access papers (18 journal, 6 arXiv) whose table truth was written before any table
-finder ran on them. **The truth.** Reference lists counted by hand (exact for numbered lists, ±2
-for author-year ones); titles and years from OpenAlex and the corpus manifest, with a printed title
-taking precedence where the paper was retitled; table pieces counted per page; figures from the
-publishers' XML (18 journal papers only). **The runs.** A fresh index at `fb8d4cf`, then a second
-fresh index with the two fixes below, each scored once (2026-12-05). Intervals are Wilson 95% on
-the counts. The unit is the document, except for tables (the page).
+**Metadata**:
+
+| Field | Right | Not right |
+|---|---|---|
+| Title | 48 of 52 | 1 padded (U08: *( RESEARCH Open Access …* before it), 1 cut (U09), 2 blank (U07, mdl_tutorial) |
+| Year | 40 of 52 | 5 earlier than the truth, 4 later (arXiv papers given their venue's year), 3 blank (V01, V02, V11) |
+| Authors | not truthed | stored for 30 of 52; none on 22, 15 of them arXiv eval papers |
+
+**Warnings**:
 
 | Warning | Raised | Right | Wrong | Faults it missed | False alarms on documents with no fault |
 |---|--:|--:|--:|---|---|
-| Reference list short (any of the four) | 0 | – | – | 2 of 2 (lists short by 1 and by 2) | 0/48 (0–7%) |
+| Reference list short (any of the four) | 0 | – | – | 2 of 2 (V04 short by 1, V07 by 2) | 0/48 (0–7%) |
 | `year_before_references` | 1 | 1 | 0 | 4 of 5 | 0/47 (0–8%) |
-| Title (`title_is_boilerplate` or `title_not_on_first_page`) | 0 | – | – | none to find | 0/50 (0–7%) |
-| `tables_missed` (pages), at `fb8d4cf` | 8 | 2 | **6** | 2 of 4 | precision 2/8 (7–59%) |
-| `tables_missed` (pages), fixed | 2 | 2 | 0 | 2 of 4 | precision 2/2 (34–100%) |
-| `figures_uncaptioned`, at `fb8d4cf` | 3 | 0 | **3** | none to find | 3/18 (6–39%) |
-| `figures_uncaptioned`, fixed | 0 | – | – | none to find | 0/18 (0–18%) |
+| Title (either) | 0 | – | – | none to find | 0/50 (0–7%) |
+| `tables_missed` (pages) | 2 | 2 | 0 | 2 of 4 | – (precision 2/2, 34–100%) |
+| `tables_uncertain` (pages) | 0 | – | – | – | – |
+| `figures_uncaptioned` | 0 | – | – | none to find | 0/18 (0–18%) |
 
-The other rows are the same in both runs.
+Not scored, with how often each was raised: `metadata_missing` 25 (it reads the store's own
+blanks: 22 without authors, 3 without a year, 2 without a title), `text_empty_pages` 1;
+`references_fewer_than_before`, `figures_descriptions_dropped` and `stale` 0 (they need an earlier
+run of the same library). Two facts the record keeps without warning are scored too: captions that
+own no table (19, of which 2 sit on a page whose table was missed; 7 are eLife's *Continued on
+next page* lines), and the one caption-only figure (right: the XML has that figure).
 
-**Two warnings were wrong more often than right, each for one cause. Both are fixed.**
+**How it got here.** The first measure (2026-12-05, a fresh index at `fb8d4cf`) found two
+warnings wrong more often than right, each for one cause:
 
-- `tables_missed` named 8 pages, and 6 of them hold no table. Each has a line of running text that
-  opens with *Table N shows / compares / summarizes*. The record's own pattern took any line
-  starting *Table N* for a caption. Five of the six are eval-set pages, judged from renders
-  **after** the warning fired; the unseen papers' truth was written blind. **Fix:** a page names a
-  table when a line of it passes the table finder's own caption test
-  (`table_rules.TABLE_CAPTION_PATTERN`): punctuation after the number, or a space and a capital.
-  On the 52 cached texts that drops exactly those six pages. It adds 33 pages that do hold a
-  table (one more page has no truth yet), because eLife's *Appendix 1—table N* and an upper-case
-  *TABLE 1* now count. Neither page it still misses can be named by a caption check: a notation
-  table with no caption (U10, p. 108), and a page the text reader turned into one table, dropping
-  its caption (V08, p. 14).
-- `figures_uncaptioned`: all three were one empty row, on the first page of three Frontiers
-  papers. An image block there has an inverted box that runs off the page. The page classifier
-  summed its area unclipped, read the page as 3.2 pages of image and classed it a photo page. The
-  figure pass then found no region and no caption, and stored a `caption_only` row holding
-  neither. The document page also showed it as *1 found by their caption only*. **Fix:** the
-  classifier counts only image area on the page (`regions.image_area_on_page`), and the figure
-  pass keeps no row that has neither a region nor a caption. The second fix also dropped a
-  fourth empty row, a table of photographs in relation_networks (no publisher XML, so not in the
-  table above). No other figure row and no extracted text changed (52 of 52 cached texts
-  identical).
+- `tables_missed` named 8 pages and 6 held no table: each had running text opening with
+  *Table N shows / compares / summarizes*, which the record's own pattern took for a caption.
+  **Fix:** a page names a table when a line passes the table finder's own caption test
+  (`table_rules.TABLE_CAPTION_PATTERN`). That dropped exactly those six pages and added 33 that do
+  hold a table (eLife's *Appendix 1—table N*, an upper-case *TABLE 1*).
+- `figures_uncaptioned` was wrong on 3 of 3: one empty row on the first page of three Frontiers
+  papers, where an image block's inverted box running off the page made the classifier read 3.2
+  pages of image. **Fix:** only image area on the page counts (`regions.image_area_on_page`), and
+  the figure pass keeps no row with neither a region nor a caption.
 
-**The quiet warnings are untested here, not proven.** The public set gives them almost nothing to
-find. The reference lists are complete to within 2 entries on 48 of 50 papers, and no stored title
-is wrong; one is cut short and one carries page text (*( RESEARCH Open Access …*), and neither
-title warning claims to catch those. What this run does show is that they raise no false alarm.
-The faults they exist for are on other documents. Dismissing a warning (*this is right*) is planned
-as a correction, and the dismissals will count the false alarms there.
-
-**`year_before_references`** was right the one time it spoke (V03: 2021 stored for a 2026 paper).
-Of the four it missed, three store the year before publication (2025 for a 2026 paper) and U05
-stores 2024 for 2026; in all four the second-newest reference is within the deliberate one-year
-slack, so the warning cannot fire. A later stored year (4 arXiv papers, the venue's year) is never
-a fault it claims and is not counted.
-
-**Not scored**, with how often each was raised on the 52: `metadata_missing` (25) reads the store's
-own blanks; `text_empty_pages` (1) has no page-level truth; `references_fewer_than_before`,
-`figures_descriptions_dropped` and `stale` (0 each) need an earlier run of the same library.
-
-**Reproduce.** The scorer and the truth live in the public-corpus working folder beside the
-earlier `ext_*` scripts (outside this repository). Index the 52 papers into a new data home, then:
-
-```bash
-PYTHONPATH=src uv run --no-sync python <public-corpus>/eda/warnings_measure.py <data home> <label>
-```
-
-It reads the home read-only, takes each warning from the app's own `ingest.record.as_dict`, and
-writes every hit, false alarm and miss by paper and page to `eda/outputs/warnings-<label>.json`.
-Re-run it when a warning or an extraction pass changes.
+A second fresh index with both fixes (2026-12-05) gave the table above; this run, from the
+repository's scorer and truth on a third fresh index, reproduces it row for row.
 
 ## Limitations
 
-To write.
+**Of the warnings**, by what the scores show:
+
+- **The quiet warnings are untested here, not proven.** The set gives the reference and title
+  warnings almost nothing to find: the lists are complete within tolerance on 48 of 50 papers,
+  and no stored title is *wrong*. They raise no false alarm here; the faults they exist for are on
+  other documents.
+- **`year_before_references` misses years one year early** (4 of 5: 2025 stored for a 2026
+  paper; U05 stores 2024): the second-newest reference falls within its deliberate one-year
+  slack. It caught the one far-off year (V03: 2021 for a 2026 paper).
+- **`tables_missed` cannot see a table with no caption** (U10 p. 108, a notation table) nor one
+  whose caption the text reader lost (V08 p. 14).
+- **A padded or cut title has no warning**: U08's title starts with the journal's banner, U09's
+  stops halfway, and neither title warning claims those.
+- **Authors are missing on 22 of 52 papers** and only `metadata_missing` says so.
+
+**Of the measure:**
+
+- **No truth for authors or DOIs**, so the metadata score covers titles and years only.
+- **Small faults, small counts.** With 2 to 5 faults per warning, recall intervals are wide
+  (0–66% for the reference warnings); the false-alarm rates are the firmer result.
+- **Fitted.** The two fixes above were made on this set, so the warnings' precision here is no
+  longer blind.
+- **An index costs about 14 minutes**, so this measure runs per change that touches indexing,
+  not per edit.
 
 ## What could improve
 
-To write.
+- **Author truth from OpenAlex** (its authorships are in the same records the titles come from),
+  and a rule for authors on arXiv papers, where most of the 22 blanks are.
+- **Padded and cut titles**: a check that the stored title does not start with page furniture
+  (a banner, an *Open Access* line) and does not end mid-phrase.
+- **Years one year early**: compare against the publication line's date when both a *published*
+  and an earlier date are printed, rather than widening the slack.
 
 ## Next steps
 
-To write.
+1. Author truth (first author and count) from OpenAlex for the 52 papers; score what is stored.
+2. Look at the 22 papers without authors and fix the commonest cause.
+3. Padded and cut titles: decide whether a warning or a fix, measured here.
+4. Score the quiet warnings on documents that have their faults: dismissals of a warning
+   (*this is right*, planned) will count the false alarms in real libraries.
 
 ## Re-run
 
-See *Results*; a runnable command comes when the scorer moves into `measure/`.
+```bash
+uv run python -m evals.ingestion.measure fetch pdf                                  # the 52 PDFs
+uv run python -m evals.ingestion.measure fetch jats                                 # the 18 XML files
+uv run python -m evals.ingestion.measure index-home local/homes/eval-<commit>       # about 15 minutes
+uv run python -m evals.ingestion.measure metadata-and-warnings local/homes/eval-<commit> <label>
+```
+
+The measure reads the home read-only and writes every hit, false alarm and miss by paper and page
+to `<corpus>/outputs/metadata-and-warnings-<label>.json`. Re-run it when a warning, the metadata
+reader or an extraction pass changes. `index-home --quick` indexes 12 papers in about 4 minutes,
+one per failure kind above; on it every row of the warnings table has its case (both short lists,
+a page `tables_missed` names and two it cannot, a year too early, the caption-only figure).

@@ -118,7 +118,8 @@ def test_a_piece_inside_a_group_gets_an_offset_only_where_its_text_is() -> None:
     for c in located:
         start, end = c.metadata["char_start"], c.metadata["char_end"]
         assert start >= c.metadata["parent_char_start"] and end <= c.metadata["parent_char_end"]
-        assert _squash(c.page_content) in _squash(text[start:end])
+        own_text = c.page_content.removeprefix(f"{CAPTION}\n{HEADER}\n")  # point 5's prefix
+        assert _squash(own_text) in _squash(text[start:end])
 
 
 def test_a_framed_block_without_a_header_row_stays_whole() -> None:
@@ -150,3 +151,75 @@ def test_a_docx_table_with_a_long_cell_is_a_grid_only_when_three_columns_wide(
     md = extract_docx(tmp_path / "t.docx")
     assert ("table-extracted-by: docx" in md) is framed
     assert "A paragraph of guidance." in md
+
+
+# --- point 5: each embedded piece of a table carries its caption and header row in front ---
+
+
+def _table_pieces(text: str) -> list[str]:
+    chunks = build_parent_child_chunks(text, {"filename": "t.docx"})
+    return [c.page_content for c in chunks if "| site " in c.page_content]
+
+
+def test_every_piece_of_a_long_table_names_its_table_and_columns() -> None:
+    rows = [_row(n) for n in range(3 * config.PARENT_CHUNK_SIZE // 30)]
+    pieces = _table_pieces(_document(rows))
+    assert len(pieces) > 3
+    for piece in pieces:
+        assert piece.startswith(f"{CAPTION}\n") and HEADER in piece
+        assert piece.count(HEADER) == 1  # a piece that already holds the header is not given two
+
+
+def test_the_parent_the_answer_reads_carries_no_prefix() -> None:
+    rows = [_row(n) for n in range(3 * config.PARENT_CHUNK_SIZE // 30)]
+    for chunk in build_parent_child_chunks(_document(rows), {"filename": "t.docx"}):
+        parent = chunk.metadata["parent_text"]
+        if "| site " in parent:
+            assert parent.count(HEADER) == 1 and parent.startswith(CAPTION)
+
+
+def test_prose_pieces_beside_a_table_get_no_prefix() -> None:
+    prose = " ".join(f"Sentence {n} of the methods." for n in range(60))
+    text = f"{prose}\n\n{CAPTION}\n{_framed([_row(n) for n in range(5)])}"
+    chunks = build_parent_child_chunks(text, {"filename": "t.docx"})
+    prose_pieces = [c.page_content for c in chunks if "| site " not in c.page_content]
+    assert prose_pieces, "the prose should be cut into pieces of its own"
+    for piece in prose_pieces:
+        assert HEADER not in piece and not piece.startswith(CAPTION)
+
+
+def test_the_caption_is_the_paragraph_before_the_table_not_the_passage_start() -> None:
+    rows = [_row(n) for n in range(30)]
+    text = f"An unrelated opening paragraph.\n\n{CAPTION}\n{_framed(rows)}"
+    pieces = _table_pieces(text)
+    assert pieces
+    for piece in pieces:
+        assert "unrelated opening" not in piece.split("\n")[0]
+
+
+def test_a_table_without_a_caption_gets_its_header_alone() -> None:
+    rows = [_row(n) for n in range(3 * config.PARENT_CHUNK_SIZE // 30)]
+    text = f"Some prose before.\n\n{_framed(rows)}\n\nProse after."
+    for piece in _table_pieces(text):
+        assert piece.startswith(HEADER) or piece.startswith("<!-- table:")
+
+
+def test_prose_with_no_table_is_unchanged() -> None:
+    prose = " ".join(f"Sentence {n} of the results." for n in range(200))
+    chunks = build_parent_child_chunks(prose, {"filename": "t.md"})
+    assert all(c.page_content in prose for c in chunks)
+
+
+def test_a_piece_cut_from_inside_a_long_cell_still_names_its_table() -> None:
+    """A paragraph-sized cell is split mid-text: the inner pieces hold no cell border at all."""
+    long_note = " ".join(f"Clause {n} of the responsibility." for n in range(40))
+    rows = [_row(n, long_note) for n in range(3)]
+    chunks = build_parent_child_chunks(_document(rows), {"filename": "t.docx"})
+    inner = [
+        c.page_content
+        for c in chunks
+        if "Clause 20 " in c.page_content and "| site " not in c.page_content.split(HEADER)[-1]
+    ]
+    assert inner, "the long cell should be split into pieces with no cell border"
+    for piece in inner:
+        assert piece.startswith(f"{CAPTION}\n{HEADER}\n")

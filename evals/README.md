@@ -396,6 +396,28 @@ PYTHONPATH=src uv run --no-sync python -X utf8 <public-corpus>/eda/formats_measu
 `--extractors` reads with another copy of `extractors.py` (a `git show HEAD:` copy for a before
 and after on identical files); `--dump` writes every output beside the scores for reading.
 
+## Long tables, cut into row groups (ADR-072)
+
+Does a question about one row of a long table still find it once the table is cut into groups
+of rows? **The set.** 52 public PDFs plus two public DOCX reports with wide tables (NPOS, FAIR),
+indexed three times: whole tables (`a5a1152`), row groups (`2efd80c`), and row groups whose
+embedded pieces carry the table's caption and header row (ADR-072 *Amendment*). The 18 public
+cases and `cases.tables.yaml`, plus 9 cases asking for a value in a long table's later rows.
+**Retrieval** is deterministic (no answer model), so one run each; *value in the prompt* means
+every expected string is in the passages the answer would receive.
+
+| | Long-table cases (9): value in the prompt | at rank 1 | Longest passage | Public and table cases (19) |
+|---|---|---|---|---|
+| Whole tables | 5 | 0 | 9,711 | 17 values, 11 at rank 1 |
+| Row groups | **1** | 0 | 1,995 | 17, 11 at rank 1 |
+| Row groups, caption and header on each piece | **7** | 4 | 2,849 | 17, 12 at rank 1 |
+
+**Answers** (Ollama `llama3.1:8b`, three trials, whole tables against the last row, paired
+bootstrap over cases): long-table values in the answer 0.33 → 0.43, interval [−0.09, +0.26];
+citation coverage 0.61 → 0.86, [−0.01, +0.51]; the 19 other cases unmoved. Nine cases and a
+small model: indicative, the gain not shown at the answer level. Cases and probe live in the
+public-corpus working folder (outside this repository).
+
 ## Reproducing
 
 [`tests/eval/corpus_manifest.yaml`](../tests/eval/corpus_manifest.yaml) lists the 10 papers (pinned arXiv versions + SHA-256); `download_corpus.py` fetches them from arXiv (download-only, so arXiv's license is not an issue). [`tests/eval/cases.public.yaml`](../tests/eval/cases.public.yaml) is a standalone 10-case set written against them.

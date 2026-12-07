@@ -186,6 +186,10 @@ def locate_span(haystack: str, needle: str, cursor: int = 0) -> tuple[int, int] 
 _TABLE_SEPARATOR_ROW = re.compile(r"^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*$")
 
 
+#: The opening line of a framed table block (``tables_marker.TABLE_BLOCK_RE``'s first half).
+TABLE_FRAME_BEGIN_RE = re.compile(r"<!--\s*table:\w+:(?:page|table)=\d+:begin\s*-->")
+
+
 @dataclass(frozen=True)
 class _Parent:
     """One parent passage, and where it sits in the cached text when that is known by
@@ -337,9 +341,23 @@ def build_parent_child_chunks(text: str, base_metadata: dict[str, Any]) -> list[
         clean_parent = clean_chunk_text(parent_text)
         if not clean_parent:
             continue
+        table_context = _table_piece_context(clean_parent)
+        table_region = _table_region(parent_text) if table_context else None
+        region_cursor = 0
         child_idx = 0
         child_cursor = 0
         for child_text in _pc_child_splitter.split_text(parent_text):
+            in_table = False
+            if table_region is not None:
+                # By position, not by look: a piece cut from inside a paragraph-sized cell holds
+                # no cell border, yet it is a table row's text. A piece that cannot be placed is
+                # taken as part of the table, the side the retrieval measure was run on.
+                where = locate_span(parent_text, child_text, region_cursor)
+                if where is None:
+                    in_table = True
+                else:
+                    region_cursor = where[0] + 1
+                    in_table = where[0] < table_region[1] and where[1] > table_region[0]
             if parent.span is not None:
                 # A row group (ADR-072) repeats its caption and header, so an offset inside it is
                 # not an offset into the cache: find the child in the cache itself, inside the
@@ -382,6 +400,48 @@ def build_parent_child_chunks(text: str, base_metadata: dict[str, Any]) -> list[
                     if _span_holds(text, (start, end), child_text):
                         meta["char_start"] = start
                         meta["char_end"] = end
+            if in_table and table_context.splitlines()[-1] not in clean_child:
+                # Embedded, indexed and scored with the caption and column names in front
+                # (ADR-072, point 5). Offsets above were taken on the piece's own text, and the
+                # answer reads the parent, so neither sees this prefix.
+                clean_child = f"{table_context}\n{clean_child}"
             children.append(Document(page_content=clean_child, metadata=meta))
             child_idx += 1
     return children
+
+
+#: How much of a table's caption goes in front of each of its pieces (ADR-072, point 5).
+#: Structural: enough for a caption's naming sentence, short of a piece's own size.
+_TABLE_PIECE_CAPTION_CHARS = 300
+
+
+def _table_region(parent: str) -> tuple[int, int] | None:
+    """Where the first framed table sits in a passage, frame lines included; to its end if open."""
+    block = TABLE_BLOCK_RE.search(parent)
+    if block is not None:
+        return block.start(), block.end()
+    begin = TABLE_FRAME_BEGIN_RE.search(parent)
+    return (begin.start(), len(parent)) if begin is not None else None
+
+
+def _table_piece_context(parent: str) -> str:
+    """The caption and header row a table's embedded pieces carry in front (ADR-072, point 5).
+
+    A piece cut from a table's rows holds values with nothing naming them: no caption, no column
+    names, so a question about one row cannot find it. The caption is the paragraph right before
+    the table's frame (where the splice attaches it), not prose further up the passage. Empty for
+    a passage that holds no framed table with a header row.
+    """
+    begin = TABLE_FRAME_BEGIN_RE.search(parent)
+    if begin is None:
+        return ""
+    lines = parent[begin.end() :].split("\n")
+    sep = next((i for i, line in enumerate(lines) if _TABLE_SEPARATOR_ROW.match(line)), None)
+    if sep is None or sep == 0:
+        return ""
+    header = lines[sep - 1].strip()
+    if not header.startswith("|"):
+        return ""
+    _, trailing = _split_trailing_paragraph(parent[: begin.start()])
+    caption = " ".join(trailing.split())[:_TABLE_PIECE_CAPTION_CHARS]
+    return f"{caption}\n{header}" if caption else header

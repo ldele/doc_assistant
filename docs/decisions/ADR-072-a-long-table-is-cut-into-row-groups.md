@@ -1,10 +1,12 @@
-<!-- status: active · updated: 2026-12-07 (built, uncommitted; retrieval not yet measured); 2026-12-07 (accepted as recommended, all six points); 2026-12-07 (proposed) · class: append-only -->
+<!-- status: active · updated: 2026-12-07 (point 5 amended to "in this change" after the retrieval measure); 2026-12-07 (built, uncommitted; retrieval not yet measured); 2026-12-07 (accepted as recommended, all six points); 2026-12-07 (proposed) · class: append-only -->
 
 # ADR-072 — A table longer than a passage is cut into row groups, each with its caption and header
 
 - **Status:** **accepted** (owner, 2026-12-07, all six points as recommended). Proposed the same
   day by Claude Code; the numbers below come from a prototype run on the public set's stored text.
   Built the same day (*As built*, uncommitted); the retrieval measure is still to run.
+  **Amended** the same day (owner): the measure showed row groups alone lose row-level
+  retrieval, so point 5 is reversed to *in this change* (*Amendment*, below).
 - **Date:** 2026-12-07
 - **Deciders:** owner + Claude Code
 - **Builds on:** the chunker's table rule (`ingest/chunking._table_aware_parents`, DEVLOG
@@ -37,6 +39,7 @@
 5. **The small passages inside a group.** *Recommended:* not in this change. The 400-character
    pieces that are embedded hold rows without the header, today and after; giving each the header
    changes what is embedded, which is a retrieval experiment of its own.
+   **Amended 2026-12-07:** in this change, after the measure; see *Amendment*.
 6. **When.** *Recommended:* in 0.9.0. The chunker is not in the extraction fingerprint, so a
    change to it reaches a document only when that document is read again; 0.9.0 already re-reads
    every PDF, DOCX, ODT, HTML and EPUB once.
@@ -145,3 +148,49 @@ U10's HTML symbol table 0.67 → 1.00; body text, headings and notes unchanged.
 **Not yet run:** the retrieval measure *Consequences* names (the public eval, `cases.tables.yaml`
 and cases on a long table's later rows, before and after). Until then this is built, not
 accepted as built.
+
+## Amendment — point 5 is in this change (2026-12-07, owner)
+
+**The measure.** Retrieval only (hybrid search and rerank, no answer model, so one run is exact),
+on three data homes indexed from the same 52 public PDFs and the NPOS and FAIR DOCX: *before*
+(whole tables, `a5a1152`), *row groups* (`2efd80c`), and *row groups with point 5*. The PDFs'
+cached text is identical in all three; the two DOCX differ only *before*, where point 3 had not
+yet framed their wide tables. The last two homes hold identical text: only the cutting differs. Cases: the 18 public cases and
+`cases.tables.yaml`, plus 9 written for this ADR asking for a value in a long table's later rows
+(V09 ×2, U08, V10, U10, NPOS, FAIR ×3; the FAIR three need the profile named in the header).
+"Value reaches the prompt" means every expected string is in the passages the answer would get.
+
+| | Long-table cases: value in the prompt | at rank 1 | Longest passage | Public and table cases (19) |
+|---|---|---|---|---|
+| Before (whole tables) | 5 of 9 | 0 | 9,711 | 17 values, 11 at rank 1 |
+| Row groups (`2efd80c`) | **1 of 9** | 0 | 1,995 | 17, 11 at rank 1 |
+| Row groups with point 5 | **7 of 9** | 4 | 2,849 | 17, 12 at rank 1 |
+
+Row groups alone lost four values that the whole tables had found: a 400-character piece of
+rows, with no caption and no column names, no longer matched a question naming the table. With
+the caption and header in front of each piece, those four come back at rank 1 (they were at
+ranks 2 to 8), and two FAIR cases that no version had found come back (ranks 2 and 6). U10's
+notation table and NPOS's glossary miss in every version: they are about how those tables are
+read, not how they are cut. Public cases: same values and sources; the DPR table case moves from
+rank 2 to 1.
+
+**What point 5 does, as built.** Each embedded piece that lies inside a passage's framed table
+carries, in front, the paragraph right before the frame (the caption, at most 300 characters)
+and the header row, unless the piece already holds the header. By position, not by look: a
+piece cut from inside a paragraph-sized cell holds no cell border and still gets it (a first
+version gated on a cell border at line start lost FAIR research, rank 6 → miss). Prose pieces
+beside a table get nothing. The prefix changes only what is embedded, keyword-indexed and
+reranked: the answer reads the parent, offsets are taken on the piece's own text, and the
+cached text is untouched (ADR-043). `ingest/chunking._table_piece_context`, `_table_region`.
+
+**Answer level** (Ollama `llama3.1:8b`, `--repeat 3`, *before* against *row groups with point
+5*, same cases; paired bootstrap over cases, 95%). Indicative: 9 cases, a small local model, and a
+substring scorer that also credits an answer quoting the value while saying it is not there.
+
+| | Expected values in the answer | Citation coverage |
+|---|---|---|
+| Long-table cases (9) | 0.33 → 0.43 (+0.09, [−0.09, +0.26]) | 0.61 → 0.86 (+0.26, [−0.01, +0.51]) |
+| Public and table cases (19) | 0.86 → 0.85 (−0.01, [−0.05, +0.02]) | 0.88 → 0.91 (+0.03, [−0.01, +0.06]) |
+
+Both long-table intervals touch zero, so the answer-level gain is not shown at n = 9; nothing
+on the public cases moved. The retrieval table above is the evidence for the amendment.

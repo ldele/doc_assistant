@@ -1,8 +1,307 @@
-<!-- status: archived · updated: 2026-12-04 · class: append-only -->
+<!-- status: archived · updated: 2026-12-07 · class: append-only -->
 
-# DEVLOG — archive 011 (2026-11-20 (3) → 2026-12-03 (2))
+# DEVLOG — archive 011 (2026-11-20 (3) → 2026-12-04 (6))
 
 Rotated DEVLOG entries — moved here from `docs/DEVLOG.md` once it held more than 20, **verbatim** per cpc ADR-023 rule 13b and cpc ADR-053. Newest entry on top. Append-only; never edited.
+
+## 2026-12-04 (6) — `pin-project-lite` 0.2.19: CI's Rust audit was red on a yanked crate
+
+**What.** `apps/desktop/src-tauri/Cargo.lock`: `pin-project-lite` 0.2.17 → 0.2.19
+(`cargo update -p pin-project-lite`, nothing else moved). `scripts.cargo_audit_gate` passes again.
+
+**Why.** 0.2.17 was yanked from the registry; the gate fails on a yanked crate with no fixed
+release named, so the Rust job went red on every push since 2026-12-03 while the other three jobs
+passed. Nobody saw it, because the push is made from the terminal and nothing reports CI back.
+
+**Rejected.** A reviewed ignore: the fix is a patch release, and an ignore for a yanked crate
+would hide the next yank too.
+
+**Opens.** CI's colour is read by nobody after a push; a red job can sit for days.
+
+## 2026-12-04 (5) — a ruled group label stays in its table; a number under a number is a row
+
+**What.** `ingest/table_rules.py`, two guards on (3) and (4). `_foot_holds_no_row` now also asks
+that the space from the last held line down to the foot rule be wider than the median stretch
+between the table's other rules: a one-cell group label alone between two close rules fills its
+stretch and stays; a link with the page footer rule far below does not. `grid()` no longer folds a
+line into the row above when a column holds a number under a number (`_number_under_number`): two
+values set one above the other are two rows, however tight the pitch. Two tests, one per guard
+(both fail on HEAD).
+
+Measured as in (3) on the 52 public PDFs: the scored figures are unchanged (98 of 102 tables,
+cells recall 0.925, precision 0.945, row count right 80 of 86); two eval-set pages improve, the
+LLM-judge paper p29 and SPECTER2 p4, where merged rows split again.
+
+**Why.** A read-only run of the finder over more PDFs than the 52 found both faults in (3) and
+(4): a table lost whole behind a ruled label, and a head row folded into the first data row.
+
+**Rejected.** The widest other stretch instead of the median: one tall stretch hides every short
+foot. A rule drawn between the two lines as the fold guard: some journals rule between head lines,
+and the 52 lost ten right rows to it.
+
+**Opens.** A one-cell last row that sits as far from its foot as a link would still be dropped;
+none seen.
+
+## 2026-12-04 (4) — a table's box stops at its own foot, not the page's footer rule
+
+**What.** `ingest/table_rules.py` `_foot_holds_no_row`: when the stretch between a table's last
+two rules holds text and every line of it is a single cell, the box stops at the rule above (a
+group keeps at least two rules). The open foot already refuses one-cell lines under a box of three
+rules or more, so the line stays out. One test, a link under the table and a footer rule below
+(fails on HEAD).
+
+PLOS prints each table's own DOI link (`….t001`) under its foot rule, and the page's footer rule,
+the same width, lies further down: the two paired and the link became the table's last row
+(ADR-071 cause 3). Measured as in (3), HEAD against the working tree on all 52 public PDFs: 3 pages
+change. U01's Tables 1 and 3 lose the link row (row count right 78 to 80 of 86 against the XML,
+cell precision 0.944 to 0.945; the hand grid of U01 p9 11 of 11 rows, was 11 of 12); U06 p14 loses
+a *Continued on next page* row.
+
+**Why.** The last fault of that kind in the XML misses (entry (3)'s Opens).
+
+**Rejected.** Stopping at a line that is a link: a table of software or datasets wraps its links,
+and the stretch rule also drops a lone note or *Continued* line. Telling the page's footer rule
+apart by its running line below: the reading pass finds running lines per document, not per page.
+
+**Opens.** A table whose real last row fills one cell, alone between its last two rules, now ends
+above it. None seen on the 52.
+
+## 2026-12-04 (3) — a table cell on two lines stays one cell
+
+**What.** `ingest/table_rules.py` `grid()`: a line that fills fewer columns than the row above,
+all filled there, folds into it when it sits in the tighter of two clearly different line gaps
+(as before, `_tight_gap`) **or** its centre-to-centre distance from the line above is shorter than
+the table's row pitch by more than `WRAP_MARGIN` (0.05) of a line. The row pitch is the median
+distance at which a line starts a row (fills a column the line above leaves empty, or every
+column). Either way it fills no column the line just above leaves empty, so a formula's exponent
+does not bring the next row up. Three tests: V04's spacing and the exponent (both fail on HEAD), a
+row with an empty cell at the row pitch (a guard).
+
+Measured by running HEAD's finder and the new one on all 52 public PDFs (`public-corpus/eda/
+ext_tables_run.py`), scored against the publishers' XML (`ext_tables_score.py`): tables found 97
+to 98 of 102 (V07 Table 1, uncertain before), cell recall 0.907 to 0.925, precision 0.919 to
+0.944, row count right on 67 of 85 to 78 of 86; no XML table got worse. Hand grids: V04 p5 rows 5
+to 11 of 11, V06 p5 2 to 6 of 6, the other 13 unchanged. Of the 16 pages that change, those
+outside the XML read by eye: U10 pp107, 110, 112, 113 better; U10 p111 worse (one wrapped line);
+SPECTER2 p8 a different wrong split; RAG p7 now uncertain where it joined two questions.
+
+**Why.** Nine of the 18 XML tables with wrong row counts had a cell's second line as a row: those
+house styles pad rows by 1.38 to 1.73 times the wrapped gap, under the old 1.8.
+
+**Rejected.** The smallest row-start distance as the pitch (U07 p7's two-line labels carry the
+next row); edge-to-edge gaps (line heights shift them: U09's Constant row folded); dropping the
+gap split when its one wide gap is under the heads (it folds U12 p4 and DeepSpeech2's heads
+right). Fitted on V04 and V06; V07, U07, U08 and U10 were not looked at first.
+
+**Opens.** An evenly set body under padded heads still folds every line with an empty cell (kept;
+never seen wrong on the 52). Left: a DOI footer under two PLOS tables, row-group labels set
+between rows (V03, U05, U08), U08's two tables in one wrap. In the PDF fingerprint; the
+CHANGELOG's *every PDF is changed* line covers it.
+
+## 2026-12-04 — `dompurify` 3.5.1: two high advisories in the app's answer sanitiser
+
+**What changed.** `apps/desktop/package-lock.json` only: `dompurify` 3.4.17 → 3.5.1
+(`npm update dompurify`, inside `package.json`'s `^3.4.15`; no 3.4.x carries the fix).
+**Found by:** the local `npm audit --audit-level=high` before a push — two `SAFE_FOR_TEMPLATES`
+bypasses (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j) rated high.
+
+**Why.** The app never sets `SAFE_FOR_TEMPLATES` (`Markdown.svelte` passes `FORBID_TAGS` only),
+so the bypass does not reach it, but CI's audit fails at high and the sanitiser cleans every chat
+answer (security S-3). Checked: `npm audit` 0; `svelte-check` 0 errors over 311 files; 477 unit
+tests; a production build; `tests/unit/test_desktop_security_config.py` (9); and, in the browser
+pane, 3.5.1 with the app's own options on hostile input — an `onerror` handler, a `javascript:`
+link, a script, a form and a style block removed, links, a table and code kept.
+
+**Rejected.** Pinning `package.json` to `^3.5.1`: the lockfile already holds the version CI
+installs, and the earlier bump changed only the lock.
+
+## 2026-12-04 — DOCX tables are kept, as grids in their place
+
+**What.** `extractors.extract_docx` walks the body in order (`iter_inner_content`), paragraphs
+and tables. A table that reads as a grid (two rows, two columns holding text, no cell over 500
+characters: the PDF finder's limits, repeated because `ingest` imports `extractors`, a test keeps
+them equal) becomes a markdown table framed `table:docx:table=N:begin/end` with a per-table
+marker. A merged cell shows its text once. A table that is not a grid (a one-row strip, a box, a
+page layout) gives its cells' text as paragraphs. A "Table N" paragraph just above a grid is
+joined to it by one newline, as the PDF splice sets a caption, so the chunker keeps caption and
+grid in one passage. `tables_marker.TABLE_BLOCK_RE` also matches `table=N` blocks. The record
+reads a DOCX's tables from its text: `found` with the count or `none_found`, never missed (no
+pages to name one on); other non-PDF formats stay `skipped`. Tests: the grid in its place, the
+box kept as text, a table longer than a passage kept whole with its caption, the limits, the
+record (all fail on HEAD).
+
+Checked on a fresh data home: a generated DOCX indexes with `tables: found, 1` and one passage
+holding caption and grid. On 125 DOCX files from other producers on this machine (counts only):
+no errors, no paragraph of the old output lost, 110 unchanged, 15 gain 21 grids; 12 one-row
+tables become paragraphs.
+
+**Why.** The old reader walked paragraphs only, so every DOCX table was silently dropped: its
+text never reached the passages.
+
+**Rejected.** Splicing DOCX tables like the PDF ones: the PDF splice repairs text the extractor
+flattened; a DOCX holds its tables, so the extractor reads them where they are. A frame with a
+fake page number: a DOCX has no pages, and the record would report pages it does not have.
+
+**Opens.** Every DOCX is *changed* once. A table nested in a cell gives only its text. A caption
+set below its table is not joined. Grids of long cells (one here: 9 rows of ~150 characters) make
+a passage over the parent size, as a PDF table does.
+
+---
+
+## 2026-12-03 (7) — a caption set across two columns is read whole
+
+**What.** `ingest/figures.py`: `caption_continuations` (pure) finds the blocks that carry a
+caption on into the next columns: a block that starts on the caption's first line (within half
+a line), lies wholly to its right, is set in the caption's type size (the size most of its
+characters use, `_block_size`), is not a caption itself, and is no taller than the caption by
+more than a line. `_caption_blocks` joins them onto the caption text; the caption's rectangle
+stays its own block's, so figure regions do not move. Tests: the join, four kinds of
+neighbouring block that must not join, another caption beside it, three columns, and the
+wiring through `_caption_blocks` (fails on HEAD).
+
+Measured on the public papers, HEAD vs the working tree on all 53 documents: 18 captions
+change (the three Nature-family papers), each only gains text; 288 are unchanged; no region,
+kind or method changes; time 30.0 s vs 28.8 s. Against the publishers' XML for the 18 journal
+papers (`public-corpus/eda/ext_jats_measure.py`): captions with word recall of at least 0.9 go
+from 60 to 78 of 86, mean recall 0.877 to 0.965, precision unchanged (mean 0.991).
+
+**Why.** The measurement against the XML showed the shortest captions were all cut at the
+column's end: the file holds each column of a page-wide caption as its own block.
+
+**Rejected.** Joining when the caption ends mid-sentence: a column can end on a full stop and
+go on (*C Projected loss…*). Widening the caption's rectangle over both columns: it changes how
+figures gather their pieces, a separate change to measure.
+
+**Opens.** Stored captions change only through *Re-run… > Figures* or indexing again. A caption
+carried on below a figure's own column (not beside it) is not joined.
+
+---
+
+## 2026-12-03 (6) — bold-author lists and broken-up author-year lists are read whole
+
+**What.** `ingest/citations.py`, author-year lists:
+- a bold first author opens an entry (`**Berlew EE** ,`, `**World Health Organization** .`), and
+  is split off when run into a line; so do undotted initials, a particle inside a surname
+  (`Gil de Paz A.`) and a Latin-1 capital (`Öztürk-Çolak A`);
+- an entry may end on a number, a DOI or a link (`PMID: 32048687`), not only a stop (`_ENTRY_END`);
+- a footer `17 of 20` is furniture, like a lone page number;
+- entries run onto one line split where a number meets a surname and initials with a year soon
+  after (`3359 Finkelman I., Brosch N., 2011`);
+- entries just above the heading, and past a heading that ended the section, are the list's own
+  when at least three run in a row (`OUTSIDE_RUN_MIN`), the second kind only if it carries the
+  list's alphabetical order on;
+- running lines go before the list is read: `reading.without_running_lines`, ADR-068's definition.
+Nine tests on made-up lists; six fail on HEAD, three guard what must not be taken.
+
+The truth file gained U04-U06 and V04-V06 from the publishers' lists at Crossref (all 406 entries
+found in the PDFs) and V10's 52 from the page layout (outside the repo,
+EXTERNAL-REFS-2026-12-03.md). Public set: 48 of 50 within tolerance (from 44), 2,611 of 2,616
+references recovered (from 2,456); the eLife papers read 135, 101 and 58 (were 90, 55, 41), V10
+52 (was 5). The owner's library, read-only: each changed list read against HEAD; lists gain whole
+entries, and every entry a list lost is a running line.
+
+**Why.** The Crossref check showed the parser well short on lists the hand count had left out.
+
+**Rejected.** Splitting at any capital after a number (`SPIE 4841 Instrument Design`); taking any
+author-shaped paragraph outside the section (an appendix's list of studies).
+
+**Opens.** A year with a letter (`2019a`) is not read as a year. Entries run together with no bold
+and no surname-initials form stay joined (V04, one entry).
+
+---
+
+## 2026-12-03 (5) — four splits in an author-year list
+
+**What.** `ingest/citations.py`, the bulleted (author-year) branch of `_split_refs`:
+- the text before the first bullet is kept: the reader bullets some entries and not others, and
+  the list's first entries were dropped when they were not;
+- a name with a spacing accent (`Koutn´ık`, `J¨urgen`: the PDF sets the accent as a character of
+  its own) opens an entry (`_SPACING_ACCENTS` in `_AUTHOR_OPENING`);
+- a lone page number or a page marker between two entries is not the end of the first, so the
+  entry after a page break is split off, and the page number is dropped from the entry's text;
+- a bullet opening on a lowercase word after an entry cut mid-sentence carries the entry on
+  (`- database gdb-17. …`), unless the word opens a surname (`van`, `von`, `de` …).
+Five tests on made-up lists; four fail on HEAD, the fifth guards the surname particle.
+
+`mpnn_gilmer_2017` reads 37, which the PDF's layout gives too (an entry's first line at the
+column's edge): the truth file's 44 was wrong and is corrected (outside the repo). Against the
+corrected truth, public set: 42 of 43 papers within tolerance (from 41), references recovered
+2,154 of 2,158 (from 2,145); `rnn_regularization_zaremba_2014` now reads its 34, and only `V07`
+is left out. The owner's library, read-only: each changed list read against HEAD; every change
+is an entry recovered, an entry rejoined or a page number taken out of an entry's text.
+
+**Why.** The two papers left short of their truth after 2026-12-03 (3), both author-year; the
+four faults are shapes of the markdown reader, not of a paper.
+
+**Rejected.** Joining every lowercase bullet: a surname particle opens real entries. Treating a
+running header between two entries as furniture too: its text varies by paper, and no rule
+names it safely.
+
+**Opens.** Entries the reader runs together in one paragraph (no bullet, no line between them)
+are kept as one long entry; splitting them needs the year-then-capital pattern the numbered
+branch does not use. `V07`'s two empty entries are an extraction fault.
+
+---
+
+## 2026-12-03 (4) — a references re-run that stores fewer than it replaced says so (KI-102)
+
+**What.** `reingest._rerun_references` counts the rows it replaces before deleting them and
+passes `replaced` to the extraction record (version 7). A new warning,
+`references_fewer_than_before` (*47 references found, where 50 were stored before*), and the
+summary issue of the same name, on the References card only when not zero (*Lost references when
+re-read*). The re-run's own line adds *— N were stored before*, and a run that finds none no
+longer says *previous references cleared* when there were none. No fix button: another run reads
+the same text. Tests: the warning's three cases (fewer, as many, a record without the fact), an
+integration run that cuts the list from the cached text and re-runs, the summary's issue-filter
+check, the frontend row and `fixFor`.
+
+Live on the scratch home: three dummy rows added to U08's stored list, *Re-run… > References*
+through the scratch API: the row, the record, the summary count and the document page all named
+it; a second run replaced 47 with 47 and the warning went.
+
+**Why.** KI-102's second piece. A re-run replaces a list wholesale by design, and the parser can
+read less than an earlier text gave (a doubled text layer, a list before its heading): the loss
+was silent.
+
+**Rejected.** Refusing a shorter list, or keeping the old rows beside the new: a re-run is asked
+for to replace what an earlier parse got wrong, and inform-don't-block is the house rule. Keeping
+the replaced rows so the user can put them back: the seam for it is `replaced`, but that is a
+store of its own, for when a real case asks.
+
+**Opens.** The rows a run replaced are not kept, so the warning cannot offer them back.
+
+---
+
+## 2026-12-03 (3) — a numbered list set after the next section is read
+
+**What.** `ingest/citations.py` `_list_set_after`: when the references section holds no list (its
+paragraphs are mostly unnumbered and mostly without a year), entries 1, 2, 3, ... are looked for
+after the section's end, in either marker style, and taken when at least three are found and most
+carry a year. Reading order can set a figure, a table and the next section (*Conclusion*) between
+the heading and entry 1, so the section ended before the list began. Three tests on a made-up page:
+the list is read; a list of steps after the section is not; an author-year list is kept over a
+numbered list after it. The first fails on HEAD.
+
+Found by putting the current parser beside the stored rows of the owner's library (read-only):
+most documents with no stored references now read a list, and a few stored lists would get
+shorter on a re-run. Each of those was traced: every revision since `ef2b545` reads the same, so
+the cached text differs from what was parsed when the rows were stored, not the parser. One is
+this shape (its stored entries all read again, numbered without a gap). One has a doubled text
+layer (KI-102). One sets author-year entries before its heading, which no rule claims safely.
+HEAD against the new module: nothing changes on the 53 of the scratch home; on the owner's
+library only the document above.
+
+**Why.** A re-run of References replaces a document's rows wholesale (`reingest.py`), so a list
+the parser no longer finds is lost at the next re-run.
+
+**Rejected.** Taking a numbered list after the section whatever the section holds: an author-year
+list followed by a numbered appendix would be replaced. Requiring a year on every entry found: a
+link-only entry has none (2026-12-03 (2)).
+
+**Opens.** A re-run that would store fewer references than it replaces says nothing about it;
+the record shows the new count only (KI-102).
+
+---
 
 ## 2026-12-03 (2) — a reference entry set past its heading, or only a link, is kept
 

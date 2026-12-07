@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-04 · class: living -->
+<!-- status: archived · updated: 2026-12-07 · class: living -->
 
 # DEVLOG archive index
 
@@ -9,6 +9,17 @@ is off; docs_check rule 17 fails while any archived entry is missing here.
 
 ## DEVLOG-archive-011.md
 
+- **2026-12-04** (6) — `pin-project-lite` 0.2.19: CI's Rust audit was red on a yanked crate
+- **2026-12-04** (5) — a ruled group label stays in its table; a number under a number is a row
+- **2026-12-04** (4) — a table's box stops at its own foot, not the page's footer rule
+- **2026-12-04** (3) — a table cell on two lines stays one cell
+- **2026-12-04** — `dompurify` 3.5.1: two high advisories in the app's answer sanitiser
+- **2026-12-04** — DOCX tables are kept, as grids in their place
+- **2026-12-03** (7) — a caption set across two columns is read whole
+- **2026-12-03** (6) — bold-author lists and broken-up author-year lists are read whole
+- **2026-12-03** (5) — four splits in an author-year list
+- **2026-12-03** (4) — a references re-run that stores fewer than it replaced says so (KI-102)
+- **2026-12-03** (3) — a numbered list set after the next section is read
 - **2026-12-03** (2) — a reference entry set past its heading, or only a link, is kept
 - **2026-12-03** — a reference list set in a table, or split by another column, is read (KI-101)
 - **2026-12-02** (7) — a title that is page text is named, and two more shapes skipped

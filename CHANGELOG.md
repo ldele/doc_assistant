@@ -71,6 +71,10 @@ The engineering record is finer-grained than this file: per-change entries live 
   and a heading broken over two lines stays one heading.
 - **Tables in web pages, EPUB and ODT files are kept as tables**, like DOCX ones, and the
   document's page counts them. A table with a paragraph-sized cell stays text.
+- **A long table is split into parts that each keep its caption and column names** (ADR-072),
+  so a question about one row brings back that part, not the whole table. A table of three or
+  more columns in a DOCX, ODT, EPUB or web page is now kept as a table even when its cells hold
+  paragraphs.
 - **A formula is written once**, as its TeX, where a web page or EPUB used to give it twice.
 - **An EPUB is read in its reading order**, and its title is not repeated.
 

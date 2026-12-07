@@ -212,9 +212,9 @@ def test_docx_keeps_the_text_of_a_table_that_is_not_a_grid(tmp_path: Path) -> No
     assert md.count("table-extracted-by") == 1
 
 
-def test_a_docx_table_longer_than_a_passage_stays_whole_with_its_caption(tmp_path: Path) -> None:
-    """The chunker keeps a DOCX table's block whole with the caption before it, as it does a PDF
-    table's: the caption is what a question finds, the grid holds the values."""
+def test_a_docx_table_longer_than_a_passage_is_cut_into_row_groups(tmp_path: Path) -> None:
+    """The chunker cuts a long DOCX table as it does a PDF table's (ADR-072): every group carries
+    the caption, which is what a question finds, and the header row, which names the values."""
     from docx import Document as DocxDocument
 
     from doc_assistant import config
@@ -233,10 +233,17 @@ def test_a_docx_table_longer_than_a_passage_stays_whole_with_its_caption(tmp_pat
     md = extract_docx(tmp_path / "long.docx")
     assert len(md) > config.PARENT_CHUNK_SIZE
     chunks = build_parent_child_chunks(md, {"filename": "long.docx"})
-    parents = {str(c.metadata.get("parent_text", "")) for c in chunks}
-    holding = [p for p in parents if f"site {rows - 1}" in p]
-    assert len(holding) == 1
-    assert "Table 1. Measurements per site." in holding[0] and "| site 1 |" in holding[0]
+    groups = sorted(
+        {str(c.metadata["parent_text"]) for c in chunks if "| site " in c.metadata["parent_text"]},
+        key=md.find,
+    )
+    assert len(groups) > 1
+    for group in groups:
+        assert len(group) <= config.PARENT_CHUNK_SIZE
+        assert group.startswith("Table 1. Measurements per site.")
+        assert "| site 0 |" in group  # the header row, repeated
+    for r in range(1, rows):
+        assert sum(f"| site {r} |" in g for g in groups) == 1, r
 
 
 def test_docx_table_limits_match_the_pdf_table_finder() -> None:

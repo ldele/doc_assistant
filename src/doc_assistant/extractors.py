@@ -804,6 +804,9 @@ _TEXT_TABLE_END = "<!-- table:{fmt}:table={index}:end -->"
 DOCX_TABLE_MIN_ROWS = 2
 DOCX_TABLE_MIN_COLS = 2
 DOCX_TABLE_MAX_CELL_CHARS = 500
+# A table this wide is a grid even with paragraph-sized cells (ADR-072, point 3). Structural: below
+# it a long-celled table is a label beside a paragraph, which loses nothing as text.
+WIDE_TABLE_MIN_COLS = 3
 # A paragraph that is a table's caption ("Table 2. ...", "Table 2: ..."). The chunker joins a table
 # to the paragraph set one newline before it (``ingest.chunking._split_trailing_paragraph``), so
 # a caption just above its table is set that way, as the PDF splice sets it.
@@ -831,15 +834,21 @@ def _docx_table_rows(table: Any) -> list[list[str]]:
 
 
 def _is_docx_grid(rows: list[list[str]]) -> bool:
-    """True when the rows read as a data table: two rows, two columns holding text, no cell the
-    size of a paragraph (a table used to lay out a page holds prose)."""
+    """True when the rows read as a data table: two rows and two columns holding text.
+
+    A two-column table with a cell the size of a paragraph stays text: a label beside a paragraph
+    (a form, a page laid out in a table) reads as well in order as in a grid. A table of three or
+    more columns is a grid whatever its cells hold, since as text a cell loses which column it
+    was in; the chunker cuts a long one into row groups (ADR-072, point 3).
+    """
     if len(rows) < DOCX_TABLE_MIN_ROWS:
-        return False
-    if any(len(cell) > DOCX_TABLE_MAX_CELL_CHARS for row in rows for cell in row):
         return False
     width = max(len(row) for row in rows)
     filled = sum(1 for col in range(width) if any(col < len(row) and row[col] for row in rows))
-    return filled >= DOCX_TABLE_MIN_COLS
+    if filled < DOCX_TABLE_MIN_COLS:
+        return False
+    long_cell = any(len(cell) > DOCX_TABLE_MAX_CELL_CHARS for row in rows for cell in row)
+    return not long_cell or filled >= WIDE_TABLE_MIN_COLS
 
 
 def _table_block(rows: list[list[str]], index: int, fmt: str) -> str:

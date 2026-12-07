@@ -46,6 +46,32 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-07 (4) — A long table is cut into row groups (ADR-072)
+
+**What.**
+- `ingest/chunking.py`: `_table_row_groups` cuts a framed table over `PARENT_CHUNK_SIZE` into
+  groups of whole rows, each repeating the caption, the frame's opening lines and the header
+  row. A row longer than a passage is a group of its own. Each group carries its span in the
+  cache, and a piece inside it is looked up there or gets no offset.
+- `extractors._is_docx_grid`: a text-format table of three or more columns is framed whatever
+  its cells hold (`WIDE_TABLE_MIN_COLS`); two-column long-celled tables stay text.
+- Tests: `tests/unit/test_chunk_table_groups.py`; the DOCX long-table test asserts groups.
+
+**Measured.** Table passages over 2,000 characters on the public set: PDF 26 → 0, DOCX
+15 → 11 (rows over a passage, up to 3,335), ODT 2 → 0, HTML 4 → 0. Reader grids: DOCX
+0.87 → 0.89, U10's HTML symbol table 0.67 → 1.00; nothing else moved. Table in ADR-072
+*As built*. Retrieval is not yet measured.
+
+**Why.** A framed table was one passage whatever its length: one row of V10's Table 1 cost the
+answer prompt 9,711 characters. The owner judged wide tables worth their own change and took
+all six ADR-072 points as recommended.
+
+**Rejected.** Labelled cells for long rows (a second form of a table); a larger passage for
+tables (a locked setting).
+
+**Opens.** The retrieval measure before ADR-072 is accepted as built; the header on each
+embedded piece (point 5), a retrieval experiment of its own.
+
 ## 2026-12-07 (3) — `filelock` 4.3.3, `serde_json` 1.0.157: both audits red on new advisories
 
 **What.** `uv.lock`: `filelock` 4.2.4 → 4.3.3 (`uv lock --upgrade-package filelock`); the

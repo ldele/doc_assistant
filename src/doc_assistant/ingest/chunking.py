@@ -8,6 +8,7 @@ No DB or filesystem: given text in, chunks/metadata out.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import Any
 
 from langchain_core.documents import Document
@@ -181,7 +182,70 @@ def locate_span(haystack: str, needle: str, cursor: int = 0) -> tuple[int, int] 
     return span if _span_holds(haystack, span, stripped) else None
 
 
-def _table_aware_parents(text: str) -> list[str]:
+#: A GitHub-flavoured separator row (``| --- | :--: |``): the line under a framed table's header.
+_TABLE_SEPARATOR_ROW = re.compile(r"^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*$")
+
+
+@dataclass(frozen=True)
+class _Parent:
+    """One parent passage, and where it sits in the cached text when that is known by
+    construction (a table's row group, ADR-072) rather than found afterwards."""
+
+    text: str
+    span: tuple[int, int] | None = None
+
+
+def _table_row_groups(caption: str, text: str, start: int, end: int) -> list[_Parent] | None:
+    """A framed table longer than a passage, cut into groups of whole rows (ADR-072).
+
+    Each group repeats the caption, the frame's opening lines, the header row and its separator,
+    then takes as many whole rows as fit ``config.PARENT_CHUNK_SIZE``; a row longer than that is
+    kept whole in a group of its own (point 2). ``None`` when the block fits a passage, or has no
+    header row to repeat: the caller then keeps it whole, as before ADR-072.
+
+    Every group's span runs from its first row to its last in ``text`` (point 4); the first group's
+    also covers the caption and header, which sit just before its rows there. A later group repeats
+    the header, so its text is not a substring of ``text`` and could not be located afterwards.
+    """
+    limit = config.PARENT_CHUNK_SIZE
+    block = text[start:end]
+    if len(caption) + len(block) <= limit:
+        return None
+    lines: list[tuple[int, str]] = []  # (offset in ``text``, line)
+    offset = start
+    for line in block.split("\n"):
+        lines.append((offset, line))
+        offset += len(line) + 1
+    sep = next((i for i, (_, line) in enumerate(lines) if _TABLE_SEPARATOR_ROW.match(line)), None)
+    if sep is None or sep < 2 or sep >= len(lines) - 2:
+        return None  # no header row above the separator, or no row between it and the frame's end
+    head = "\n".join(line for _, line in lines[: sep + 1])
+    closing = lines[-1][1]
+    rows = [(at, line) for at, line in lines[sep + 1 : -1] if line.strip()]
+    if not rows:
+        return None
+    fixed = len(caption) + len(head) + len(closing) + 2
+
+    groups: list[list[tuple[int, str]]] = [[]]
+    size = fixed
+    for row in rows:
+        if groups[-1] and size + len(row[1]) + 1 > limit:
+            groups.append([])
+            size = fixed
+        groups[-1].append(row)
+        size += len(row[1]) + 1
+
+    parents: list[_Parent] = []
+    for n, group in enumerate(groups):
+        body = "\n".join(line for _, line in group)
+        first_at = start - len(caption) if n == 0 else group[0][0]
+        last_at = group[-1][0] + len(group[-1][1])
+        group_text = "\n".join((caption + head, body, closing)).strip()
+        parents.append(_Parent(group_text, (first_at, last_at)))
+    return parents
+
+
+def _table_aware_parents(text: str) -> list[_Parent]:
     """Split ``text`` into parent passages, keeping spliced tables retrievable.
 
     Each spliced table block (``<!-- table:<engine>:page=N:begin -->`` … ``:end -->``)
@@ -194,22 +258,30 @@ def _table_aware_parents(text: str) -> list[str]:
     Binding caption + grid into one atomic parent makes the caption child map straight
     back to the values. Non-table prose is chunked normally. See docs/DEVLOG.md
     2026-06-06.
+
+    **A table longer than a passage is cut into row groups** (ADR-072,
+    ``_table_row_groups``), each carrying the caption and the header row, so neither is lost
+    and one row no longer costs the answer prompt the whole table.
     """
-    parents: list[str] = []
+    parents: list[_Parent] = []
     cursor = 0
     for m in TABLE_BLOCK_RE.finditer(text):
         head, caption = _split_trailing_paragraph(text[cursor : m.start()])
         if len(caption.strip()) > _MAX_ABSORBED_CAPTION_CHARS:
             head, caption = head + caption, ""  # too long to be a caption — leave it
         if head.strip():
-            parents.extend(_pc_parent_splitter.split_text(head))
-        block = (caption + m.group(0)).strip()
-        if block:
-            parents.append(block)
+            parents.extend(_Parent(p) for p in _pc_parent_splitter.split_text(head))
+        groups = _table_row_groups(caption, text, m.start(), m.end())
+        if groups is not None:
+            parents.extend(groups)
+        else:
+            block = (caption + m.group(0)).strip()
+            if block:
+                parents.append(_Parent(block))
         cursor = m.end()
     tail = text[cursor:]
     if tail.strip():
-        parents.extend(_pc_parent_splitter.split_text(tail))
+        parents.extend(_Parent(p) for p in _pc_parent_splitter.split_text(tail))
     return parents
 
 
@@ -256,8 +328,9 @@ def build_parent_child_chunks(text: str, base_metadata: dict[str, Any]) -> list[
     parents = _table_aware_parents(text)
     children: list[Document] = []
     parent_cursor = 0
-    for parent_idx, parent_text in enumerate(parents):
-        parent_span = locate_span(text, parent_text, parent_cursor)
+    for parent_idx, parent in enumerate(parents):
+        parent_text = parent.text
+        parent_span = parent.span or locate_span(text, parent_text, parent_cursor)
         if parent_span is not None:
             parent_cursor = parent_span[0] + 1
 
@@ -267,9 +340,20 @@ def build_parent_child_chunks(text: str, base_metadata: dict[str, Any]) -> list[
         child_idx = 0
         child_cursor = 0
         for child_text in _pc_child_splitter.split_text(parent_text):
-            child_span = locate_span(parent_text, child_text, child_cursor)
-            if child_span is not None:
-                child_cursor = child_span[0] + 1
+            if parent.span is not None:
+                # A row group (ADR-072) repeats its caption and header, so an offset inside it is
+                # not an offset into the cache: find the child in the cache itself, inside the
+                # group's own span, or give it none.
+                g_start, g_end = parent.span
+                found = locate_span(text, child_text, max(child_cursor, g_start))
+                child_span = None
+                if found is not None and g_start <= found[0] and found[1] <= g_end:
+                    child_span = (found[0] - g_start, found[1] - g_start)
+                    child_cursor = found[0] + 1
+            else:
+                child_span = locate_span(parent_text, child_text, child_cursor)
+                if child_span is not None:
+                    child_cursor = child_span[0] + 1
 
             clean_child = clean_chunk_text(child_text)
             if not clean_child:

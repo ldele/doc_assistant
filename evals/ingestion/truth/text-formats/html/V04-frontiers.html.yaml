@@ -1,0 +1,248 @@
+file: html/V04-frontiers.html
+sha256: b7f7203c34a79d52a0f7c5329591558cd2ced960c2138b3a2e9d392fe800e13f
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- body root div.ArticleContent; the outline menu, toolbars and side columns are furniture
+- references 32, as in the publisher XML (eda/jats/V04, 32 <ref>)
+- tables 3, as the XML's 3 table-wrap
+remarks:
+- the closing Summary block (keywords, citation, dates, copyright, publisher's note) is body
+title_metadata: 'Frontiers | Screening-positive subclinical eating disorder symptoms and associated factors among
+  high school students: a cross-sectional study'
+title: 'Screening-positive subclinical eating disorder symptoms and associated factors among high school students:
+  a cross-sectional study'
+headings:
+- level: 2
+  text: Abstract
+- level: 2
+  text: 1 Introduction
+- level: 2
+  text: 2 Participants and methods
+- level: 3
+  text: 2.1 Participants
+- level: 3
+  text: 2.2 Survey procedures
+- level: 4
+  text: 2.2.1 General information
+- level: 4
+  text: 2.2.2 Subclinical eating disorder symptoms
+- level: 4
+  text: 2.2.3 Body image perception
+- level: 4
+  text: 2.2.4 Depressive symptoms
+- level: 4
+  text: 2.2.5 Anxiety symptoms
+- level: 4
+  text: 2.2.6 Mental health literacy questionnaire
+- level: 3
+  text: 2.3 Statistical analysis
+- level: 2
+  text: 3 Results
+- level: 3
+  text: 3.1 Univariate analysis of subclinical eating disorder symptoms among high school students
+- level: 3
+  text: 3.2 GEE analysis of factors associated with screening-positive SCED symptoms
+- level: 2
+  text: 4 Discussion
+- level: 2
+  text: Statements
+- level: 3
+  text: Data availability statement
+- level: 3
+  text: Ethics statement
+- level: 3
+  text: Author contributions
+- level: 3
+  text: Funding
+- level: 3
+  text: Acknowledgments
+- level: 3
+  text: Conflict of interest
+- level: 3
+  text: Generative AI statement
+- level: 3
+  text: Publisher’s note
+- level: 3
+  text: Supplementary material
+- level: 2
+  text: References
+- level: 2
+  text: Summary
+sections:
+- heading: Abstract
+  sentences: 17
+  first: Subclinical eating disorder (SCED) symptoms are common among adolescents and may be associated with adverse
+    psychological and behavioral outcomes.
+  last: These findings support multidimensional school-based screening and health education while recognizing that
+    the EDE-Q threshold identifies a screening-defined condition rather than a clinical diagnosis.
+- heading: 1 Introduction
+  sentences: 25
+  first: Eating disorders are a group of mental disorders characterized by abnormal eating behaviors.
+  last: By examining these factors within a single analytical framework, the study sought to provide evidence for
+    the early identification and multidimensional prevention of SCED symptoms among adolescents.
+- heading: 2 Participants and methods
+  sentences: 0
+- heading: 2.1 Participants
+  sentences: 9
+  first: In December 2023, a stratified random cluster sampling method was used to recruit students from high schools
+    in Yangzhou, Jiangsu Province, China, based on the population distribution across municipal districts and counties.
+  last: Informed consent was obtained from both the participating students and their parents or legal guardians.
+- heading: 2.2 Survey procedures
+  sentences: 3
+  first: All personnel responsible for questionnaire administration received standardized training before data collection.
+  last: Students independently scanned the QR code, completed the questionnaire online, and submitted their responses.
+- heading: 2.2.1 General information
+  sentences: 12
+  first: A self-developed questionnaire was used to collect information on sex, grade, self-reported height and
+    weight, only-child status, duration of physical exercise, and sleep.
+  last: In the present study, the PSQI demonstrated good internal consistency, with a Cronbach’s α coefficient of
+    0.816.
+- heading: 2.2.2 Subclinical eating disorder symptoms
+  sentences: 7
+  first: Subclinical eating disorder (SCED) symptoms were assessed using the Eating Disorder Examination Questionnaire
+    6.0 (EDE-Q 6.0) (Gu et al., 2017).
+  last: In the present study, the EDE-Q 6.0 demonstrated high internal consistency, with a Cronbach’s α coefficient
+    of 0.955.
+- heading: 2.2.3 Body image perception
+  sentences: 9
+  first: Body image was assessed using the Ma Body Figure Scale (Fu et al., 2014), which comprises seven silhouettes
+    ranging from smaller to larger body size.
+  last: Because this measure was derived from BMI category, the two variables were not statistically independent;
+    both were retained to represent distinct constructs, with multicollinearity assessed using variance inflation
+    factors.
+- heading: 2.2.4 Depressive symptoms
+  sentences: 5
+  first: Depressive symptoms over the previous 2 weeks were assessed using the Children’s Depression Inventory–Short
+    Form (CDI-S) (Yu and Li, 2000).
+  last: In the present study, the CDI-S demonstrated good internal consistency, with a Cronbach’s α coefficient
+    of 0.810.
+- heading: 2.2.5 Anxiety symptoms
+  sentences: 6
+  first: Anxiety symptoms were assessed using the Spence Children’s Anxiety Scale–Short Version (SCAS-S) (Liu et
+    al., 2022).
+  last: In the present study, Cronbach’s α coefficients for the overall scale and its five dimensions ranged from
+    0.736 to 0.932.
+- heading: 2.2.6 Mental health literacy questionnaire
+  sentences: 5
+  first: Mental health literacy was assessed using the National Mental Health Literacy Questionnaire developed by
+    the Institute of Psychology, Chinese Academy of Sciences (Institute of Psychology, Chinese Academy of Sciences,
+    n.d).
+  last: In the present study, Cronbach’s α coefficients were 0.798 for the overall questionnaire, 0.781 for mental
+    health knowledge, 0.893 for self-assessment, and 0.584 for case analysis.
+- heading: 2.3 Statistical analysis
+  sentences: 11
+  first: Statistical analyses were performed using SPSS version 25.0 (IBM Corp., Armonk, NY, USA) and Python statsmodels.
+  last: All tests were two-sided, with p < 0.05 considered statistically significant.
+- heading: 3 Results
+  sentences: 11
+  first: A total of 2,718 questionnaires were collected.
+  last: Categories sharing the same letter do not differ significantly, whereas categories with different letters
+    differ significantly (adjusted p < 0.05).
+- heading: 3.1 Univariate analysis of subclinical eating disorder symptoms among high school students
+  sentences: 14
+  first: A total of 645 high school students (24.1%) had an EDE-Q 6.0 global score ≥1.27 and were classified as
+    screening-positive for SCED symptoms.
+  last: Comparisons of screening-positive SCED symptoms according to participant characteristics are presented in
+    Table 1.
+- heading: 3.2 GEE analysis of factors associated with screening-positive SCED symptoms
+  sentences: 16
+  first: 'In the school-clustered GEE model, female sex was associated with higher odds of screening-positive SCED
+    symptoms (OR = 1.351, 95% CI: 1.109–1.645).'
+  last: These model-fit statistics refer to the auxiliary logistic regression model rather than the GEE model.
+- heading: 4 Discussion
+  sentences: 37
+  first: High school students are at an important developmental stage characterized by increasing academic demands,
+    the formation of self-identity, and growing attention to body image (Li et al., 2025).
+  last: These findings suggest that school-based early identification and health education may benefit from integrating
+    attention to weight and body image with emotional wellbeing, sleep, and mental health literacy.
+- heading: Statements
+  sentences: 0
+- heading: Data availability statement
+  sentences: 1
+  first: The raw data supporting the conclusions of this article will be made available by the authors, without
+    undue reservation.
+- heading: Ethics statement
+  sentences: 4
+  first: The studies involving humans were reviewed and approved by the Ethics Committee of the School of Nursing,
+    Yangzhou University (Approval No.
+  last: Written informed consent for participation in this study was provided by the participants’ legal guardians/next
+    of kin.
+- heading: Author contributions
+  sentences: 8
+  first: 'SL: Writing – original draft, Writing – review & editing.'
+  last: 'JW: Writing – review & editing.'
+- heading: Funding
+  sentences: 3
+  first: The author(s) declared that financial support was received for this work and/or its publication.
+  last: Ym2023091) and the Survey on Mental Health Promotion among Children and Adolescents in Yangzhou.
+- heading: Acknowledgments
+  sentences: 1
+  first: The authors thank the participating schools, teachers, and students for their support and participation
+    in this study.
+- heading: Conflict of interest
+  sentences: 1
+  first: The author(s) declared that this work was conducted in the absence of any commercial or financial relationships
+    that could be construed as a potential conflict of interest.
+- heading: Generative AI statement
+  sentences: 6
+  first: The author(s) declared that Generative AI was used in the creation of this manuscript.
+  last: If you identify any issues, please contact us.
+- heading: Publisher’s note
+  sentences: 2
+  first: All claims expressed in this article are solely those of the authors and do not necessarily represent those
+    of their affiliated organizations, or those of the publisher, the editors and the reviewers.
+  last: Any product that may be evaluated in this article, or claim that may be made by its manufacturer, is not
+    guaranteed or endorsed by the publisher.
+- heading: Supplementary material
+  sentences: 1
+  first: 'The Supplementary material for this article can be found online at: https://www.frontiersin.org/articles/10.3389/fpsyg.2026.2008072/full#supplementary-material'
+- heading: References
+  sentences: 0
+- heading: Summary
+  sentences: 34
+  first: high school students, subclinical eating disorder symptoms, body image misperception, anxiety symptoms,
+    depressive symptoms
+  last: Any product that may be evaluated in this article or claim that may be made by its manufacturer is not guaranteed
+    or endorsed by the publisher.
+tables:
+- rows: 21
+  cols: 7
+  first_cell: Group
+- rows: 11
+  cols: 2
+  first_cell: Item
+- rows: 16
+  cols: 7
+  first_cell: Independent variable
+notes: {}
+references:
+  count: 32
+  samples:
+  - 1 BaoJ.GanP.FengJ.WangY.LuoY.ZangY. (2025). The burden of eating disorder risk i
+  - 2 BarbierikL.Bacikova-SleskovaM.PetrovovaV. (2023). The role of social appearanc
+  - 3 BodegaP.de Cos-GandoyA.Fernández-AlviraJ. M.Fernández-JiménezR.MorenoL. A.Sant
+lists:
+  lists: 0
+  items: 0
+furniture:
+- kind: navigation
+  string: Frontiers in Psychology
+- kind: navigation
+  string: About us
+- kind: navigation
+  string: Download other format
+- kind: footer
+  string: Author guidelines
+- kind: footer
+  string: Services for authors
+- kind: sidebar
+  string: ORIGINAL RESEARCH article
+- kind: sidebar
+  string: Front. Psychol., 02 November 2026
+- kind: sidebar
+  string: Article metrics
+- kind: sidebar
+  string: View details
+extras: {}
+flags: []

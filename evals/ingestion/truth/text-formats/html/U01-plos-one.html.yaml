@@ -1,0 +1,283 @@
+file: html/U01-plos-one.html
+sha256: fd6878ca943bab5606f487cff2292ed871882f2c685b636d2ff0e9b04b2adc2c
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- body root div#artText; every furniture string is outside it (nav, header, footer, aside)
+- references 97, as in the publisher XML (eda/jats/U01, 97 <ref>)
+- tables: none as a grid on the page; 3 shown as images with captions, as the XML's 3
+remarks:
+- the article information (citation, editor, dates, copyright, data availability, funding, competing interests)
+  sits under the Abstract heading on the page and counts as body
+title_metadata: Using GIS, remote-sensing and linear modeling to prioritize spatially explicit action against erosion
+  and sediment transport within Lake Victoria watershed in Kenya | PLOS One
+title: Using GIS, remote-sensing and linear modeling to prioritize spatially explicit action against erosion and
+  sediment transport within Lake Victoria watershed in Kenya
+tables_as_images: 3
+headings:
+- level: 2
+  text: Abstract
+- level: 2
+  text: Introduction
+- level: 2
+  text: Methodology
+- level: 3
+  text: Study area
+- level: 3
+  text: Spatial data acquisition and processing
+- level: 3
+  text: Statistical analyses
+- level: 4
+  text: Net erosion indicator (NEI).
+- level: 3
+  text: Sediment transport index (STI)
+- level: 3
+  text: Determining overall erosivity potential (ErPot)
+- level: 3
+  text: Modeling influence of topographic and LULC parameters on erosion and sediment transport
+- level: 3
+  text: Ethics approval and informed consent
+- level: 2
+  text: Results
+- level: 3
+  text: Stream channel network and sub-watershed) delineation
+- level: 3
+  text: Sub-watershed rankings for their contribution to overall NEI, STI and ErPot
+- level: 3
+  text: Predictive models of topographic and LULC parameter influences
+- level: 4
+  text: Independent effects of NEI and STI.
+- level: 3
+  text: The effects of erosion potential (ErPOT) – NEI and STI combined
+- level: 2
+  text: Discussion
+- level: 3
+  text: Sub-watershed rankings for erosivity and sediment transport
+- level: 3
+  text: Predicting major drivers of potential erosivity and sediment transport
+- level: 4
+  text: Net erosion indicator (NEI).
+- level: 4
+  text: Sediment transport index.
+- level: 4
+  text: Overall erosivity potential (ErPot).
+- level: 3
+  text: Zonal prioritization and focus for catchment restoration and management
+- level: 2
+  text: Conclusion and recommendations
+- level: 2
+  text: Supporting information
+- level: 3
+  text: S1 Fig. Results of model fit diagnostic tests, indicating observed Quantile-Quantile and DHARMa residual
+    plots for data distribution, (KS), dispersion and outliers against expected scenarios, for the three response
+    variables A) The fit for the net erosion indicator – NEI; B) The fit for sediment transport index – STI; and
+    C) overall erosivity potential – ErPot.
+- level: 3
+  text: S2 Fig. Variance Inflation Factor (VIF) test results for variables retained after selecting best models.
+- level: 3
+  text: S1 File. List of the best models selected with the respective retained variables for regression modelling.
+- level: 3
+  text: S2 File. Table detailing types, formats and sources of datasets used in the study.
+- level: 2
+  text: Acknowledgments
+- level: 2
+  text: References
+sections:
+- heading: Abstract
+  sentences: 19
+  first: Watershed degradation from human encroachment is a worldwide phenomenon and a keystone driver of erosion,
+    transport and deposition of sediment material into downstream lakes and other water bodies.
+  last: 'Competing interests: The authors have declared that no competing interests exist.'
+- heading: Introduction
+  sentences: 40
+  first: The growing global demand for food for the correspondingly escalating human populations continues to exert
+    pressure on land-based agricultural systems in the backdrop of increasing challenges relating to dwindling soil
+    qualities, high costs of production and changing weather patterns [1–4].
+  last: c) Erosion and sediment transport processes are less profoundly influenced by land-use-land-cover (LULC)
+    than by topographic and geomorphic parameters, given that the latter are relatively less dynamic and longer-term
+    in nature
+- heading: Methodology
+  sentences: 0
+- heading: Study area
+  sentences: 10
+  first: Lake Victoria is the second largest freshwater lake in the world, straddling the 3 east African states
+    of Kenya, Uganda and Tanzania (Fig 1).
+  last: Several of the extensively hilly, mountainous and other highly-elevated areas within this region constitute
+    the western-Kenya zone of the country’s most strategically important natural water sources, also known as Water
+    Towers (KNBS, 2023).
+- heading: Spatial data acquisition and processing
+  sentences: 20
+  first: Spatial data were obtained from diverse sources including the Kenya Meteorological Department, the World
+    Resources Institute Open Data (majority of the shapefiles); the Kenya National Bureaus of Statistics (KNBS);
+    the East African Regional Center for Mapping Of Resources for Development; RCMRD (the Kenya crop-cover mask
+    layer); the County Government of Kisumu; Friends of Lake Victoria (OSIENALA); and Google Maps archives.
+  last: The second set of raster datasets of the clipped and re-projected 90-m spatial resolution srtm DEM and hillshade,
+    was used to derive data on slope gradient, terrain ruggedness indices (TRI) and general elevation for each sub-watershed
+    [52,53].
+- heading: Statistical analyses
+  sentences: 0
+- heading: Net erosion indicator (NEI).
+  sentences: 8
+  first: The fundamental physical and ecological role of each of the key selected topographical and LULC parameters
+    was taken into consideration in calculating the rank value of each sub-watershed for its role in contributing
+    to overall water-mediated erosion towards Lake Victoria.
+  last: The selection of this range of topographic and LULC parameters for determining net erosion indicator was
+    guided by the range of variables outlined by the United Nations Educational, Scientific and Cultural Organization
+    (UNESCO) International Sediment Initiative’s assessment report on key drivers of erosion and sediment movement
+    across regions of the world that are regarded as the global erosion hotspots [33].
+- heading: Sediment transport index (STI)
+  sentences: 4
+  first: 'For each sub-watershed, the sediment transport index (the downward movement of soil particles and other
+    material of various sizes [36,57], with or without agency of water – including other geomorphic processes that
+    loosen the earth surface and trigger downward movement of suspended and non-suspended material under gravity
+    – such as landslides, tremors, cultivation, construction or demolition activity) was calculated from the relationship:'
+  last: The flow accumulation raster was itself derived the watershed slope raster, corrected to remove zero or
+    nodata values (QGIS Development Team (2026).
+- heading: Determining overall erosivity potential (ErPot)
+  sentences: 3
+  first: The overall erosivity potential for each sub-watershed was calculated as the combined sum of the net erosion
+    indicator (NEI]) and sediment transport index (STI).
+  last: where ErPot = overall potential of the sub-watershed to contribute to erosion and transportation of eroded
+    material towards Lake Victoria; NEI = the net erosion indicator; STI – sediment transport index The
+- heading: Modeling influence of topographic and LULC parameters on erosion and sediment transport
+  sentences: 13
+  first: Predictive statistical models were developed for assessing linkage patterns between the topographic features
+    and LULC parameters on one hand, and overall potential incidences or severity of net surface erosion (NEI) and
+    sediment transport (STI) on the other, both independently as well as in combination.
+  last: All significant effects were evaluated at p ≤ 0.05.
+- heading: Ethics approval and informed consent
+  sentences: 2
+  first: As the study did not involve any handling of animal or human subjects, no formal ethical approval was required
+    from the Ethics Committee of the National Museums of Kenya or the Kenya Wildlife Service.
+  last: Informed consent was obtained verbally from relevant administrative representatives of all the respective
+    counties included in this study.
+- heading: Results
+  sentences: 0
+- heading: Stream channel network and sub-watershed) delineation
+  sentences: 4
+  first: A total of ten main sub-watershed was delineated, constituting the key or upslope areas of various sizes
+    associated with corresponding major rivers draining the Lake Victoria watershed (or catchment) on the Kenyan
+    territorial side (Table 1, Fig 3).
+- heading: Sub-watershed rankings for their contribution to overall NEI, STI and ErPot
+  sentences: 6
+  first: The rank profiles for each of the sub-catchments in terms of their contribution to net erosion indicator
+    (NEI), sediment transport index (STI) and overall erosivity potential (ErPot), are as shown in Fig 4, generally
+    demonstrating that topographic and LULC parameters contribute in different ways and magnitudes to NEI, STI and
+    ErPot.
+  last: Implicitly these ranks reflect corresponding sub-watershed-level rank priorities for potential action aimed
+    at rehabilitating habitat for overall conserving the wider overall lake catchment.
+- heading: Predictive models of topographic and LULC parameter influences
+  sentences: 0
+- heading: Independent effects of NEI and STI.
+  sentences: 13
+  first: Whereas slope angle, area covered by crops and urban infrastructure were predicted to enhance net erosion
+    indicator index (Table 2, Fig 5 A-C), degree of terrain unevenness (terrain ruggedness index) size of forest
+    cover and presence of wetland habitat were predicted to mitigate net erosion across all sub-watersheds (Table
+    2, Fig 5 C-F).
+  last: The other variables did not show any predicted bearing on sediment transport scales.
+- heading: The effects of erosion potential (ErPOT) – NEI and STI combined
+  sentences: 9
+  first: The overall potential for erosion and sediment transport, representing the combination of NEI and STI showed
+    a predicted positive response primarily to size of sub-watershed area and extent of crop cover but also height
+    above sea level and urban development (Table 3; Fig 7A-D), but was predicted to be significantly mitigated only
+    by total area covered by forest (Table 3; Fig 7E).
+  last: Sub-watershed area size; B) Area covered by cropland; C) Elevation; D) Urban infrastructure; and E) Total
+    area covered by forest.
+- heading: Discussion
+  sentences: 0
+- heading: Sub-watershed rankings for erosivity and sediment transport
+  sentences: 5
+  first: The scale and magnitude of both sediment transport index (STI) and overall erosivity potential (ErPot)
+    were directly correlated to sub-watershed size, which reflects the substantially dominant of geomorphic factors
+    as seen in the formula, rather than the effects of LULCs, in determining the scale of STI and hence ErPot.
+  last: Accordingly, larger watersheds with sounder land-use practices may be less vulnerable to effects of erosion
+    than the case for smaller ones which are subjected to non-favorable land-use forms, in spite of slope gradient
+    size [59,68].
+- heading: Predicting major drivers of potential erosivity and sediment transport
+  sentences: 0
+- heading: Net erosion indicator (NEI).
+  sentences: 11
+  first: The primary positive driver of net erosion indicator was the proportion of landscape covered by cropland,
+    underscoring the significant role that conversion of natural habitat to agriculture plays in promoting surface
+    erosion.
+  last: Wetlands may not only reduce mobility of small-sized loose material but also process and retain it in form
+    of richer soil and in the process, expand itself and therefore enhance its own capacity to trap further inputs
+    or larger material [80–82].
+- heading: Sediment transport index.
+  sentences: 11
+  first: On the other hand, sediment transportation alone was essentially boosted by geological and hydrological
+    factors, basically slope gradient and upslope area size of sub-watershed, no important enhancing roles for crop
+    cover or urban expansion.
+  last: This is because such parameters may be instrumental in reducing overall sediment connectivity which is typically
+    facilitated through the existing stream channel networks [90–92].
+- heading: Overall erosivity potential (ErPot).
+  sentences: 3
+  first: Like STI alone, the combination of net erosion indicator and sediment transport index also, showed a predicted
+    positive response to sub-watershed area size and crop cover size as well as urban infrastructure and elevation.
+  last: This further concretizes the overall negative implications of agricultural activity and potential expansion
+    of urban areas within lake catchment zones.
+- heading: Zonal prioritization and focus for catchment restoration and management
+  sentences: 5
+  first: The observed positive linkage between overall erosivity potential and cropland size or urban development
+    on the one hand, and negative linkage to forest cover, on the other, is reflected in the identities of the sub-watersheds
+    that ranked highest in potential erosivity.
+  last: By comparison, sediment transport indices and overall erosivity potential showed direct and straight forward
+    correlation to sub-catchment area size Therefore, the highest overall prioritization for staving off STI and
+    ErPot should be focused on the larger sub-watersheds namely the Mara and the Yala zones and the Nzoia.
+- heading: Conclusion and recommendations
+  sentences: 7
+  first: In general, LULC parameters were comparatively more impactful for erosion and sediment transport processes
+    as compared to topographic and geomorphic factors.
+  last: These results are readily applicable in a broader sense as a foundation for trend-monitoring initiatives
+    on erosion and sediment transport processes, and controlling key LULC linkages towards staving off the rate
+    of deposition across the Lake Victoria region as a whole, and in similar tropical lacustrine habitats worldwide.
+- heading: Supporting information
+  sentences: 0
+- heading: S1 Fig. Results of model fit diagnostic tests, indicating observed Quantile-Quantile and DHARMa residual
+    plots for data distribution, (KS), dispersion and outliers against expected scenarios, for the three response
+    variables A) The fit for the net erosion indicator – NEI; B) The fit for sediment transport index – STI; and
+    C) overall erosivity potential – ErPot.
+  sentences: 2
+- heading: S2 Fig. Variance Inflation Factor (VIF) test results for variables retained after selecting best models.
+  sentences: 2
+- heading: S1 File. List of the best models selected with the respective retained variables for regression modelling.
+  sentences: 3
+  first: '(NOTE: log = logarithm to base 10; tri = terrain ruggedness index; slope = mean slope gradient; elev =
+    mean elevation; forestcover = total aarea covered by non-plantation forest; cropcover = total area covered by
+    cropland; wetlandcover; total area covered by wetland habitat; urbancover = total area covered by urban infrastructure;).'
+- heading: S2 File. Table detailing types, formats and sources of datasets used in the study.
+  sentences: 2
+- heading: Acknowledgments
+  sentences: 1
+- heading: References
+  sentences: 0
+tables: []
+notes: {}
+references:
+  count: 97
+  samples:
+  - '1. Ashraf J, Javed A. Food security and environmental degradation: Do institutio'
+  - 2. Nguyen TT, Grote U, Neubacher F, Rahut DB, Do MH, Paudel GP. Security risks f
+  - 3. Guiné RPF. The Challenges and Strategies of Food Security under Global Change
+lists:
+  lists: 12
+  items: 26
+furniture:
+- kind: navigation
+  string: Getting Started
+- kind: navigation
+  string: Submission Guidelines
+- kind: header
+  string: Skip to main content
+- kind: header
+  string: Getting Started
+- kind: footer
+  string: PLOS Aging and Health
+- kind: footer
+  string: PLOS Biology
+- kind: sidebar
+  string: Download PDF
+- kind: sidebar
+  string: Subject Areas
+extras: {}
+flags: []

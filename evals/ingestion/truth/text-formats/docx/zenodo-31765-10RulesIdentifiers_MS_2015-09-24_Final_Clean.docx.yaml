@@ -1,0 +1,139 @@
+file: docx/zenodo-31765-10RulesIdentifiers_MS_2015-09-24_Final_Clean.docx
+sha256: d27cb6868923246393d72274da8959142a68e7112446b6943cc7cbdf6851dec7
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- the manuscript has no title page; the body opens at Introduction
+- the rules are Heading 2 and Acknowledgments and References Heading 1, as styled
+- the rule-summary box is a one-column layout table, its text body
+headings:
+- level: 2
+  text: Introduction
+- level: 2
+  text: 'Rule 1: Use established identifiers'
+- level: 2
+  text: 'Rule 2: Design identifiers for diverse uses by others'
+- level: 2
+  text: 'Rule 3: Help local identifiers travel well by documenting Prefix and Namespace'
+- level: 2
+  text: 'Rule 4: Opt for simple, durable web resolution'
+- level: 2
+  text: 'Rule 5: Avoid embedding meaning'
+- level: 2
+  text: 'Rule 6: Make URIs clear and findable'
+- level: 2
+  text: 'Rule 7: Implement a version-management policy'
+- level: 2
+  text: 'Rule 8: Do not reassign or delete identifiers'
+- level: 2
+  text: 'Rule 9: Document the identifiers you issue and use'
+- level: 2
+  text: 'Rule 10: Reference responsibly'
+- level: 2
+  text: Conclusion
+- level: 1
+  text: Acknowledgments
+- level: 1
+  text: References
+sections:
+- heading: Introduction
+  sentences: 35
+  first: Life science data is evolving to be ever larger, more distributed, and more natively web-based.
+  last: A summary of the 10 simple rules
+- heading: 'Rule 1: Use established identifiers'
+  sentences: 6
+  first: If you manage an online database (repository, registry, or knowledgebase), you are likely to have new entities
+    to identify.
+  last: Wherever possible, reference well-established identifiers (even problematic ones; see Rule 10) rather than
+    creating new ones.
+- heading: 'Rule 2: Design identifiers for diverse uses by others'
+  sentences: 20
+  first: Pre-existing identifiers should be referenced without modifications (see Rule 10).
+  last: This guards against certain CURIE parsers splitting inappropriately.
+- heading: 'Rule 3: Help local identifiers travel well by documenting Prefix and Namespace'
+  sentences: 41
+  first: 'Data does not live in silos: it is reused, broken into parts and integrated with other data, most notably
+    in database external references (aka “XRefs”), in the Semantic Web, and in publications (articles and research
+    datasets).'
+  last: Desirable characteristics for database identifiers in the life sciences
+- heading: 'Rule 4: Opt for simple, durable web resolution'
+  sentences: 19
+  first: If you are a database provider, you must implement a resolving namespace (Fig.
+  last: In each case, the URI can be algorithmically derived from the CURIE, and the LRI itself is included (unmodified)
+    within the URI.
+- heading: 'Rule 5: Avoid embedding meaning'
+  sentences: 8
+  first: The structure and scope of collections evolve, as does scientific understanding; minimizing the meaning
+    embedded in identifiers makes them less vulnerable to obsoletion.
+  last: This information must be provided as an available description and encoded where possible, using metadata
+    landing pages [2][13].
+- heading: 'Rule 6: Make URIs clear and findable'
+  sentences: 6
+  first: Make URIs obvious to users, especially where these differ from access URLs or application pages.
+  last: Although it is good practice for each database website to include general citation guidance for users, it
+    is ideal to provide a “cite this” button at the level of each record.
+- heading: 'Rule 7: Implement a version-management policy'
+  sentences: 14
+  first: Changes in data resources impact how they can be referenced and used.
+  last: Recommendation for database-release versioning with URIs
+- heading: 'Rule 8: Do not reassign or delete identifiers'
+  sentences: 10
+  first: Identifiers generated and publicly advertised must never be reassigned to a different record or deleted.
+  last: In the meantime, consider Table 3 recommendations.
+- heading: 'Rule 9: Document the identifiers you issue and use'
+  sentences: 5
+  first: The global-scale identification cycle is a shared responsibility and provider/consumer roles often overlap
+    in the context of data integration.
+  last: For examples of such documentation see ChEMBL[17] and Monarch[18] ; the format may vary.
+- heading: 'Rule 10: Reference responsibly'
+  sentences: 13
+  first: 'The final rule describes referencing recommendations for data redistributors: data aggregators, who collect
+    information from different sources and re-display it; data publishers, who disseminate scientific knowledge
+    through publications; and online reference material.'
+  last: If the original provider does not fix the broken link, the reference to it should be marked obsolete both
+    visibly (for user interaction/interpretation), and within any accompanying metadata (for computational interaction/propagation).
+- heading: Conclusion
+  sentences: 4
+  first: Better identifier design, provisioning, documentation, and referencing can address many of the identifier
+    problems encountered in the life science data cycle.
+  last: We also recognize the need for formal software-engineering specifications of identifier formats and/or alignment
+    between existing specifications and hope that this paper can catalyze such efforts.
+- heading: Acknowledgments
+  sentences: 14
+  first: J McMurry, T Burdett, N Juty, and S Jupp were supported in part by the BioMedBridges project, which is
+    funded by the European Union Seventh Framework Programme within Research Infrastructures of the FP7 Capacities
+    Specific Programme, grant agreement number 284209.
+  last: We also wish to thank the BioMedBridges Scientific Advisory Board for the suggestion to address this important
+    issue and the reviewers for their constructive comments.
+- heading: References
+  sentences: 65
+  first: 'Van de Sompel H, Sanderson R, Shankar H, Klein M (2014) Persistent Identifiers for Scholarly Assets and
+    the Web: The Need for an Unambiguous Mapping.'
+  last: 'PLoS One 9: e115253. doi: 10.1371/journal.pone.0115253. eCollection 2014'
+tables:
+- rows: 14
+  cols: 3
+  first_cell: Characteristics
+- rows: 9
+  cols: 2
+  first_cell: Recommendation
+- rows: 3
+  cols: 2
+  first_cell: Recommendation
+- rows: 4
+  cols: 2
+  first_cell: Recommended handling
+notes: {}
+references: null
+lists:
+  lists: null
+  items: 35
+furniture:
+- kind: running header
+  string: 5 of 8
+extras:
+  layout_tables: 2
+  text_boxes: []
+  tracked_insertions: 0
+  tracked_deletions: 0
+flags: []

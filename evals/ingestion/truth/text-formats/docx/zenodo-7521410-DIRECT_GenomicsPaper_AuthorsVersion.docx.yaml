@@ -1,0 +1,139 @@
+file: docx/zenodo-7521410-DIRECT_GenomicsPaper_AuthorsVersion.docx
+sha256: 71c6d6c73f6c967417054aba97afd347cc31d3367d4e240b82345e5232dbb054
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- one heading style (Competing interests); the other headings are bold lines, the three Results subsections one
+  level down
+headings:
+- level: 1
+  text: Abstract
+  source: hand
+- level: 1
+  text: Introduction
+  source: hand
+- level: 1
+  text: Results
+  source: hand
+- level: 2
+  text: Distal genetic regulation shared properties with local regulation
+  source: hand
+- level: 2
+  text: Causal networks
+  source: hand
+- level: 2
+  text: Integration of molecular QTLs identifies networks of GWAS variants effects
+  source: hand
+- level: 1
+  text: Discussion
+  source: hand
+- level: 1
+  text: Methods
+  source: hand
+- level: 1
+  text: Data availability
+  source: hand
+- level: 1
+  text: Acknowledgments
+  source: hand
+- level: 1
+  text: Authors contribution statement
+  source: hand
+- level: 1
+  text: Competing interests
+  source: markup; level by hand
+sections:
+- heading: null
+  sentences: 24
+  first: Genetic analysis of blood molecular phenotypes reveals common properties in the regulatory networks affecting
+    complex traits.
+  last: 'Dermitzakis (emmanouil.dermitzakis@unige.ch). + These authors contributed equally. & Current address: GENENTECH,
+    1 DNA Way, SOuth San Francisco, CA 94080'
+- heading: Abstract
+  sentences: 5
+  first: We evaluate the shared genetic regulation of mRNA molecules, proteins and metabolites derived from whole
+    blood from 3,029 human donors.
+  last: Our work provides a roadmap to understanding molecular networks and deriving the underlying mechanism of
+    action of GWAS variants using different molecular phenotypes in an accessible tissue.
+- heading: Introduction
+  sentences: 21
+  first: Genome-wide association studies (GWAS) can explain how genetic variation contributes to phenotypic variation
+    by associating particular genomic regions to a trait of interest, often with the underlying assumption that
+    one or multiple genes mediate this association.
+  last: Our work has implications for the mechanistic understanding of the activity of GWAS variants, the identification
+    of therapeutic targets for complex genetic diseases treatment and the general principles of genetic regulation
+    of molecular phenotypes and complex traits.
+- heading: Results
+  sentences: 22
+  first: Identification of local genetic regulation of molecular phenotypes.
+  last: Given the increased number of proteins and samples evaluated in pQTL studies and reports of overlapping
+    genetic architecture properties with gene expression17–19, we expect these pleiotropic effects to be also abundant
+    at the protein level.
+- heading: Distal genetic regulation shared properties with local regulation
+  sentences: 57
+  first: Distal genetic regulation also exhibited allelic heterogeneity and pleotropic genetic effects for gene
+    expression, proteins and metabolites.
+  last: For metabolites, we were able to evaluate 65 metabolite-SNPs pairs from 47 metabolites, of which all of
+    them replicated in Long et al.
+- heading: Causal networks
+  sentences: 16
+  first: Given the abundant pleiotropy observed, with single SNPs associated with multiple molecular phenotypes,
+    we were interested in characterizing the chain of action of genetic variation on molecular phenotypes.
+  last: This suggests that even well-powered studies such as this one are not yet large enough to identify the full
+    extend of regulatory elements involved in distal regulation of molecular phenotypes.
+- heading: Integration of molecular QTLs identifies networks of GWAS variants effects
+  sentences: 42
+  first: QTL studies are often used to identify candidate molecules mediating the activity of GWAS variants.
+  last: These networks support the hypothesis that shared genetic regulation may modulate IL-6 levels, which increase
+    after treatment with anti-IL-6 receptor antibodies for rheumatoid arthritis18.
+- heading: Discussion
+  sentences: 28
+  first: Using genetic association analyses, we have evaluated the interplay between blood mRNA molecules, proteins
+    and metabolites, as well as their genetic basis.
+  last: Therefore, as proposed by others48, we have observed how a network of variants and its connected molecules
+    as a whole is required to define a given phenotype or disease.
+- heading: Methods
+  sentences: 158
+  first: 'Cohort: The DIRECT (Diabetes Research on Patient Stratification) consortium includes pre-diabetic participants
+    (target sample size 2,200–2,700) and patients with newly diagnosed type 2 diabetes (target sample size ~1,000)
+    with detailed metabolic phenotyping.'
+  last: Tables and objects to load networks into Cytoscape are included in the Zenodo submission (https://zenodo.org/7521410).
+- heading: Data availability
+  sentences: 302
+  first: The molecular and clinical raw data as well as the processed are available under restricted access due
+    to the informed consent given by study participants, the various national ethical approvals for the present
+    study, and the European General Data Protection Regulation (GDPR), individual-level clinical and molecular data
+    cannot be transferred from the centralized IMI-DIRECT repository.
+  last: 'J. trackViewer: a Bioconductor package for interactive and integrative visualization of multi-omics data.'
+- heading: Acknowledgments
+  sentences: 3
+  first: We are grateful to IMI-DIRECT study participants who volunteered for phenotyping, and clinical and technical
+    staff across involved European study centres who contributed to recruitment and clinical assessment of study
+    participants.
+  last: Information on the initiatives and activities of the IMI-DIRECT research consortium is available at https://directdiabetes.org.
+- heading: Authors contribution statement
+  sentences: 15
+  first: 'Formal analysis: AV, DD, TD, AS, T-DM, TDM.'
+  last: 'Funding acquisition: SB, PWF, GF, HG, BJ, MIM, IP, HR, MW, JA, JMS, ERP, ETD.'
+- heading: Competing interests
+  sentences: 77
+  first: S.B. has ownerships in Intomics A/S, Hoba Therapeutics Aps, Novo Nordisk A/S, Lundbeck A/S, and managing
+    board memberships in Proscion A/S and Intomics A/S.
+  last: The network shows a shared genetic regulatory effect for IL6 and its receptor IL6R mediated by a trans-eQTLs
+    signal (rs4845373, chromosome 1) for IL6 and in high LD (R2>0.9) with rs12133641, a splice-QTL for the IL6-receptor
+    (IL6R).
+tables:
+- rows: 17
+  cols: 3
+  first_cell: Trait
+notes: {}
+references: null
+lists:
+  lists: null
+  items: 0
+furniture: []
+extras:
+  text_boxes: []
+  tracked_insertions: 0
+  tracked_deletions: 0
+flags: []

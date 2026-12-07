@@ -1,0 +1,400 @@
+file: epub/gutenberg-30155-relativity.epub
+sha256: e3fad6f3765e47155ad8cfbe84a8687310bc019df889fca9ff0d792b320c3a01
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- - the Gutenberg header section and the licence section are furniture, not body
+  - the CONTENTS table (a column of links) is furniture, not a data table
+  - headings and the first and last section read against the book's spine order
+- 34 footnotes are p.footnote
+title_metadata: 'Relativity: The Special and General Theory'
+headings:
+- level: 1
+  text: 'Relativity: The Special and General Theory'
+- level: 2
+  text: by Albert Einstein
+- level: 4
+  text: Authorised Translation by Robert W. Lawson
+- level: 3
+  text: PREFACE
+- level: 3
+  text: 'PART I: THE SPECIAL THEORY OF RELATIVITY'
+- level: 3
+  text: I. PHYSICAL MEANING OF GEOMETRICAL PROPOSITIONS
+- level: 3
+  text: II. THE SYSTEM OF CO-ORDINATES
+- level: 3
+  text: III. SPACE AND TIME IN CLASSICAL MECHANICS
+- level: 3
+  text: IV. THE GALILEIAN SYSTEM OF CO-ORDINATES
+- level: 3
+  text: V. THE PRINCIPLE OF RELATIVITY (IN THE RESTRICTED SENSE)
+- level: 3
+  text: VI. THE THEOREM OF THE ADDITION OF VELOCITIES EMPLOYED IN CLASSICAL MECHANICS
+- level: 3
+  text: VII. THE APPARENT INCOMPATIBILITY OF THE LAW OF PROPAGATION OF LIGHT WITH THE PRINCIPLE OF RELATIVITY
+- level: 3
+  text: VIII. ON THE IDEA OF TIME IN PHYSICS
+- level: 3
+  text: IX. THE RELATIVITY OF SIMULTANEITY
+- level: 3
+  text: X. ON THE RELATIVITY OF THE CONCEPTION OF DISTANCE
+- level: 3
+  text: XI. THE LORENTZ TRANSFORMATION
+- level: 3
+  text: XII. THE BEHAVIOUR OF MEASURING-RODS AND CLOCKS IN MOTION
+- level: 3
+  text: XIII. THEOREM OF THE ADDITION OF VELOCITIES. THE EXPERIMENT OF FIZEAU
+- level: 3
+  text: XIV. THE HEURISTIC VALUE OF THE THEORY OF RELATIVITY
+- level: 3
+  text: XV. GENERAL RESULTS OF THE THEORY
+- level: 3
+  text: XVI. EXPERIENCE AND THE SPECIAL THEORY OF RELATIVITY
+- level: 3
+  text: XVII. MINKOWSKI’S FOUR-DIMENSIONAL SPACE
+- level: 3
+  text: 'PART II: THE GENERAL THEORY OF RELATIVITY'
+- level: 3
+  text: XVIII. SPECIAL AND GENERAL PRINCIPLE OF RELATIVITY
+- level: 3
+  text: XIX. THE GRAVITATIONAL FIELD
+- level: 3
+  text: XX. THE EQUALITY OF INERTIAL AND GRAVITATIONAL MASS AS AN ARGUMENT FOR THE GENERAL POSTULATE OF RELATIVITY
+- level: 3
+  text: XXI. IN WHAT RESPECTS ARE THE FOUNDATIONS OF CLASSICAL MECHANICS AND OF THE SPECIAL THEORY OF RELATIVITY
+    UNSATISFACTORY?
+- level: 3
+  text: XXII. A FEW INFERENCES FROM THE GENERAL PRINCIPLE OF RELATIVITY
+- level: 3
+  text: XXIII. BEHAVIOUR OF CLOCKS AND MEASURING-RODS ON A ROTATING BODY OF REFERENCE
+- level: 3
+  text: XXIV. EUCLIDEAN AND NON-EUCLIDEAN CONTINUUM
+- level: 3
+  text: XXV. GAUSSIAN CO-ORDINATES
+- level: 3
+  text: XXVI. THE SPACE-TIME CONTINUUM OF THE SPECIAL THEORY OF RELATIVITY CONSIDERED AS A EUCLIDEAN CONTINUUM
+- level: 3
+  text: XXVII. THE SPACE-TIME CONTINUUM OF THE GENERAL THEORY OF RELATIVITY IS NOT A EUCLIDEAN CONTINUUM
+- level: 3
+  text: XXVIII. EXACT FORMULATION OF THE GENERAL PRINCIPLE OF RELATIVITY
+- level: 3
+  text: XXIX. THE SOLUTION OF THE PROBLEM OF GRAVITATION ON THE BASIS OF THE GENERAL PRINCIPLE OF RELATIVITY
+- level: 3
+  text: 'PART III: CONSIDERATIONS ON THE UNIVERSE AS A WHOLE'
+- level: 3
+  text: XXX. COSMOLOGICAL DIFFICULTIES OF NEWTON’S THEORY
+- level: 3
+  text: XXXI. THE POSSIBILITY OF A “FINITE” AND YET “UNBOUNDED” UNIVERSE
+- level: 3
+  text: XXXII. THE STRUCTURE OF SPACE ACCORDING TO THE GENERAL THEORY OF RELATIVITY
+- level: 3
+  text: APPENDICES
+- level: 3
+  text: APPENDIX I SIMPLE DERIVATION OF THE LORENTZ TRANSFORMATION (SUPPLEMENTARY TO SECTION XI)
+- level: 3
+  text: APPENDIX II MINKOWSKI’S FOUR-DIMENSIONAL SPACE (“WORLD”) (SUPPLEMENTARY TO SECTION XVII)
+- level: 3
+  text: APPENDIX III THE EXPERIMENTAL CONFIRMATION OF THE GENERAL THEORY OF RELATIVITY
+- level: 4
+  text: (a) Motion of the Perihelion of Mercury
+- level: 4
+  text: (b) Deflection of Light by a Gravitational Field
+- level: 4
+  text: (c) Displacement of Spectral Lines Towards the Red
+- level: 3
+  text: APPENDIX IV THE STRUCTURE OF SPACE ACCORDING TO THE GENERAL THEORY OF RELATIVITY (SUPPLEMENTARY TO SECTION
+    XXXII)
+sections:
+- heading: 'Relativity: The Special and General Theory'
+  sentences: 0
+- heading: by Albert Einstein
+  sentences: 0
+- heading: Authorised Translation by Robert W. Lawson
+  sentences: 15
+  first: 'RELATIVITY: THE SPECIAL AND GENERAL THEORY'
+  last: 'The Einstein Reference Archive is online at:'
+- heading: PREFACE
+  sentences: 12
+  first: The present book is intended, as far as possible, to give an exact insight into the theory of Relativity
+    to those readers who, from a general scientific and philosophical point of view, are interested in the theory,
+    but who are not conversant with the mathematical apparatus of theoretical physics.
+  last: May the book bring some one a few happy hours of suggestive thought!
+- heading: 'PART I: THE SPECIAL THEORY OF RELATIVITY'
+  sentences: 0
+- heading: I. PHYSICAL MEANING OF GEOMETRICAL PROPOSITIONS
+  sentences: 22
+  first: In your schooldays most of you who read this book made acquaintance with the noble building of Euclid’s
+    geometry, and you remember—perhaps with more respect than love—the magnificent structure, on the lofty staircase
+    of which you were chased about for uncounted hours by conscientious teachers.
+  last: For the present we shall assume the “truth” of the geometrical propositions, then at a later stage (in the
+    general theory of relativity) we shall see that this “truth” is limited, and we shall consider the extent of
+    its limitation.
+- heading: II. THE SYSTEM OF CO-ORDINATES
+  sentences: 27
+  first: On the basis of the physical interpretation of distance which has been indicated, we are also in a position
+    to establish the distance between two points on a rigid body by means of measurements.
+  last: The resulting relationship takes for granted that the laws of Euclidean geometry hold for “distances;” the
+    “distance” being represented physically by means of the convention of two marks on a rigid body.
+- heading: III. SPACE AND TIME IN CLASSICAL MECHANICS
+  sentences: 21
+  first: The purpose of mechanics is to describe how bodies change their position in space with “time.
+  last: With this and with a second difficulty prevailing here we shall have to deal in detail later.
+- heading: IV. THE GALILEIAN SYSTEM OF CO-ORDINATES
+  sentences: 7
+  first: 'As is well known, the fundamental law of the mechanics of Galilei-Newton, which is known as the law of
+    inertia, can be stated thus: A body removed sufficiently far from other bodies continues in a state of rest
+    or of uniform motion in a straight line.'
+  last: The laws of the mechanics of Galilei-Newton can be regarded as valid only for a Galileian system of co-ordinates.
+- heading: V. THE PRINCIPLE OF RELATIVITY (IN THE RESTRICTED SENSE)
+  sentences: 30
+  first: In order to attain the greatest possible clearness, let us return to our example of the railway carriage
+    supposed to be travelling uniformly.
+  last: This is very powerful argument in favour of the principle of relativity.
+- heading: VI. THE THEOREM OF THE ADDITION OF VELOCITIES EMPLOYED IN CLASSICAL MECHANICS
+  sentences: 7
+  first: Let us suppose our old friend the railway carriage to be travelling along the rails with a constant velocity
+    v, and that a man traverses the length of the carriage in the direction of travel with a velocity w.
+  last: For the time being, however, we shall assume its correctness.
+- heading: VII. THE APPARENT INCOMPATIBILITY OF THE LAW OF PROPAGATION OF LIGHT WITH THE PRINCIPLE OF RELATIVITY
+  sentences: 34
+  first: There is hardly a simpler law in physics than that according to which light is propagated in empty space.
+  last: In the following pages we shall present the fundamental ideas of the special theory of relativity.
+- heading: VIII. ON THE IDEA OF TIME IN PHYSICS
+  sentences: 31
+  first: Lightning has struck the rails on our railway embankment at two places A and B far distant from each other.
+  last: 'Stated more exactly: When two clocks arranged at rest in different places of a reference-body are set in
+    such a manner that a particular position of the pointers of the one clock is simultaneous (in the above sense)
+    with the same position, of the pointers of the other clock, then identical “settings” are always simultaneous
+    (in the sense of the above definition).'
+- heading: IX. THE RELATIVITY OF SIMULTANEITY
+  sentences: 26
+  first: Up to now our considerations have been referred to a particular body of reference, which we have styled
+    a “railway embankment.
+  last: Moreover, the considerations of Section VI are based on yet a second assumption, which, in the light of
+    a strict consideration, appears to be arbitrary, although it was always tacitly made even before the introduction
+    of the theory of relativity.
+- heading: X. ON THE RELATIVITY OF THE CONCEPTION OF DISTANCE
+  sentences: 15
+  first: Let us consider two particular points on the train [8] travelling along the embankment with the velocity
+    v, and inquire as to their distance apart.
+  last: Namely, if the man in the carriage covers the distance w in a unit of time—measured from the train,—then
+    this distance—as measured from the embankment is not necessarily also equal to w.
+- heading: XI. THE LORENTZ TRANSFORMATION
+  sentences: 49
+  first: 'The results of the last three sections show that the apparent incompatibility of the law of propagation
+    of light with the principle of relativity (Section VII) has been derived by means of a consideration which borrowed
+    two unjustifiable hypotheses from classical mechanics; these are as follows:'
+  last: Of cause this is not surprising, since the equations of the Lorentz transformation were derived conformably
+    to this point of view.
+- heading: XII. THE BEHAVIOUR OF MEASURING-RODS AND CLOCKS IN MOTION
+  sentences: 25
+  first: Place a metre-rod in the x′-axis of K′ in such a manner that one end (the beginning) coincides with the
+    point x′ = 0 whilst the other end (the end of the rod) coincides with the point x′ = 1.
+  last: Here also the velocity c plays the part of an unattainable limiting velocity.
+- heading: XIII. THEOREM OF THE ADDITION OF VELOCITIES. THE EXPERIMENT OF FIZEAU
+  sentences: 37
+  first: Now in practice we can move clocks and measuring-rods only with velocities that are small compared with
+    the velocity of light; hence we shall hardly be able to compare the results of the previous section directly
+    with the reality.
+  last: Rather has the latter been developed trom electrodynamics as an astoundingly simple combination and generalisation
+    of the hypotheses, formerly independent of each other, on which electrodynamics was built.
+- heading: XIV. THE HEURISTIC VALUE OF THE THEORY OF RELATIVITY
+  sentences: 12
+  first: Our train of thought in the foregoing pages can be epitomised in the following manner.
+  last: Let us now examine what general results the latter theory has hitherto evinced.
+- heading: XV. GENERAL RESULTS OF THE THEORY
+  sentences: 41
+  first: It is clear from our previous considerations that the (special) theory of relativity has grown out of electrodynamics
+    and optics.
+  last: In Part II we shall see in what way this result becomes modified in the general theory of relativity.
+- heading: XVI. EXPERIENCE AND THE SPECIAL THEORY OF RELATIVITY
+  sentences: 44
+  first: To what extent is the special theory of relativity supported by experience?
+  last: Thus for a co-ordinate system moving with the earth the mirror system of Michelson and Morley is not shortened,
+    but it is shortened for a co-ordinate system which is at rest relatively to the sun.
+- heading: XVII. MINKOWSKI’S FOUR-DIMENSIONAL SPACE
+  sentences: 25
+  first: The non-mathematician is seized by a mysterious shuddering when he hears of “four-dimensional” things,
+    by a feeling not unlike that awakened by thoughts of the occult.
+  last: Minkowski’s work is doubtless difficult of access to anyone inexperienced in mathematics, but since it is
+    not necessary to have a very exact grasp of this work in order to understand the fundamental ideas of either
+    the special or the general theory of relativity, I shall leave it here at present, and revert to it only towards
+    the end of Part II.
+- heading: 'PART II: THE GENERAL THEORY OF RELATIVITY'
+  sentences: 0
+- heading: XVIII. SPECIAL AND GENERAL PRINCIPLE OF RELATIVITY
+  sentences: 35
+  first: The basal principle, which was the pivot of all our previous considerations, was the special principle
+    of relativity, i.e. the principle of the physical relativity of all uniform motion.
+  last: But in what follows we shall soon see that this conclusion cannot be maintained.
+- heading: XIX. THE GRAVITATIONAL FIELD
+  sentences: 31
+  first: “If we pick up a stone and then let it go, why does it fall to the ground?
+  last: In the following section we shall show to what extent this is actually the case, and how this question is
+    connected with the general postulate of relativity.
+- heading: XX. THE EQUALITY OF INERTIAL AND GRAVITATIONAL MASS AS AN ARGUMENT FOR THE GENERAL POSTULATE OF RELATIVITY
+  sentences: 44
+  first: We imagine a large portion of empty space, so far removed from stars and other appreciable masses, that
+    we have before us approximately the conditions required by the fundamental law of Galilei.
+  last: Under the influence of this field, the embankment together with the earth moves non-uniformly in such a
+    manner that their original velocity in the backwards direction is continuously reduced.”
+- heading: XXI. IN WHAT RESPECTS ARE THE FOUNDATIONS OF CLASSICAL MECHANICS AND OF THE SPECIAL THEORY OF RELATIVITY
+    UNSATISFACTORY?
+  sentences: 20
+  first: 'We have already stated several times that classical mechanics starts out from the following law: Material
+    particles sufficiently far removed from other material particles continue to move uniformly in a straight line
+    or continue in a state of rest.'
+  last: It can only be got rid of by means of a physics which is conformable to the general principle of relativity,
+    since the equations of such a theory hold for every body of reference, whatever may be its state of motion.
+- heading: XXII. A FEW INFERENCES FROM THE GENERAL PRINCIPLE OF RELATIVITY
+  sentences: 40
+  first: The considerations of Section XX show that the general principle of relativity puts us in a position to
+    derive properties of the gravitational field in a purely theoretical manner.
+  last: We require to extend our ideas of the space-time continuum still farther.
+- heading: XXIII. BEHAVIOUR OF CLOCKS AND MEASURING-RODS ON A ROTATING BODY OF REFERENCE
+  sentences: 33
+  first: Hitherto I have purposely refrained from speaking about the physical interpretation of space- and time-data
+    in the case of the general theory of relativity.
+  last: I shall prepare the reader for this in the following paragraphs.
+- heading: XXIV. EUCLIDEAN AND NON-EUCLIDEAN CONTINUUM
+  sentences: 30
+  first: The surface of a marble table is spread out in front of me.
+  last: The method of Cartesian coordinates must then be discarded, and replaced by another which does not assume
+    the validity of Euclidean geometry for rigid bodies.[20] The reader will notice that the situation depicted
+    here corresponds to the one brought about by the general postulate of relativity (Section XXIII).
+- heading: XXV. GAUSSIAN CO-ORDINATES
+  sentences: 49
+  first: According to Gauss, this combined analytical and geometrical mode of handling the problem can be arrived
+    at in the following way.
+  last: It is also applicable to non-Euclidean continua, but only when, with respect to the defined “size” or “distance,”
+    small parts of the continuum under consideration behave more nearly like a Euclidean system, the smaller the
+    part of the continuum under our notice.
+- heading: XXVI. THE SPACE-TIME CONTINUUM OF THE SPECIAL THEORY OF RELATIVITY CONSIDERED AS A EUCLIDEAN CONTINUUM
+  sentences: 22
+  first: We are now in a position to formulate more exactly the idea of Minkowski, which was only vaguely indicated
+    in Section XVII.
+  last: instead of the real quantity t, we can regard the space-time contintium—accordance with the special theory
+    of relativity—as a “Euclidean” four-dimensional continuum, a result which follows from the considerations of
+    the preceding section.
+- heading: XXVII. THE SPACE-TIME CONTINUUM OF THE GENERAL THEORY OF RELATIVITY IS NOT A EUCLIDEAN CONTINUUM
+  sentences: 28
+  first: In the first part of this book we were able to make use of space-time co-ordinates which allowed of a simple
+    and direct physical interpretation, and which, according to Section XXVI, can be regarded as four-dimensional
+    Cartesian co-ordinates.
+  last: Thus in reality, the description of the time-space continuum by means of Gauss co-ordinates completely replaces
+    the description with the aid of a body of reference, without suffering from the defects of the latter mode of
+    description; it is not tied down to the Euclidean character of the continuum which has to be represented.
+- heading: XXVIII. EXACT FORMULATION OF THE GENERAL PRINCIPLE OF RELATIVITY
+  sentences: 24
+  first: We are now in a position to replace the provisional formulation of the general principle of relativity
+    given in Section XVIII by an exact formulation.
+  last: The great power possessed by the general principle of relativity lies in the comprehensive limitation which
+    is imposed on the laws of nature in consequence of what we have seen above.
+- heading: XXIX. THE SOLUTION OF THE PROBLEM OF GRAVITATION ON THE BASIS OF THE GENERAL PRINCIPLE OF RELATIVITY
+  sentences: 32
+  first: If the reader has followed all our previous considerations, he will have no further difficulty in understanding
+    the methods leading to the solution of the problem of gravitation.
+  last: This effect can be explained by means of classical mechanics only on the assumption of hypotheses which
+    have little probability, and which were devised solely for this purponse.
+- heading: 'PART III: CONSIDERATIONS ON THE UNIVERSE AS A WHOLE'
+  sentences: 0
+- heading: XXX. COSMOLOGICAL DIFFICULTIES OF NEWTON’S THEORY
+  sentences: 15
+  first: Part from the difficulty discussed in Section XXI, there is a second fundamental difficulty attending classical
+    celestial mechanics, which, to the best of my knowledge, was first discussed in detail by the astronomer Seeliger.
+  last: We can imagine innumerable laws which would serve the same purpose, without our being able to state a reason
+    why one of them is to be preferred to the others; for any one of these laws would be founded just as little
+    on more general theoretical principles as is the law of Newton.
+- heading: XXXI. THE POSSIBILITY OF A “FINITE” AND YET “UNBOUNDED” UNIVERSE
+  sentences: 56
+  first: But speculations on the structure of the universe also move in quite another direction.
+  last: But the general theory of relativity permits of our answering it with a moderate degree of certainty, and
+    in this connection the difficulty mentioned in Section XXX finds its solution.
+- heading: XXXII. THE STRUCTURE OF SPACE ACCORDING TO THE GENERAL THEORY OF RELATIVITY
+  sentences: 17
+  first: According to the general theory of relativity, the geometrical properties of space are not independent,
+    but they are determined by matter.
+  last: In fact, the theory supplies us with a simple connection[25] between the space-expanse of the universe and
+    the average density of matter in it.
+- heading: APPENDICES
+  sentences: 0
+- heading: APPENDIX I SIMPLE DERIVATION OF THE LORENTZ TRANSFORMATION (SUPPLEMENTARY TO SECTION XI)
+  sentences: 71
+  first: For the relative orientation of the co-ordinate systems indicated in Fig.
+  last: 'That is to say: If we substitute their expressions in x, y, x, t, in place of x′, y′, x′, t′, on the left-hand
+    side, then the left-hand side of (11a) agrees with the right-hand side.'
+- heading: APPENDIX II MINKOWSKI’S FOUR-DIMENSIONAL SPACE (“WORLD”) (SUPPLEMENTARY TO SECTION XVII)
+  sentences: 15
+  first: We can characterise the Lorentz transformation still more simply if we introduce the imaginary
+  last: We can regard Minkowski’s “world” in a formal manner as a four-dimensional Euclidean space (with an imaginary
+    time coordinate); the Lorentz transformation corresponds to a “rotation” of the co-ordinate system in the four-dimensional
+    “world.”
+- heading: APPENDIX III THE EXPERIMENTAL CONFIRMATION OF THE GENERAL THEORY OF RELATIVITY
+  sentences: 15
+  first: From a systematic theoretical point of view, we may imagine the process of evolution of an empirical science
+    to be a continuous process of induction.
+  last: In what follows, we shall again consider these important deductions, and we shall also discuss the empirical
+    evidence appertaining to them which has hitherto been obtained.
+- heading: (a) Motion of the Perihelion of Mercury
+  sentences: 12
+  first: According to Newtonian mechanics and Newton’s law of gravitation, a planet which is revolving round the
+    sun would describe an ellipse round the latter, or, more correctly, round the common centre of gravity of the
+    sun and the planet.
+  last: The uncertainty of the empirical result amounts to a few seconds only.
+- heading: (b) Deflection of Light by a Gravitational Field
+  sentences: 19
+  first: In Section XXII it has been already mentioned that according to the general theory of relativity, a ray
+    of light will experience a curvature of its path when passing through a gravitational field, this curvature
+    being similar to that experienced by the path of a body which is projected through a gravitational field.
+  last: 'The rectangular components of the observed and of the calculated deviations of the stars (in seconds of
+    arc) are set forth in the following table of results:'
+- heading: (c) Displacement of Spectral Lines Towards the Red
+  sentences: 32
+  first: In Section XXIII it has been shown that in a system K′ which is in rotation with regard to a Galileian
+    system K, clocks of identical construction, and which are considered at rest with respect to the rotating reference-body,
+    go at rates which are dependent on the positions of the clocks.
+  last: On the other hand, if the cause of the displacement of spectral lines be definitely traced to the gravitational
+    potential, then the study of this displacement will furnish us with important information as to the mass of
+    the heavenly bodies.[27]
+- heading: APPENDIX IV THE STRUCTURE OF SPACE ACCORDING TO THE GENERAL THEORY OF RELATIVITY (SUPPLEMENTARY TO SECTION
+    XXXII)
+  sentences: 26
+  first: Since the publication of the first edition of this little book, our knowledge about the structure of space
+    in the large (“cosmological problem”) has had an important development, which ought to be mentioned even in
+    a popular presentation of the subject.
+  last: x, y, z, t = four-dimensional co-ordinates
+tables: []
+notes:
+  footnote:
+    count: 34
+    samples:
+    - '[1] It follows that a natural object is associated also with a straight line. Th'
+    - '[2] Here we have assumed that there is nothing left over i.e. that the measureme'
+    - '[3] I have chosen this as being more familiar to the English reader than the “Po'
+    - '[4] It is not necessary here to investigate further the significance of the expr'
+    - '[5] A refinement and modification of these views does not become necessary until'
+references: null
+lists:
+  lists: 1
+  items: 4
+furniture:
+- kind: table of contents
+  string: Preface
+- kind: licence boilerplate
+  string: 'The Project Gutenberg eBook of Relativity: The Special and G'
+- kind: licence boilerplate
+  string: 'Title: Relativity: The Special and General Theory'
+- kind: licence boilerplate
+  string: THE FULL PROJECT GUTENBERG™ LICENSE
+- kind: licence boilerplate
+  string: This eBook is for the use of anyone anywhere in the United States and most other
+- kind: table of contents
+  string: Contents
+- kind: table of contents
+  string: 'Note: The fifth Appendix was added by Einstein at the time of the fifteenth re-p'
+extras:
+  spine_documents: 40
+  nav_documents_in_spine: 0
+  images: 61
+flags: []

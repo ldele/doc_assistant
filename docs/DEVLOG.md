@@ -46,6 +46,32 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-07 (6) — The evals split by kind; the text-format measure moves into the repo
+
+**What.**
+- `evals/README.md` is now an index of three kinds: ingestion, retrieval and answers, cost. The
+  answer benchmarks moved verbatim to `evals/retrieval-and-answers.md`; the two extraction
+  sections to `evals/ingestion/metadata-and-warnings.md` and `passages.md`, to be rebuilt.
+- `evals/ingestion/`: one report per category in seven sections (how it is read, measured,
+  results, limitations, improvements, next steps, re-run). The first is `text-formats.md`.
+- The text-format scorer, its note drafter, the 32-file manifest and 29 notes moved in from the
+  local EDA folder; `python -m evals.ingestion.measure` runs `list`, `fetch <set>` and
+  `text-formats [--quick]`. Documents stay out of git, fetched by manifest and SHA-256.
+- Tests: `tests/unit/test_eval_ingestion_measure.py` (10), guards on licences included.
+
+**Measured.** The moved scorer gives identical results to the old one on all 32 files at
+`46fc674`; a redraft reproduces all 32 notes byte for byte. Full set 11 s, quick set 3 s.
+
+**Why.** The owner asked for one re-runnable report per ingestion category. The instruments
+lived in a gitignored folder with no history and no off-machine copy.
+
+**Rejected.** Notebooks per category (harder to run as a check); committing the three arXiv
+HTML notes, which quote a sentence per section of papers under arXiv's default licence (kept
+in `<corpus>/truth-local/`, owner to decide).
+
+**Opens.** The other categories' scorers and truth (tables, figures, references, warnings,
+passages); the PDF text category has no truth yet.
+
 ## 2026-12-07 (5) — Each piece of a table names its table and columns (ADR-072 amended)
 
 **What.**

@@ -1,0 +1,638 @@
+file: docx/zenodo-7225070-Report_FAIR Data Steward in Lifesciences_v4.docx
+sha256: 978d20d4189c6699f81d75f3484aa7e4c8d486f863859de7d81f5c740cf1c2cc
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- headings from heading styles; title and the report subtitle are both in title styles (level 0)
+- the "Content" heading and the contents entries are the contents page: furniture
+title_paragraph: Towards FAIR Data Steward as profession for the Lifesciences
+headings:
+- level: 0
+  text: Towards FAIR Data Steward as profession for the Lifesciences
+- level: 0
+  text: Report of a ZonMw funded collaborative approach built on existing expertise
+- level: 1
+  text: Summary
+- level: 1
+  text: Abbreviations
+- level: 1
+  text: 1. Background, aim, deliverables and assumptions
+- level: 2
+  text: 1.1 Background
+- level: 2
+  text: 1.2 Aim
+- level: 2
+  text: 1.3 Approach
+- level: 2
+  text: 1.4 Assumptions
+- level: 1
+  text: 2. Definition of data stewardship
+- level: 1
+  text: 3. Method
+- level: 2
+  text: 3.1 General
+- level: 2
+  text: 3.2 Function description
+- level: 2
+  text: 3.3 Competencies and learning objectives
+- level: 2
+  text: 3.4 Training
+- level: 2
+  text: 3.5 Workshops
+- level: 2
+  text: 3.6 Documentation
+- level: 1
+  text: 4. Results
+- level: 2
+  text: 4. 1 Organisational context and shared responsibility
+- level: 2
+  text: 4.2 Function descriptions
+- level: 3
+  text: 4.2.1 Data steward - policy
+- level: 3
+  text: 4.2.2 Data steward - research
+- level: 3
+  text: 4.2.3 Data steward - infrastructure
+- level: 2
+  text: 4.3 Positioning in the organisation
+- level: 2
+  text: 4.4 Alignment with other data professions
+- level: 3
+  text: 4.4.1 Data manager
+- level: 3
+  text: 4.4.2 Data scientist
+- level: 3
+  text: 4.4.3 Data consultant
+- level: 2
+  text: 4.5 Competencies and learning objectives
+- level: 2
+  text: 4.6 Training
+- level: 3
+  text: 4.6.1 Existing data steward training
+- level: 3
+  text: 4.6.2 Desired data steward training
+- level: 3
+  text: 4.6.3 Outline for a self-assessment/navigation tool for data stewards
+- level: 1
+  text: 5. Conclusion and discussion
+- level: 1
+  text: 6. Recommendations and directions for further development
+- level: 1
+  text: References
+- level: 1
+  text: Acknowledgements
+- level: 1
+  text: Funding information
+- level: 1
+  text: Appendix 1 – Deliverables
+- level: 1
+  text: Appendix 2 - Project team and consultation committee
+- level: 1
+  text: Appendix 3 - Function and competencies matrices
+- level: 1
+  text: Appendix 4 – Mapping
+- level: 1
+  text: Appendix 5 - Data steward workshops
+- level: 1
+  text: Appendix 6 - Overview existing and desired training reported by data stewards
+- level: 2
+  text: 'Area 1: Policy / strategy'
+- level: 2
+  text: 'Area 2: Compliance'
+- level: 2
+  text: 'Area 3: Alignment with fair data principles'
+- level: 2
+  text: 'Area 4: Services'
+- level: 2
+  text: 'Area 5: Infrastructure'
+- level: 2
+  text: 'Area 6: Knowledge management'
+- level: 2
+  text: 'Area 7: Network'
+- level: 2
+  text: 'Area 8: Data Archiving'
+- level: 1
+  text: Appendix 7 - Recommended basic training for data stewards
+- level: 1
+  text: Appendix 8 - Proposals FAIR Data Stewardship Knowledge Skills & Abilities Tool
+- level: 1
+  text: Appendix 9 - Outreach activities
+sections:
+- heading: Towards FAIR Data Steward as profession for the Lifesciences
+  sentences: 0
+- heading: Report of a ZonMw funded collaborative approach built on existing expertise
+  sentences: 25
+  first: Slouwerhof2, M. van der Geest1, C.W.G van Gelder4
+  last: Report of a ZonMw funded collaborative approach built on existing expertise.
+- heading: Summary
+  sentences: 35
+  first: Data stewardship and data expertise are essential in today’s research projects.
+  last: As a concluding remark it has to be noted that although the project set out to define the data steward description
+    for the lifesciences, the current work has also high relevance for other domains, as the results of this project
+    already have been picked up and commended outside the lifesciences.
+- heading: Abbreviations
+  sentences: 24
+  first: DTL Dutch Techcentre for Life Science (www.dtls.nl)
+  last: ZonMw The Netherlands Organisation for Health Research and Development
+- heading: 1. Background, aim, deliverables and assumptions
+  sentences: 0
+- heading: 1.1 Background
+  sentences: 7
+  first: Including sufficient data and data steward expertise is essential in today’s research projects (EOSC-HLEG,
+    2016; KNAW, 2018).
+  last: This lack of a clear and visible data steward function and adequate training, seriously limits vital developments
+    such as recruiting procedures and defining career paths for the current and future data stewards that the various
+    scientific disciplines require.
+- heading: 1.2 Aim
+  sentences: 1
+  first: The overall aim of the project is to professionalise the data steward function in the lifesciences domain
+    in the Netherlands (see project deliverables in Appendix 1).
+- heading: 1.3 Approach
+  sentences: 7
+  first: The project has worked towards a common function description (including responsibilities and tasks) and
+    an agreement on the required competencies (knowledge, skills and abilities) for the data steward function.
+  last: The project included close collaboration with local, national and international projects and developments,
+    such as the LCRDM taskforce on data stewardship (LCRDM, 2019).
+- heading: 1.4 Assumptions
+  sentences: 12
+  first: There are some main assumptions underlying the project, as stated below.
+  last: The research data life cycle (UK Data Archive)
+- heading: 2. Definition of data stewardship
+  sentences: 18
+  first: Scientists have been managing data ever since they collected specimens and shared the results of their
+    study with their peers.
+  last: Each organisation will implement its RDM policy tailored to its own situation and there will be a variation
+    in how funder and institutional policies (or legislation) define roles and responsibilities, e.g. by placing
+    differing expectations on the research team, host institution and third-party organisation (such as data centres).
+- heading: 3. Method
+  sentences: 0
+- heading: 3.1 General
+  sentences: 6
+  first: The responsibilities, tasks and the knowledge, skills, abilities and learning objectives were defined in
+    multiple iterative cycles, following the steps below.
+  last: Consultation of persons with data steward functions, among others via the Dutch Data Stewards Interest Group
+    and via knowledge exchange workshops (details in Appendix 5).
+- heading: 3.2 Function description
+  sentences: 7
+  first: The definition of the function description started from the data stewardship definition as defined in recent
+    publications and reports (EOSCpilot WP7 D7.1, 2017; EOSCpilot WP7 D7.3, 2018; DAMA-DMBOK2, 2014; EDISON, 2017;
+    ELIXIR, 2017; Teperek et al, 2018 and sources displayed in Table 1) and the experience of the project team.
+  last: The final version of the function description was submitted for review and approval to the Consultation
+    Committee of the project (Appendix 3).
+- heading: 3.3 Competencies and learning objectives
+  sentences: 5
+  first: Based on the function description (i.e. the tasks and responsibilities) the competencies for the data steward
+    were defined by the project team.
+  last: For the KSAs and learning objectives the same review procedure was followed a for the function description.
+- heading: 3.4 Training
+  sentences: 6
+  first: Two approaches were taken to get information about existing training and about experienced training gaps.
+  last: As part of the project, Elevate-Health made a proposal for developing this tool (Appendix 8).
+- heading: 3.5 Workshops
+  sentences: 7
+  first: On June 11 and 12, 2019 two one-day workshops were organised (with identical programmes).
+  last: A detailed description of the workshops can be found in Appendix 5.
+- heading: 3.6 Documentation
+  sentences: 2
+  first: During the course of the project, all outputs have been published in a Zenodo community that was initiated
+    for this project.
+  last: This way, the (intermediate) results were shared with the community right from the start of the project.
+- heading: 4. Results
+  sentences: 0
+- heading: 4. 1 Organisational context and shared responsibility
+  sentences: 5
+  first: The defined function description for data steward needs to be viewed in the scope of a shared responsibility
+    on data management.
+  last: Also, apart from the data steward functions, good data stewardship needs to be embedded in the institute,
+    supported by policies, procedures, infrastructure and qualified people (Savage and Cadwallader, 2019).
+- heading: 4.2 Function descriptions
+  sentences: 18
+  first: Based on the literature and consultations, three different data steward stakeholder-fields were defined
+    in the data stewardship landscape depending on their interaction with specific stakeholders.
+  last: Overview of the eight defined competence areas for all data steward roles
+- heading: 4.2.1 Data steward - policy
+  sentences: 5
+  first: The ‘data steward - policy’ role has a focus on policies, procedures, regulations and principles relating
+    to data, coming from inside or outside the institute, for instance the institute’s Research Code or EU legislation.
+  last: The responsibilities and tasks of this data steward focus around policy development, implementation and
+    alignment (Appendix 3).
+- heading: 4.2.2 Data steward - research
+  sentences: 5
+  first: 'The ‘data steward - research’ role has a focus on supporting the main data producer, processor and user
+    in academia: the researcher, ranging from undergraduate students, PhD students and postdocs to full professors.'
+  last: The responsibilities and tasks of this data steward focus around translating the scientists and project
+    needs with regard to data to infrastructural and service requirements (Appendix 3).
+- heading: 4.2.3 Data steward - infrastructure
+  sentences: 27
+  first: The ‘data steward - infrastructure’ role has a focus on liaising with the people involved in the IT infrastructure,
+    technicians, application managers and other service providers, inside and outside the institute.
+  last: Acknowledging the use and benefit of this metadata handling, a ‘data steward - policy’ may define a policy
+    on metadata in accordance to the institute’s FAIR data policy, which requires that data of different research
+    areas need to be interoperable.
+- heading: 4.3 Positioning in the organisation
+  sentences: 4
+  first: The positioning of the data steward in the organisation, centralised or decentralised, has been a topic
+    of debate (Teperek et al, 2018; LCRDM, 2019).
+  last: Although it is to be expected that the ‘data steward - policy’ and the ‘data steward - infrastructure’ are
+    more often positioned at a central department and ‘data steward - research’ more often in a research project.
+- heading: 4.4 Alignment with other data professions
+  sentences: 3
+  first: Besides data stewards, many other functions are involved in aspects of data management and handling.
+  last: Here, we describe three functions often found in the research context.
+- heading: 4.4.1 Data manager
+  sentences: 5
+  first: The data manager is responsible for managing, curating and coordinating the collection, processing, storage
+    and access of research data generated by researchers (EDISON, 2017; ELIXIR, 2017).
+  last: The function may have a functional application management component, with the difference that the data manager
+    has focus on the data, while the functional application manager has focus on the application.
+- heading: 4.4.2 Data scientist
+  sentences: 6
+  first: Data science is the extraction of actionable knowledge directly from data through a process of discovery,
+    or hypothesis formulation and hypothesis testing.
+  last: They may design and build (together with IT developers) the IT infrastructure needed for these complex analyses,
+    support the researcher in performing these analyses and assist with high-performance computing, cloud computing,
+    parallelisation, data visualisation and privacy-enhancing technologies.
+- heading: 4.4.3 Data consultant
+  sentences: 5
+  first: The data consultant identifies and articulates the data and IT needs for research in the institute and
+    translates the requirements to concrete measures and IT solutions.
+  last: The data consultant provides advice and support for researchers during the complete data life cycle and
+    for the duration of the research, and proactively informs the researcher about (new) possibilities, solutions
+    and demands during the course of the research project.
+- heading: 4.5 Competencies and learning objectives
+  sentences: 8
+  first: Data stewardship competence can be seen as the ability to apply the knowledge, skills and abilities needed
+    to meet responsibilities for data stewardship.
+  last: This makes the competencies required for these roles also needed for a data steward.
+- heading: 4.6 Training
+  sentences: 0
+- heading: 4.6.1 Existing data steward training
+  sentences: 9
+  first: Data stewards that shared their insights on their training and professional experiences during the workshops
+    in June 2019 (details in Appendix 5), display a variety in backgrounds and seniority.
+  last: This makes sense since structured data stewardship training has only been emerging since a few years and
+    many of the people that now are in those roles had to acquire it before that time.
+- heading: 4.6.2 Desired data steward training
+  sentences: 6
+  first: In addition, the data stewards reported their desired training during the workshops, according to the eight
+    defined responsibility areas.
+  last: In Appendix 6 and 7 we provide an overview of the existing and desired training for data stewards, as well
+    as a curated list of online available digital training opportunities for new data stewards and ones that want
+    to deepen certain topics.
+- heading: 4.6.3 Outline for a self-assessment/navigation tool for data stewards
+  sentences: 10
+  first: What was clear from the community feedback during the workshops was that, although there is much training
+    available, it is not always properly annotated and findable, let alone that it was clear for which specific
+    skill set a specific training was intended.
+  last: Development and implementation of this tool will be included in the upcoming project under the umbrella
+    of NPOS.
+- heading: 5. Conclusion and discussion
+  sentences: 42
+  first: This study shows that the data steward in lifesciences can be seen as a role that differs from existing
+    data experts and research roles.
+  last: The overview of existing training and the outline for new training provide a strong basis for future formal
+    data steward education, to further professionalise the data steward function and contribute to the increase
+    in capacity and quality of data stewards in the institutes and the lifesciences domain.
+- heading: 6. Recommendations and directions for further development
+  sentences: 20
+  first: In line with the conclusions of this report, we recommend the Dutch lifesciences community to embed the
+    data steward roles and competencies in the formal university function profile structure.
+  last: Starting sept 2019, part of the core team will continue to work on these recommendations in a small 1-year
+    NPOS funded project on data stewardship.
+- heading: References
+  sentences: 77
+  first: The Data management association (DAMA) International. https://dama.org/content/body-knowledge
+  last: 'Scientific Data volume3, Article number: 160018 http://www.nature.com/articles/sdata201618'
+- heading: Acknowledgements
+  sentences: 3
+  first: The authors acknowledge Paula Andrea Martinez from ELIXIR-Belgium who provided a script to automatically
+    analyse job vacancies and derive the described competencies, knowledge and skills.
+  last: The authors acknowledge Nienke Verdonk from Elevate-Health for her work related to the analysis and formulation
+    of the competencies, KSAs and learning objectives.
+- heading: Funding information
+  sentences: 3
+  first: 'This project is funded by the ZonMw Personalised Medicine Programme (Dossier number: 80-84600-98-3007),
+    Zilveren Kruis en KWF Kankerbestrijding.'
+  last: The project period was Aug 2018 - July 2019.
+- heading: Appendix 1 – Deliverables
+  sentences: 17
+  first: The initial deliverables formulated in the project proposal are stated below.
+  last: 'Deliverable 6: A sustainability plan to ensure national embedding of the expertise, to ensure further development
+    of the data steward function and continuation of the training.'
+- heading: Appendix 2 - Project team and consultation committee
+  sentences: 16
+  first: The project was coordinated and executed by a small operational team consisting of a project coordinator
+    and four project members with affiliations from different organisations.
+  last: All these stakeholders were actively involved in the design of the education material and in the workshops.
+- heading: Appendix 3 - Function and competencies matrices
+  sentences: 2
+  first: This Appendix provides the detailed description of the function (responsibilities and tasks), competencies
+    (knowledge, skills and abilities) and learning objectives for all three data steward roles, structured by the
+    eight competence areas.
+  last: '[This relates to Deliverable 1 and 2 of the project proposal]'
+- heading: Appendix 4 – Mapping
+  sentences: 14
+  first: This Appendix provides the mapping of the defined data steward function (responsibilities and tasks) and
+    competencies (knowledge, skills and abilities) for all three data steward roles on existing data stewardship
+    principles and approaches.
+  last: ① plan; ② build; ③ run; ④ enable; ⑤ manage
+- heading: Appendix 5 - Data steward workshops
+  sentences: 27
+  first: This Appendix provides the detailed description of the workshops organised in June 2019.
+  last: 'Most needed: data stewards want to know how to engage with their boards, deans and policy maker, how to
+    convince them of the needs, and how to bring the message about data stewardship'
+- heading: Appendix 6 - Overview existing and desired training reported by data stewards
+  sentences: 8
+  first: This Appendix provides an overview of existing and desired training for new and experienced data stewards.
+  last: '[This relates to Deliverable 3 of the project proposal]'
+- heading: 'Area 1: Policy / strategy'
+  sentences: 0
+- heading: 'Area 2: Compliance'
+  sentences: 0
+- heading: 'Area 3: Alignment with fair data principles'
+  sentences: 0
+- heading: 'Area 4: Services'
+  sentences: 0
+- heading: 'Area 5: Infrastructure'
+  sentences: 0
+- heading: 'Area 6: Knowledge management'
+  sentences: 0
+- heading: 'Area 7: Network'
+  sentences: 0
+- heading: 'Area 8: Data Archiving'
+  sentences: 0
+- heading: Appendix 7 - Recommended basic training for data stewards
+  sentences: 28
+  first: 'During the project workshops in June 2019, the following informal training resources were recommended
+    by existing data stewards for new data steward, to acquire the basics of data stewardship and data management:'
+  last: 'Additionally, for each of the competence areas the following resources were mentioned as useful:'
+- heading: Appendix 8 - Proposals FAIR Data Stewardship Knowledge Skills & Abilities Tool
+  sentences: 138
+  first: 'This appendix contains two proposals that are submitted by Elevate-Health:'
+  last: 'Note: Elevate is allowed to adapt her hourly rates each year (from January 1st) based upon the consumer
+    price index, which is determined by the CBS yearly.'
+- heading: Appendix 9 - Outreach activities
+  sentences: 24
+  first: Lightning talk at IDCC conference, Dublin, Ireland (February 2020)
+  last: All the presentations and posters are deposited in our Zenodo Community (https://doi.org/10.5281/zenodo.3466720,
+    at https://zenodo.org/communities/nl-ds-pd-ls/)
+tables:
+- rows: 9
+  cols: 2
+  first_cell: Definitions of data stewardship
+- rows: 4
+  cols: 2
+  first_cell: Data steward role
+- rows: 9
+  cols: 2
+  first_cell: Competence area
+- rows: 6
+  cols: 3
+  first_cell: Role
+- rows: 10
+  cols: 3
+  first_cell: Domain
+- rows: 10
+  cols: 5
+  first_cell: Data steward – policy
+- rows: 7
+  cols: 3
+  first_cell: '* Researcher includes senior researchers, postdocs, PhD students and students'
+- rows: 10
+  cols: 5
+  first_cell: Data steward – Research
+- rows: 7
+  cols: 4
+  first_cell: '* Researcher includes senior researchers, postdocs, PhD students and students'
+- rows: 10
+  cols: 5
+  first_cell: Data steward – infrastructure
+- rows: 7
+  cols: 4
+  first_cell: '* Researcher includes senior researchers, postdocs, PhD students and students'
+- rows: 10
+  cols: 6
+  first_cell: Competence area
+- rows: 5
+  cols: 2
+  first_cell: Data steward - policy
+- rows: 5
+  cols: 2
+  first_cell: Data steward - policy
+- rows: 5
+  cols: 2
+  first_cell: Data steward - policy
+- rows: 5
+  cols: 2
+  first_cell: Data steward - policy
+- rows: 5
+  cols: 2
+  first_cell: Data steward - policy
+- rows: 5
+  cols: 2
+  first_cell: Data steward - policy
+- rows: 5
+  cols: 2
+  first_cell: Data steward - policy
+- rows: 5
+  cols: 2
+  first_cell: Data steward - policy
+- rows: 2
+  cols: 2
+  first_cell: 1. POLICY / STRATEGY
+- rows: 2
+  cols: 2
+  first_cell: 2. COMPLIANCE
+- rows: 2
+  cols: 2
+  first_cell: 3. FAIR DATA ALIGNMENT
+- rows: 2
+  cols: 2
+  first_cell: 4. SERVICES
+- rows: 2
+  cols: 2
+  first_cell: 5. INFRASTRUCTURE
+- rows: 2
+  cols: 2
+  first_cell: 6. KNOWLEDGE MANAGEMENT
+- rows: 2
+  cols: 2
+  first_cell: 7. NETWORK
+- rows: 2
+  cols: 2
+  first_cell: 8. DATA ARCHIVING
+- rows: 2
+  cols: 3
+  first_cell: 'To:'
+- rows: 6
+  cols: 2
+  first_cell: 'The tool should be:'
+- rows: 4
+  cols: 2
+  first_cell: Activities Elevate
+- rows: 4
+  cols: 2
+  first_cell: Junior Instructional Designer / Developer / E-moderator / Operations
+- rows: 2
+  cols: 3
+  first_cell: 'To:'
+- rows: 6
+  cols: 2
+  first_cell: 'The tool should be:'
+- rows: 5
+  cols: 2
+  first_cell: Elevate
+- rows: 8
+  cols: 3
+  first_cell: Activities
+- rows: 4
+  cols: 3
+  first_cell: Junior Instructional Designer / Developer / E-moderator / Operations
+notes:
+  footnote:
+    count: 12
+    samples:
+    - Scientific Integrity Policy Netherlands. https://www.nwo.nl/en/policies/scientif
+    - https://qdr.syr.edu/guidance/managing/planning-data-management
+    - https://www.dtls.nl/community/interest-groups/data-stewards-interest-group/
+    - https://cft.vanderbilt.edu/guides-sub-pages/blooms-taxonomy/
+    - https://elevatehealth.eu/
+references: null
+lists:
+  lists: null
+  items: 106
+furniture:
+- kind: table of contents
+  string: Content
+- kind: table of contents
+  string: Summary 5
+- kind: table of contents
+  string: Abbreviations 7
+- kind: table of contents
+  string: 1. Background, aim, deliverables and assumptions 8
+- kind: table of contents
+  string: 1.1 Background 8
+- kind: table of contents
+  string: 1.2 Aim 8
+- kind: table of contents
+  string: 1.3 Approach 8
+- kind: table of contents
+  string: 1.4 Assumptions 8
+- kind: table of contents
+  string: 2. Definition of data stewardship 10
+- kind: table of contents
+  string: 3. Method 12
+- kind: table of contents
+  string: 3.1 General 12
+- kind: table of contents
+  string: 3.2 Function description 12
+- kind: table of contents
+  string: 3.3 Competencies and learning objectives 12
+- kind: table of contents
+  string: 3.4 Training 13
+- kind: table of contents
+  string: 3.5 Workshops 13
+- kind: table of contents
+  string: 3.6 Documentation 13
+- kind: table of contents
+  string: 4. Results 14
+- kind: table of contents
+  string: 4. 1 Organisational context and shared responsibility 14
+- kind: table of contents
+  string: 4.2 Function descriptions 14
+- kind: table of contents
+  string: 4.2.1 Data steward - policy 15
+- kind: table of contents
+  string: 4.2.2 Data steward - research 16
+- kind: table of contents
+  string: 4.2.3 Data steward - infrastructure 16
+- kind: table of contents
+  string: 4.3 Positioning in the organisation 17
+- kind: table of contents
+  string: 4.4 Alignment with other data professions 18
+- kind: table of contents
+  string: 4.4.1 Data manager 18
+- kind: table of contents
+  string: 4.4.2 Data scientist 18
+- kind: table of contents
+  string: 4.4.3 Data consultant 18
+- kind: table of contents
+  string: 4.5 Competencies and learning objectives 18
+- kind: table of contents
+  string: 4.6 Training 19
+- kind: table of contents
+  string: 4.6.1 Existing data steward training 19
+- kind: table of contents
+  string: 4.6.2 Desired data steward training 19
+- kind: table of contents
+  string: 4.6.3 Outline for a self-assessment/navigation tool for data
+- kind: table of contents
+  string: 5. Conclusion and discussion 21
+- kind: table of contents
+  string: 6. Recommendations and directions for further development 23
+- kind: table of contents
+  string: References 24
+- kind: table of contents
+  string: Acknowledgements 26
+- kind: table of contents
+  string: Funding information 26
+- kind: table of contents
+  string: Appendix 1 – Deliverables 27
+- kind: table of contents
+  string: Appendix 2 - Project team and consultation committee 28
+- kind: table of contents
+  string: Appendix 3 - Function and competencies matrices 30
+- kind: table of contents
+  string: Appendix 4 – Mapping 48
+- kind: table of contents
+  string: Appendix 5 - Data steward workshops 50
+- kind: table of contents
+  string: Appendix 6 - Overview existing and desired training reported
+- kind: table of contents
+  string: 'Area 1: Policy / strategy 51'
+- kind: table of contents
+  string: 'Area 2: Compliance 52'
+- kind: table of contents
+  string: 'Area 3: Alignment with fair data principles 53'
+- kind: table of contents
+  string: 'Area 4: Services 54'
+- kind: table of contents
+  string: 'Area 5: Infrastructure 54'
+- kind: table of contents
+  string: 'Area 6: Knowledge management 55'
+- kind: table of contents
+  string: 'Area 7: Network 56'
+- kind: table of contents
+  string: 'Area 8: Data Archiving 57'
+- kind: table of contents
+  string: Appendix 7 - Recommended basic training for data stewards 59
+- kind: table of contents
+  string: Appendix 8 - Proposals FAIR Data Stewardship Knowledge Skill
+- kind: table of contents
+  string: Appendix 9 - Outreach activities 75
+extras:
+  layout_tables: 6
+  text_boxes:
+  - Assessment of own competencies
+  - Profile
+  - Profile
+  - Profile
+  - Performance at workplace
+  - Selection of interventions
+  - Learn
+  - Literature
+  - E-Learning
+  - Blogs, other resources etc.
+  - E-Learning
+  - Data steward level A
+  - I want to:View the data steward profileCheck my knowledgeFind more information
+  - Profile:Cat. 1Cat. 2Etc.
+  - Self-assessment
+  - Score & advice
+  - Resources
+  - A
+  - B
+  - C
+  tracked_insertions: 0
+  tracked_deletions: 0
+flags: []

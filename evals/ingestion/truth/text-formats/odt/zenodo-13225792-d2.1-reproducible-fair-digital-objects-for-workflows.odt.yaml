@@ -1,0 +1,352 @@
+file: odt/zenodo-13225792-d2.1-reproducible-fair-digital-objects-for-workflows.odt
+sha256: 1e07f0162e6e82c30fcaea8823f49e98c2b9c7e48ed375594cd5c33b1a6addc0
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- headings from text:h; the cover tables (acronym, document, version) are data tables
+- the table-of-content index is furniture; 2 footnotes
+headings:
+- level: 1
+  text: Reproducible and reusable FAIR Digital Objects
+- level: 2
+  text: Evolving the FAIR Digital Objects concept
+- level: 3
+  text: FDO specifications
+- level: 3
+  text: Evaluating FDO and Linked Data
+- level: 2
+  text: Signposting and RO-Crate
+- level: 3
+  text: Packaging FAIR data with RO-Crate
+- level: 3
+  text: Using Signposting for FAIR Digital Objects
+- level: 3
+  text: FDO profile using Signposting and RO-Crate
+- level: 3
+  text: Training and outreach
+- level: 2
+  text: Workflows as scholarly objects
+- level: 3
+  text: Using RO-Crate for workflows
+- level: 3
+  text: Encouraging research software best practices for workflows
+- level: 3
+  text: Continuous Integration and Testing for workflows
+- level: 3
+  text: Encouraging workflow in publishing practices
+- level: 2
+  text: FAIR computational workflows and Workflows Community Initiative
+- level: 2
+  text: Workflow provenance helps explain workflow use
+- level: 2
+  text: Depositing Workflow Run Crates
+- level: 3
+  text: Zenodo uploader
+- level: 1
+  text: Using and enriching workflow FDOs
+- level: 2
+  text: Building the WorkflowHub knowledge graph
+- level: 3
+  text: Handling relative paths in WorkflowHub’s RO-Crate
+- level: 3
+  text: Workflow for building workflow graph
+- level: 3
+  text: Initial statistics and example queries
+- level: 3
+  text: Further knowledge graph developments
+- level: 2
+  text: Annotating and sharing workflows
+- level: 2
+  text: Using FAIR digital objects from Galaxy
+- level: 2
+  text: Reproducing workflow runs in Galaxy and WfExS
+- level: 3
+  text: Reproducibility in Galaxy
+- level: 3
+  text: Reproducibility in WfExS
+- level: 1
+  text: References
+sections:
+- heading: null
+  sentences: 38
+  first: This project was funded by the European Union’s HORIZON-INFRA-2021-EOSC-01 under Grant Agreement number
+    101057388.
+  last: 'FAIR: Findability, Accessibility, Interoperability, and Reusability'
+- heading: Reproducible and reusable FAIR Digital Objects
+  sentences: 0
+- heading: Evolving the FAIR Digital Objects concept
+  sentences: 7
+  first: The concept FAIR Digital Objects (FDO) has been proposed with a set of principles and recommendations for
+    implementing machine-actionable scholarly outputs with predefined types, attributes and methods [Anders 2023].
+  last: Work in EOSC Opportunity Areas continue in parallel with the task forces, with a wider participation mechanism.
+- heading: FDO specifications
+  sentences: 14
+  first: A series of specification documents [FDO-Specs] detail the principles of FDO and its different components1
+    such as identifiers, attributes and operations.
+  last: Additional attribute/value pairs include the content type, which combined with operations registries enable
+    additional operations on the data and the FDO.
+- heading: Evaluating FDO and Linked Data
+  sentences: 6
+  first: There is a potentially large overlap across the FDO concept and established Linked Data practices, but
+    FDO is technology-neutral in terms of implementations and protocols, with multiple realisations that can all
+    be said to be following FDO principles at least loosely [Wittenburg 2022].
+  last: A part of this work is to formalise how the FDO-D requirements are implemented for each.
+- heading: Signposting and RO-Crate
+  sentences: 0
+- heading: Packaging FAIR data with RO-Crate
+  sentences: 8
+  first: Research Object Crate (RO-Crate) is a method for packaging of research data with structured metadata, building
+    on established Web standards and supporting the FAIR principles for data sharing (Findable, Accessible, Interoperable,
+    Reusable) [Soiland-Reyes 2022b].
+  last: As import and export format of a Galaxy history and its data, e.g. for depositing to the Zenodo repository.
+- heading: Using Signposting for FAIR Digital Objects
+  sentences: 74
+  first: Signposting is a way to give machines “just enough” navigation elements and metadata using existing HTTP
+    mechanisms on the Web [Van de Sompel 2015].
+  last: Wider collaboration at the ELIXIR Biohackathon [Soiland-Reyes 2024c] helped demonstrate and further develop
+    EuroScienceGateway’s FDO approach.
+- heading: FDO profile using Signposting and RO-Crate
+  sentences: 5
+  first: The FDO Data requirements (FDO-D) [Strawn 2024] can be implemented using Signposting, RO-Crate, or as explored
+    by EuroScienceGateway, their combination.
+  last: Further work is undergoing within the FDO TSIG working group to document all “FDO flavours” similarly [Broeder
+    2024], where EuroScienceGateway is responsible for documenting the Signposting and RO-Crate approaches.
+- heading: Training and outreach
+  sentences: 13
+  first: 'As FAIR Digital Objects implemented with RO-Crate is an emerging solution receiving broad interest, we
+    have also developed training material, initially for the Galaxy Smörgåsbord and ELIXIR communities, but since
+    expanded into full tutorials at Open Science and FAIR venues:'
+  last: 'These practical tutorials include a template GitHub repository that is then modified to be published with
+    Signposting and FAIR metadata using GitHub Pages:'
+- heading: Workflows as scholarly objects
+  sentences: 1
+  first: In EuroScienceGateway WP2 have considered primarily one type of FAIR Digital Objects, where computational
+    workflows become scholarly objects.
+- heading: Using RO-Crate for workflows
+  sentences: 4
+  first: Building on early work on WorkflowHub, in EuroScienceGateway we have expanded its support for generating
+    and consuming Workflow RO-Crate as a package of the workflow and its supporting resources.
+  last: This means the metadata can travel with the workflow definitions as they are downloaded or retrieved.
+- heading: Encouraging research software best practices for workflows
+  sentences: 11
+  first: Development of mature workflows is increasingly treated like development of any research software, by following
+    best practices, e.g. using source control repositories like GitHub or GitLab, and accompanying continuous integration
+    (CI) testing such as Jenkins CI or GitHub Actions.
+  last: In EuroScienceGateway we have now engaged with the nf-core community to expand our support importing their
+    workflows, there the nf-core command line is generating the RO-Crate by converting from nf-core metadata files.
+- heading: Continuous Integration and Testing for workflows
+  sentences: 4
+  first: With the EOSC-Life and BY-COVID project we have also integrated further with the LifeMonitor service, which
+    expects the Workflow Testing RO-Crate profile, a specialisation of Workflow RO-Crate that defines test scaffolding
+    in the Git repository and CI services.
+  last: 'Figure 6: LifeMonitor tests for [Nasr 2024], inspected from the GitHub Action executions, as indicated
+    by the Workflow Testing RO-Crate metadata.'
+- heading: Encouraging workflow in publishing practices
+  sentences: 28
+  first: WorkflowHub encourages minting of DOIs to help make public workflows citable, in which case we include
+    a Citation box for the workflow, as shown in Figure 7.
+  last: Future meetings with the Workflow Publisher Forum are planned to be organised by EuroScienceGateway, in
+    order to define common goals across publishers and to agree on such recommendations.
+- heading: FAIR computational workflows and Workflows Community Initiative
+  sentences: 59
+  first: The idea of considering computational workflows as FAIR objects in their own right was established as FAIR
+    Computational Workflows [Goble 2022].
+  last: In EuroScienceGateway we are therefore looking at ways to augment this information so it becomes part of
+    the workflow scholarly object (see later section on knowledge graphs).
+- heading: Workflow provenance helps explain workflow use
+  sentences: 43
+  first: As mentioned in previous section, WfMS can be instrumental in making FAIR data.
+  last: This is one aspect of Workflow scholar objects we will explore further within EuroScienceGateway.
+- heading: Depositing Workflow Run Crates
+  sentences: 2
+  first: In general, EuroScienceGateway would encourage users to publish the workflow runs to general repositories
+    like Zenodo, ideally providing links back to the WorkflowHub entry.
+  last: Further work on this being explored is to traverse such repositories to identify matching runs of known
+    workflows (see knowledge graph section), or to provide a pingback mechanism for RO-Crate upload mechanisms like
+    in Galaxy to notify WorkflowHub about the publishing of the related workflow run.
+- heading: Zenodo uploader
+  sentences: 16
+  first: In order to support general uploading of RO-Crate as FAIR Digital Objects, in EuroScienceGateway we have
+    developed the rocrate-zenodo command line tool and Python library (https://github.com/ResearchObject/ro-crate-zenodo)
+    [Chadwick 2024].
+  last: It should be noted that ro-crate-inveniordm also has a more complete and configurable mapping of authors
+    and contributors than our initial ro-crate-zenodo.
+- heading: Using and enriching workflow FDOs
+  sentences: 12
+  first: In general sense, the term knowledge graph refers to a collection of facts expressed through named nodes
+    and qualified edges, which can be examined and queried in multiple ways, without having one particular top node.
+  last: One such vocabulary that has grown in popularity for marking up Web content is schema.org – for instance
+    both sources would declare the author as a http://schema.org/Person although they may vary in which particular
+    attributes of that type are expressed.
+- heading: Building the WorkflowHub knowledge graph
+  sentences: 4
+  first: As detailed in section Using RO-Crate for workflows, in the WorkflowHub repository, each workflow is archived
+    as an RO-Crate [Soiland-Reyes 2022a], which comply with the Workflow RO-Crate profile [Bacall 2022] that specify
+    workflow-specific properties such as input/output parameters.
+  last: As part of EuroScienceGateway we have developed a method to build a joint knowledge graph of all the WorkflowHub
+    Workflow RO-Crates (Milestone 5), detailed below.
+- heading: Handling relative paths in WorkflowHub’s RO-Crate
+  sentences: 5
+  first: While JSON-LD as a format is compatible with knowledge graphs, as WorkflowHub crates are expressed within
+    a ZIP file rather than directly exposed on the Web, RO-Crate’s considerations for handling relative identifiers
+    must also be observed.
+  last: We are exploring alternative ways to generate and reference such “inner” identifiers within RO-Crate, as
+    WorkflowHub API also can expose individual files when the origin is a git repository, e.g. https://workflowhub.eu/workflows/502/git/4/
+    raw/vaccine_effectiveness_analytical_pipeline/Dockerfile is a file vaccine_effectiveness_analytical_pipeline/Dockerfile
+    from https://workflowhub.eu/workflows/502?version=4 – this challenge becomes relevant when referencing parts
+    of one RO-Crate from another crate.
+- heading: Workflow for building workflow graph
+  sentences: 16
+  first: 'In order to build a single knowledge graph of all WorkflowHub entries we have developed a Snakemake workflow
+    workflowhub-eu/workflowhub-graph that performs this process:'
+  last: 'Figure 10: SPARQL Query in Fuseki to select name and description for every workflow.'
+- heading: Initial statistics and example queries
+  sentences: 52
+  first: 'The SPARQL query for Figure 10 selects name and description for each workflow:'
+  last: Although WorkflowHub has not (currently) got any specific support for WRROC, as the provenance profiles
+    expands Workflow RO-Crate (section Using RO-Crate for workflows), these crates are nevertheless compatible with
+    WorkflowHub.
+- heading: Further knowledge graph developments
+  sentences: 27
+  first: We will be further developing the knowledge graph to improve its usability and interoperability.
+  last: JSON-LD using Framing to create a nested JSON tree of selected objects (e.g. a ComputationalWorkflow) –
+    this can be consumed by GraphQL and other JSON-based knowledge graphs.
+- heading: Annotating and sharing workflows
+  sentences: 22
+  first: Galaxy have developed a workflow annotation mechanism for graphically grouping and describing various parts
+    of the pipeline.
+  last: However, this requires additional WorkflowHub discovery or notification of a workflow view having been made
+    public by the owner at the Galaxy Server.
+- heading: Using FAIR digital objects from Galaxy
+  sentences: 37
+  first: In Galaxy we have extended the support for file storage backends to support institutional storage systems
+    such as ownCloud and repositories like InvenioRDM.
+  last: 'Figure 15: Galaxy invocation import from configured data sources'
+- heading: Reproducing workflow runs in Galaxy and WfExS
+  sentences: 5
+  first: A motivation for doing Workflow Run Crate (WRROC) export from workflow management systems like Galaxy and
+    WfExS is to support reproducibility.
+  last: For instance, running the very same workflow with the very same inputs and very same tools on the same Galaxy
+    instance may still experience small technical changes over time, giving differences in output, e.g. different
+    compute nodes may be scheduled for the tasks, or the tool relies on external data sources or random seeds.
+- heading: Reproducibility in Galaxy
+  sentences: 16
+  first: After importing an existing Galaxy workflow invocation, it is possible to re-execute it.
+  last: The installed tool may be in a different version than used by the original workflow, but this can be highlighted
+    by Galaxy.
+- heading: Reproducibility in WfExS
+  sentences: 13
+  first: The workflow orchestrator WfExS has support for generating WRROC for any of the supported workflow systems
+    (currently Nextflow and CWL) [Fernández 2024].
+  last: For this, further FDO aspects such as moving Data RO-Crates along with the Workflow RO-Crate may be needed.
+- heading: References
+  sentences: 159
+  first: '[Anders 2023] Ivonne Anders, Christophe Blanchi, Daan Broder, Maggie Hellström, Sharif Islam, Thomas Jejkal,
+    Larry Lannom Larry, Karsten Peters-von Gehlen, Robert Quick, Alexander Schlemmer, Ulrich Schwardmann, Stian
+    Soiland-Reyes, George Strawn, Dieter van Uytvanck, Claus Weiland, Peter Wittenburg, Carlo Zwölf (2023): FAIR
+    Digital Object technical overview.'
+  last: '[WRROC 2024c] Workflow Run RO-Crate working group (2024): Provenance Run Crate specification.'
+tables:
+- rows: 4
+  cols: 2
+  first_cell: Project Acronym
+- rows: 8
+  cols: 2
+  first_cell: Document
+- rows: 4
+  cols: 5
+  first_cell: Version
+- rows: 9
+  cols: 3
+  first_cell: FDO-D requirement
+- rows: 10
+  cols: 4
+  first_cell: WfMS
+- rows: 20
+  cols: 2
+  first_cell: license
+- rows: 15
+  cols: 2
+  first_cell: class
+- rows: 9
+  cols: 2
+  first_cell: profile
+notes:
+  footnote:
+    count: 2
+    samples:
+    - For a summary of FDO specifications, see https://peerj.com/articles/cs-1781/#an-
+    - See https://about.workflowhub.eu/docs/guide-to-using-workflowhub/ for a guide to
+references: null
+lists:
+  lists: 21
+  items: 100
+furniture:
+- kind: table of contents
+  string: Reproducible and reusable FAIR Digital Objects 5
+- kind: table of contents
+  string: Evolving the FAIR Digital Objects concept 5
+- kind: table of contents
+  string: FDO specifications 5
+- kind: table of contents
+  string: Evaluating FDO and Linked Data 6
+- kind: table of contents
+  string: Signposting and RO-Crate 7
+- kind: table of contents
+  string: Packaging FAIR data with RO-Crate 7
+- kind: table of contents
+  string: Using Signposting for FAIR Digital Objects 7
+- kind: table of contents
+  string: FDO profile using Signposting and RO-Crate 11
+- kind: table of contents
+  string: Training and outreach 11
+- kind: table of contents
+  string: Workflows as scholarly objects 12
+- kind: table of contents
+  string: Using RO-Crate for workflows 12
+- kind: table of contents
+  string: Encouraging research software best practices for workflows 1
+- kind: table of contents
+  string: Continuous Integration and Testing for workflows 13
+- kind: table of contents
+  string: Encouraging workflow in publishing practices 14
+- kind: table of contents
+  string: FAIR computational workflows and Workflows Community Initiat
+- kind: table of contents
+  string: Workflow provenance helps explain workflow use 18
+- kind: table of contents
+  string: Depositing Workflow Run Crates 22
+- kind: table of contents
+  string: Zenodo uploader 23
+- kind: table of contents
+  string: Using and enriching workflow FDOs 24
+- kind: table of contents
+  string: Building the WorkflowHub knowledge graph 24
+- kind: table of contents
+  string: Handling relative paths in WorkflowHub’s RO-Crate 25
+- kind: table of contents
+  string: Workflow for building workflow graph 25
+- kind: table of contents
+  string: Initial statistics and example queries 27
+- kind: table of contents
+  string: Further knowledge graph developments 30
+- kind: table of contents
+  string: Annotating and sharing workflows 31
+- kind: table of contents
+  string: Using FAIR digital objects from Galaxy 33
+- kind: table of contents
+  string: Reproducing workflow runs in Galaxy and WfExS 38
+- kind: table of contents
+  string: Reproducibility in Galaxy 38
+- kind: table of contents
+  string: Reproducibility in WfExS 39
+- kind: table of contents
+  string: References 40
+- kind: running header
+  string: D2.1 Reproducible FAIR Digital Objects for workflows
+extras:
+  layout_tables: 3
+  comments: []
+  tracked_changes: 0
+  text_boxes: []
+flags: []

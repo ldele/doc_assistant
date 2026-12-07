@@ -1,0 +1,78 @@
+file: html/govuk-data-protection-in-schools.html
+sha256: e3ecfb9d738a410a60be695243652c2d73f81ec5aa5a4f52439613dafcd284a6
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- body is main plus the title block (h1 and dates), a header outside main
+- cookie banner, navigation menus, breadcrumbs and footer are furniture
+remarks:
+- the Contents section lists the guidance's sub-pages with a line each; it is the page's body
+title_metadata: Data protection in schools - Guidance - GOV.UK
+headings:
+- level: 1
+  text: Data protection in schools
+- level: 2
+  text: Summary
+- level: 2
+  text: Have your say
+- level: 2
+  text: Contents
+sections:
+- heading: Data protection in schools
+  sentences: 3
+  first: 25 November 2026 - See all updates
+- heading: Summary
+  sentences: 11
+  first: Guidance for schools, academies and trusts on data protection, protecting personal data, complying with
+    data protection law, and responding to data breaches and other data protection issues.
+  last: Where staff are unsure, they should follow their school’s policies and procedures or seek advice from their
+    line manager or DPO.
+- heading: Have your say
+  sentences: 4
+  first: The Department for Education (DfE) is consulting on proposals for an EdTech and AI product safety certification
+    scheme for products used in schools and other education settings in England.
+  last: You can also follow the latest updates from the ICO’s Switched on to privacy campaign.
+- heading: Contents
+  sentences: 18
+  first: What data protection means for schools Data protection legislation, and who and what it’s intended to protect.
+  last: Resources to support data protection in schools Download resources to help with data protection in schools,
+    including posters, templates, and learning materials.
+tables: []
+notes: {}
+references: null
+lists:
+  lists: 2
+  items: 18
+furniture:
+- kind: navigation
+  string: Navigation menu
+- kind: navigation
+  string: Services and information
+- kind: navigation
+  string: Education, training and skills
+- kind: navigation
+  string: Running and managing a school
+- kind: header
+  string: Navigation menu
+- kind: header
+  string: Services and information
+- kind: footer
+  string: Services and information
+- kind: footer
+  string: Births, death, marriages and care
+- kind: cookie banner
+  string: Cookies on GOV.UK
+- kind: cookie banner
+  string: We use some essential cookies to make this website work.
+- kind: cookie banner
+  string: You can change your cookie settings at any time.
+- kind: cookie banner
+  string: Hide cookie message
+- kind: breadcrumbs
+  string: Education, training and skills
+- kind: breadcrumbs
+  string: Running and managing a school
+- kind: breadcrumbs
+  string: Digital and technology in schools
+extras: {}
+flags: []

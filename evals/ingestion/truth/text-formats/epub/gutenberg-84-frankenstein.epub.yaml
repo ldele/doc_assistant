@@ -1,0 +1,251 @@
+file: epub/gutenberg-84-frankenstein.epub
+sha256: b6e688812023020349c0ea0810d1932709c56ce8d34a53cc966922da445ddcd1
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- the Gutenberg header section and the licence section are furniture, not body
+- the CONTENTS table (a column of links) is furniture, not a data table
+- headings and the first and last section read against the book's spine order
+title_metadata: Frankenstein; or, The modern Prometheus
+headings:
+- level: 1
+  text: Frankenstein;
+- level: 3
+  text: or, the Modern Prometheus
+- level: 2
+  text: by Mary Wollstonecraft (Godwin) Shelley
+- level: 2
+  text: Letter 1
+- level: 2
+  text: Letter 2
+- level: 2
+  text: Letter 3
+- level: 2
+  text: Letter 4
+- level: 2
+  text: Chapter 1
+- level: 2
+  text: Chapter 2
+- level: 2
+  text: Chapter 3
+- level: 2
+  text: Chapter 4
+- level: 2
+  text: Chapter 5
+- level: 2
+  text: Chapter 6
+- level: 2
+  text: Chapter 7
+- level: 2
+  text: Chapter 8
+- level: 2
+  text: Chapter 9
+- level: 2
+  text: Chapter 10
+- level: 2
+  text: Chapter 11
+- level: 2
+  text: Chapter 12
+- level: 2
+  text: Chapter 13
+- level: 2
+  text: Chapter 14
+- level: 2
+  text: Chapter 15
+- level: 2
+  text: Chapter 16
+- level: 2
+  text: Chapter 17
+- level: 2
+  text: Chapter 18
+- level: 2
+  text: Chapter 19
+- level: 2
+  text: Chapter 20
+- level: 2
+  text: Chapter 21
+- level: 2
+  text: Chapter 22
+- level: 2
+  text: Chapter 23
+- level: 2
+  text: Chapter 24
+sections:
+- heading: Frankenstein;
+  sentences: 0
+- heading: or, the Modern Prometheus
+  sentences: 0
+- heading: by Mary Wollstonecraft (Godwin) Shelley
+  sentences: 0
+- heading: Letter 1
+  sentences: 55
+  first: You will rejoice to hear that no disaster has accompanied the commencement of an enterprise which you have
+    regarded with such evil forebodings.
+  last: Heaven shower down blessings on you, and save me, that I may again and again testify my gratitude for all
+    your love and kindness.
+- heading: Letter 2
+  sentences: 52
+  first: How slowly the time passes here, encompassed as I am by frost and snow!
+  last: Remember me with affection, should you never hear from me again.
+- heading: Letter 3
+  sentences: 22
+  first: I write a few lines in haste to say that I am safe—and well advanced on my voyage.
+  last: My swelling heart involuntarily pours itself out thus.
+- heading: Letter 4
+  sentences: 117
+  first: So strange an accident has happened to us that I cannot forbear recording it, although it is very probable
+    that you will see me before these papers can come into your possession.
+  last: Strange and harrowing must be his story, frightful the storm which embraced the gallant vessel on its course
+    and wrecked it—thus!
+- heading: Chapter 1
+  sentences: 75
+  first: I am by birth a Genevese, and my family is one of the most distinguished of that republic.
+  last: No word, no expression could body forth the kind of relation in which she stood to me—my more than sister,
+    since till death she was to be mine only.
+- heading: Chapter 2
+  sentences: 86
+  first: We were brought up together; there was not quite a year difference in our ages.
+  last: Destiny was too potent, and her immutable laws had decreed my utter and terrible destruction.
+- heading: Chapter 3
+  sentences: 128
+  first: When I had attained the age of seventeen my parents resolved that I should become a student at the university
+    of Ingolstadt.
+  last: Thus ended a day memorable to me; it decided my future destiny.
+- heading: Chapter 4
+  sentences: 88
+  first: From this day natural philosophy, and particularly chemistry, in the most comprehensive sense of the term,
+    became nearly my sole occupation.
+  last: 'Sometimes I grew alarmed at the wreck I perceived that I had become; the energy of my purpose alone sustained
+    me: my labours would soon end, and I believed that exercise and amusement would then drive away incipient disease;
+    and I promised myself both of these when my creation should be complete.'
+- heading: Chapter 5
+  sentences: 104
+  first: It was on a dreary night of November that I beheld the accomplishment of my toils.
+  last: “If this is your present temper, my friend, you will perhaps be glad to see a letter that has been lying
+    here some days for you; it is from your cousin, I believe.”
+- heading: Chapter 6
+  sentences: 132
+  first: Clerval then put the following letter into my hands.
+  last: My own spirits were high, and I bounded along with feelings of unbridled joy and hilarity.
+- heading: Chapter 7
+  sentences: 191
+  first: On my return, I found the following letter from my father:—
+  last: If she is, as you believe, innocent, rely on the justice of our laws, and the activity with which I shall
+    prevent the slightest shadow of partiality.”
+- heading: Chapter 8
+  sentences: 157
+  first: We passed a few sad hours until eleven o’clock, when the trial was to commence.
+  last: Thus spoke my prophetic soul, as, torn by remorse, horror, and despair, I beheld those I loved spend vain
+    sorrow upon the graves of William and Justine, the first hapless victims to my unhallowed arts.
+- heading: Chapter 9
+  sentences: 96
+  first: Nothing is more painful to the human mind than, after the feelings have been worked up by a quick succession
+    of events, the dead calmness of inaction and certainty which follows and deprives the soul both of hope and
+    fear.
+  last: The same lulling sounds acted as a lullaby to my too keen sensations; when I placed my head upon my pillow,
+    sleep crept over me; I felt it as it came and blessed the giver of oblivion.
+- heading: Chapter 10
+  sentences: 129
+  first: I spent the following day roaming through the valley.
+  last: But I consented to listen, and seating myself by the fire which my odious companion had lighted, he thus
+    began his tale.
+- heading: Chapter 11
+  sentences: 111
+  first: “It is with considerable difficulty that I remember the original era of my being; all the events of that
+    period appear confused and indistinct.
+  last: “The family, after having been thus occupied for a short time, extinguished their lights and retired, as
+    I conjectured, to rest.”
+- heading: Chapter 12
+  sentences: 89
+  first: “I lay on my straw, but I could not sleep.
+  last: My spirits were elevated by the enchanting appearance of nature; the past was blotted from my memory, the
+    present was tranquil, and the future gilded by bright rays of hope and anticipations of joy.”
+- heading: Chapter 13
+  sentences: 80
+  first: “I now hasten to the more moving part of my story.
+  last: “I will soon explain to what these feelings tended, but allow me now to return to the cottagers, whose story
+    excited in me such various feelings of indignation, delight, and wonder, but which all terminated in additional
+    love and reverence for my protectors (for so I loved, in an innocent, half-painful self-deceit, to call them).”
+- heading: Chapter 14
+  sentences: 64
+  first: “Some time elapsed before I learned the history of my friends.
+  last: The Italian had mentioned the name of the spot for which they were bound, and after her death the woman
+    of the house in which they had lived took care that Safie should arrive in safety at the cottage of her lover.”
+- heading: Chapter 15
+  sentences: 156
+  first: “Such was the history of my beloved cottagers.
+  last: I saw him on the point of repeating his blow, when, overcome by pain and anguish, I quitted the cottage,
+    and in the general tumult escaped unperceived to my hovel.”
+- heading: Chapter 16
+  sentences: 150
+  first: Why, in that instant, did I not extinguish the spark of existence which you had so wantonly bestowed?
+  last: My companion must be of the same species and have the same defects.
+- heading: Chapter 17
+  sentences: 86
+  first: The being finished speaking and fixed his looks upon me in the expectation of a reply.
+  last: The prospect of such an occupation made every other circumstance of existence pass before me like a dream,
+    and that thought only had to me the reality of life.
+- heading: Chapter 18
+  sentences: 124
+  first: Day after day, week after week, passed away on my return to Geneva; and I could not collect the courage
+    to recommence my work.
+  last: Paul’s towering above all, and the Tower famed in English history.
+- heading: Chapter 19
+  sentences: 106
+  first: London was our present point of rest; we determined to remain several months in this wonderful and celebrated
+    city.
+  last: I looked towards its completion with a tremulous and eager hope, which I dared not trust myself to question
+    but which was intermixed with obscure forebodings of evil that made my heart sicken in my bosom.
+- heading: Chapter 20
+  sentences: 152
+  first: I sat one evening in my laboratory; the sun had set, and the moon was just rising from the sea; I had not
+    sufficient light for my employment, and I remained idle, in a pause of consideration of whether I should leave
+    my labour for the night or hasten its conclusion by an unremitting attention to it.
+  last: I must pause here, for it requires all my fortitude to recall the memory of the frightful events which I
+    am about to relate, in proper detail, to my recollection.
+- heading: Chapter 21
+  sentences: 156
+  first: I was soon introduced into the presence of the magistrate, an old benevolent man with calm and mild manners.
+  last: 'My father, who was watching over me, perceiving my restlessness, awoke me; the dashing waves were around,
+    the cloudy sky above, the fiend was not here: a sense of security, a feeling that a truce was established between
+    the present hour and the irresistible, disastrous future imparted to me a kind of calm forgetfulness, of which
+    the human mind is by its structure peculiarly susceptible.'
+- heading: Chapter 22
+  sentences: 153
+  first: The voyage came to an end.
+  last: The sun sank beneath the horizon as we landed, and as I touched the shore I felt those cares and fears revive
+    which soon were to clasp me and cling to me for ever.
+- heading: Chapter 23
+  sentences: 108
+  first: It was eight o’clock when we landed; we walked for a short time on the shore, enjoying the transitory light,
+    and then retired to the inn and contemplated the lovely scene of waters, woods, and mountains, obscured in darkness,
+    yet still displaying their black outlines.
+  last: I broke from the house angry and disturbed and retired to meditate on some other mode of action.
+- heading: Chapter 24
+  sentences: 406
+  first: My present situation was one in which all voluntary thought was swallowed up and lost.
+  last: He was soon borne away by the waves and lost in darkness and distance.
+tables: []
+notes: {}
+references: null
+lists:
+  lists: 1
+  items: 4
+furniture:
+- kind: table of contents
+  string: Letter 1
+- kind: licence boilerplate
+  string: The Project Gutenberg eBook of Frankenstein; or, The modern
+- kind: licence boilerplate
+  string: 'Title: Frankenstein; or, The modern Prometheus'
+- kind: licence boilerplate
+  string: THE FULL PROJECT GUTENBERG™ LICENSE
+- kind: licence boilerplate
+  string: This eBook is for the use of anyone anywhere in the United States and most other
+- kind: table of contents
+  string: CONTENTS
+extras:
+  spine_documents: 32
+  nav_documents_in_spine: 0
+  images: 1
+flags: []

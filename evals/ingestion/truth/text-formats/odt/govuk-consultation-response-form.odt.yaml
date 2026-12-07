@@ -1,0 +1,53 @@
+file: odt/govuk-consultation-response-form.odt
+sha256: 51079334adc04f402c201c44f624b9cb88746049b66faee558dcc61ed4a326ba
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- one text:h heading; the two bold "Section 5.x" lines below it are its subsections
+headings:
+- level: 1
+  text: 'Section 5: Response Form'
+- level: 2
+  text: Section 5.1 Consultation Questions
+  source: hand
+- level: 2
+  text: Section 5.2
+  source: hand
+sections:
+- heading: 'Section 5: Response Form'
+  sentences: 1
+  first: 'Please check the box that best describes you as a respondent and the size of your organisation:'
+- heading: Section 5.1 Consultation Questions
+  sentences: 41
+  first: Are you in favour of the proposed Merchant Shipping (Small Workboats and Pilot Boats) Regulations 2023
+    and accompanying Code of Practice (“Workboat Code Edition 3”)?
+  last: (If so, please provide any relevant insight and/or evidence)
+- heading: Section 5.2
+  sentences: 11
+  first: Do you have any additional comments to add to the response?
+  last: 'Alternatively, responses may be posted to:'
+tables:
+- rows: 3
+  cols: 2
+  first_cell: What is your name?
+- rows: 5
+  cols: 7
+  first_cell: When responding please state whether you are responding as an individual or repr
+- rows: 12
+  cols: 10
+  first_cell: Respondent Type
+notes: {}
+references: null
+lists:
+  lists: 0
+  items: 0
+furniture: []
+extras:
+  heading_candidates:
+  - Section 5.1 Consultation Questions
+  - Section 5.2
+  comments: []
+  tracked_changes: 0
+  text_boxes: []
+flags:
+- 'fewer than 5 marked headings: bold short lines listed as candidates, to judge by hand'

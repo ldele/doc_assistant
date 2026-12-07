@@ -1,0 +1,316 @@
+file: odt/zenodo-14013060-[DRAFT WITH REVIEWER COMMENTS] The Cost and Price of Public Access to Scholarly Publications
+  A Synthesis.odt
+sha256: 05066fd8e06108b8263a95ade4179fad66e6c09829e8e83591c68281d6b1cf80
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- headings from styles named Heading 1-4 that declare no outline level
+- 12 reviewer comments and 1 tracked change are not body
+title_paragraph: 'The Cost and Price of Public Access to Scholarly Publications: A Synthesis'
+headings:
+- level: 0
+  text: 'The Cost and Price of Public Access to Scholarly Publications: A Synthesis'
+  source: title style
+- level: 1
+  text: Executive Summary
+  source: style name P91
+- level: 3
+  text: About The “Reasonable Costs” Project
+  source: style name Heading 3
+- level: 2
+  text: Introduction
+  source: style name Heading 2
+- level: 2
+  text: Defining Terms (Concepts and Models)
+  source: style name Heading 2
+- level: 2
+  text: Breadth and Growth
+  source: style name Heading 2
+- level: 2
+  text: The Evolution of Scholarly Publishing Business Models
+  source: style name Heading 2
+- level: 4
+  text: The Serials Crisis
+  source: style name Heading 4
+- level: 4
+  text: Bundles
+  source: style name Heading 4
+- level: 4
+  text: Author fees
+  source: style name Heading 4
+- level: 4
+  text: Preprints
+  source: style name Heading 4
+- level: 4
+  text: Repositories
+  source: style name Heading 4
+- level: 2
+  text: Public Access Publishing and Collection Pathways
+  source: style name Heading 2
+- level: 2
+  text: Business Model and Stakeholder Variety
+  source: style name Heading 2
+- level: 3
+  text: Experimenting with the Familiar
+  source: style name Heading 3
+- level: 4
+  text: Subscribe to Open
+  source: style name Heading 4
+- level: 4
+  text: Read/Publish Agreements
+  source: style name Heading 4
+- level: 4
+  text: ADCs; Read, Publish, and Join; and CAPs
+  source: style name Heading 4
+- level: 3
+  text: Waivers and Exceptions
+  source: style name Heading 3
+- level: 2
+  text: Cost Components of Publishing
+  source: style name Heading 2
+- level: 3
+  text: Examples of costs
+  source: style name Heading 3
+- level: 3
+  text: Complex calculations
+  source: style name Heading 3
+- level: 2
+  text: Cost and Price Transparency
+  source: style name Heading 2
+- level: 3
+  text: Publisher Examples
+  source: style name Heading 3
+- level: 2
+  text: Navigating Mandates
+  source: style name Heading 2
+- level: 3
+  text: Plan S
+  source: style name Heading 3
+- level: 3
+  text: Adapting at Scale
+  source: style name Heading 3
+- level: 2
+  text: Conclusions
+  source: style name Heading 2
+sections:
+- heading: 'The Cost and Price of Public Access to Scholarly Publications: A Synthesis'
+  sentences: 6
+- heading: Executive Summary
+  sentences: 13
+  first: Two years ago, in August 2022, the United States (US) White House Office of Science and Technology Policy
+    (OSTP) released Ensuring Free, Immediate, and Equitable Access to Federally Funded Research, a policy update
+    to its 2013 Memorandum on Increasing Access to the Results of Federally Funded Research.
+  last: The literature is plentiful but cohesive, “real-world” information is lacking and is needed to better support
+    the breadth of stakeholders navigating this landscape.
+- heading: About The “Reasonable Costs” Project
+  sentences: 6
+  first: This paper is one part of a larger effort from the NSF-funded “Investigating ‘reasonable costs’ to achieve
+    public access to federally funded research and scientific data” (NSF Grant No.
+  last: 'This paper is a companion to the February 2024 report The Cost and Price of Public Access to Research Data:
+    A Synthesis.'
+- heading: Introduction
+  sentences: 3
+  first: The flurry of activity in response to the “Nelson memo” since its issuance in 2022 has provided a number
+    of recent analyses and developments that have benefited our work to synthesise what is currently known about
+    the cost and price of public access to peer-reviewed scholarly publications.
+  last: The cumulative effect of these ongoing responses approximates a nearly real-time conversation about issues
+    of money in and access to scholarly publishing, which, as the literature shows, have a longstanding and sometimes
+    contentious history that is likely to continue apace well past the memo’s 31 December 2025 implementation deadline.
+- heading: Defining Terms (Concepts and Models)
+  sentences: 8
+  first: Given this history, we start by defining our terms.
+  last: For this report, we have also added our rationale for the scope of the report along with some key terms
+    and concepts.
+- heading: Breadth and Growth
+  sentences: 17
+  first: Scholarly communication is inherently an international endeavour.
+  last: A detailed discussion of this is beyond the scope of this report but the increase in scale is directly relevant
+    to financial considerations of publishing business models.
+- heading: The Evolution of Scholarly Publishing Business Models
+  sentences: 6
+  first: The price of access to scholarly content online has inspired debate dating back to the early scholarly
+    web of the late 1990s/early 2000s, when publishers first started incurring costs for shifting to online production
+    of new content (“front files”) and digitising existing print journals (“back files”).
+  last: This transition largely predated notions of free, public access to electronic content (and is generally
+    distinct from broader, established ideals of public library access), but its impact on costs and pricing for
+    content still deeply affects today’s scholarly publishing market.
+- heading: The Serials Crisis
+  sentences: 3
+  first: The so-called “Serials Crisis” (when prices for journals started rising significantly, especially as academic
+    library budgets shrunk or remained stagnant) may have pre-dated the emergence of the scholarly web, but it still
+    had ramifications for business models and price transparency two decades later.
+  last: Library Journal, a popular industry magazine which has for decades published an annual Periodicals Price
+    Survey (including a breakdown by discipline) titled its 2007 report “Serial Wars.”10
+- heading: Bundles
+  sentences: 10
+  first: That Periodicals Price Survey was published 10 years after the introduction, in 1997, of the “Big Deal,”
+    a common sales model bundling journal subscriptions and purchases.
+  last: Bundles of different kinds are one of the business models categories mentioned below.
+- heading: Author fees
+  sentences: 20
+  first: Article Processing Charges (APCs) were introduced in the early 2000s by PLOS and BioMed Central (now called
+    BMC, part of Springer Nature) to help cover publishing costs for open access content (LeMaster et al.
+  last: Though the nearly USD$9 billion figure from Haustein et al. garners a lot of attention for being well into
+    the billions, the effort required to make the estimate is itself noteworthy as it underscores the difficulty
+    in following and analysing APC payments.
+- heading: Preprints
+  sentences: 9
+  first: The growth of preprints, papers typically posted to subject repositories without peer-review, began over
+    30 years ago with the arXiv server, then focused on physics.
+  last: Recent efforts at preprint review (i.e. the Publish-Review-Curate model) from eLife12 and championed by
+    cOAlition S13 and others seem likely to get more use and attention in the coming years.
+- heading: Repositories
+  sentences: 8
+  first: Like APCs, the emergence of institutional repositories (IRs) in the early 2000s, particularly as options
+    for self-archiving author manuscripts, directly involved authors in the growing complexity of scholarly publishing,
+    despite the common difficulty of getting faculty to participate in using their IRs.
+  last: IRs are common and siloed in each institution so any lack of clarity or transparency makes sustainability
+    in this highly distributed part of the landscape difficult to assess.
+- heading: Public Access Publishing and Collection Pathways
+  sentences: 18
+  first: The collective experience of scholarly communication over these past few decades and the accompanying research
+    investigating cost and price would seem to provide ample experience and evidence to meet the challenge and opportunity
+    of the OSTP Nelson memo.
+  last: These are not represented in our table above since they are not directly relevant to determining whether
+    journal content gets published as public access; however, they are worth noting to provide a fuller picture
+    of the economic landscape.
+- heading: Business Model and Stakeholder Variety
+  sentences: 8
+  first: Publishers, like other stakeholder groups, are varied in terms of topical focus, publication type(s), and
+    business models used.
+  last: Publishers of all types continue to experiment with business models, pricing, and levels of transparency,
+    such as the examples included below.
+- heading: Experimenting with the Familiar
+  sentences: 0
+- heading: Subscribe to Open
+  sentences: 3
+  first: The subscription model is familiar and fits into established roles and workflows.
+  last: It could be considered a version of a “flip” (Langham-Putrow and Carter 2020), a term often generally used
+    in the scholarly publishing context to refer to a closed access journal that has traditionally required subscriptions
+    becoming (“flipping” to) open access.
+- heading: Read/Publish Agreements
+  sentences: 8
+  first: The emergence and growth of Read & Publish Agreements,16 bilateral publisher-library/consortium agreements
+    for journal content, further complicate transparency around pricing by bundling together the licensing for content
+    with some level of waived charges for APCs.
+  last: The ESAC initiative in Germany, for example, shares collected negotiation principles18 and operates a registry
+    of agreements that now numbers 1,000 agreements from more than 70 countries.19
+- heading: ADCs; Read, Publish, and Join; and CAPs
+  sentences: 9
+  first: Last year, the American Chemical Society (ACS) introduced a no-embargo repository option called the Article
+    Development Charge (ADC) of US$2,500 per article.20 As noted in the Mellins-Cohen classification (Alternative),
+    this is somewhat unusual in the landscape.
+  last: This kind of business model experimentation seems likely to continue as long as the market and funding mandates
+    allow it.
+- heading: Waivers and Exceptions
+  sentences: 12
+  first: Authors may qualify for waivers of publishing fees (prices) or other discounts.
+  last: Because these funds may come from different sources and may or may not be transacted by authors themselves,
+    payments and workflows for them can be difficult to track and aggregate (Haustein et al.
+- heading: Cost Components of Publishing
+  sentences: 5
+  first: Publishing articles has associated costs, in any business model.
+  last: Fixed costs (also known as indirect costs) remain stable no matter how much a publisher produces or sells;
+    Variable (or indirect) costs change based on production and sales numbers; and Other costs represent ad-hoc
+    choices not directly related to production (e.g., travel or marketing).
+- heading: Examples of costs
+  sentences: 24
+  first: 'The OA Toolkit uses these examples of Fixed (indirect) costs:'
+  last: In 1998, Bot et al. published “The Cost of Publishing an Electronic Journal”29 (distinguishing electronic
+    journals from electronic versions of print journals) which provides a very detailed costing model, estimating
+    multiple technical usage and capacity scenarios for the Electronic Journal of Comparative Law (EJCL), concluding
+    that “shared facilities costs assigned for the EJCL are so small that they can be treated as zero in the Costing
+    Model.”
+- heading: Complex calculations
+  sentences: 5
+  first: Journal articles are increasingly linked to earlier, related works such as preprints and supporting data
+    through scholarly metadata and dedicated repositories.30 The costs to prepare and provide this linked information
+    for humans and machines developed over time and were not reflected in earlier evaluations of cost and price
+    for the scholarly web, such as in the 1998 EJCL analysis (Bot et al.
+  last: Inflation, variations in business models, and currency fluctuations are all additional complicating factors
+    in efforts like these and while examples are debatable, granularity is useful for both the complexity involved
+    in journal publishing as well as for reviewing smaller amounts of money where margins may be very thin.
+- heading: Cost and Price Transparency
+  sentences: 6
+  first: Since discussions of the Serials Crisis subsided (or arguably mutated), price (and cost) transparency,
+    which can be expected to support efforts at determining reasonable costs by providing actual numbers for comparison,
+    has only become more complex.
+  last: The openCost project, based in Germany, is building infrastructure to support standardisation of this information.31
+    And, perhaps the most well-known example is the Journal Comparison Service from Coalition S32, discussed below.
+- heading: Publisher Examples
+  sentences: 18
+  first: Looking at examples from publishers that provide cost and price transparency shows a range of approaches
+    and models.
+  last: Emerging developments, like the Plan S Journal Comparison Service, discussed below, and the metadata schema
+    that the openCost project is developing40 may help normalise approaches and establish a common vocabulary regarding
+    what is shared and what it means.
+- heading: Navigating Mandates
+  sentences: 8
+  first: Prior to the OSTP Nelson Memo in 2022, the US was generally viewed as lagging behind the UK and Europe
+    in open access policy, despite the earlier OSTP “Holdren memo” in 2013.
+  last: It should also be noted here that many institutions have their own open access policies, which also play
+    a role in this landscape, though these tend to reflect funder mandates.
+- heading: Plan S
+  sentences: 14
+  first: The launch of Coalition S44 in 2018 provided important international groundwork for the 2022 OSTP Nelson
+    memo.
+  last: Taken together, the evolution of Plan S and the sometimes fierce response to it can be interpreted as underscoring
+    the complexity and variety of the global scholarly publishing landscape and the value in supporting policy with
+    practical resources developed with stakeholder input.
+- heading: Adapting at Scale
+  sentences: 12
+  first: In discussions of journals and money, the focus is often on STEM disciplines which tend to receive greater
+    funding and publish in higher volume than HSS disciplines.
+  last: Subscription figures are expressed here as a range to reflect the multiple sources used.
+- heading: Conclusions
+  sentences: 199
+  first: Given the current landscape and the history that led to this point, “...promoting a scholarly communication
+    ecosystem that allows for different models of providing public access to coexist” (OSTP 2024) seems highly likely
+    for the near future.
+  last: Please attribute Invest in Open Infrastructure in any derivative work.
+tables:
+- rows: 5
+  cols: 3
+  first_cell: Four Key Definitions
+- rows: 6
+  cols: 3
+  first_cell: Related Terms and Scope Notes
+- rows: 6
+  cols: 5
+  first_cell: Public/Open Access Publication/ Collection Pathway
+- rows: 9
+  cols: 3
+  first_cell: Discipline
+notes:
+  footnote:
+    count: 57
+    samples:
+    - https://investinopen.org/
+    - For discussion of a system-level treatment of financial flows in the UK, see Law
+    - 'In its August 2022 report Economic Landscape of Federal Public Access Policy at '
+    - As noted therein, “Such scholarly publications always include peer-reviewed rese
+    - https://www.whitehouse.gov/wp-content/uploads/2022/08/08-2022-OSTP-Public-Access
+references: null
+lists:
+  lists: 3
+  items: 10
+furniture:
+- kind: running header
+  string: This draft was open for review until 11 October 2024. The re
+extras:
+  comments:
+  - Tasha Mellins-Cohen 2024-10-09T10:08:24 While this is focused on responses to th
+  - Tasha Mellins-Cohen 2024-10-09T10:09:02 Or funders
+  - Tasha Mellins-Cohen 2024-10-09T10:14:44 The (perverse) incentives are at least a
+  - Tasha Mellins-Cohen 2024-10-09T10:17:26 suggest addition for transparency, espec
+  - Tasha Mellins-Cohen 2024-10-09T10:22:31 You might find my summary table useful i
+  - 'Tasha Mellins-Cohen 2024-10-09T10:24:36 Suggest adding information about CHORUS '
+  - Tasha Mellins-Cohen 2024-10-09T10:23:19 I hadn't realised that - very interestin
+  - Tasha Mellins-Cohen 2024-10-09T10:30:14 I suggest adding a bullet referencing th
+  - Tasha Mellins-Cohen 2024-10-09T10:32:08 I think Rockefeller UP has adopted the p
+  - Tasha Mellins-Cohen 2024-10-09T10:35:16 duplicative of 'single funders, countrie
+  - Tasha Mellins-Cohen 2024-10-09T10:38:56 happy to be listed, but please note that
+  - Tasha Mellins-Cohen 2024-10-09T10:40:17 Now live on Insights following peer revi
+  tracked_changes: 1
+  text_boxes: []
+flags: []

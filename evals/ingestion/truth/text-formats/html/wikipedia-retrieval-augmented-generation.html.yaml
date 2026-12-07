@@ -1,0 +1,251 @@
+file: html/wikipedia-retrieval-augmented-generation.html
+sha256: c7a67a62c7a080f3aed314844c3377d6d7d3f396987f665f0d3106b27c6e0245
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- body root div#mw-content-text; navboxes, hatnotes and [edit] links are furniture
+- the 25 cite notes are the reference list (ol.references), counted as references
+- no wikitable on the page
+title_metadata: Retrieval-augmented generation - Wikipedia
+headings:
+- level: 2
+  text: RAG and LLM limitations
+- level: 2
+  text: Process
+- level: 3
+  text: RAG key stages
+- level: 2
+  text: Applications
+- level: 2
+  text: Improvements
+- level: 3
+  text: Encoder
+- level: 3
+  text: Retriever-centric methods
+- level: 3
+  text: Language model
+- level: 3
+  text: Chunking
+- level: 3
+  text: Hybrid search
+- level: 2
+  text: Challenges
+- level: 3
+  text: RAG poisoning
+- level: 2
+  text: References
+sections:
+- heading: null
+  sentences: 8
+  first: Retrieval-augmented generation (RAG) is a technique that enables large language models (LLMs) to retrieve
+    and incorporate new information from external data sources.[1][2] With RAG, LLMs first refer to a specified
+    set of documents, then respond to user queries.
+  last: The term retrieval-augmented generation (RAG) was introduced in a 2020 paper that described combining a
+    parametric language model with a non-parametric external memory accessed through retrieval at inference time.[4]
+- heading: RAG and LLM limitations
+  sentences: 10
+  first: For example, when Google first demonstrated its LLM tool "Bard" (later re-branded to Google Gemini), the
+    LLM provided incorrect information about the James Webb Space Telescope.
+  last: This approach provides the LLM with key information early in the prompt, encouraging it to prioritize the
+    supplied data over pre-existing training knowledge.[7]
+- heading: Process
+  sentences: 2
+  first: Retrieval-augmented generation (RAG) enhances large language models (LLMs) by incorporating an information-retrieval
+    mechanism that allows models to access and utilize additional data beyond their original training set.
+  last: Ars Technica notes that "when new information becomes available, rather than having to retrain the model,
+    all that's needed is to augment the model's external knowledge base with the updated information ("augmentation").[5]
+    IBM states that "in the generative phase, the LLM draws from the augmented prompt and its internal representation
+    of its training data to synthesize" an answer.[1]
+- heading: RAG key stages
+  sentences: 8
+  first: Overview of RAG process, combining external documents and user input into an LLM prompt to get tailored
+    output
+  last: Finally, the LLM can generate output based on both the query and the retrieved documents.[3][4] Some models
+    incorporate extra steps to improve output, such as the re-ranking of retrieved information, context selection,
+    and fine-tuning.
+- heading: Applications
+  sentences: 2
+  first: Retrieval-augmented generation is used in applications where generated responses need to be grounded in
+    external or frequently updated information.[citation needed ]
+  last: In healthcare, RAG has been studied as a way to ground large language model outputs in external medical
+    knowledge sources, although reviews have noted continuing challenges around evaluation, ethics, and clinical
+    reliability.[8]
+- heading: Improvements
+  sentences: 1
+  first: Improvements to the basic process above can be applied at different stages in the RAG flow.
+- heading: Encoder
+  sentences: 11
+  first: These methods focus on the encoding of text as either dense or sparse vectors.
+  last: Some retrieval methods combine sparse representations, such as SPLADE, with query expansion strategies to
+    improve search accuracy and recall.[12]
+- heading: Retriever-centric methods
+  sentences: 6
+  first: 'These methods aim to enhance the quality of document retrieval in vector databases:'
+  last: Oracle AI Database supports retrieval-augmented generation through AI Vector Search, which enables vector
+    embeddings to be stored and queried alongside other data within the database.[16]
+- heading: Language model
+  sentences: 5
+  first: By redesigning the language model with the retriever in mind, a 25-time smaller network can get comparable
+    perplexity as its much larger counterparts.[17] Because it is trained from scratch, this method (Retro) incurs
+    the high cost of training runs that the original RAG scheme avoided.
+  last: The more reproducible version is called Retro++ and includes in-context RAG.[18]
+- heading: Chunking
+  sentences: 11
+  first: Text chunking divides documents into smaller passages for indexing and retrieval in retrieval-augmented
+    generation (RAG).
+  last: The effectiveness of a chunking strategy also depends on the document collection and the retrieval configuration.[19]
+- heading: Hybrid search
+  sentences: 2
+  first: Sometimes vector database searches (aka semantic search technique) can miss key facts needed to answer
+    a user's question.
+  last: One way to mitigate this is to do a traditional text search (aka full text search), combine those results
+    to the text chunks linked to the retrieved vectors from the vector search, and feed the combined hybrid text
+    (using effective scoring or reranking scoring) into the language model for generation.[22]
+- heading: Challenges
+  sentences: 7
+  first: RAG does not prevent hallucinations in LLMs.
+  last: According to IBM, this issue can arise when the model lacks the ability to assess its own knowledge limitations.[1]
+- heading: RAG poisoning
+  sentences: 7
+  first: RAG systems may retrieve factually correct but misleading sources, leading to errors in interpretation.
+  last: Clock Tower X used RAG poisoning to flood the information space with sites and content sympathetic to Israel.[24][25]
+- heading: References
+  sentences: 0
+tables: []
+notes: {}
+references:
+  count: 25
+  samples:
+  - 1 2 3 4 5 6 "What is retrieval-augmented generation?". IBM. 22 August 2023. Retr
+  - ↑ Zhao, Penghao; Zhang, Hailin; Yu, Qinhan; Wang, Zhengren; Geng, Yunteng; Fu, F
+  - 1 2 3 4 5 6 "Why Google's AI Overviews gets things wrong". MIT Technology Review
+lists:
+  lists: 2
+  items: 7
+furniture:
+- kind: navigation
+  string: Main menu
+- kind: navigation
+  string: Create account
+- kind: navigation
+  string: Personal tools
+- kind: navigation
+  string: move to sidebar
+- kind: navigation
+  string: Toggle Process subsection
+- kind: navigation
+  string: Toggle the table of contents
+- kind: navigation
+  string: View history
+- kind: header
+  string: Main menu
+- kind: footer
+  string: This page was last edited on 27 November 2026, at 10:37 (UTC).
+- kind: footer
+  string: Page was rendered with Parsoid.
+- kind: cookie banner
+  string: Cookie statement
+- kind: navbox
+  string: Generative AI
+- kind: navbox
+  string: Deep learning
+- kind: navbox
+  string: Foundation model
+- kind: navbox
+  string: Amazon Nova
+- kind: navbox
+  string: Fountain of Wisdom
+- kind: navbox
+  string: Adobe Firefly
+- kind: navbox
+  string: GPT Image
+- kind: navbox
+  string: Dream Machine
+- kind: navbox
+  string: world model
+- kind: navbox
+  string: Gemini Speech
+- kind: navbox
+  string: MiniMax Speech
+- kind: navbox
+  string: Eleven Music
+- kind: navbox
+  string: MiniMax Music
+- kind: navbox
+  string: Coding tools
+- kind: navbox
+  string: Claude Code
+- kind: navbox
+  string: Devin AI
+- kind: navbox
+  string: ChatGPT agent
+- kind: navbox
+  string: Claude Cowork
+- kind: navbox
+  string: AI-generated content in American politics
+- kind: navbox
+  string: Aleph Alpha
+- kind: navbox
+  string: Cognition AI
+- kind: navbox
+  string: Generative AI pornography
+- kind: navbox
+  string: Deepfake pornography
+- kind: navbox
+  string: Artificial intelligence (AI)
+- kind: navbox
+  string: Automated reasoning
+- kind: navbox
+  string: Automated planning
+- kind: navbox
+  string: Automated theorem proving
+- kind: navbox
+  string: General game playing
+- kind: navbox
+  string: Human image synthesis
+- kind: navbox
+  string: Computer vision
+- kind: navbox
+  string: List of large language models
+- kind: navbox
+  string: Project Debater
+- kind: navbox
+  string: OpenAI Five
+- kind: navbox
+  string: Self-driving car
+- kind: navbox
+  string: Reasoning systems
+- kind: navbox
+  string: Deductive classifiers
+- kind: navbox
+  string: Expert systems
+- kind: navbox
+  string: Cognitive architectures
+- kind: navbox
+  string: Knowledge bases
+- kind: navbox
+  string: Alan Turing
+- kind: navbox
+  string: Warren Sturgis McCulloch
+- kind: navbox
+  string: Neural network
+- kind: navbox
+  string: Neural Turing machine
+- kind: navbox
+  string: Differentiable neural computer
+- kind: navbox
+  string: AI Cold War
+- kind: navbox
+  string: AI in government
+- kind: navbox
+  string: and economic
+- kind: navbox
+  string: AI bubble
+- kind: navbox
+  string: AI data center
+- kind: hatnote
+  string: 'See also: Chunking (computing)'
+- kind: edit links
+  string: '[edit]'
+extras: {}
+flags: []

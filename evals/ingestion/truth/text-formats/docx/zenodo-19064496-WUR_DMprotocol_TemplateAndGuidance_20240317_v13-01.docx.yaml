@@ -1,0 +1,160 @@
+file: docx/zenodo-19064496-WUR_DMprotocol_TemplateAndGuidance_20240317_v13-01.docx
+sha256: 88b60feee855ec840adfb1082e49f2d4389cdce101f42f747fe44bedb69e1a35
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- headings from heading styles; the template's [info] markers are part of its heading text
+- first and last sentences of four sections read against the document
+headings:
+- level: 1
+  text: Data management protocol - [name research group]
+- level: 2
+  text: Definitions and abbreviations (alphabetic order)
+- level: 2
+  text: Purpose [info]
+- level: 2
+  text: Links to information used
+- level: 2
+  text: Roles and responsibilities [info]
+- level: 2
+  text: Data (rights)holder, sharing and accessibility [info]
+- level: 2
+  text: Safe and shareable storage during research [info]
+- level: 2
+  text: Data preservation and registration after research [info]
+- level: 2
+  text: Data documentation and metadata [info]
+- level: 2
+  text: Data / software management plans for PhD candidates / research projects [info]
+- level: 2
+  text: Feel free to add (a) header(s) (if applicable)
+- level: 1
+  text: 'Appendix: additional information'
+- level: 2
+  text: 'Info: 2. Purpose'
+- level: 2
+  text: 'Info: 4. Roles and responsibilities'
+- level: 2
+  text: 'Info: 5. Data (rights)holder, sharing and accessibility'
+- level: 2
+  text: 'Info: 6. Safe and shareable storage during research'
+- level: 2
+  text: 'Info: 7. Data preservation and registration after research'
+- level: 2
+  text: 'Info: 8. Data documentation and metadata'
+- level: 2
+  text: 'Info: 9. Data / software management plans for PhD candidates/research projects'
+sections:
+- heading: null
+  sentences: 20
+  first: The WUR data management protocol template can be used for outlining the general research data management
+    practices agreed upon within a chair group (WU) / business unit (WR).
+  last: Depending on the topic, please, contact data@wur.nl, your privacy or information security officer, your
+    legal department, your (coordinating) data steward, or visit https://www.wur.eu/rdm for more information.
+- heading: Data management protocol - [name research group]
+  sentences: 0
+- heading: Definitions and abbreviations (alphabetic order)
+  sentences: 0
+- heading: Purpose [info]
+  sentences: 5
+  first: The purpose of this data management protocol is to outline agreed upon general data management practices
+    applicable to all research data produced within research projects performed within [name research group].
+  last: The WUR data policy is guided by, amongst others, the FAIR principles and the motto to share data ‘as open
+    as possible, as closed as necessary’.
+- heading: Links to information used
+  sentences: 0
+- heading: Roles and responsibilities [info]
+  sentences: 0
+- heading: Data (rights)holder, sharing and accessibility [info]
+  sentences: 5
+  first: 'Suggested text (can be adopted / tailored): WUR is (rights)holder to all data, software and / or models
+    created during research by its employees and non-employee PhD candidates, excluding BSc and MSC students.'
+  last: When data, software and / or models are being reused, their licences are adhered to.
+- heading: Safe and shareable storage during research [info]
+  sentences: 7
+  first: 'Suggested text / table (can be adopted / tailored): Research data, code and scripts need to be stored
+    safely.'
+  last: To get support with classifying data and when a research project involves serious or disruptive research
+    data contact your Information Security Officer for additional measures.
+- heading: Data preservation and registration after research [info]
+  sentences: 22
+  first: 'Suggested text / table (can be adopted / tailored): Depending on the data classification, the rightsholder(s),
+    contractual and ethical obligations, licences, and policies (see WUR data sharing guidelines, link in chapter
+    3) research data is preserved via archiving at WUR [W:drive / Yoda / Tape] or publishing in a data repository
+    (see WUR repository finder) in preferred formats where possible (for examples see: https://dans.knaw.nl/en/file-formats/).'
+  last: If applicable, research models can be registered in the WUR model gallery.
+- heading: Data documentation and metadata [info]
+  sentences: 7
+  first: 'Suggested text / table (can be adopted / tailored): Documentation: both data that is published in a repository
+    or archived at WUR (e.g.'
+  last: These metadata can be created from within Yoda@WUR or through the Yoda metadata editor (when the Yoda@WUR
+    platform is not being used by the group).
+- heading: Data / software management plans for PhD candidates / research projects [info]
+  sentences: 11
+  first: 'Suggested text / table (can be adopted / tailored): Data management plan'
+  last: Though not mandatory (yet), [name research group] recommends researchers to write a software management
+    plan in DMPonline when Research Software that can potentially be reused within other research projects or decision-making
+    processes is created during a research project.
+- heading: Feel free to add (a) header(s) (if applicable)
+  sentences: 0
+- heading: 'Appendix: additional information'
+  sentences: 2
+  first: Answers provided above are examples and can be tailored to the data management practices within the research
+    group as long as compliance to the WUR information security and data policy is maintained.
+- heading: 'Info: 2. Purpose'
+  sentences: 1
+  first: A group may choose to have the data management protocol also apply to BSc / MSc students.
+- heading: 'Info: 4. Roles and responsibilities'
+  sentences: 4
+  first: Identifying persons who are (or can be) of assistance in data management practices helps to clarify the
+    data collection process within the research group.
+  last: For information about data classifications, find the link in chapter 3.
+- heading: 'Info: 5. Data (rights)holder, sharing and accessibility'
+  sentences: 13
+  first: 'Explain, in general, what the procedures / guidelines are considering the data rights(holder), data sharing
+    and accessibility within the research group when:'
+  last: The research data sharing guidelines can help with this.
+- heading: 'Info: 6. Safe and shareable storage during research'
+  sentences: 10
+  first: Describe the general procedures / guidelines for data storage during research within the research group.
+  last: Specific arrangements must be made for these groups of WUR users.
+- heading: 'Info: 7. Data preservation and registration after research'
+  sentences: 11
+  first: Describe the general practices for preserving and registering data within the research group.
+  last: Library staff will then ensure your research output is properly linked and becomes visible in Research@WUR.
+- heading: 'Info: 8. Data documentation and metadata'
+  sentences: 16
+  first: Describe the general procedures / guidelines how data should be documented within the research group.
+  last: Via this link a filled in example of a readme file, codebook and metadata file can be found as well.
+- heading: 'Info: 9. Data / software management plans for PhD candidates/research projects'
+  sentences: 17
+  first: Describe the guidelines for how data and / or software management plans are implemented in the research
+    group.
+  last: 'WUR MSc data management plan template via DOI: 10.5281/zenodo.12805038.'
+tables:
+- rows: 7
+  cols: 2
+  first_cell: Title of document
+- rows: 14
+  cols: 2
+  first_cell: FAIR
+- rows: 4
+  cols: 2
+  first_cell: Policies / guidelinesWUR data policyInformation security policyData classificati
+- rows: 8
+  cols: 2
+  first_cell: Who
+- rows: 4
+  cols: 2
+  first_cell: 'During research: where should data, code and scripts be stored?'
+notes: {}
+references: null
+lists:
+  lists: null
+  items: 16
+furniture: []
+extras:
+  text_boxes: []
+  tracked_insertions: 0
+  tracked_deletions: 0
+flags: []

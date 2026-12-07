@@ -1,0 +1,723 @@
+file: epub/gutenberg-33504-opticks.epub
+sha256: 827566e3f6d02f35d9348cf7a9c4ed2ed3505bfe56955d658d0bb6be2cd0e6ce
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- - the Gutenberg header section and the licence section are furniture, not body
+  - the CONTENTS table (a column of links) is furniture, not a data table
+  - headings and the first and last section read against the book's spine order
+- 13 footnotes are div.footnote; the a.fnanchor marks in the text are their references
+- 6 data tables, each a grid of measurements
+title_metadata: Opticks
+headings:
+- level: 1
+  text: 'OPTICKS: OR, A TREATISE OF THE Reflections, Refractions, Inflections and Colours OF LIGHT.'
+- level: 2
+  text: SIR ISAAC NEWTON'S ADVERTISEMENTS
+- level: 2
+  text: Advertisement I
+- level: 3
+  text: Advertisement II
+- level: 3
+  text: Advertisement to this Fourth Edition
+- level: 2
+  text: THE FIRST BOOK OF OPTICKS
+- level: 2
+  text: PART I.
+- level: 2
+  text: DEFINITIONS
+- level: 3
+  text: DEFIN. I.
+- level: 3
+  text: DEFIN. II.
+- level: 3
+  text: DEFIN. III.
+- level: 3
+  text: DEFIN. IV.
+- level: 3
+  text: DEFIN. V.
+- level: 3
+  text: DEFIN. VI.
+- level: 3
+  text: DEFIN. VII
+- level: 3
+  text: DEFIN. VIII.
+- level: 2
+  text: AXIOMS.
+- level: 3
+  text: AX. I.
+- level: 3
+  text: AX. II.
+- level: 3
+  text: AX. III.
+- level: 3
+  text: AX. IV.
+- level: 3
+  text: AX. V.
+- level: 3
+  text: AX. VI.
+- level: 3
+  text: AX. VII.
+- level: 3
+  text: AX. VIII.
+- level: 3
+  text: 'FOOTNOTES:'
+- level: 2
+  text: PROPOSITIONS.
+- level: 3
+  text: PROP. I. Theor. I.
+- level: 3
+  text: PROP. II. Theor. II.
+- level: 3
+  text: PROP. III. Theor. III.
+- level: 3
+  text: PROP. IV. Prob. I.
+- level: 3
+  text: PROP. V. Theor. IV.
+- level: 3
+  text: PROP. VI. Theor. V.
+- level: 3
+  text: PROP. VII. Theor. VI.
+- level: 3
+  text: PROP. VIII. Prob. II.
+- level: 3
+  text: 'FOOTNOTES:'
+- level: 2
+  text: THE FIRST BOOK OF OPTICKS
+- level: 2
+  text: PART II.
+- level: 3
+  text: PROP. I. Theor. I.
+- level: 3
+  text: PROP. II. Theor. II.
+- level: 3
+  text: DEFINITION.
+- level: 3
+  text: PROP. III. Prob. I.
+- level: 3
+  text: PROP. IV. Theor. III.
+- level: 3
+  text: PROP. V. Theor. IV.
+- level: 3
+  text: PROP. VI. Prob. II.
+- level: 3
+  text: PROP. VII. Theor. V.
+- level: 3
+  text: PROP. VIII. Prob. III.
+- level: 3
+  text: PROP. IX. Prob. IV.
+- level: 3
+  text: PROP. X. Prob. V.
+- level: 3
+  text: PROP. XI. Prob. VI.
+- level: 3
+  text: 'FOOTNOTES:'
+- level: 4
+  text: THE
+- level: 3
+  text: SECOND BOOK
+- level: 4
+  text: OF
+- level: 2
+  text: OPTICKS
+- level: 2
+  text: PART I.
+- level: 3
+  text: Observations concerning the Reflexions, Refractions, and Colours of thin transparent Bodies.
+- level: 4
+  text: THE
+- level: 3
+  text: SECOND BOOK
+- level: 4
+  text: OF
+- level: 2
+  text: OPTICKS
+- level: 2
+  text: PART II.
+- level: 3
+  text: Remarks upon the foregoing Observations.
+- level: 3
+  text: The thickness of colour'd Plates and Particles of
+- level: 4
+  text: THE
+- level: 3
+  text: SECOND BOOK
+- level: 4
+  text: OF
+- level: 2
+  text: OPTICKS
+- level: 3
+  text: PART III.
+- level: 4
+  text: Of the permanent Colours of natural Bodies, and the Analogy between them and the Colours of thin transparent
+    Plates.
+- level: 3
+  text: Prop. I.
+- level: 3
+  text: Prop. II.
+- level: 3
+  text: Prop. III.
+- level: 3
+  text: Prop. IV.
+- level: 3
+  text: Prop. V.
+- level: 3
+  text: Prop. VI.
+- level: 3
+  text: Prop. VII.
+- level: 3
+  text: Prop. VIII.
+- level: 3
+  text: Prop. IX.
+- level: 3
+  text: Prop. X.
+- level: 3
+  text: Prop. XI.
+- level: 3
+  text: Prop. XII.
+- level: 3
+  text: DEFINITION.
+- level: 3
+  text: Prop. XIII.
+- level: 3
+  text: Prop. XIV.
+- level: 3
+  text: Prop. XV.
+- level: 3
+  text: Prop. XVI.
+- level: 3
+  text: Prop. XVII.
+- level: 3
+  text: Prop. XVIII.
+- level: 3
+  text: Prop. XIX.
+- level: 3
+  text: Prop. XX.
+- level: 4
+  text: THE
+- level: 3
+  text: SECOND BOOK
+- level: 4
+  text: OF
+- level: 2
+  text: OPTICKS
+- level: 3
+  text: PART IV.
+- level: 4
+  text: THE
+- level: 3
+  text: THIRD BOOK
+- level: 4
+  text: OF
+- level: 2
+  text: OPTICKS
+- level: 3
+  text: PART I.
+sections:
+- heading: 'OPTICKS: OR, A TREATISE OF THE Reflections, Refractions, Inflections and Colours OF LIGHT.'
+  sentences: 4
+  first: 'LONDON: Printed for William Innys at the West-End of St.'
+  last: TITLE PAGE OF THE 1730 EDITION
+- heading: SIR ISAAC NEWTON'S ADVERTISEMENTS
+  sentences: 0
+- heading: Advertisement I
+  sentences: 15
+  first: Part of the ensuing Discourse about Light was written at the Desire of some Gentlemen of the Royal-Society,
+    in the Year 1675, and then sent to their Secretary, and read at their Meetings, and the rest was added about
+    twelve Years after to complete the Theory; except the third Book, and the last Proposition of the Second, which
+    were since put together out of scatter'd Papers.
+  last: And I have joined with it another small Tract concerning the Curvilinear Figures of the Second Kind, which
+    was also written many Years ago, and made known to some Friends, who have solicited the making it publick.
+- heading: Advertisement II
+  sentences: 6
+  first: In this Second Edition of these Opticks I have omitted the Mathematical Tracts publish'd at the End of
+    the former Edition, as not belonging to the Subject.
+  last: And to shew that I do not take Gravity for an essential Property of Bodies, I have added one Question concerning
+    its Cause, chusing to propose it by way of a Question, because I am not yet satisfied about it for want of Experiments.
+- heading: Advertisement to this Fourth Edition
+  sentences: 2
+  first: This new Edition of Sir Isaac Newton's Opticks is carefully printed from the Third Edition, as it was corrected
+    by the Author's own Hand, and left before his Death with the Bookseller.
+  last: Since Sir Isaac's Lectiones Opticæ, which he publickly read in the University of Cambridge in the Years
+    1669, 1670, and 1671, are lately printed, it has been thought proper to make at the bottom of the Pages several
+    Citations from thence, where may be found the Demonstrations, which the Author omitted in these Opticks.
+- heading: THE FIRST BOOK OF OPTICKS
+  sentences: 0
+- heading: PART I.
+  sentences: 1
+  first: 'My Design in this Book is not to explain the Properties of Light by Hypotheses, but to propose and prove
+    them by Reason and Experiments: In order to which I shall premise the following Definitions and Axioms.'
+- heading: DEFINITIONS
+  sentences: 0
+- heading: DEFIN. I.
+  sentences: 4
+  first: By the Rays of Light I understand its least Parts, and those as well Successive in the same Lines, as Contemporary
+    in several Lines.
+  last: The least Light or part of Light, which may be stopp'd alone without the rest of the Light, or propagated
+    alone, or do or suffer any thing alone, which the rest of the Light doth not or suffers not, I call a Ray of
+    Light.
+- heading: DEFIN. II.
+  sentences: 5
+  first: Refrangibility of the Rays of Light, is their Disposition to be refracted or turned out of their Way in
+    passing out of one transparent Body or Medium into another.
+  last: 'But by an Argument taken from the Æquations of the times of the Eclipses of Jupiter''s Satellites, it seems
+    that Light is propagated in time, spending in its passage from the Sun to us about seven Minutes of time: And
+    therefore I have chosen to define Rays and Refractions in such general terms as may agree to Light in both cases.'
+- heading: DEFIN. III.
+  sentences: 3
+  first: Reflexibility of Rays, is their Disposition to be reflected or turned back into the same Medium from any
+    other Medium upon whose Surface they fall.
+  last: As if Light pass out of a Glass into Air, and by being inclined more and more to the common Surface of the
+    Glass and Air, begins at length to be totally reflected by that Surface; those sorts of Rays which at like Incidences
+    are reflected most copiously, or by inclining the Rays begin soonest to be totally reflected, are most reflexible.
+- heading: DEFIN. IV.
+  sentences: 1
+  first: The Angle of Incidence is that Angle, which the Line described by the incident Ray contains with the Perpendicular
+    to the reflecting or refracting Surface at the Point of Incidence.
+- heading: DEFIN. V.
+  sentences: 1
+  first: The Angle of Reflexion or Refraction, is the Angle which the line described by the reflected or refracted
+    Ray containeth with the Perpendicular to the reflecting or refracting Surface at the Point of Incidence.
+- heading: DEFIN. VI.
+  sentences: 1
+  first: The Sines of Incidence, Reflexion, and Refraction, are the Sines of the Angles of Incidence, Reflexion,
+    and Refraction.
+- heading: DEFIN. VII
+  sentences: 2
+  first: The Light whose Rays are all alike Refrangible, I call Simple, Homogeneal and Similar; and that whose Rays
+    are some more Refrangible than others, I call Compound, Heterogeneal and Dissimilar.
+  last: The former Light I call Homogeneal, not because I would affirm it so in all respects, but because the Rays
+    which agree in Refrangibility, agree at least in all those their other Properties which I consider in the following
+    Discourse.
+- heading: DEFIN. VIII.
+  sentences: 2
+  first: The Colours of Homogeneal Lights, I call Primary, Homogeneal and Simple; and those of Heterogeneal Lights,
+    Heterogeneal and Compound.
+  last: For these are always compounded of the colours of Homogeneal Lights; as will appear in the following Discourse.
+- heading: AXIOMS.
+  sentences: 0
+- heading: AX. I.
+  sentences: 1
+  first: The Angles of Reflexion and Refraction, lie in one and the same Plane with the Angle of Incidence.
+- heading: AX. II.
+  sentences: 1
+  first: The Angle of Reflexion is equal to the Angle of Incidence.
+- heading: AX. III.
+  sentences: 1
+  first: If the refracted Ray be returned directly back to the Point of Incidence, it shall be refracted into the
+    Line before described by the incident Ray.
+- heading: AX. IV.
+  sentences: 1
+  first: Refraction out of the rarer Medium into the denser, is made towards the Perpendicular; that is, so that
+    the Angle of Refraction be less than the Angle of Incidence.
+- heading: AX. V.
+  sentences: 18
+  first: The Sine of Incidence is either accurately or very nearly in a given Ratio to the Sine of Refraction.
+  last: And after the same manner may the Refraction be found when the Lens is convex on one side and plane or concave
+    on the other, or concave on both sides.
+- heading: AX. VI.
+  sentences: 34
+  first: Homogeneal Rays which flow from several Points of any Object, and fall perpendicularly or almost perpendicularly
+    on any reflecting or refracting Plane or spherical Surface, shall afterwards diverge from so many other Points,
+    or be parallel to so many other Lines, or converge to so many other Points, either accurately or without any
+    sensible Error.
+  last: And the contrary happens when q is on the other side of the Surface.
+- heading: AX. VII.
+  sentences: 16
+  first: Wherever the Rays which come from all the Points of any Object meet again in so many Points after they
+    have been made to converge by Reflection or Refraction, there they will make a Picture of the Object upon any
+    white Body on which they fall.
+  last: And the contrary happens in short-sighted Men whose Eyes are too plump.
+- heading: AX. VIII.
+  sentences: 15
+  first: An Object seen by Reflexion or Refraction, appears in that place from whence the Rays after their last
+    Reflexion or Refraction diverge in falling on the Spectator's Eye.
+  last: 'And this may suffice for an Introduction to Readers of quick Wit and good Understanding not yet versed
+    in Opticks: Although those who are already acquainted with this Science, and have handled Glasses, will more
+    readily apprehend what followeth.'
+- heading: 'FOOTNOTES:'
+  sentences: 0
+- heading: PROPOSITIONS.
+  sentences: 0
+- heading: PROP. I. Theor. I.
+  sentences: 44
+  first: Lights which differ in Colour, differ also in Degrees of Refrangibility.
+  last: For in the Colours made by the Refraction of Prisms, this Proposition will appear by the Experiments which
+    are now to follow in the next Proposition.
+- heading: PROP. II. Theor. II.
+  sentences: 196
+  first: The Light of the Sun consists of Rays differently Refrangible.
+  last: And as the trajected beam MO in vanishing is always of such a Colour as ought to result from the mixture
+    of the Colours which fall upon the Paper PT, so is the reflected beam MN always of such a Colour as ought to
+    result from the mixture of the Colours which fall upon the Paper pt.
+- heading: PROP. III. Theor. III.
+  sentences: 3
+  first: The Sun's Light consists of Rays differing in Reflexibility, and those Rays are more reflexible than others
+    which are more refrangible.
+  last: And the same thing happens in the Reflexion made by the common Base of the two Prisms in the tenth Experiment.
+- heading: PROP. IV. Prob. I.
+  sentences: 53
+  first: To separate from one another the heterogeneous Rays of compound Light.
+  last: And to increase the Refraction, I sometimes impregnated the Water strongly with Saccharum Saturni.
+- heading: PROP. V. Theor. IV.
+  sentences: 23
+  first: Homogeneal Light is refracted regularly without any Dilatation splitting or shattering of the Rays, and
+    the confused Vision of Objects seen through refracting Bodies by heterogeneal Light arises from the different
+    Refrangibility of several sorts of Rays.
+  last: And in these three Experiments it is farther very remarkable, that the Colour of homogeneal Light was never
+    changed by the Refraction.
+- heading: PROP. VI. Theor. V.
+  sentences: 41
+  first: The Sine of Incidence of every Ray considered apart, is to its Sine of Refraction in a given Ratio.
+  last: So then, if the ratio of the Sines of Incidence and Refraction of any sort of Rays be found in any one case,
+    'tis given in all cases; and this may be readily found by the Method in the following Proposition.
+- heading: PROP. VII. Theor. VI.
+  sentences: 161
+  first: The Perfection of Telescopes is impeded by the different Refrangibility of the Rays of Light.
+  last: To recommend therefore the consideration of these reflecting Glasses to such Artists as are curious in figuring
+    Glasses, I shall describe this optical Instrument in the following Proposition.
+- heading: PROP. VIII. Prob. II.
+  sentences: 24
+  first: 29.] represent a Glass spherically concave on the foreside AB, and as much convex on the backside CD, so
+    that it be every where of an equal thickness.
+  last: The only Remedy is a most serene and quiet Air, such as may perhaps be found on the tops of the highest
+    Mountains above the grosser Clouds.
+- heading: 'FOOTNOTES:'
+  sentences: 0
+- heading: THE FIRST BOOK OF OPTICKS
+  sentences: 0
+- heading: PART II.
+  sentences: 0
+- heading: PROP. I. Theor. I.
+  sentences: 47
+  first: The Phænomena of Colours in refracted or reflected Light are not caused by new Modifications of the Light
+    variously impress'd, according to the various Terminations of the Light and Shadow.
+  last: This Unchangeableness of Colour I am now to describe in the following Proposition.
+- heading: PROP. II. Theor. II.
+  sentences: 23
+  first: All homogeneal Light has its proper Colour answering to its Degree of Refrangibility, and that Colour cannot
+    be changed by Reflexions and Refractions.
+  last: From all which it is manifest, that if the Sun's Light consisted of but one sort of Rays, there would be
+    but one Colour in the whole World, nor would it be possible to produce any new Colour by Reflexions and Refractions,
+    and by consequence that the variety of Colours depends upon the Composition of Light.
+- heading: DEFINITION.
+  sentences: 5
+  first: The homogeneal Light and Rays which appear red, or rather make Objects appear so, I call Rubrifick or Red-making;
+    those which make Objects appear yellow, green, blue, and violet, I call Yellow-making, Green-making, Blue-making,
+    Violet-making, and so of the rest.
+  last: In them there is nothing else than a certain Power and Disposition to stir up a Sensation of this or that
+    Colour.
+- heading: PROP. III. Prob. I.
+  sentences: 38
+  first: To define the Refrangibility of the several sorts of homogeneal Light answering to the several Colours.
+  last: But he is first to know what Colours will arise from any others mix'd in any assigned Proportion.
+- heading: PROP. IV. Theor. III.
+  sentences: 9
+  first: Colours may be produced by Composition which shall be like to the Colours of homogeneal Light as to the
+    Appearance of Colour, but not as to the Immutability of Colour and Constitution of Light.
+  last: Lastly, If red and violet be mingled, there will be generated according to their various Proportions various
+    Purples, such as are not like in appearance to the Colour of any homogeneal Light, and of these Purples mix'd
+    with yellow and blue may be made other new Colours.
+- heading: PROP. V. Theor. IV.
+  sentences: 125
+  first: Whiteness and all grey Colours between white and black, may be compounded of Colours, and the whiteness
+    of the Sun's Light is compounded of all the primary Colours mix'd in a due Proportion.
+  last: Part 2.) are unchangeable, and whenever all those Rays with those their Colours are mix'd again, they reproduce
+    the same white Light as before.
+- heading: PROP. VI. Prob. II.
+  sentences: 22
+  first: In a mixture of Primary Colours, the Quantity and Quality of each being given, to know the Colour of the
+    Compound.
+  last: For the rest of the Colours which are not stopp'd, but pass on to the Focus of the Lens, will there compound
+    either accurately or very nearly such a Colour, as by this Rule ought to result from their Mixture.
+- heading: PROP. VII. Theor. V.
+  sentences: 33
+  first: All the Colours in the Universe which are made by Light, and depend not on the Power of Imagination, are
+    either the Colours of homogeneal Lights, or compounded of these, and that either accurately or very nearly,
+    according to the Rule of the foregoing Problem.
+  last: I shall in the following Propositions give instances of this in the Phænomena of chiefest note.
+- heading: PROP. VIII. Prob. III.
+  sentences: 48
+  first: By the discovered Properties of Light to explain the Colours made by Prisms.
+  last: And this happens by taking the Line C prt B any where between the Ends of the Prism HG and EI.
+- heading: PROP. IX. Prob. IV.
+  sentences: 81
+  first: By the discovered Properties of Light to explain the Colours of the Rain-bow.
+  last: The Light which passes through a drop of Rain after two Refractions, and three or more Reflexions, is scarce
+    strong enough to cause a sensible Bow; but in those Cylinders of Ice by which Hugenius explains the Parhelia,
+    it may perhaps be sensible.
+- heading: PROP. X. Prob. V.
+  sentences: 51
+  first: By the discovered Properties of Light to explain the permanent Colours of Natural Bodies.
+  last: In this Proposition I content my self to have put it past dispute, that Bodies have such Properties, and
+    thence appear colour'd.
+- heading: PROP. XI. Prob. VI.
+  sentences: 24
+  first: By mixing colour'd Lights to compound a beam of Light of the same Colour and Nature with a beam of the
+    Sun's direct Light, and therein to experience the Truth of the foregoing Propositions.
+  last: And after the same manner may the Reasons of other Phænomena be examined, by trying them in this artificial
+    beam of Light XY.
+- heading: 'FOOTNOTES:'
+  sentences: 0
+- heading: THE
+  sentences: 0
+- heading: SECOND BOOK
+  sentences: 0
+- heading: OF
+  sentences: 0
+- heading: OPTICKS
+  sentences: 0
+- heading: PART I.
+  sentences: 0
+- heading: Observations concerning the Reflexions, Refractions, and Colours of thin transparent Bodies.
+  sentences: 233
+  first: It has been observed by others, that transparent Substances, as Glass, Water, Air, &c. when made very thin
+    by being blown into Bubbles, or otherwise formed into Plates, do exhibit various Colours according to their
+    various thinness, altho' at a greater thickness they appear very clear and colourless.
+  last: And so Bubbles of Water, before they began to exhibit their Colours to the naked Eye of a Bystander, have
+    appeared through a Prism, girded about with many parallel and horizontal Rings; to produce which Effect, it
+    was necessary to hold the Prism parallel, or very nearly parallel to the Horizon, and to dispose it so that
+    the Rays might be refracted upwards.
+- heading: THE
+  sentences: 0
+- heading: SECOND BOOK
+  sentences: 0
+- heading: OF
+  sentences: 0
+- heading: OPTICKS
+  sentences: 0
+- heading: PART II.
+  sentences: 0
+- heading: Remarks upon the foregoing Observations.
+  sentences: 36
+  first: Having given my Observations of these Colours, before I make use of them to unfold the Causes of the Colours
+    of natural Bodies, it is convenient that by the simplest of them, such as are the 2d, 3d, 4th, 9th, 12th, 18th,
+    20th, and 24th, I first explain the more compounded.
+  last: For the Arc, and its Tangent, will represent the Superficies of the Glasses terminating the interjacent
+    Air; and the places where the occult Lines cut the Arc will show at what distances from the center, or Point
+    of contact, each Colour is reflected.
+- heading: The thickness of colour'd Plates and Particles of
+  sentences: 62
+  first: 'There are also other Uses of this Table: For by its assistance the thickness of the Bubble in the 19th
+    Observation was determin''d by the Colours which it exhibited.'
+  last: I mean, so far as they depend on the Nature of Light, and are not produced or alter'd by the Power of Imagination,
+    or by striking or pressing the Eye.
+- heading: THE
+  sentences: 0
+- heading: SECOND BOOK
+  sentences: 0
+- heading: OF
+  sentences: 0
+- heading: OPTICKS
+  sentences: 0
+- heading: PART III.
+  sentences: 0
+- heading: Of the permanent Colours of natural Bodies, and the Analogy between them and the Colours of thin transparent
+    Plates.
+  sentences: 3
+  first: I am now come to another part of this Design, which is to consider how the Phænomena of thin transparent
+    Plates stand related to those of all other natural Bodies.
+  last: But their Constitutions, whereby they reflect some Rays more copiously than others, remain to be discover'd;
+    and these I shall endeavour to manifest in the following Propositions.
+- heading: Prop. I.
+  sentences: 16
+  first: Those Superficies of transparent Bodies reflect the greatest quantity of Light, which have the greatest
+    refracting Power; that is, which intercede Mediums that differ most in their refractive Densities.
+  last: So then the reason why uniform pellucid Mediums (such as Water, Glass, or Crystal,) have no sensible Reflexion
+    but in their external Superficies, where they are adjacent to other Mediums of a different density, is because
+    all their contiguous parts have one and the same degree of density.
+- heading: Prop. II.
+  sentences: 5
+  first: 'The least parts of almost all natural Bodies are in some measure transparent: And the Opacity of those
+    Bodies ariseth from the multitude of Reflexions caused in their internal Parts.'
+  last: Only white metalline Bodies must be excepted, which by reason of their excessive density seem to reflect
+    almost all the Light incident on their first Superficies; unless by solution in Menstruums they be reduced into
+    very small Particles, and then they become transparent.
+- heading: Prop. III.
+  sentences: 6
+  first: Between the parts of opake and colour'd Bodies are many Spaces, either empty, or replenish'd with Mediums
+    of other Densities; as Water between the tinging Corpuscles wherewith any Liquor is impregnated, Air between
+    the aqueous Globules that constitute Clouds or Mists; and for the most part Spaces void of both Air and Water,
+    but yet perhaps not wholly void of all Substance, between the parts of hard Bodies.
+  last: And to the increase of the opacity of these Bodies, it conduces something, that by the 23d Observation the
+    Reflexions of very thin transparent Substances are considerably stronger than those made by the same Substances
+    of a greater thickness.
+- heading: Prop. IV.
+  sentences: 6
+  first: The Parts of Bodies and their Interstices must not be less than of some definite bigness, to render them
+    opake and colour'd.
+  last: For, upon divers Considerations, they seem to be as full of Pores or Interstices between their parts as
+    other Bodies are, but yet their Parts and Interstices to be too small to cause Reflexions in their common Surfaces.
+- heading: Prop. V.
+  sentences: 17
+  first: The transparent parts of Bodies, according to their several sizes, reflect Rays of one Colour, and transmit
+    those of another, on the same grounds that thin Plates or Bubbles do reflect or transmit those Rays.
+  last: And I see not what can be rationally conceived in so transparent a Substance as Water for the production
+    of these Colours, besides the various sizes of its fluid and globular Parcels.
+- heading: Prop. VI.
+  sentences: 5
+  first: The parts of Bodies on which their Colours depend, are denser than the Medium which pervades their Interstices.
+  last: It conduces also something to the confirmation of this Proposition, that, according to the 22d Observation,
+    the Colours exhibited by the denser thin Body within the rarer, are more brisk than those exhibited by the rarer
+    within the denser.
+- heading: Prop. VII.
+  sentences: 51
+  first: The bigness of the component parts of natural Bodies may be conjectured by their Colours.
+  last: For it seems impossible to see the more secret and noble Works of Nature within the Corpuscles by reason
+    of their transparency.
+- heading: Prop. VIII.
+  sentences: 47
+  first: The Cause of Reflexion is not the impinging of Light on the solid or impervious parts of Bodies, as is
+    commonly believed.
+  last: But what is really their inward Frame is not yet known to us.
+- heading: Prop. IX.
+  sentences: 8
+  first: Bodies reflect and refract Light by one and the same power, variously exercised in various Circumstances.
+  last: And, Thirdly, because those Surfaces of transparent Bodies which have the greatest refracting power, reflect
+    the greatest quantity of Light, as was shewn in the first Proposition.
+- heading: Prop. X.
+  sentences: 33
+  first: If Light be swifter in Bodies than in Vacuo, in the proportion of the Sines which measure the Refraction
+    of the Bodies, the Forces of the Bodies to reflect and refract Light, are very nearly proportional to the densities
+    of the same Bodies; excepting that unctuous and sulphureous Bodies refract more than others of this same density.
+  last: And because the last Proposition depended upon the velocity of Light, I will begin with a Proposition of
+    that kind.
+- heading: Prop. XI.
+  sentences: 6
+  first: Light is propagated from luminous Bodies in time, and spends about seven or eight Minutes of an Hour in
+    passing from the Sun to the Earth.
+  last: But this inequality has no respect to the position of the Earth, and in the three interior Satellites is
+    insensible, as I find by computation from the Theory of their Gravity.
+- heading: Prop. XII.
+  sentences: 15
+  first: Every Ray of Light in its passage through any refracting Surface is put into a certain transient Constitution
+    or State, which in the progress of the Ray returns at equal Intervals, and disposes the Ray at every return
+    to be easily transmitted through the next refracting Surface, and between the returns to be easily reflected
+    by it.
+  last: I content my self with the bare Discovery, that the Rays of Light are by some cause or other alternately
+    disposed to be reflected or refracted for many vicissitudes.
+- heading: DEFINITION.
+  sentences: 1
+  first: The returns of the disposition of any Ray to be reflected I will call its Fits of easy Reflexion, and those
+    of its disposition to be transmitted its Fits of easy Transmission, and the space it passes between every return
+    and the next return, the Interval of its Fits.
+- heading: Prop. XIII.
+  sentences: 8
+  first: The reason why the Surfaces of all thick transparent Bodies reflect part of the Light incident on them,
+    and refract the rest, is, that some Rays at their Incidence are in Fits of easy Reflexion, and others in Fits
+    of easy Transmission.
+  last: And this is the reason why Bubbles of Water lose their reflecting power when they grow very thin; and why
+    all opake Bodies, when reduced into very small parts, become transparent.
+- heading: Prop. XIV.
+  sentences: 6
+  first: Those Surfaces of transparent Bodies, which if the Ray be in a Fit of Refraction do refract it most strongly,
+    if the Ray be in a Fit of Reflexion do reflect it most easily.
+  last: '1. that the most strongly refracting Surfaces reflect the most Light: All which compared together evince
+    and rarify both this and the last Proposition.'
+- heading: Prop. XV.
+  sentences: 2
+  first: This is manifest by the 7th and 19th Observations.
+- heading: Prop. XVI.
+  sentences: 2
+  first: This is manifest by the 13th and 14th Observations.
+- heading: Prop. XVII.
+  sentences: 2
+  first: If Rays of any sort pass perpendicularly into several Mediums, the Intervals of the Fits of easy Reflexion
+    and Transmission in any one Medium, are to those Intervals in any other, as the Sine of Incidence to the Sine
+    of Refraction, when the Rays pass out of the first of those two Mediums into the second.
+  last: This is manifest by the 10th Observation.
+- heading: Prop. XVIII.
+  sentences: 6
+  first: If the Rays which paint the Colour in the Confine of yellow and orange pass perpendicularly out of any
+    Medium into Air, the Intervals of their Fits of easy Reflexion are the 1/89000th part of an Inch.
+  last: And for the same reason I add the two following Propositions.
+- heading: Prop. XIX.
+  sentences: 4
+  first: For since the Fits of easy Reflexion and easy Transmission are of a returning nature, there is no reason
+    why these Fits, which continued till the Ray arrived at the reflecting Medium, and there inclined the Ray to
+    Reflexion, should there cease.
+  last: And therefore the progression of the distances of the intermediate Fits of easy Transmission, reckon'd from
+    the same point, must be in the progression of the odd Numbers 1, 3, 5, 7, 9, &c. contrary to what happens when
+    the Fits are propagated from points of Refraction.
+- heading: Prop. XX.
+  sentences: 6
+  first: The Intervals of the Fits of easy Reflexion and easy Transmission, propagated from points of Reflexion
+    into any Medium, are equal to the Intervals of the like Fits, which the same Rays would have, if refracted into
+    the same Medium in Angles of Refraction equal to their Angles of Reflexion.
+  last: But these two Propositions will become much more evident by the Observations in the following part of this
+    Book.
+- heading: THE
+  sentences: 0
+- heading: SECOND BOOK
+  sentences: 0
+- heading: OF
+  sentences: 0
+- heading: OPTICKS
+  sentences: 0
+- heading: PART IV.
+  sentences: 182
+  first: Observations concerning the Reflexions and Colours of thick transparent polish'd Plates.
+  last: By its being oval and remoter from the Moon below than above, I conclude, that it was made by Refraction
+    in some sort of Hail or Snow floating in the Air in an horizontal posture, the refracting Angle being about
+    58 or 60 Degrees.
+- heading: THE
+  sentences: 0
+- heading: THIRD BOOK
+  sentences: 0
+- heading: OF
+  sentences: 0
+- heading: OPTICKS
+  sentences: 0
+- heading: PART I.
+  sentences: 626
+  first: Observations concerning the Inflexions of the Rays of Light, and the Colours made thereby.
+  last: For so far as we can know by natural Philosophy what is the first Cause, what Power he has over us, and
+    what Benefits we receive from him, so far our Duty towards him, as well as that towards one another, will appear
+    to us by the Light of Nature.
+tables:
+- rows: 15
+  cols: 4
+  first_cell: Angle of Incidence on the Air.
+- rows: 9
+  cols: 3
+  first_cell: Incidence on the Water.
+- rows: 39
+  cols: 5
+  first_cell: Air.
+- rows: 23
+  cols: 5
+  first_cell: The refracting Bodies.
+- rows: 11
+  cols: 3
+  first_cell: At the Distance of
+- rows: 7
+  cols: 2
+  first_cell: Distances of the Paper from the Knives in Inches.
+notes:
+  footnote:
+    count: 13
+    samples:
+    - '[A] In our Author''s Lectiones Opticæ, Part I. Sect. IV. Prop 29, 30, there is an'
+    - '[B] Ibid. Prop. 34.'
+    - '[C] See our Author''s Lectiones Opticæ § 10. Sect. II. § 29. and Sect. III. Prop.'
+    - '[D] See our Author''s Lectiones Opticæ, Part. I. Sect. 1. §5.'
+    - '[E] This is very fully treated of in our Author''s Lect. Optic. Part I. Sect. II.'
+references: null
+lists:
+  lists: 1
+  items: 4
+furniture:
+- kind: licence boilerplate
+  string: The Project Gutenberg eBook of Opticks
+- kind: licence boilerplate
+  string: or, A treatise of the reflections, refractions, inflections and colours of light
+- kind: licence boilerplate
+  string: THE FULL PROJECT GUTENBERG™ LICENSE
+- kind: licence boilerplate
+  string: This eBook is for the use of anyone anywhere in the United States and most other
+extras:
+  code_blocks: 1
+  spine_documents: 6
+  nav_documents_in_spine: 0
+  images: 58
+flags: []

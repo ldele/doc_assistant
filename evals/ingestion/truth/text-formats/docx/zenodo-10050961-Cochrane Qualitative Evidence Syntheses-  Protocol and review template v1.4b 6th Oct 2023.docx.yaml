@@ -1,0 +1,834 @@
+file: docx/zenodo-10050961-Cochrane Qualitative Evidence Syntheses-  Protocol and review template v1.4b 6th Oct
+  2023.docx
+sha256: 2315d09c62e17ce5fdc10cdade1959186db1db4d8b3112bbd80660d23b1bc7fd
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- headings come from the custom styles QESHeading1 and QESHeading2, which declare no outline level
+- text boxes counted once (Word keeps a second, fallback copy of each)
+headings:
+- level: 1
+  text: USING THE TEMPLATE WHEN PREPARING YOUR PROTOCOL
+- level: 1
+  text: THE TEMPLATE
+- level: 1
+  text: '[Title of qualitative evidence synthesis]'
+  source: style name QES Heading 1
+- level: 1
+  text: Abstract
+  source: style name QES Heading 1
+- level: 2
+  text: Background
+  source: style name QES Heading 2
+- level: 2
+  text: Objectives
+  source: style name QES Heading 2
+- level: 2
+  text: Search methods
+  source: style name QES Heading 2
+- level: 2
+  text: Selection criteria
+  source: style name QES Heading 2
+- level: 2
+  text: Data collection and analysis
+  source: style name QES Heading 2
+- level: 2
+  text: Main results
+  source: style name QES Heading 2
+- level: 2
+  text: Authors' conclusions
+  source: style name QES Heading 2
+- level: 1
+  text: Plain language summary
+  source: style name QES Heading 1
+- level: 1
+  text: Background
+  source: style name QES Heading 1
+- level: 2
+  text: Description of the topic
+  source: style name QES Heading 2
+- level: 2
+  text: How the intervention might work / How the health condition might affect people
+  source: style name QES Heading 2
+- level: 2
+  text: Why is it important to do this review?
+  source: style name QES Heading 2
+- level: 2
+  text: How this review might inform or supplement what is already known in this area
+  source: style name QES Heading 2
+- level: 1
+  text: Objectives
+  source: style name QES Heading 1
+- level: 1
+  text: Methods
+  source: style name QES Heading 1
+- level: 2
+  text: Criteria for considering studies for this review
+  source: style name QES Heading 2
+- level: 3
+  text: Types of studies
+  source: style name QES Heading 3
+- level: 3
+  text: Topic of interest
+  source: style name QES Heading 3
+- level: 2
+  text: Search methods for identification of studies
+  source: style name QES Heading 2
+- level: 3
+  text: Electronic searches
+  source: style name QES Heading 3
+- level: 3
+  text: Grey literature
+  source: style name QES Heading 3
+- level: 3
+  text: Searching other resources
+  source: style name QES Heading 3
+- level: 2
+  text: Selection of studies
+  source: style name QES Heading 2
+- level: 2
+  text: Language translation
+  source: style name QES Heading 2
+- level: 2
+  text: Sampling of studies
+  source: style name QES Heading 2
+- level: 2
+  text: Data extraction
+  source: style name QES Heading 2
+- level: 2
+  text: Assessing the methodological limitations of included studies
+  source: style name QES Heading 2
+- level: 2
+  text: Data management, analysis and synthesis
+  source: style name QES Heading 2
+- level: 2
+  text: Assessing our confidence in the review findings
+  source: style name QES Heading 2
+- level: 2
+  text: Summary of Qualitative Findings table(s) and Evidence Profile(s)
+  source: style name QES Heading 2
+- level: 2
+  text: Integrating the review findings with the Cochrane intervention review(s)
+  source: style name QES Heading 2
+- level: 2
+  text: Review author reflexivity
+  source: style name QES Heading 2
+- level: 1
+  text: Results
+  source: style name QES Heading 1
+- level: 2
+  text: Results of the search
+  source: style name QES Heading 2
+- level: 2
+  text: Description of the studies
+  source: style name QES Heading 2
+- level: 2
+  text: Methodological limitations of the studies
+  source: style name QES Heading 2
+- level: 2
+  text: Confidence in the review findings
+  source: style name QES Heading 2
+- level: 2
+  text: Review findings
+  source: style name QES Heading 2
+- level: 2
+  text: Results of integrating the review findings with the Cochrane intervention review(s)
+  source: style name QES Heading 2
+- level: 1
+  text: Discussion
+  source: style name QES Heading 1
+- level: 2
+  text: Summary of the main findings
+  source: style name QES Heading 2
+- level: 2
+  text: Comparison with other reviews and implications for the field
+  source: style name QES Heading 2
+- level: 2
+  text: Overall completeness and applicability of the evidence
+  source: style name QES Heading 2
+- level: 2
+  text: Limitations of the review
+  source: style name QES Heading 2
+- level: 1
+  text: Authors' conclusions
+  source: style name QES Heading 1
+- level: 2
+  text: Implications for practice
+  source: style name QES Heading 2
+- level: 2
+  text: Implications for future research
+  source: style name QES Heading 2
+- level: 1
+  text: Acknowledgements
+  source: style name QES Heading 1
+- level: 1
+  text: Contributions of authors
+  source: style name QES Heading 1
+- level: 1
+  text: Declarations of interest
+  source: style name QES Heading 1
+- level: 1
+  text: Differences between protocol and review
+  source: style name QES Heading 1
+- level: 1
+  text: Published notes
+  source: style name QES Heading 1
+- level: 1
+  text: Characteristics of studies
+  source: style name QES Heading 1
+- level: 2
+  text: Characteristics of included studies
+  source: style name QES Heading 2
+- level: 2
+  text: Characteristics of excluded studies
+  source: style name QES Heading 2
+- level: 2
+  text: Characteristics of studies awaiting classification
+  source: style name QES Heading 2
+- level: 2
+  text: Characteristics of ongoing studies
+  source: style name QES Heading 2
+- level: 1
+  text: Additional tables
+  source: style name QES Heading 1
+- level: 1
+  text: References
+  source: style name QES Heading 1
+- level: 2
+  text: References to studies included in this review
+  source: style name QES Heading 2
+- level: 2
+  text: References to studies excluded from this review
+  source: style name QES Heading 2
+- level: 2
+  text: References to studies awaiting assessment
+  source: style name QES Heading 2
+- level: 2
+  text: Additional references
+  source: style name QES Heading 2
+- level: 2
+  text: Other published versions of this review
+  source: style name QES Heading 2
+- level: 1
+  text: Figures
+  source: style name QES Heading 1
+- level: 1
+  text: Sources of support
+  source: style name QES Heading 1
+- level: 2
+  text: Internal sources
+  source: style name QES Heading 2
+- level: 2
+  text: External sources
+  source: style name QES Heading 2
+- level: 1
+  text: Appendices
+  source: style name QES Heading 1
+- level: 2
+  text: 1 Search strategy
+  source: style name QES Heading 2
+- level: 2
+  text: 2 Summary of Qualitative Findings Tables
+  source: style name QES Heading 2
+- level: 2
+  text: 3 GRADE-CERQual evidence profiles
+  source: style name QES Heading 2
+- level: 2
+  text: 4 Studies that met our inclusion criteria but were not sampled for analysis
+  source: style name QES Heading 2
+- level: 2
+  text: 'Before submitting your protocol for editorial approval:'
+  source: style name QES Heading 2
+- level: 1
+  text: TEMPLATE APPENDICES
+- level: 1
+  text: 'Template Appendix 1: Practising reflexivity: Questions that can help you think through your perspective
+    as a systematic review author'
+  source: style name QES Heading 1
+- level: 1
+  text: TEMPLATE EXAMPLES
+- level: 1
+  text: Template Example 1. Title and Objectives
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 2. How this review might inform or supplement what is already known in this area
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 3. Methods / Criteria for considering studies for this review / Topics of interest
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 4. Methods / Sampling of studies
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 5. How to report sampled and unsampled studies in the Characteristics of Included Studies
+    table
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 6. Methods / Data management, Analysis and Synthesis
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 7. Integrating the review findings with the Cochrane intervention review(s)
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 8. Review author reflexivity
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 9. Results / Methodological limitations of the studies
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 10. Results / Confidence in the review findings
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 11A. Results / Review findings
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 11B. Results / Review findings / Figures, lines of argument and logic models
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 11C. Results / Review findings / Using data extracts
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 12. Example of Discussion / Overall completeness and applicability of the evidence
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 13. Examples of Authors’ conclusions / Implications for practice”
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 14. Examples of Authors’ conclusions / Implications for future research
+  source: style name QES Heading 1
+- level: 1
+  text: Template Example 16. Example of a Summary of Qualitative Findings table and an Evidence Profile
+  source: style name QES Heading 1
+- level: 2
+  text: Summary of Qualitative Findings table
+  source: style name QES Heading 2
+- level: 2
+  text: Evidence Profile
+  source: style name QES Heading 2
+- level: 1
+  text: TEMPLATE REFERENCES
+- level: 1
+  text: CHANGES TO THE TEMPLATE
+sections:
+- heading: null
+  sentences: 13
+  first: 'Cochrane Qualitative Evidence Syntheses: Protocol and review template'
+  last: 'Funding: Development of this template was funded by the Norwegian Agency for Development Co-operation (Norad),
+    via the Norwegian Institute of Public Health; The Norwegian Institute of Public Health; Western Norway University
+    of Applied Sciences; University of Melbourne; University of Central Lancashire; Oslo Metropolitan University;
+    Norwegian University of Science and Technology'
+- heading: USING THE TEMPLATE WHEN PREPARING YOUR PROTOCOL
+  sentences: 16
+  first: 'When using the template to prepare the protocol of your review, you will need to complete the following
+    sections:'
+  last: Other published versions of this review
+- heading: THE TEMPLATE
+  sentences: 0
+- heading: '[Title of qualitative evidence synthesis]'
+  sentences: 5
+  first: Your QES title should be brief but should closely reﬂect your main objective.
+  last: See examples of Cochrane qualitative evidence synthesis titles in Template Example 1.
+- heading: Abstract
+  sentences: 0
+- heading: Background
+  sentences: 6
+  first: Summarize the rationale and context of your qualitative evidence synthesis.
+  last: 'Possible text: [This review links to a Cochrane review assessing the effect of [….].]'
+- heading: Objectives
+  sentences: 3
+  first: State the main objective(s), preferably in a single concise sentence.
+  last: Make sure the objective in the Abstract matches exactly the Objective in the main text of the review.
+- heading: Search methods
+  sentences: 6
+  first: Provide the month and year of the most recent set of searches from which all records have been screened
+    and any studies fully incorporated into the review.
+  last: 'For more guidance, see the MECIR standards for intervention reviews: https://community.cochrane.org/mecir-manual/standards-reporting-new-cochrane-intervention-reviews-r1-109/reporting-review-conduct-r1-55/abstract-r3-18'
+- heading: Selection criteria
+  sentences: 2
+  first: Summarize your criteria for selecting studies for inclusion in the review, including information on study
+    design, population and setting.
+- heading: Data collection and analysis
+  sentences: 11
+  first: Summarize your methods for sampling studies (when applicable), extracting data, evaluating methodological
+    limitations, synthesising findings, and assessing confidence in the findings.
+  last: We examined each review finding to identify factors that may influence intervention implementation and developed
+    implications for practice.
+- heading: Main results
+  sentences: 6
+  first: '[We/The review authors included [x#] studies in the review and sampled [x#] of these studies for our analysis.'
+  last: 'When presenting the review findings, follow the same guidance given for presenting Plain Language Summary
+    findings: How to write a plain language summary of a Cochrane EPOC Qualitative Evidence Synthesis.'
+- heading: Authors' conclusions
+  sentences: 5
+  first: State the key conclusions that can be drawn from your review.
+  last: Consider using the same text that you have used in the “Key messages” section of your Plain Language Summary
+- heading: Plain language summary
+  sentences: 2
+  first: 'See: How to write a plain language summary of a Cochrane EPOC Qualitative Evidence Synthesis.'
+- heading: Background
+  sentences: 2
+  first: We suggest that you use the sub-headings below to structure your Background section.
+  last: Some of the sub-headings suggested below may not be relevant to your review or you may wish to adapt them
+    for the purposes of your review.
+- heading: Description of the topic
+  sentences: 4
+  first: Describe the topic covered by your review.
+  last: For guidance from the Cochrane Qualitative and Implementation Methods Group on formulating a research question
+    for a qualitative evidence synthesis, see Harris 2018 [1]
+- heading: How the intervention might work / How the health condition might affect people
+  sentences: 5
+  first: Where your review focuses on a healthcare intervention or a health condition, provide an overview of relevant
+    evidence describing theoretical and empirical reasoning for why and how the intervention might work (for instance,
+    the potential pathways through which the intervention might work), or how the condition might affect people’s
+    lives, including how this might differ for different populations.
+  last: If you plan to include sub-group analyses in your review, you should also include relevant background information
+    that can justify your choice of sub-groups here.
+- heading: Why is it important to do this review?
+  sentences: 4
+  first: Explain the importance of the review question, with reference to relevant policy documents, systematic
+    reviews, health technology assessments, or other reports.
+  last: Describe the extent to which there is a gap in the evidence regarding these questions and note whether the
+    review will support a policy or decision.
+- heading: How this review might inform or supplement what is already known in this area
+  sentences: 8
+  first: Describe the ways in which the topic/intervention/theory you are examining might inform, extend, enhance,
+    or supplement what is currently known in this area.
+  last: For guidance on how to identify relevant Cochrane and non-Cochrane systematic reviews, see Identifying Cochrane
+    and non-Cochrane reviews relevant to your EPOC topic.
+- heading: Objectives
+  sentences: 14
+  first: State the main objective(s), preferably in a single concise sentence.
+  last: See example of objectives for a mixed methods review in Vasudevan 2020 [4].
+- heading: Methods
+  sentences: 8
+  first: THIS SECTION IS WRITTEN IN FUTURE TENSE FOR USE IN YOUR PROTOCOL.
+  last: When preparing this protocol/review, we used the Cochrane Protocol and Review Template for Qualitative Evidence
+    Synthesis [Reference the template].
+- heading: Criteria for considering studies for this review
+  sentences: 0
+- heading: Types of studies
+  sentences: 27
+  first: Specify which study designs you plan to include.
+  last: For guidance from the Cochrane Qualitative and Implementation Methods Group on types of studies to be included
+    in a qualitative evidence synthesis, see Harris 2018 [1]
+- heading: Topic of interest
+  sentences: 14
+  first: Specify and describe the topic that the studies need to cover to be included in the review.
+  last: For guidance from the Cochrane Qualitative and Implementation Methods Group on specifying and describing
+    the topic of interest in a qualitative evidence synthesis, see Harris 2018 [1]
+- heading: Search methods for identification of studies
+  sentences: 3
+  first: Even if you plan to search for studies on your own, you should seek advice from an information specialist
+    before you choose databases and develop and run searches.
+  last: See also guidance on how to develop and report a search strategy (EPOC 2017 [6]).
+- heading: Electronic searches
+  sentences: 43
+  first: '[An information specialist will develop the search strategies in consultation with the review authors.]'
+  last: We will provide appendices for all strategies used.]
+- heading: Grey literature
+  sentences: 10
+  first: The sources listed below are examples.
+  last: '[National Institute for Health and Clinical Excellence (NICE; www.nice.org.uk; to date of search).]'
+- heading: Searching other resources
+  sentences: 8
+  first: Whether you should search other resources depends on your review topic.
+  last: We will contact researchers with expertise relevant to the review topic to request studies that might meet
+    our inclusion criteria].
+- heading: Selection of studies
+  sentences: 14
+  first: Describe how the review authors will reach a decision about which studies to include, the process by which
+    review authors (at least two) will be involved, whether they will work independently, and how they will deal
+    with disagreements.
+  last: '[We will include a PRISMA flow diagram to show our search results and the process of screening and selecting
+    studies for inclusion.]'
+- heading: Language translation
+  sentences: 14
+  first: Include primary studies irrespective of their language of publication, unless exclusion is explicitly justified.
+  last: If this cannot be done for a paper in a particular language, the paper will be listed as ‘studies awaiting
+    classification’, to ensure transparency in the review process.]
+- heading: Sampling of studies
+  sentences: 21
+  first: Qualitative evidence synthesis aims for variation in concepts rather than an exhaustive sample, and large
+    amounts of study data can impair the quality of the analysis.
+  last: For guidance from the Cochrane Qualitative and Implementation Methods Group on sampling studies in a qualitative
+    evidence synthesis, see Noyes 2017.
+- heading: Data extraction
+  sentences: 9
+  first: Describe the type of data that you plan to extract from each study.
+  last: Go to www.covidence.org where you can log in using your Cochrane ID.
+- heading: Assessing the methodological limitations of included studies
+  sentences: 21
+  first: Describe which approach you will use to assess methodological limitations, how many authors will be involved
+    and the process by which they will be involved, including whether they will work independently and how you will
+    deal with disagreements.
+  last: For guidance from the Cochrane Qualitative and Implementation Methods Group on assessing methodological
+    limitations in a QES, see Noyes 2017
+- heading: Data management, analysis and synthesis
+  sentences: 22
+  first: 'Analytical approach: Describe and reference your proposed analytic approach, how you will conduct your
+    analysis, and how you will synthesise your findings into a final output (line of argument, logic model, or similar).'
+  last: We will send this section to a selection of stakeholders from different [describe relevant settings, e.g.
+    different countries, different healthcare sectors] to gather their feedback about the relevance of these prompts
+    and the manner in which they are phrased and presented.
+- heading: Assessing our confidence in the review findings
+  sentences: 17
+  first: Cochrane expects its QES teams to use the GRADE-CERQual approach (www.cerqual.org) to assess confidence
+    in each of the review findings.
+  last: For guidance on assessing confidence in qualitative synthesis findings using GRADE-CERQual, see the Implementation
+    Science series from 2018.
+- heading: Summary of Qualitative Findings table(s) and Evidence Profile(s)
+  sentences: 9
+  first: Guidance regarding how to prepare Summary of Qualitative Findings tables and Evidence profiles is available
+    further on in this document.
+  last: We will present detailed descriptions of our confidence assessment in an Evidence Profile(s).]
+- heading: Integrating the review findings with the Cochrane intervention review(s)
+  sentences: 32
+  first: Some Cochrane QES link to one or more Cochrane intervention reviews of effectiveness.
+  last: For guidance from the Cochrane Qualitative and Implementation Methods Group on ways of integrating qualitative
+    evidence syntheses with intervention reviews, see Harden, 2018 [11].
+- heading: Review author reflexivity
+  sentences: 31
+  first: Reflexivity is concerned with the ongoing, mutually-shaping interaction between the researcher (in this
+    case, the review team) and the research (in this case, the review) [12].
+  last: See examples of Review author reflexivity in Template Example 8.
+- heading: Results
+  sentences: 2
+  first: For mixed method reviews, you will need to describe the results for both the QES and intervention effectiveness
+    components.
+  last: Therefore, in addition to the guidance and suggested text below, you will need to consult the relevant chapters
+    of the Cochrane Handbook for Systematic Reviews of Interventions on conducting and reporting an intervention
+    effectiveness review.
+- heading: Results of the search
+  sentences: 15
+  first: Describe the number of studies that met your inclusion criteria, and when these were published.
+  last: The studies were published in [language].
+- heading: Description of the studies
+  sentences: 9
+  first: Describe the studies that you included in your review.
+  last: For a more detailed description of all included studies (both sampled and unsampled), see Characteristics
+    of included studies table.]
+- heading: Methodological limitations of the studies
+  sentences: 4
+  first: Give a brief (1 to 2 paragraphs), overall description of the methodological limitations of the studies
+    included in your review.
+  last: See examples of Results / Methodological limitations of the studies in Template Example 9.
+- heading: Confidence in the review findings
+  sentences: 5
+  first: Give a brief (1 to 2 paragraphs), overall description of your assessments of confidence in the review findings.
+  last: See examples of Results / Confidence in the review findings in Template Example 10.
+- heading: Review findings
+  sentences: 34
+  first: This part of the Results section is where you describe the findings of your review in detail (as opposed
+    to the summaries in your Summary of Qualitative Findings table).
+  last: For further guidance on synthesising and reporting findings, see Noyes 2018 [7].
+- heading: Results of integrating the review findings with the Cochrane intervention review(s)
+  sentences: 4
+  first: (If your review does not link to an intervention review, you can ignore this section.)
+  last: See examples of “Integrating the review findings with a Cochrane intervention review” in Template Example
+    7.
+- heading: Discussion
+  sentences: 2
+  first: '(Note: For mixed method reviews, you will need to discuss the findings for both the QES and intervention
+    effectiveness components.'
+  last: Therefore, in addition to the guidance below, you will need to consult the relevant chapters of the Cochrane
+    Handbook for Systematic Reviews of Interventions on conducting and reporting an intervention effectiveness review.
+- heading: Summary of the main findings
+  sentences: 3
+  first: Your main findings should already be summarised in your abstract and Plain Language Summary.
+  last: E.g., “For a summary of the main findings, see the Plain Language Summary.”
+- heading: Comparison with other reviews and implications for the field
+  sentences: 8
+  first: What we know now that we didn’t know before
+  last: For example, this may consider other non-Cochrane qualitative evidence syntheses or mixed-methods reviews
+- heading: Overall completeness and applicability of the evidence
+  sentences: 9
+  first: Briefly describe the overall body of evidence included in your review and reflect on any gaps in this evidence.
+  last: See examples of Discussion / Overall completeness and applicability of the evidence in Template Example
+    12.
+- heading: Limitations of the review
+  sentences: 3
+  first: 'Discuss possible limitations of your review, for instance:'
+  last: Whether the methods you used could have influenced the results in a particular way (e.g. because of your
+    decisions regarding study selection, data collection, sampling or data analysis)
+- heading: Authors' conclusions
+  sentences: 0
+- heading: Implications for practice
+  sentences: 22
+  first: Implications for practice are meant as prompts or suggestions to people responsible for designing or delivering
+    the intervention in question or otherwise affected by the topic.
+  last: See also Glenton et al 2019 for a discussion of how findings from qualitative evidence syntheses can be
+    prepared in the context of guidelines [18]
+- heading: Implications for future research
+  sentences: 14
+  first: Describe any important gaps in the research that your review has identified as well as limitations of the
+    existing research.
+  last: See examples of Authors’ conclusions / Implications for future research in Template Example 14.
+- heading: Acknowledgements
+  sentences: 13
+  first: When preparing this protocol/review, we used the Cochrane Protocol and Review Template for Qualitative
+    Evidence Synthesis (Glenton C, Bohren MA, Downe S, Paulsen EJ, Lewin S, on behalf of Cochrane Person Centred
+    Care, Health Systems and Public Health.
+  last: Remember to obtain permission from the persons acknowledged.
+- heading: Contributions of authors
+  sentences: 4
+  first: Describe the contributions of the current review authors to the protocol or review.
+  last: When the review is updated, this section should be checked and revised as necessary to ensure that it is
+    accurate and up to date.
+- heading: Declarations of interest
+  sentences: 17
+  first: Report any conflict of interest that might be perceived by others as being capable of influencing your
+    judgments (see Cochrane's conflict of interest policy (https://community.cochrane.org/editorial-and-publishing-policy-resource/ethical-considerations/conflicts-interest-and-cochrane-reviews).
+  last: The review authors have discussed this further in the sections on reflexivity in the Methods and Results
+    sections.”
+- heading: Differences between protocol and review
+  sentences: 4
+  first: It is sometimes necessary to use different methods from those described in the original protocol.
+  last: Explain any changes from the protocol to the review, state when they were made and provide the rationale
+    for the changes.
+- heading: Published notes
+  sentences: 5
+  first: Published notes will appear in the review in the CDSR.
+  last: Only basic citation information, sources of support and published notes are published for withdrawn protocols
+    and reviews.
+- heading: Characteristics of studies
+  sentences: 0
+- heading: Characteristics of included studies
+  sentences: 12
+  first: 'What information to include: Characteristics of included studies tables can be very useful for people
+    wanting to know more about each of the included studies.'
+  last: See example of how to report sampled and unsampled studies in the Characteristics of Included studies Table
+    in Template Example 5
+- heading: Characteristics of excluded studies
+  sentences: 11
+  first: When you upload a reference into Revman as an excluded study, Revman automatically creates a ‘Characteristic
+    of Excluded Studies’ table for that study.
+  last: 'Topic of interest: i.e. the study did not include relevant participants, settings, interventions or health
+    issues'
+- heading: Characteristics of studies awaiting classification
+  sentences: 10
+  first: The ‘Characteristics of studies awaiting classification’ table has the same structure as the ‘Characteristics
+    of included studies’ table.
+  last: If you are unsure how to proceed, please discuss this with your editorial contact.
+- heading: Characteristics of ongoing studies
+  sentences: 1
+  first: List here any potentially relevant studies that are underway but not yet published.
+- heading: Additional tables
+  sentences: 0
+- heading: References
+  sentences: 0
+- heading: References to studies included in this review
+  sentences: 0
+- heading: References to studies excluded from this review
+  sentences: 0
+- heading: References to studies awaiting assessment
+  sentences: 0
+- heading: Additional references
+  sentences: 1
+  first: If you have used a sampling approach, add the references to all studies that met your inclusion criteria
+    but were not sampled here.
+- heading: Other published versions of this review
+  sentences: 0
+- heading: Figures
+  sentences: 14
+  first: Your review should include a PRISMA flow diagram to show your search results and the process of screening
+    and selecting studies for inclusion in your synthesis.
+  last: 'See Template Example 15: Example of a PRISMA flow diagram'
+- heading: Sources of support
+  sentences: 7
+  first: 'The Cochrane Handbook for Systematic Reviews of interventions notes the following [19]:'
+  last: The full policy on conflicts of interest is available in the Cochrane Editorial and Publishing Policy Resource.
+- heading: Internal sources
+  sentences: 0
+- heading: External sources
+  sentences: 0
+- heading: Appendices
+  sentences: 0
+- heading: 1 Search strategy
+  sentences: 2
+  first: In your protocol, you need to report one search strategy (for instance, the search strategy you plan to
+    use in MEDLINE).
+  last: In your review, you need to report all the search strategies you used.
+- heading: 2 Summary of Qualitative Findings Tables
+  sentences: 12
+  first: 'GRADE-CERQual Summary of Qualitative Findings (SoQF) tables and Evidence Profiles must be included in
+    all Cochrane qualitative evidence syntheses:'
+  last: More information on iSoQ, including a short welcome video, is available here, and you can request a free
+    iSoQ account by emailing isoq@epistemonikos.org
+- heading: 3 GRADE-CERQual evidence profiles
+  sentences: 0
+- heading: 4 Studies that met our inclusion criteria but were not sampled for analysis
+  sentences: 0
+- heading: 'Before submitting your protocol for editorial approval:'
+  sentences: 9
+  first: Complete a validation check in RevMan (File menu > Reports > Validation report), and make corrections where
+    possible.
+  last: Complete the 'Date next stage expected' (which refers to when the full review will be submitted for publication),
+    which ideally should be no longer than 12 months from the publication of the protocol – this can be adjusted
+    in the protocol nearer to the publication date.
+- heading: TEMPLATE APPENDICES
+  sentences: 0
+- heading: 'Template Appendix 1: Practising reflexivity: Questions that can help you think through your perspective
+    as a systematic review author'
+  sentences: 28
+  first: Are you a researcher, a healthcare provider, a patient representative, a policy maker, a student etc?
+  last: However, you may want to find data that can help you campaign for a particular patient or healthcare provider
+    group, that can help support a particular recommendation in a guideline process, or that can support research
+    you are currently involved in or that you are planning for the future.
+- heading: TEMPLATE EXAMPLES
+  sentences: 0
+- heading: Template Example 1. Title and Objectives
+  sentences: 20
+  first: Example 1a (adapted from Odendaal et al.
+  last: To explore how the findings of this review can enhance our understanding of the related intervention reviews
+- heading: Template Example 2. How this review might inform or supplement what is already known in this area
+  sentences: 8
+  first: Example of a description of how the review differs from other reviews on similar topics, including a section
+    of the table (adapted from Cooper 2019 et al.
+  last: Summary of related published reviews focused on the demand‐side of childhood vaccination (beliefs, attitudes,
+    perceptions, decision‐making, acceptance, hesitancy, confidence/trust)
+- heading: Template Example 3. Methods / Criteria for considering studies for this review / Topics of interest
+  sentences: 17
+  first: Example of a description of the review’s topic of interest (adapted from Glenton et al.
+  last: We will include studies where services are delivered in a hospital setting if they also include a primary
+    or community health care component.
+- heading: Template Example 4. Methods / Sampling of studies
+  sentences: 22
+  first: 'Example 4a: In this example from a protocol, the review authors describe their planned sampling strategy
+    (adapted from Odendaal et al.'
+  last: For a list of included but not sampled studies see Table 2.
+- heading: Template Example 5. How to report sampled and unsampled studies in the Characteristics of Included Studies
+    table
+  sentences: 3
+  first: Describe all studies that met your inclusion criteria in your Characteristics of Included Studies table
+  last: You may have extracted less information about the unsampled studies, but the information you have extracted
+    should still be reported (see below)
+- heading: Template Example 6. Methods / Data management, Analysis and Synthesis
+  sentences: 52
+  first: 'Example 6a: In their report of the final review, the review authors describe how they analysed and synthesised
+    the data.'
+  last: See Table 3 for an overview of the data synthesis process.
+- heading: Template Example 7. Integrating the review findings with the Cochrane intervention review(s)
+  sentences: 24
+  first: 'Example 7a: In this example from a protocol, the review authors describe their plans for a logic model
+    approach (adapted from Xyrichis et al.'
+  last: 2019 [28]; and Karimi-Shahanjarini et al.
+- heading: Template Example 8. Review author reflexivity
+  sentences: 44
+  first: 'Example 8a: In this example from a protocol, the review authors give a “prospective” reflexive statement
+    (adapted from Xyrichis et al.'
+  last: During writing the discussion and the implications for practice and recommendations, we were particularly
+    aware of the risk of overlooking data that refuted our own experiences that mobile health intervention outcomes
+    are usually a mix of having positive and no effects.
+- heading: Template Example 9. Results / Methodological limitations of the studies
+  sentences: 19
+  first: A brief, overall description of the methodological limitations of the studies included in the review (adapted
+    from Ames et al.
+  last: 'No: the criterion was not described in the study'
+- heading: Template Example 10. Results / Confidence in the review findings
+  sentences: 7
+  first: Example of a brief, overall description of an assessment of confidence in the review findings (adapted
+    from Ames et al.
+  last: Our explanation of the GRADE-CERQual assessment for each review finding is shown in the Evidence Profiles
+    (see Appendix 2).
+- heading: Template Example 11A. Results / Review findings
+  sentences: 5
+  first: This example shows how individual findings can be presented in order to follow the principles described
+    in the template.
+  last: Each finding is numbered so that it is easy to move from the finding text to the details of the GRADE-CERQual
+    assessment in the Summary of Qualitative Findings (SoQF) table (adapted from Ames et al.
+- heading: Template Example 11B. Results / Review findings / Figures, lines of argument and logic models
+  sentences: 47
+  first: 'Example of a figure: This example shows the use of a figure to illustrate the conceptual framework emerging
+    from the review findings.'
+  last: 'Figure: Logic model of full antenatal care uptake, using findings relating to beliefs (superscript letters
+    and numbers refer to the Summary of qualitative findings table)'
+- heading: Template Example 11C. Results / Review findings / Using data extracts
+  sentences: 5
+  first: This example shows the use of data extracts from the contributing studies in the review findings (adapted
+    from Ames et al 2017 [24])
+  last: You need it ahead of time' (Shui 2005, p663).
+- heading: Template Example 12. Example of Discussion / Overall completeness and applicability of the evidence
+  sentences: 11
+  first: A majority of the included studies included the perspectives of women or male partners.
+  last: It may also be useful to use other qualitative methods of data collection, such as participant observation
+    of the labour ward or longer-term ethnographic research with providers, in order to better understand actual
+    practices and changes over time.
+- heading: Template Example 13. Examples of Authors’ conclusions / Implications for practice”
+  sentences: 30
+  first: In this review on intrapartum and postnatal care by skilled birth attendants, the review authors defined
+    the review’s main audience as health system or programme managers.
+  last: Consider collaborating with health workers to organise the available space in view of the number of mothers
+    served.
+- heading: Template Example 14. Examples of Authors’ conclusions / Implications for future research
+  sentences: 17
+  first: Adapted from Bohren et al 2019 [28]
+  last: Adapted from Velez et al 2022 [33]
+- heading: Template Example 16. Example of a Summary of Qualitative Findings table and an Evidence Profile
+  sentences: 2
+  first: Adapted from Houghton et al [34]
+- heading: Summary of Qualitative Findings table
+  sentences: 0
+- heading: Evidence Profile
+  sentences: 0
+- heading: TEMPLATE REFERENCES
+  sentences: 124
+  first: 'Harris JL, Booth A, Cargo M, Hannes K, Harden A, Flemming K, Garside R, Pantoja T, Thomas J, Noyes J:
+    Cochrane Qualitative and Implementation Methods Group guidance series-paper 2: methods for question formulation,
+    searching, and protocol development for qualitative evidence synthesis.'
+  last: Cochrane Database of Systematic Reviews 2020, Issue 4.
+- heading: CHANGES TO THE TEMPLATE
+  sentences: 0
+tables:
+- rows: 4
+  cols: 3
+  first_cell: Study ID
+- rows: 6
+  cols: 4
+  first_cell: Author/ date
+- rows: 6
+  cols: 3
+  first_cell: Main elements of the data synthesis
+- rows: 5
+  cols: 9
+  first_cell: Study ID
+- rows: 5
+  cols: 4
+  first_cell: Summary of review finding
+- rows: 20
+  cols: 2
+  first_cell: 'Finding 1: Healthcare workers perceived their response to guideline protocols be'
+- rows: 13
+  cols: 3
+  first_cell: Section of the Review
+notes:
+  footnote:
+    count: 1
+    samples:
+    - One of these figures is included here as an example.
+references: null
+lists:
+  lists: null
+  items: 188
+furniture:
+- kind: table of contents
+  string: USING THE TEMPLATE WHEN PREPARING YOUR PROTOCOL 4
+- kind: table of contents
+  string: THE TEMPLATE 5
+- kind: table of contents
+  string: TEMPLATE APPENDICES 36
+- kind: table of contents
+  string: TEMPLATE EXAMPLES 37
+- kind: table of contents
+  string: TEMPLATE REFERENCES 69
+- kind: table of contents
+  string: CHANGES TO THE TEMPLATE 72
+extras:
+  text_boxes:
+  - There is a link to the SoQF table
+  - The finding is numbered, making it easy to move from the finding to the SoQF tab
+  - 'A summary of the finding is presented and is consistent with the summary in the '
+  - References allow the reader to trace each finding back to the underlying studies
+  - The level of confidence in the finding is clearly indicated
+  tracked_insertions: 0
+  tracked_deletions: 0
+flags: []

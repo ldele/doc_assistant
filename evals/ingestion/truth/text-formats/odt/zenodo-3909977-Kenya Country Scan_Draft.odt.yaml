@@ -1,0 +1,211 @@
+file: odt/zenodo-3909977-Kenya Country Scan_Draft.odt
+sha256: 48018bc7bed91a5833e22d6c2f75ed0db92703c0c432f9f7c38303a85d89b00d
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- headings from styles named Heading 1-2 and their automatic children
+- the figure and table captions are styled Heading 6 (or a child of it) and are captions on the page; one body sentence
+  carries a heading style and is body
+title_paragraph: 'EdTech in Kenya: A Rapid Scan'
+headings:
+- level: 0
+  text: 'EdTech in Kenya: A Rapid Scan'
+  source: title style
+- level: 1
+  text: 1. About this scan
+  source: style name P107
+- level: 1
+  text: 2. Country overview
+  source: style name P107
+- level: 1
+  text: 3. Education system overview
+  source: style name Heading 1
+- level: 2
+  text: 3.1. Education sector progress and challenges
+  source: style name Heading 2
+- level: 2
+  text: 3.2. National Education Sector Strategic Plan 2018–2022
+  source: style name P114
+- level: 1
+  text: 4. EdTech policy and strategy
+  source: style name P107
+- level: 2
+  text: 4.1. National policy
+  source: style name P114
+- level: 2
+  text: 4.2. ICT in education policy
+  source: style name P117
+- level: 1
+  text: 5. ICT infrastructure
+  source: style name P107
+- level: 1
+  text: 6. Key partners and initiatives in EdTech
+  source: style name P107
+- level: 2
+  text: 6.1. Government agencies and semi-autonomous government agencies (SAGAs)
+  source: style name P114
+- level: 2
+  text: 6.2. Non-governmental organisations
+  source: style name P114
+- level: 2
+  text: 6.3. EdTech initiatives
+  source: style name P114
+- level: 1
+  text: 7. The Government of Kenya education sector response to Covid-19
+  source: style name P108
+- level: 1
+  text: 8. Looking Ahead
+  source: style name P107
+- level: 1
+  text: 9. Further Reading
+  source: style name P107
+- level: 1
+  text: 10. References
+  source: style name P109
+sections:
+- heading: null
+  sentences: 2
+  first: Realising the potential of technology in education
+- heading: 'EdTech in Kenya: A Rapid Scan'
+  sentences: 6
+- heading: 1. About this scan
+  sentences: 8
+  first: EdTech Hub country scans explore factors that enable and hinder the use of technology in education.
+  last: Table 1 provides a summary of the situation regarding EdTech in Kenya.
+- heading: 2. Country overview
+  sentences: 15
+  first: Kenya is an East African nation with a population of 47.6 million (Kenya National Bureau of Statistics,
+    2019).
+  last: Kenya’s GDP was expected to rise in 2020, however, with the impact of Covid-19, the projections are now
+    uncertain.
+- heading: 3. Education system overview
+  sentences: 32
+  first: The Kenya Ministry of Education, Science and Technology (MoE) derives its mandate from the Constitution
+    of Kenya and is responsible for national policies and programmes that aim to help Kenyans access quality and
+    affordable basic and tertiary education.
+  last: Despite a growing economy, Kenya's level of spending on education has gradually fallen each year since the
+    early 2000s (Oxfam, 2020).
+- heading: 3.1. Education sector progress and challenges
+  sentences: 23
+  first: Free primary education was introduced in 2003, and free secondary education in 2008 (Rawal, Aslam and Outhred,
+    2018).
+  last: However, when years of schooling are adjusted for quality of learning, this is only equivalent to 7.8 years
+    — a learning gap of 2.9 years.
+- heading: 3.2. National Education Sector Strategic Plan 2018–2022
+  sentences: 11
+  first: This National Education Sector Strategic Plan (NESSP) 2018–202210 was developed by the Ministry of Education
+    in partnership with the state departments, the Teacher Service Commission, the SAGAs in the Ministry of Education
+    and non-state actors in the education sector in Kenya.
+  last: The budget calls for over seven billion Kenyan Shillings (approximately 70 million US dollars) to be invested
+    in hiring teachers and improving school infrastructure.
+- heading: 4. EdTech policy and strategy
+  sentences: 1
+  first: In this section, we describe Kenya’s national ICT policy and include a brief look at the ICT in education
+    policy.
+- heading: 4.1. National policy
+  sentences: 26
+  first: The Constitution of 2010, the Basic Education Act of 2013, and the Vision 2030 Medium Term Plan 2018–202211
+    all lay the foundation for a national policy for education, including education powered by technology.
+  last: This tax would raise the cost to EdTech providers and impact the ability of consumers, especially those
+    from low-income communities to access digital content.
+- heading: 4.2. ICT in education policy
+  sentences: 27
+  first: The MoE’s current ICT in Education policy14 was created in 2006 and has yet to be updated.
+  last: The winners of the Innovation Competition will be supported by the ICT Authority and its partners to develop
+    their products for adoption by the DLP programme.
+- heading: 5. ICT infrastructure
+  sentences: 17
+  first: According to the Communications Authority of Kenya (2019), mobile penetration rates are high (98%) and
+    continue to increase.
+  last: The Last Mile Connectivity Programme, launched in 2015, targets universal access to electricity by 2020,
+    including the electrification of all Public Primary Schools (Kenya Vision 2030, n.d.)
+- heading: 6. Key partners and initiatives in EdTech
+  sentences: 1
+  first: This section looks at the work and roles and responsibilities of key partners with regard to EdTech in
+    Kenya, including government and non-governmental agencies, as well as EdTech initiatives.
+- heading: 6.1. Government agencies and semi-autonomous government agencies (SAGAs)
+  sentences: 18
+  first: In 2015, the Ministry of Education launched its flagship Digital Learning Programme, dubbed DigiSchool19.
+  last: Adoption by teachers has been slow and materials are not being utilised.
+- heading: 6.2. Non-governmental organisations
+  sentences: 4
+  first: Private sector companies, especially telecommunication and technology companies, make important contributions
+    to the EdTech space in Kenya.
+  last: Non-governmental partners enhancing EdTech in Kenya
+- heading: 6.3. EdTech initiatives
+  sentences: 5
+  first: Kenya’s EdTech ecosystem is one of the most vibrant in Africa.
+  last: The initiatives featured below are a subset that specifically target primary- and secondary-level learners,
+    and have already achieved large-scale impact.
+- heading: 7. The Government of Kenya education sector response to Covid-19
+  sentences: 19
+  first: On March 16, 2020, the Government of Kenya announced the closure of all schools, colleges, and universities
+    to prevent any further spread of Covid-19 following the identification of the country’s first positive cases.
+  last: However, with Covid-19 cases and deaths on the rise, the government is unsure if the reopening will happen
+    in September as originally planned.
+- heading: 8. Looking Ahead
+  sentences: 4
+  first: Kenya has an opportunity to build upon lessons learnt during the Covid-19 to build a stronger, more resilient
+    education system that is powered by technology.
+  last: There is an opportunity for the government to engage with the private EdTech community to support teacher
+    capacity building for both pre- and in-service teachers.
+- heading: 9. Further Reading
+  sentences: 19
+  first: T., Groeneveld, C., Coflin, C.M., & Hassler, B.
+  last: 10 principles to consider when introducing ICTs into remote, low-income educational environments.
+- heading: 10. References
+  sentences: 175
+  first: Balloons to Deliver Emergency Internet Across Kenya. https://www.ifc.org/wps/wcm/connect/NEWS_EXT_CONTENT/IFC_External_Corporate_Site/News+and+Events/News/Insights/Telkom-Kenya
+  last: Literacy rate, adult total (% of people ages 15 and above). https://data.worldbank.org/indicator/SE.ADT.LITR.ZS
+tables:
+- rows: 8
+  cols: 3
+  first_cell: About this document
+- rows: 4
+  cols: 2
+  first_cell: Policies
+- rows: 10
+  cols: 2
+  first_cell: Ministry / Agency
+- rows: 8
+  cols: 2
+  first_cell: Organisation
+- rows: 18
+  cols: 3
+  first_cell: Initiative
+notes:
+  footnote:
+    count: 54
+    samples:
+    - Kenya Vision 2030 (n.d.), as available at http://vision2030.go.ke/social-pillar/
+    - Ministry of Information, Communications and Technology, Kenya (2019), as availab
+    - Ministry of Education, Kenya (2016), as available at https://www.education.go.ke
+    - Kenya Education Cloud (n.d.), as available at https://kec.ac.ke/
+    - Edu TV Kenya (n.d.), as available at https://www.youtube.com/channel/UCByj0XrDmb
+references: null
+lists:
+  lists: 8
+  items: 43
+furniture:
+- kind: running header
+  string: '#EdTechHub'
+extras:
+  layout_tables: 10
+  demoted_headings:
+  - 'Table 1: EdTech in Kenya'
+  - Kenya is an East African nation with a population of 47.6 million (Kenya Nationa
+  - 'Figure 1. Functions of National and County Government. (Source: Ministry of Educ'
+  - 'Figure 2. The 2-6-3-3 Education System. (Source: Ministry of Education, Kenya, 2'
+  - 'Figure 3. Learning gap for Kenyan children. (Source: Ministry of Education, Keny'
+  - 'Figure 4. 2020 / 21 investments in education. (Source: The National Treasury and'
+  - Figure 5. Proposed draft value added tax (digital marketplace supply) regulation
+  - Figure 6. ICT Authority 2020 innovation competition on digital solutions in educ
+  - 'Figure 7. Essential data on digital use in Kenya. (Source: DataReportal, 2020)'
+  - Table 2. Government agencies and SAGAs impacting EdTech in Kenya
+  - 'Figure 8. Challenges of the Digital Learning Programme. (Source: Kenya Open Data'
+  - Table 3. Non-governmental partners enhancing EdTech in Kenya
+  - Table 4. EdTech Initiatives in Kenya
+  comments: []
+  tracked_changes: 0
+  text_boxes: []
+flags: []

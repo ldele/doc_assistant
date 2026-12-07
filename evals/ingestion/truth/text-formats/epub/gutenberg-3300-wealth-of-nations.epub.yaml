@@ -1,0 +1,545 @@
+file: epub/gutenberg-3300-wealth-of-nations.epub
+sha256: 52c8c5b9cc2b18d1edc87a326b76f0d8aee568932995d407083b394aaa9165ab
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- the Gutenberg header section and the licence section are furniture, not body
+- the CONTENTS table (a column of links) is furniture, not a data table
+- headings and the first and last section read against the book's spine order
+title_metadata: An Inquiry into the Nature and Causes of the Wealth of Nations
+headings:
+- level: 1
+  text: An Inquiry into the Nature and Causes of the Wealth of Nations
+- level: 2
+  text: by Adam Smith
+- level: 2
+  text: INTRODUCTION AND PLAN OF THE WORK.
+- level: 2
+  text: BOOK I. OF THE CAUSES OF IMPROVEMENT IN THE PRODUCTIVE POWERS OF LABOUR, AND OF THE ORDER ACCORDING TO WHICH
+    ITS PRODUCE IS NATURALLY DISTRIBUTED AMONG THE DIFFERENT RANKS OF THE PEOPLE.
+- level: 2
+  text: CHAPTER I. OF THE DIVISION OF LABOUR.
+- level: 2
+  text: CHAPTER II. OF THE PRINCIPLE WHICH GIVES OCCASION TO THE DIVISION OF LABOUR.
+- level: 2
+  text: CHAPTER III. THAT THE DIVISION OF LABOUR IS LIMITED BY THE EXTENT OF THE MARKET.
+- level: 2
+  text: CHAPTER IV. OF THE ORIGIN AND USE OF MONEY.
+- level: 2
+  text: CHAPTER V. OF THE REAL AND NOMINAL PRICE OF COMMODITIES, OR OF THEIR PRICE IN LABOUR, AND THEIR PRICE IN
+    MONEY.
+- level: 2
+  text: CHAPTER VI. OF THE COMPONENT PART OF THE PRICE OF COMMODITIES.
+- level: 2
+  text: CHAPTER VII. OF THE NATURAL AND MARKET PRICE OF COMMODITIES.
+- level: 2
+  text: CHAPTER VIII. OF THE WAGES OF LABOUR.
+- level: 2
+  text: CHAPTER IX. OF THE PROFITS OF STOCK.
+- level: 2
+  text: CHAPTER X. OF WAGES AND PROFIT IN THE DIFFERENT EMPLOYMENTS OF LABOUR AND STOCK.
+- level: 3
+  text: PART I. Inequalities arising from the nature of the employments themselves.
+- level: 3
+  text: PART II.—Inequalities occasioned by the Policy of Europe.
+- level: 2
+  text: CHAPTER XI. OF THE RENT OF LAND.
+- level: 3
+  text: PART I.—Of the Produce of Land which always affords Rent.
+- level: 3
+  text: PART II.—Of the Produce of Land, which sometimes does, and sometimes does not, afford Rent.
+- level: 3
+  text: PART III.—Of the variations in the Proportion between the respective Values of that sort of Produce which
+    always affords Rent, and of that which sometimes does, and sometimes does not, afford Rent.
+- level: 3
+  text: Conclusion of the Digression concerning the Variations in the Value of Silver.
+- level: 3
+  text: Conclusion of the Chapter.
+- level: 2
+  text: BOOK II. OF THE NATURE, ACCUMULATION, AND EMPLOYMENT OF STOCK.
+- level: 3
+  text: INTRODUCTION.
+- level: 2
+  text: CHAPTER I. OF THE DIVISION OF STOCK.
+- level: 2
+  text: CHAPTER II. OF MONEY, CONSIDERED AS A PARTICULAR BRANCH OF THE GENERAL STOCK OF THE SOCIETY, OR OF THE EXPENSE
+    OF MAINTAINING THE NATIONAL CAPITAL.
+- level: 2
+  text: CHAPTER III. OF THE ACCUMULATION OF CAPITAL, OR OF PRODUCTIVE AND UNPRODUCTIVE LABOUR.
+- level: 2
+  text: CHAPTER IV. OF STOCK LENT AT INTEREST.
+- level: 2
+  text: CHAPTER V. OF THE DIFFERENT EMPLOYMENTS OF CAPITALS.
+- level: 2
+  text: BOOK III. OF THE DIFFERENT PROGRESS OF OPULENCE IN DIFFERENT NATIONS
+- level: 2
+  text: CHAPTER I. OF THE NATURAL PROGRESS OF OPULENCE.
+- level: 2
+  text: CHAPTER II. OF THE DISCOURAGEMENT OF AGRICULTURE IN THE ANCIENT STATE OF EUROPE, AFTER THE FALL OF THE ROMAN
+    EMPIRE.
+- level: 2
+  text: CHAPTER III. OF THE RISE AND PROGRESS OF CITIES AND TOWNS, AFTER THE FALL OF THE ROMAN EMPIRE.
+- level: 2
+  text: CHAPTER IV. HOW THE COMMERCE OF TOWNS CONTRIBUTED TO THE IMPROVEMENT OF THE COUNTRY.
+- level: 2
+  text: BOOK IV. OF SYSTEMS OF POLITICAL ECONOMY.
+- level: 2
+  text: CHAPTER I. OF THE PRINCIPLE OF THE COMMERCIAL OR MERCANTILE SYSTEM.
+- level: 2
+  text: CHAPTER II. OF RESTRAINTS UPON IMPORTATION FROM FOREIGN COUNTRIES OF SUCH GOODS AS CAN BE PRODUCED AT HOME.
+- level: 2
+  text: CHAPTER III. OF THE EXTRAORDINARY RESTRAINTS UPON THE IMPORTATION OF GOODS OF ALMOST ALL KINDS, FROM THOSE
+    COUNTRIES WITH WHICH THE BALANCE IS SUPPOSED TO BE DISADVANTAGEOUS.
+- level: 3
+  text: Part I—Of the Unreasonableness of those Restraints, even upon the Principles of the Commercial System.
+- level: 3
+  text: PART II.—Of the Unreasonableness of those extraordinary Restraints, upon other Principles.
+- level: 2
+  text: CHAPTER IV. OF DRAWBACKS.
+- level: 2
+  text: CHAPTER V. OF BOUNTIES.
+- level: 2
+  text: CHAPTER VI. OF TREATIES OF COMMERCE.
+- level: 2
+  text: CHAPTER VII. OF COLONIES.
+- level: 3
+  text: PART I. Of the Motives for Establishing New Colonies.
+- level: 3
+  text: PART II. Causes of the Prosperity of New Colonies.
+- level: 3
+  text: PART III. Of the Advantages which Europe has derived From the Discovery of America, and from that of a Passage
+    to the East Indies by the Cape of Good Hope.
+- level: 2
+  text: CHAPTER VIII. CONCLUSION OF THE MERCANTILE SYSTEM.
+- level: 2
+  text: CHAPTER IX. OF THE AGRICULTURAL SYSTEMS, OR OF THOSE SYSTEMS OF POLITICAL ECONOMY WHICH REPRESENT THE PRODUCE
+    OF LAND, AS EITHER THE SOLE OR THE PRINCIPAL SOURCE OF THE REVENUE AND WEALTH OF EVERY COUNTRY.
+- level: 3
+  text: APPENDIX TO BOOK IV
+- level: 2
+  text: BOOK V. OF THE REVENUE OF THE SOVEREIGN OR COMMONWEALTH
+- level: 2
+  text: CHAPTER I. OF THE EXPENSES OF THE SOVEREIGN OR COMMONWEALTH.
+- level: 3
+  text: PART I. Of the Expense of Defence.
+- level: 3
+  text: PART II. Of the Expense of Justice
+- level: 3
+  text: PART III. Of the Expense of public Works and public Institutions.
+- level: 3
+  text: PART IV. Of the Expense of supporting the Dignity of the Sovereign.
+- level: 3
+  text: CONCLUSION.
+- level: 2
+  text: CHAPTER II. OF THE SOURCES OF THE GENERAL OR PUBLIC REVENUE OF THE SOCIETY.
+- level: 3
+  text: PART I. Of the Funds, or Sources, of Revenue, which may peculiarly belong to the Sovereign or Commonwealth.
+- level: 3
+  text: PART II. Of Taxes.
+- level: 3
+  text: APPENDIX TO ARTICLES I. AND II.—Taxes upon the Capital Value of Lands, Houses, and Stock.
+- level: 2
+  text: CHAPTER III. OF PUBLIC DEBTS.
+sections:
+- heading: An Inquiry into the Nature and Causes of the Wealth of Nations
+  sentences: 0
+- heading: by Adam Smith
+  sentences: 0
+- heading: INTRODUCTION AND PLAN OF THE WORK.
+  sentences: 23
+  first: The annual labour of every nation is the fund which originally supplies it with all the necessaries and
+    conveniencies of life which it annually consumes, and which consist always either in the immediate produce of
+    that labour, or in what is purchased with that produce from other nations.
+  last: The fifth and last book treats of the revenue of the sovereign, or commonwealth.
+- heading: BOOK I. OF THE CAUSES OF IMPROVEMENT IN THE PRODUCTIVE POWERS OF LABOUR, AND OF THE ORDER ACCORDING TO
+    WHICH ITS PRODUCE IS NATURALLY DISTRIBUTED AMONG THE DIFFERENT RANKS OF THE PEOPLE.
+  sentences: 0
+- heading: CHAPTER I. OF THE DIVISION OF LABOUR.
+  sentences: 85
+  first: The greatest improvements in the productive powers of labour, and the greater part of the skill, dexterity,
+    and judgment, with which it is anywhere directed, or applied, seem to have been the effects of the division
+    of labour.
+  last: The miner, the builder of the furnace for smelting the ore, the feller of the timber, the burner of the
+    charcoal to be made use of in the smelting-house, the brickmaker, the bricklayer, the workmen who attend the
+    furnace, the millwright, the forger, the smith, must all of them join their different arts in order to produce
+    them.
+- heading: CHAPTER II. OF THE PRINCIPLE WHICH GIVES OCCASION TO THE DIVISION OF LABOUR.
+  sentences: 51
+  first: This division of labour, from which so many advantages are derived, is not originally the effect of any
+    human wisdom, which foresees and intends that general opulence to which it gives occasion.
+  last: Among men, on the contrary, the most dissimilar geniuses are of use to one another; the different produces
+    of their respective talents, by the general disposition to truck, barter, and exchange, being brought, as it
+    were, into a common stock, where every man may purchase whatever part of the produce of other men’s talents
+    he has occasion for.
+- heading: CHAPTER III. THAT THE DIVISION OF LABOUR IS LIMITED BY THE EXTENT OF THE MARKET.
+  sentences: 46
+  first: As it is the power of exchanging that gives occasion to the division of labour, so the extent of this division
+    must always be limited by the extent of that power, or, in other words, by the extent of the market.
+  last: The navigation of the Danube is of very little use to the different states of Bavaria, Austria, and Hungary,
+    in comparison of what it would be, if any of them possessed the whole of its course, till it falls into the
+    Black sea.
+- heading: CHAPTER IV. OF THE ORIGIN AND USE OF MONEY.
+  sentences: 82
+  first: When the division of labour has been once thoroughly established, it is but a very small part of a man’s
+    wants which the produce of his own labour can supply.
+  last: I am always willing to run some hazard of being tedious, in order to be sure that I am perspicuous; and,
+    after taking the utmost pains that I can to be perspicuous, some obscurity may still appear to remain upon a
+    subject, in its own nature extremely abstracted.
+- heading: CHAPTER V. OF THE REAL AND NOMINAL PRICE OF COMMODITIES, OR OF THEIR PRICE IN LABOUR, AND THEIR PRICE
+    IN MONEY.
+  sentences: 216
+  first: Every man is rich or poor according to the degree in which he can afford to enjoy the necessaries, conveniencies,
+    and amusements of human life.
+  last: Six shillings and eight pence, for example, in the time of Edward I., I consider as the same money price
+    with a pound sterling in the present times, because it contained, as nearly as we can judge, the same quantity
+    of pure silver.
+- heading: CHAPTER VI. OF THE COMPONENT PART OF THE PRICE OF COMMODITIES.
+  sentences: 89
+  first: In that early and rude state of society which precedes both the accumulation of stock and the appropriation
+    of land, the proportion between the quantities of labour necessary for acquiring different objects, seems to
+    be the only circumstance which can afford any rule for exchanging them for one another.
+  last: The idle everywhere consume a great part of it; and, according to the different proportions in which it
+    is annually divided between those two different orders of people, its ordinary or average value must either
+    annually increase or diminish, or continue the same from one year to another.
+- heading: CHAPTER VII. OF THE NATURAL AND MARKET PRICE OF COMMODITIES.
+  sentences: 111
+  first: There is in every society or neighbourhood an ordinary or average rate, both of wages and profit, in every
+    different employment of labour and stock.
+  last: In the fourth and last place, I shall endeavour to shew what are the circumstances which regulate the rent
+    of land, and which either raise or lower the real price of all the different substances which it produces.
+- heading: CHAPTER VIII. OF THE WAGES OF LABOUR.
+  sentences: 327
+  first: The produce of labour constitutes the natural recompence or wages of labour.
+  last: There are many commodities, therefore, which, in consequence of these improvements, come to be produced
+    by so much less labour than before, that the increase of its price is more than compensated by the diminution
+    of its quantity.
+- heading: CHAPTER IX. OF THE PROFITS OF STOCK.
+  sentences: 161
+  first: The rise and fall in the profits of stock depend upon the same causes with the rise and fall in the wages
+    of labour, the increasing or declining state of the wealth of the society; but those causes affect the one and
+    the other very differently.
+  last: They say nothing concerning the bad effects of high profits; they are silent with regard to the pernicious
+    effects of their own gains; they complain only of those of other people.
+- heading: CHAPTER X. OF WAGES AND PROFIT IN THE DIFFERENT EMPLOYMENTS OF LABOUR AND STOCK.
+  sentences: 7
+  first: The whole of the advantages and disadvantages of the different employments of labour and stock, must, in
+    the same neighbourhood, be either perfectly equal, or continually tending to equality.
+  last: The particular consideration of those circumstances, and of that policy, will divide this Chapter into two
+    parts.
+- heading: PART I. Inequalities arising from the nature of the employments themselves.
+  sentences: 291
+  first: The five following are the principal circumstances which, so far as I have been able to observe, make up
+    for a small pecuniary gain in some employments, and counterbalance a great one in others.
+  last: Whereas at Paris and Edinburgh, people who let lodgings have commonly no other means of subsistence; and
+    the price of the lodging must pay, not only the rent of the house, but the whole expense of the family.
+- heading: PART II.—Inequalities occasioned by the Policy of Europe.
+  sentences: 314
+  first: Such are the inequalities in the whole of the advantages and disadvantages of the different employments
+    of labour and stock, which the defect of any of the three requisites above mentioned must occasion, even where
+    there is the most perfect liberty.
+  last: The proportion between them, therefore, must remain the same, and cannot well be altered, at least for any
+    considerable time, by any such revolutions.
+- heading: CHAPTER XI. OF THE RENT OF LAND.
+  sentences: 33
+  first: Rent, considered as the price paid for the use of land, is naturally the highest which the tenant can afford
+    to pay in the actual circumstances of the land.
+  last: But it is because its price is high or low, a great deal more, or very little more, or no more, than what
+    is sufficient to pay those wages and profit, that it affords a high rent, or a low rent, or no rent at all.
+- heading: PART I.—Of the Produce of Land which always affords Rent.
+  sentences: 202
+  first: As men, like all other animals, naturally multiply in proportion to the means of their subsistence, food
+    is always more or less in demand.
+  last: The fear of not being able to sell them before they rot, discourages their cultivation, and is, perhaps,
+    the chief obstacle to their ever becoming in any great country, like bread, the principal vegetable food of
+    all the different ranks of the people.
+- heading: PART II.—Of the Produce of Land, which sometimes does, and sometimes does not, afford Rent.
+  sentences: 196
+  first: Human food seems to be the only produce of land, which always and necessarily affords some rent to the
+    landlord.
+  last: Could they have been made to understand this, the passion of the Spaniards would not have surprised them.
+- heading: PART III.—Of the variations in the Proportion between the respective Values of that sort of Produce which
+    always affords Rent, and of that which sometimes does, and sometimes does not, afford Rent.
+  sentences: 769
+  first: The increasing abundance of food, in consequence of the increasing improvement and cultivation, must necessarily
+    increase the demand for every part of the produce of land which is not food, and which can be applied either
+    to use or to ornament.
+  last: The cheapness and abundance of gold and silver plate would be the sole advantage which the world could derive
+    from the one event; and the dearness and scarcity of those trifling superfluities, the only inconveniency it
+    could suffer from the other.
+- heading: Conclusion of the Digression concerning the Variations in the Value of Silver.
+  sentences: 124
+  first: The greater part of the writers who have collected the money price of things in ancient times, seem to
+    have considered the low money price of corn, and of goods in general, or, in other words, the high value of
+    gold and silver, as a proof, not only of the scarcity of those metals, but of the poverty and barbarism of the
+    country at the time when it took place.
+  last: The consideration of these circumstances may, perhaps, in some measure explain to us why, in those ancient
+    times, the real price of the coarse manufacture was, in proportion to that of the fine, so much lower than in
+    the present times.
+- heading: Conclusion of the Chapter.
+  sentences: 50
+  first: I shall conclude this very long chapter with observing, that every improvement in the circumstances of
+    the society tends, either directly or indirectly, to raise the real rent of land to increase the real wealth
+    of the landlord, his power of purchasing the labour, or the produce of the labour of other people.
+  last: PRICES OF THE QUARTER OF NINE BUSHELS OF THE BEST OR HIGHEST PRICED WHEAT AT WINDSOR MARKET, ON LADY DAY
+    AND MICHAELMAS, FROM 1595 TO 1764 BOTH INCLUSIVE; THE PRICE OF EACH YEAR BEING THE MEDIUM BETWEEN THE HIGHEST
+    PRICES OF THESE TWO MARKET DAYS.
+- heading: BOOK II. OF THE NATURE, ACCUMULATION, AND EMPLOYMENT OF STOCK.
+  sentences: 0
+- heading: INTRODUCTION.
+  sentences: 26
+  first: In that rude state of society, in which there is no division of labour, in which exchanges are seldom made,
+    and in which every man provides every thing for himself, it is not necessary that any stock should be accumulated,
+    or stored up before-hand, in order to carry on the business of the society.
+  last: The fifth and last chapter treats of the different effects which the different employments of capital immediately
+    produce upon the quantity, both of national industry, and of the annual produce of land and labour.
+- heading: CHAPTER I. OF THE DIVISION OF STOCK.
+  sentences: 113
+  first: When the stock which a man possesses is no more than sufficient to maintain him for a few days or a few
+    weeks, he seldom thinks of deriving any revenue from it.
+  last: It was put upon the same footing with gold and silver mines, which, without a special clause in the charter,
+    were never supposed to be comprehended in the general grant of the lands, though mines of lead, copper, tin,
+    and coal were, as things of smaller consequence.
+- heading: CHAPTER II. OF MONEY, CONSIDERED AS A PARTICULAR BRANCH OF THE GENERAL STOCK OF THE SOCIETY, OR OF THE
+    EXPENSE OF MAINTAINING THE NATIONAL CAPITAL.
+  sentences: 492
+  first: Since this is the case, it has been observed, with regard to every particular commodity, taken separately,
+    it must be so with regard to all the commodities which compose the whole annual produce of the land and labour
+    of every country, taken complexly.
+  last: In general, if any branch of trade, or any division of labour, be advantageous to the public, the freer
+    and more general the competition, it will always be the more so.
+- heading: CHAPTER III. OF THE ACCUMULATION OF CAPITAL, OR OF PRODUCTIVE AND UNPRODUCTIVE LABOUR.
+  sentences: 241
+  first: There is one sort of labour which adds to the value of the subject upon which it is bestowed; there is
+    another which has no such effect.
+  last: All that I mean is, that the one sort of expense, as it always occasions some accumulation of valuable commodities,
+    as it is more favourable to private frugality, and, consequently, to the increase of the public capital, and
+    as it maintains productive rather than unproductive hands, conduces more than the other to the growth of public
+    opulence.
+- heading: CHAPTER IV. OF STOCK LENT AT INTEREST.
+  sentences: 116
+  first: The stock which is lent at interest is always considered as a capital by the lender.
+  last: In England it commonly sells at thirty, in France at twenty years purchase.
+- heading: CHAPTER V. OF THE DIFFERENT EMPLOYMENTS OF CAPITALS.
+  sentences: 196
+  first: Though all capitals are destined for the maintenance of productive labour only, yet the quantity of that
+    labour which equal capitals are capable of putting into motion, varies extremely according to the diversity
+    of their employment; as does likewise the value which that employment adds to the annual produce of the land
+    and labour of the country.
+  last: Agriculture, therefore, is almost everywhere capable of absorbing a much greater capital than has ever yet
+    been employed in it.
+- heading: BOOK III. OF THE DIFFERENT PROGRESS OF OPULENCE IN DIFFERENT NATIONS
+  sentences: 0
+- heading: CHAPTER I. OF THE NATURAL PROGRESS OF OPULENCE.
+  sentences: 55
+  first: The great commerce of every civilized society is that carried on between the inhabitants of the town and
+    those of the country.
+  last: The manners and customs which the nature of their original government introduced, and which remained after
+    that government was greatly altered, necessarily forced them into this unnatural and retrograde order.
+- heading: CHAPTER II. OF THE DISCOURAGEMENT OF AGRICULTURE IN THE ANCIENT STATE OF EUROPE, AFTER THE FALL OF THE
+    ROMAN EMPIRE.
+  sentences: 169
+  first: When the German and Scythian nations overran the western provinces of the Roman empire, the confusions
+    which followed so great a revolution lasted for several centuries.
+  last: To what degree such restraints upon the inland commerce of this commodity, joined to the general prohibition
+    of exportation, must have discouraged the cultivation of countries less fertile, and less favourably circumstanced,
+    it is not, perhaps, very easy to imagine.
+- heading: CHAPTER III. OF THE RISE AND PROGRESS OF CITIES AND TOWNS, AFTER THE FALL OF THE ROMAN EMPIRE.
+  sentences: 132
+  first: The inhabitants of cities and towns were, after the fall of the Roman empire, not more favoured than those
+    of the country.
+  last: The extension and improvement of these last could not take place but in consequence of the extension and
+    improvement of agriculture, the last and greatest effect of foreign commerce, and of the manufactures immediately
+    introduced by it, and which I shall now proceed to explain.
+- heading: CHAPTER IV. HOW THE COMMERCE OF TOWNS CONTRIBUTED TO THE IMPROVEMENT OF THE COUNTRY.
+  sentences: 165
+  first: The increase and riches of commercial and manufacturing towns contributed to the improvement and cultivation
+    of the countries to which they belonged, in three different ways.
+  last: That which arises from the more solid improvements of agriculture is much more durable, and cannot be destroyed
+    but by those more violent convulsions occasioned by the depredations of hostile and barbarous nations continued
+    for a century or two together; such as those that happened for some time before and after the fall of the Roman
+    empire in the western provinces of Europe.
+- heading: BOOK IV. OF SYSTEMS OF POLITICAL ECONOMY.
+  sentences: 6
+  first: Political economy, considered as a branch of the science of a statesman or legislator, proposes two distinct
+    objects; first, to provide a plentiful revenue or subsistence for the people, or, more properly, to enable them
+    to provide such a revenue or subsistence for themselves; and, secondly, to supply the state or commonwealth
+    with a revenue sufficient for the public services.
+  last: It is the modern system, and is best understood in our own country and in our own times.
+- heading: CHAPTER I. OF THE PRINCIPLE OF THE COMMERCIAL OR MERCANTILE SYSTEM.
+  sentences: 297
+  first: That wealth consists in money, or in gold and silver, is a popular notion which naturally arises from the
+    double function of money, as the instrument of commerce, and as the measure of value.
+  last: According as they tend either to increase or diminish the value of this annual produce, they must evidently
+    tend either to increase or diminish the real wealth and revenue of the country.
+- heading: CHAPTER II. OF RESTRAINTS UPON IMPORTATION FROM FOREIGN COUNTRIES OF SUCH GOODS AS CAN BE PRODUCED AT
+    HOME.
+  sentences: 243
+  first: By restraining, either by high duties, or by absolute prohibitions, the importation of such goods from
+    foreign countries as can be produced at home, the monopoly of the home market is more or less secured to the
+    domestic industry employed in producing them.
+  last: Taxes imposed with a view to prevent, or even to diminish importation, are evidently as destructive of the
+    revenue of the customs as of the freedom of trade.
+- heading: CHAPTER III. OF THE EXTRAORDINARY RESTRAINTS UPON THE IMPORTATION OF GOODS OF ALMOST ALL KINDS, FROM
+    THOSE COUNTRIES WITH WHICH THE BALANCE IS SUPPOSED TO BE DISADVANTAGEOUS.
+  sentences: 0
+- heading: Part I—Of the Unreasonableness of those Restraints, even upon the Principles of the Commercial System.
+  sentences: 192
+  first: To lay extraordinary restraints upon the importation of goods of almost all kinds, from those particular
+    countries with which the balance of trade is supposed to be disadvantageous, is the second expedient by which
+    the commercial system proposes to increase the quantity of gold and silver.
+  last: The former pay in a species of money, of which the intrinsic value is always the same, and exactly agreeable
+    to the standard of their respective mints; the latter is a species of money, of which the intrinsic value is
+    continually varying, and is almost always more or less below that standard.
+- heading: PART II.—Of the Unreasonableness of those extraordinary Restraints, upon other Principles.
+  sentences: 128
+  first: In the foregoing part of this chapter, I have endeavoured to show, even upon the principles of the commercial
+    system, how unnecessary it is to lay extraordinary restraints upon the importation of goods from those countries
+    with which the balance of trade is supposed to be disadvantageous.
+  last: The state of our North American colonies, and of the trade which they carried on with Great Britain, before
+    the commencement of the present disturbances, {This paragraph was written in the year 1775.} may serve as a
+    proof that this is by no means an impossible supposition.
+- heading: CHAPTER IV. OF DRAWBACKS.
+  sentences: 70
+  first: Merchants and manufacturers are not contented with the monopoly of the home market, but desire likewise
+    the most extensive foreign sale for their goods.
+  last: That some drawbacks, particularly those upon tobacco, have frequently been abused in this manner, and have
+    given occasion to many frauds, equally hurtful both to the revenue and to the fair trader, is well known.
+- heading: CHAPTER V. OF BOUNTIES.
+  sentences: 444
+  first: Bounties upon exportation are, in Great Britain, frequently petitioned for, and sometimes granted, to the
+    produce of particular branches of domestic industry.
+  last: It may perhaps in due time prepare the way for a better.
+- heading: CHAPTER VI. OF TREATIES OF COMMERCE.
+  sentences: 139
+  first: When a nation binds itself by treaty, either to permit the entry of certain goods from one foreign country
+    which it prohibits from all others, or to exempt the goods of one country from duties to which it subjects those
+    of all others, the country, or at least the merchants and manufacturers of the country, whose commerce is so
+    favoured, must necessarily derive great advantage from the treaty.
+  last: It is one of its many admirable expedients for enriching the country.
+- heading: CHAPTER VII. OF COLONIES.
+  sentences: 0
+- heading: PART I. Of the Motives for Establishing New Colonies.
+  sentences: 112
+  first: The interest which occasioned the first settlement of the different European colonies in America and the
+    West Indies, was not altogether so plain and distinct as that which directed the establishment of those of ancient
+    Greece and Rome.
+  last: They have hitherto been disappointed in both.
+- heading: PART II. Causes of the Prosperity of New Colonies.
+  sentences: 326
+  first: The colony of a civilized nation which takes possession either of a waste country, or of one so thinly
+    inhabited that the natives easily give place to the new settlers, advances more rapidly to wealth and greatness
+    than any other human society.
+  last: The colonies owe to the policy of Europe the education and great views of their active and enterprizing
+    founders; and some of the greatest and most important of them, so far as concerns their internal government,
+    owe to it scarce anything else.
+- heading: PART III. Of the Advantages which Europe has derived From the Discovery of America, and from that of
+    a Passage to the East Indies by the Cape of Good Hope.
+  sentences: 571
+  first: Such are the advantages which the colonies of America have derived from the policy of Europe.
+  last: Such exclusive companies, therefore, are nuisances in every respect; always more or less inconvenient to
+    the countries in which they are established, and destructive to those which have the misfortune to fall under
+    their government.
+- heading: CHAPTER VIII. CONCLUSION OF THE MERCANTILE SYSTEM.
+  sentences: 265
+  first: 'Though the encouragement of exportation, and the discouragement of importation, are the two great engines
+    by which the mercantile system proposes to enrich every country, yet, with regard to some particular commodities,
+    it seems to follow an opposite plan: to discourage exportation, and to encourage importation.'
+  last: In the mercantile regulations which have been taken notice of in this chapter, the interest of our manufacturers
+    has been most peculiarly attended to; and the interest, not so much of the consumers, as that of some other
+    sets of producers, has been sacrificed to it.
+- heading: CHAPTER IX. OF THE AGRICULTURAL SYSTEMS, OR OF THOSE SYSTEMS OF POLITICAL ECONOMY WHICH REPRESENT THE
+    PRODUCE OF LAND, AS EITHER THE SOLE OR THE PRINCIPAL SOURCE OF THE REVENUE AND WEALTH OF EVERY COUNTRY.
+  sentences: 304
+  first: The agricultural systems of political economy will not require so long an explanation as that which I have
+    thought it necessary to bestow upon the mercantile or commercial system.
+  last: The following book, therefore, will naturally be divided into three chapters.
+- heading: APPENDIX TO BOOK IV
+  sentences: 6
+  first: The two following accounts are subjoined, in order to illustrate and confirm what is said in the fifth
+    chapter of the fourth book, concerning the Tonnage Bounty to the Whit-herring Fishery.
+  last: It is to be observed, that the bushel of foreign salt weighs 48lbs., that of British weighs 56lbs. only.
+- heading: BOOK V. OF THE REVENUE OF THE SOVEREIGN OR COMMONWEALTH
+  sentences: 0
+- heading: CHAPTER I. OF THE EXPENSES OF THE SOVEREIGN OR COMMONWEALTH.
+  sentences: 0
+- heading: PART I. Of the Expense of Defence.
+  sentences: 232
+  first: The first duty of the sovereign, that of protecting the society from the violence and invasion of other
+    independent societies, can be performed only by means of a military force.
+  last: The invention of fire-arms, an invention which at first sight appears to be so pernicious, is certainly
+    favourable, both to the permanency and to the extension of civilization.
+- heading: PART II. Of the Expense of Justice
+  sentences: 175
+  first: The second duty of the sovereign, that of protecting, as far as possible, every member of the society from
+    the injustice or oppression of every other member of it, or the duty of establishing an exact administration
+    of justice, requires two very different degrees of expense in the different periods of society.
+  last: The regular payment of his salary should not depend upon the good will, or even upon the good economy of
+    that power.
+- heading: PART III. Of the Expense of public Works and public Institutions.
+  sentences: 1052
+  first: The performance of this duty requires, too, very different degrees of expense in the different periods
+    of society.
+  last: But in a clergyman, this train of life not only consumes the time which ought to be employed in the duties
+    of his function, but in the eyes of the common people, destroys almost entirely that sanctity of character,
+    which can alone enable him to perform those duties with proper weight and authority.
+- heading: PART IV. Of the Expense of supporting the Dignity of the Sovereign.
+  sentences: 7
+  first: Over and above the expenses necessary for enabling the sovereign to perform his several duties, a certain
+    expense is requisite for the support of his dignity.
+  last: We naturally expect more splendour in the court of a king, than in the mansion-house of a doge or burgo-master.
+- heading: CONCLUSION.
+  sentences: 18
+  first: The expense of defending the society, and that of supporting the dignity of the chief magistrate, are both
+    laid out for the general benefit of the whole society.
+  last: The sources of this general or public revenue, I shall endeavour to explain in the following chapter.
+- heading: CHAPTER II. OF THE SOURCES OF THE GENERAL OR PUBLIC REVENUE OF THE SOCIETY.
+  sentences: 1
+- heading: PART I. Of the Funds, or Sources, of Revenue, which may peculiarly belong to the Sovereign or Commonwealth.
+  sentences: 106
+  first: The funds, or sources, of revenue, which may peculiarly belong to the sovereign or commonwealth, must consist,
+    either in stock, or in land.
+  last: Lands, for the purposes of pleasure and magnificence, parks, gardens, public walks, etc. possessions which
+    are everywhere considered as causes of expense, not as sources of revenue, seem to be the only lands which,
+    in a great and civilized monarchy, ought to belong to the crown.
+- heading: PART II. Of Taxes.
+  sentences: 500
+  first: The private revenue of individuals, it has been shown in the first book of this Inquiry, arises, ultimately
+    from three different sources; rent, profit, and wages.
+  last: The vingtieme seems not to have raised the rate of those annuities, though it is exactly levied upon them
+    all.
+- heading: APPENDIX TO ARTICLES I. AND II.—Taxes upon the Capital Value of Lands, Houses, and Stock.
+  sentences: 674
+  first: While property remains in the possession of the same person, whatever permanent taxes may have been imposed
+    upon it, they have never been intended to diminish or take away any part of its capital value, but only some
+    part of the revenue arising from it.
+  last: They would remove both their residence and their capital to some other country, and the industry and commerce
+    of Holland would soon follow the capitals which supported them.
+- heading: CHAPTER III. OF PUBLIC DEBTS.
+  sentences: 537
+  first: A large revenue may at all times be said to consist in the command of a large quantity of the necessaries
+    of life.
+  last: If the project cannot be completed, it ought to be given up.
+tables: []
+notes: {}
+references: null
+lists:
+  lists: 1
+  items: 4
+furniture:
+- kind: table of contents
+  string: INTRODUCTION AND PLAN OF THE WORK.
+- kind: licence boilerplate
+  string: The Project Gutenberg eBook of An Inquiry into the Nature an
+- kind: licence boilerplate
+  string: 'Title: An Inquiry into the Nature and Causes of the Wealth of Nations'
+- kind: licence boilerplate
+  string: THE FULL PROJECT GUTENBERG™ LICENSE
+- kind: licence boilerplate
+  string: This eBook is for the use of anyone anywhere in the United States and most other
+- kind: table of contents
+  string: Contents
+extras:
+  spine_documents: 39
+  nav_documents_in_spine: 0
+  images: 1
+flags: []

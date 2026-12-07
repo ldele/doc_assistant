@@ -1,0 +1,269 @@
+file: docx/zenodo-11254974-Summary for policymakers_IPBES IAS Assessment.docx
+sha256: 0d8e42719d08e82feddc66297d9ffd968e10bb6320361086ad227da250e574ad
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- every paragraph styled heading 3 is a whole numbered message of 100-450 words (KM-A1 to KM-D7, A1 to D33), body
+  on the page, not headings
+- the headings are the bold unstyled lines, read in body order; the title is in the ZZ_Anx_title style; the Box
+  SPM.n and Table SPM.n bold lines are captions, not headings
+- running header and footer are furniture; no tracked changes
+remarks:
+- the front-matter labels (Authors, Members of the management committee..., Review editors) are set as siblings
+  at level 1; their nesting on the page is a judgement
+- the first lettered head of KEY MESSAGES gets its "A." from Word numbering, not its text
+headings:
+- level: 0
+  text: Summary for policymakers of the thematic assessment of invasive alien species and their control
+  source: hand
+- level: 1
+  text: Authors
+  source: hand
+- level: 1
+  text: Members of the management committee who provided guidance for the preparation of this assessment
+  source: hand
+- level: 1
+  text: Review editors
+  source: hand
+- level: 1
+  text: Disclaimer
+  source: hand
+- level: 1
+  text: Definitions, concepts and the context of the assessment
+  source: hand
+- level: 1
+  text: KEY MESSAGES
+  source: hand
+- level: 2
+  text: Invasive alien species are a major threat to nature, nature’s contributions to people, and good quality
+    of life
+  source: hand
+- level: 2
+  text: B. Globally, invasive alien species and their impacts are increasing rapidly and are predicted to continue
+    rising in the future
+  source: hand
+- level: 2
+  text: C. Invasive alien species and their negative impacts can be prevented and mitigated through effective management
+  source: hand
+- level: 2
+  text: D. Ambitious progress to manage biological invasions can be achieved with integrated governance
+  source: hand
+- level: 1
+  text: BACKGROUND
+  source: hand
+- level: 2
+  text: A. Invasive alien species are a major threat to nature, nature’s contributions to people, and good quality
+    of life
+  source: hand
+- level: 2
+  text: B. Globally, invasive alien species and their impacts are increasing rapidly and are predicted to continue
+    rising in the future
+  source: hand
+- level: 2
+  text: C. Invasive alien species and their negative impacts can be prevented and mitigated through effective management
+  source: hand
+- level: 2
+  text: D. Ambitious progress to manage biological invasions can be achieved with integrated governance
+  source: hand
+- level: 1
+  text: APPENDICES
+  source: hand
+- level: 2
+  text: 'Appendix I: Communication of the degree of confidence'
+  source: hand
+- level: 2
+  text: 'Appendix II: Synthesis of knowledge and data gaps'
+  source: hand
+- level: 2
+  text: 'Appendix III: Examples of data and knowledge products'
+  source: hand
+sections:
+- heading: Summary for policymakers of the thematic assessment of invasive alien species and their control
+  sentences: 0
+- heading: Authors
+  sentences: 9
+  first: Roy (Co-Chair, United Kingdom of Great Britain and Northern Ireland), Aníbal Pauchard (CoChair, Chile,
+    Switzerland/Chile), Peter Stoett (Co-Chair, Canada), Tanara Renard Truong (IPBES), Sven Bacher (Switzerland,
+    Germany/Switzerland), Bella S.
+  last: Sheppard (Australia, United Kingdom of Great Britain and Northern Ireland, Canada, France/Australia), Vigdis
+    Vandvik (Norway)
+- heading: Members of the management committee who provided guidance for the preparation of this assessment
+  sentences: 1
+  first: Eric Fokam, Shizuka Hashimoto, Rizwan Irshad, Ruslan Novitsky, Rashad Allahverdiyev, Vinod Bihari Mathur,
+    Youngbae Suh
+- heading: Review editors
+  sentences: 2
+  first: Piero Genovesi (Italy/Switzerland, Italy), John R.
+  last: Wilson (United Kingdom of Great Britain and Northern Ireland/South Africa)
+- heading: Disclaimer
+  sentences: 2
+  first: The designations employed and the presentation of material on the maps used in the present report do not
+    imply the expression of any opinion whatsoever on the part of the Intergovernmental Science-Policy Platform
+    on Biodiversity and Ecosystem Services concerning the legal status of any country, territory, city or area or
+    of its authorities, or concerning the delimitation of its frontiers or boundaries.
+  last: These maps have been prepared for the sole purpose of facilitating the assessment of the broad biogeographical
+    areas represented therein.
+- heading: Definitions, concepts and the context of the assessment
+  sentences: 21
+  first: The thematic assessment of invasive alien species and their control produced by the Intergovernmental Science-Policy
+    Platform on Biodiversity and Ecosystem Services (IPBES) critically evaluates evidence on biological invasions
+    and the impacts of invasive alien species.
+  last: Indirect and other direct drivers of change facilitate biological invasion.
+- heading: KEY MESSAGES
+  sentences: 0
+- heading: Invasive alien species are a major threat to nature, nature’s contributions to people, and good quality
+    of life
+  sentences: 42
+  first: Alien species are being introduced by human activities to all regions and biomes of the world at unprecedented
+    rates.
+  last: The lack of border biosecurity (such as inspections undertaken by quarantine officers of commodities, goods
+    and people) in one country weakens the efficacy of such measures in other countries.
+- heading: B. Globally, invasive alien species and their impacts are increasing rapidly and are predicted to continue
+    rising in the future
+  sentences: 29
+  first: The threats from invasive alien species are increasing in all regions of Earth and are predicted to do
+    so in the future.
+  last: Such interactions may lead to unprecedented numbers of invasive alien species, with the consequent amplification
+    of their impacts.
+- heading: C. Invasive alien species and their negative impacts can be prevented and mitigated through effective
+    management
+  sentences: 45
+  first: Curbing the rising number of invasive alien species and reducing their spread and impacts are achievable
+    through management actions in the short as well as long term.
+  last: Recognizing Indigenous Peoples’ and local communities’ knowledge, rights and customary governance systems
+    in accordance with national legislation also helps to improve long-term management.
+- heading: D. Ambitious progress to manage biological invasions can be achieved with integrated governance
+  sentences: 37
+  first: One of the greatest threats to biodiversity, invasive alien species can be overcome through a context-specific
+    integrated governance approach to biological invasions, including well-resourced, coordinated and sustained
+    strategic actions, with closer collaboration across sectors and countries.
+  last: Additional efforts and cooperation are particularly needed to improve data collection in Africa, Latin America
+    and the Caribbean and Asia.
+- heading: BACKGROUND
+  sentences: 0
+- heading: A. Invasive alien species are a major threat to nature, nature’s contributions to people, and good quality
+    of life
+  sentences: 117
+  first: More than 37,000 established alien species, including more than 3,500 invasive alien species with documented
+    impacts, have been recorded worldwide (well established) {2.1.4, 4.2}.
+  last: Council of Europe Publishing, F-67075 Strasbourg www.coe.int/Biodiversity.
+- heading: B. Globally, invasive alien species and their impacts are increasing rapidly and are predicted to continue
+    rising in the future
+  sentences: 97
+  first: Intentionally or not, many human activities facilitate biological invasions globally (well established)
+    {3.1.1, 3.2, 3.3, 3.4}.
+  last: Consequently, past and ongoing amplification of drivers may lead to a long legacy of future invasive alien
+    species as, for example, the number of new alien species that become invasive increases over time (i.e., invasion
+    debt) (established but incomplete) {2.3.1.5, 3.1.5, 3.6.3}.
+- heading: C. Invasive alien species and their negative impacts can be prevented and mitigated through effective
+    management
+  sentences: 119
+  first: Management of invasive alien species has been successful in many contexts (figure SPM.6, table SPM.1) (well
+    established) {5.5.1, 5.5.2, 5.5.3, 5.5.4, 5.5.5, 5.5.6}.
+  last: Such co-governance structures improve quality of life for Indigenous Peoples and local communities (established
+    but incomplete) {6.4.3}.
+- heading: D. Ambitious progress to manage biological invasions can be achieved with integrated governance
+  sentences: 95
+  first: Management of biological invasions and prevention and control of invasive alien species can be achieved
+    through a context-specific integrated governance approach with a set of complementary strategic actions (figure
+    SPM.7) (established but incomplete) {6.2.3, 6.7.1, 6.7.2, 6.7.3}.
+  last: The numbers on the branches do not imply a ranking.
+- heading: APPENDICES
+  sentences: 0
+- heading: 'Appendix I: Communication of the degree of confidence'
+  sentences: 11
+  first: The four-box model for quantitative communication of confidence.
+  last: 'Inconclusive: There is limited evidence and a recognition of major knowledge gaps.'
+- heading: 'Appendix II: Synthesis of knowledge and data gaps'
+  sentences: 6
+  first: Table of knowledge and data gaps
+  last: The listed gaps may not be relevant at local or regional scales.
+- heading: 'Appendix III: Examples of data and knowledge products'
+  sentences: 3
+  first: Information components including description and importance of the information for documenting and managing
+    biological invasions of existing invasive alien species databases that may provide relevant information.
+  last: Gaps identified within the data and knowledge products are also given {table 5.4}.
+tables: []
+notes:
+  footnote:
+    count: 13
+    samples:
+    - Authors are listed with, in parentheses, their country or countries of citizensh
+    - This assessment acknowledges that national and local legislation to address biol
+    - Multiple alternative terms exist to refer to alien species.
+    - Annex III to decision IPBES-4/1.
+    - 'IPBES (2019): The Global Assessment Report on Biodiversity and Ecosystem Service'
+references: null
+lists:
+  lists: null
+  items: 22
+furniture:
+- kind: running footer
+  string: K2316788[E] xx0923
+- kind: running header
+  string: IPBES/10/12/Add.1
+extras:
+  demoted_headings:
+  - KM-A1. People and nature are threatened by invasive alien species in all regions
+  - KM-A2. Invasive alien species cause dramatic and, in some cases, irreversible ch
+  - KM-A3. The economy, food security, water security and human health are profoundl
+  - KM-A4. Invasive alien species can add to marginalization and inequity, including
+  - KM-A5. Overall, policies and their implementation have been insufficient in mana
+  - KM-B1. Many human activities facilitate the transport, introduction, establishme
+  - KM-B2. The threats from invasive alien species are increasing markedly in all re
+  - KM-B3. The ongoing amplification of drivers of change in nature may substantiall
+  - KM-B4. The magnitude of the future threat from invasive alien species is difficu
+  - KM-C1. The number and impacts of invasive alien species can be reduced through m
+  - 'KM-C2. Prevention and preparedness are the most cost-effective options and thus '
+  - 'KM-C3. Eradication has been successful, especially for small and slow-spreading '
+  - KM-C4. Containment and control can be an effective option for invasive alien spe
+  - 'KM-C5. The recovery of ecosystem functions and nature’s contributions to people '
+  - KM-C6. Engagement and collaboration with stakeholders and Indigenous Peoples and
+  - KM-D1. Through a complementary set of strategic actions, integrated governance c
+  - KM-D2. The threat of invasive alien species could be reduced with closer collabo
+  - KM-D3. The Kunming-Montreal Global Biodiversity Framework provides an opportunit
+  - KM-D4. Preventing and controlling invasive alien species can strengthen the effe
+  - 'KM-D5. Open and interoperable information systems will improve the coordination '
+  - KM-D6. Public awareness, commitment and engagement, and capacity-building, are c
+  - KM-D7. There is compelling evidence for immediate and sustained action to manage
+  - A1. More than 37,000 established alien species, including more than 3,500 invasi
+  - A2. Invasive alien species are a major direct driver of change, causing biodiver
+  - A3. On islands, invasive alien species are a major cause of biodiversity loss (w
+  - A4. Invasive alien species adversely affect the full range of nature’s contribut
+  - A5. Invasive alien species overwhelmingly undermine good quality of life (establ
+  - A6. Many invasive alien species have been documented on lands managed, used and/
+  - A7. Perceptions of the threat of invasive alien species can vary depending on di
+  - A8. Current policy instruments for biological invasions have led to only partial
+  - 'B9. Intentionally or not, many human activities facilitate biological invasions '
+  - B10. The number of alien species is rising globally at unprecedented and increas
+  - B11. The increase in the transport and introduction of invasive alien species wo
+  - B12. Accelerated establishment and spread of invasive alien species within count
+  - 'B13. No driver acts in isolation, and interactions among drivers are amplifying '
+  - B14. Negative impacts of invasive alien species can occur long after first intro
+  - C15. Management of invasive alien species has been successful in many contexts (
+  - C16. There are effective decision-making frameworks and tools that can support m
+  - C17. Preventing the introduction of invasive alien species is the most cost-effe
+  - C18. When prevention fails or is not possible, preparedness, early detection and
+  - 'C19. Eradication has been successful and cost-effective for some invasive alien '
+  - C20. When eradication is not possible for different reasons, invasive alien spec
+  - C21. Adaptive management, including ecosystem restoration, can improve the manag
+  - C22. Tools and technologies increase efficiencies when managing biological invas
+  - C23. Stakeholder engagement, capacity-building and sustained resourcing are crit
+  - C24. The knowledge, practices, values and customary governance systems of Indige
+  - D25. Management of biological invasions and prevention and control of invasive a
+  - D26. One of the most effective ways to manage biological invasions is to develop
+  - D27. National-scale strategies and action plans are instrumental to successfully
+  - 'D28. Long-term commitment and resourcing from governments and institutions will '
+  - D29. Public awareness and engagement contribute to the effective management of b
+  - 'D30. Indigenous Peoples and local communities have invaluable knowledge systems '
+  - D31. Open and interoperable information systems, supported by international coop
+  - D32. Existing evidence of the magnitude and extent of the impacts of invasive al
+  - D33. Successfully addressing biological invasions can also strengthen the effect
+  layout_tables: 1
+  text_boxes:
+  - '0'
+  - '10'
+  - 300200100 0
+  tracked_insertions: 0
+  tracked_deletions: 0
+flags: []

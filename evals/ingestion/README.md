@@ -1,0 +1,80 @@
+<!-- status: active · updated: 2026-12-07 (created: one report per ingestion category, the scorers and truth moved in from the local EDA folder) · class: living -->
+
+# Ingestion — what indexing keeps of a document
+
+When a document is indexed, Provenote reads it to text (markdown), finds its tables, figures,
+captions and references, fills its metadata, raises warnings about what looks wrong, and cuts it
+into passages. Each of those steps can lose or invent something. The reports here measure each
+step against truth written by hand **before** the step's output was read, on public documents
+anyone can fetch. The numbers are reproducible and indicative: small sets, chosen by rule, not a
+benchmark of document readers in general.
+
+## The reports
+
+Every report has the same seven sections: *How it is read* · *How it is measured* · *Results* ·
+*Limitations* · *What could improve* · *Next steps* · *Re-run*.
+
+| Category | Report | Set | Truth | State |
+|---|---|---|---|---|
+| HTML, EPUB, DOCX, ODT | [text-formats.md](text-formats.md) | 32 files | hand notes | measured, runnable |
+| PDF tables | pdf-tables.md | 52 papers | hand counts per page; publisher XML (18) | to move in |
+| PDF figures and captions | pdf-figures.md | 18 journal papers | publisher XML | to move in |
+| References | references.md | 52 papers | hand counts | to move in |
+| Metadata and warnings | [metadata-and-warnings.md](metadata-and-warnings.md) | 52 papers | hand counts, OpenAlex | measured; report to complete |
+| Passages | [passages.md](passages.md) | 52 papers + 2 DOCX | retrieval cases | measured; report to complete |
+| PDF text and reading order | pdf-text.md | 52 papers | none yet | truth to write |
+
+`python -m evals.ingestion.measure list` prints the same, with which categories already run.
+
+## The sets
+
+- **The PDF set: 52 public papers.** The 28 arXiv papers of the public eval and demo collections
+  ([`tests/eval/corpus_manifest.yaml`](../../tests/eval/corpus_manifest.yaml)), and 24 recent
+  open-access papers (18 journal, 6 arXiv) chosen by a fixed rule and truthed before any table
+  finder ran on them.
+- **The text-format set: 32 files** ([`corpus/text-formats.yaml`](corpus/text-formats.yaml)):
+  8 HTML pages, 6 EPUB books, 12 DOCX and 6 ODT documents, each with its source, licence and
+  SHA-256. Ten more are listed as *pending*: their publishers refuse scripts, so they are saved
+  by hand.
+
+Each set has a **quick subset**, chosen so that every failure kind the full set shows appears at
+least once, smallest file first, for checks that cost per word (indexing a fresh data home, an
+app check, reading outputs by eye).
+
+## Running a measure
+
+The documents are never in the repository. Fetch a set by manifest into the corpus folder
+(`local/public-corpus/` by default, gitignored; `--corpus DIR` or `PV_EVAL_CORPUS` to change it),
+then run the category:
+
+```bash
+uv run python -m evals.ingestion.measure fetch text-formats            # fetch, checking each SHA-256
+uv run python -m evals.ingestion.measure fetch text-formats --verify-only
+uv run python -m evals.ingestion.measure text-formats --quick          # 14 files, a few seconds
+uv run python -m evals.ingestion.measure text-formats my-label         # all 32, about 11 seconds
+```
+
+A run reads each document through the app's own entry point, so what is scored is what indexing
+stores. It prints a table per file and per format and writes
+`<corpus>/outputs/<category>-<label>.json`; `--compare LABEL` prints what moved against an
+earlier run. Nothing is written to the repository or to a library.
+
+## What is in this folder
+
+| Path | Holds |
+|---|---|
+| `measure/` | the scorers and the runner (`__main__.py`), the fetch step, the note drafter |
+| `truth/` | the hand truth, one folder per category |
+| `corpus/` | the manifests: what to fetch, from where, under which licence, with which hash |
+
+**Truth that may not be re-hosted stays local.** A text-format note quotes a sentence from each
+section of its document. Notes of documents under CC BY, CC BY-SA, CC0, the Open Government
+Licence, the PSF licence or in the public domain are committed, with the attribution the
+manifest carries. The three arXiv HTML papers under arXiv's default licence keep their notes in
+`<corpus>/truth-local/`; a clone without them scores 29 of the 32 files. A unit test fails if a
+note of a file under any other licence is committed.
+
+**Writing truth.** Truth is drafted from the raw source by a script that never imports the app's
+readers (`measure/text_formats_notes.py` reads markup with lxml), then checked by hand; the hand
+decisions are kept apart (`truth/text-formats/hand.yaml`) so a redraft keeps them. Never edit a
+drafted note: change the hand file and redraft.

@@ -1,0 +1,411 @@
+file: docx/zenodo-21837443-Northeast_LSOG_Manuscript_FINAL.docx
+sha256: a4c78082669e701b4fb30b7bd439584b705ae698cc46b1cecaf97acdd205b4f8
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- no heading styles; every bold short line read, each a section heading except the "Figure N" labels above the legends
+headings:
+- level: 1
+  text: Abstract
+  source: 'hand: promote_bold'
+- level: 1
+  text: 1. Introduction
+  source: 'hand: promote_bold'
+- level: 2
+  text: 1.1 LSOG forests as a conservation and policy concern
+  source: 'hand: promote_bold'
+- level: 2
+  text: '1.2 Two questions: how much, and where'
+  source: 'hand: promote_bold'
+- level: 2
+  text: 1.3 LSOG is multidimensional, and that matters for both questions
+  source: 'hand: promote_bold'
+- level: 2
+  text: 1.4 The Northeast as a natural comparison
+  source: 'hand: promote_bold'
+- level: 2
+  text: 1.5 Contribution
+  source: 'hand: promote_bold'
+- level: 1
+  text: 2. Methods
+  source: 'hand: promote_bold'
+- level: 2
+  text: 2.1 Study area and FIA data
+  source: 'hand: promote_bold'
+- level: 2
+  text: 2.2 The six-dimension v5.1 structural proxy
+  source: 'hand: promote_bold'
+- level: 2
+  text: 2.3 A refined four-axis LSOG classification
+  source: 'hand: promote_bold'
+- level: 2
+  text: 2.3a Landsat time-since-disturbance continuity layer
+  source: 'hand: promote_bold'
+- level: 2
+  text: 2.4 Dimensionality of LSOG attributes
+  source: 'hand: promote_bold'
+- level: 2
+  text: 2.5 Design-based estimation and trend
+  source: 'hand: promote_bold'
+- level: 2
+  text: 2.6 Cross-map assessment
+  source: 'hand: promote_bold'
+- level: 2
+  text: 2.7 Drivers and continuity
+  source: 'hand: promote_bold'
+- level: 2
+  text: 2.8 Temporal stability of the embedding across years
+  source: 'hand: promote_bold'
+- level: 2
+  text: 2.9 Reproducibility
+  source: 'hand: promote_bold'
+- level: 1
+  text: 3. Results
+  source: 'hand: promote_bold'
+- level: 2
+  text: '3.1 Regional context: older forest with intervals'
+  source: 'hand: promote_bold'
+- level: 2
+  text: 3.2 The axes rank states differently
+  source: 'hand: promote_bold'
+- level: 2
+  text: 3.3 LSOG attributes are genuinely multidimensional
+  source: 'hand: promote_bold'
+- level: 2
+  text: '3.4 The four-axis funnel: how much is "true" LSOG'
+  source: 'hand: promote_bold'
+- level: 2
+  text: '3.5 Cross-map assessment: credible maps disagree'
+  source: 'hand: promote_bold'
+- level: 2
+  text: '3.6 External validation: the OG class is product-specific'
+  source: 'hand: promote_bold'
+- level: 2
+  text: '3.7 Trend: stock stable to rising, flux notwithstanding'
+  source: 'hand: promote_bold'
+- level: 2
+  text: 3.8 Where LSOG sits in the working landscape
+  source: 'hand: promote_bold'
+- level: 2
+  text: 3.9 Representation of true LSOG across forest types and ecoregions
+  source: 'hand: promote_bold'
+- level: 2
+  text: 3.10 Independent validation against ecological reserves
+  source: 'hand: promote_bold'
+- level: 2
+  text: 3.11 Temporal stability of the embedding and implications for change detection
+  source: 'hand: promote_bold'
+- level: 1
+  text: 4. Discussion
+  source: 'hand: promote_bold'
+- level: 2
+  text: 4.1 Reframing LSOG accounting from a number to a range
+  source: 'hand: promote_bold'
+- level: 2
+  text: 4.2 Why credible maps disagree, and what to do about it
+  source: 'hand: promote_bold'
+- level: 2
+  text: 4.3 Maine's structural divergence reflects its working-forest history
+  source: 'hand: promote_bold'
+- level: 2
+  text: 4.4 The dead-wood blind spot and the limiting axis
+  source: 'hand: promote_bold'
+- level: 2
+  text: 4.5 Limitations
+  source: 'hand: promote_bold'
+- level: 2
+  text: 4.6 Implications for policy
+  source: 'hand: promote_bold'
+- level: 2
+  text: 4.7 Relationship to the Comment and future work
+  source: 'hand: promote_bold'
+- level: 1
+  text: 5. Conclusion
+  source: 'hand: promote_bold'
+- level: 1
+  text: Literature Cited
+  source: 'hand: promote_bold'
+- level: 1
+  text: Tables
+  source: 'hand: promote_bold'
+- level: 1
+  text: Figure Legends
+  source: 'hand: promote_bold'
+sections:
+- heading: null
+  sentences: 9
+  first: How much, where, and is it changing?
+  last: ³ University of Vermont, Rubenstein School of Environment and Natural Resources, Burlington, VT, USA
+- heading: Abstract
+  sentences: 11
+  first: Late-successional and old-growth (LSOG) forests provide habitat, store carbon at high densities, and carry
+    particular conservation value in heavily managed landscapes.
+  last: 'Keywords: late-successional and old-growth, FIA, design-based estimation, cross-map assessment, forest
+    structure, canopy height, Northeast, working forest'
+- heading: 1. Introduction
+  sentences: 0
+- heading: 1.1 LSOG forests as a conservation and policy concern
+  sentences: 12
+  first: Forests with mature, structurally complex stands provide ecosystem services that younger forests cannot.
+  last: These developments raise the value of accurate, comparable, uncertainty-aware LSOG accounting, and they
+    make the methodological questions below national in scope even where we work them out in one region.
+- heading: '1.2 Two questions: how much, and where'
+  sentences: 9
+  first: Recent work has put wall-to-wall LSOG maps directly into conservation practice.
+  last: Neither has been addressed systematically for the region.
+- heading: 1.3 LSOG is multidimensional, and that matters for both questions
+  sentences: 9
+  first: LSOG bundles several attributes, including large old live trees, structural complexity, abundant dead wood,
+    characteristic composition, and continuity of forest cover over time.
+  last: The axis-count funnel we develop below is the design-based, regional expression of the same phenomenon.
+- heading: 1.4 The Northeast as a natural comparison
+  sentences: 6
+  first: The four core Northeastern states share climate but diverge sharply in forest history.
+  last: 'They also make it a natural setting for a triad question (Seymour and Hunter 1999): across a landscape
+    allocated among intensive production, extensive management, and reserves, the policy-relevant issue is whether
+    the late-successional condition is adequately represented across forest types and ecoregions, not whether any
+    single state carries a particular share.'
+- heading: 1.5 Contribution
+  sentences: 5
+  first: We make three contributions, each anchored in the FIA probability sample.
+  last: Together these reframe LSOG accounting from a single number toward a method range with explicit uncertainty,
+    and they give downstream users the agreement information that high-stakes allocation requires.
+- heading: 2. Methods
+  sentences: 0
+- heading: 2.1 Study area and FIA data
+  sentences: 8
+  first: We analyzed FIA Phase 2 inventory plots across the Northeastern United States, with the four-state core
+    of Maine, New Hampshire, Vermont, and New York and supplementary estimates for Massachusetts, Connecticut, and
+    Rhode Island.
+  last: The FIA plots and the independent validation datasets used here, the MNAP/TNC ecological reserve network
+    including Big Reed Forest Reserve and the Baxter SFMA continuous forest inventory, are shown in Fig.
+- heading: 2.2 The six-dimension v5.1 structural proxy
+  sentences: 8
+  first: The integrated v5.1 classifier scores each plot on six structural dimensions and aggregates into a 0–12
+    total (Table S1).
+  last: 2025); the grid-search calibration procedure, the RAP reference values, and an earlier relaxed configuration
+    that was rejected for producing implausibly high regional shares are given in Supplementary Text S6.
+- heading: 2.3 A refined four-axis LSOG classification
+  sentences: 9
+  first: The six-dimension score is convenient but collapses distinct ecological axes into one number.
+  last: This decomposition answers the quantity question as a range instead of a point and identifies the axis that
+    most constrains LSOG status.
+- heading: 2.3a Landsat time-since-disturbance continuity layer
+  sentences: 6
+  first: The temporal-continuity axis is the one a canopy sensor cannot see but the Landsat record can.
+  last: Because the choice of disturbance-class set, time window, and spatial buffer is itself a modeling decision,
+    we tested the sensitivity of the resulting true-LSOG share to five continuity definitions (Section 3.4, Table
+    5).
+- heading: 2.4 Dimensionality of LSOG attributes
+  sentences: 3
+  first: To test whether the axes are in fact distinct, this analysis examined the correlation structure and principal
+    components of seven plot-level structural attributes (live basal area, large-tree basal area, large-tree count,
+    quadratic mean diameter, diameter diversity, standing dead basal area, and coarse woody debris volume) on the
+    Maine plot population.
+  last: The question is whether dead wood and continuity load separately from live structure; if they do, a one-axis
+    classifier necessarily discards information that the four-axis definition retains.
+- heading: 2.5 Design-based estimation and trend
+  sentences: 5
+  first: State-level shares are computed by FIA design-based post-stratified estimation, weighting plots by EXPNS
+    from POP_PLOT_STRATUM_ASSGN joined to POP_STRATUM, with variance following Bechtold and Patterson (2005) as
+    implemented in rFIA (Stanke et al.
+  last: Annual estimates over 2003–2024 give the trend; we fit per-year design-based estimates using rFIA panel-based
+    annual estimation, so the slope reflects the interpenetrating-panel inventory design instead of repeated measurement
+    of the same plots, and report it with its confidence interval, distinguishing the net-stock trend from the gross
+    harvest flux reported by canopy-change products.
+- heading: 2.6 Cross-map assessment
+  sentences: 10
+  first: 'Over the Maine unorganized-townships study area, we placed three independent remote-sensing LSOG classifications
+    on a common 100 m grid: (i) the Hagan et al.'
+  last: (2023) USFS Eastern Region old-growth criteria on National Forest System plots, and we report the Seven
+    Islands plot-level cross-validation.
+- heading: 2.7 Drivers and continuity
+  sentences: 2
+  first: To characterize where LSOG sits in the working landscape, plot-level LSOG status was related to a CONUS
+    harvest-probability model and to terrain slope, and the Landsat continuity layer was summarized by LSOG class.
+  last: These analyses are descriptive and are reported briefly; they motivate the policy discussion rather than
+    test a hypothesis.
+- heading: 2.8 Temporal stability of the embedding across years
+  sentences: 1
+- heading: 2.9 Reproducibility
+  sentences: 3
+  first: All code is at github.com/holoros/lsog-ne and the analyses ran on the OSC Cardinal cluster (`/users/PUOM0008/crsfaaron/LSOG/`).
+  last: A canopy-height resolution test (Section 4.5, Table S11) additionally ran on OSC Cardinal (account PUOM0008;
+    scripts at /fs/scratch/PUOM0008/crsfaaron/chm_grain/, results in chm_resolution_results.csv), reproduced by
+    the launcher naip_chm_resolution_test.R/.sh.
+- heading: 3. Results
+  sentences: 0
+- heading: '3.1 Regional context: older forest with intervals'
+  sentences: 4
+  first: Under the integrated v5.1 proxy, Maine carries the lowest combined LSOG share in the four-state core at
+    15.3% (95% CI 13.8–16.8), against 27.8% (24.5–31.1) in New Hampshire, 28.3% (24.4–32.1) in Vermont, and 33.2%
+    (31.0–35.4) in New York; Maine's interval does not overlap any neighbor's (Table S2).
+  last: These intervals, absent from map-only accounts, are the appropriate unit for high-stakes use.
+- heading: 3.2 The axes rank states differently
+  sentences: 5
+  first: The integrated "Maine lowest" result does not hold on every axis, and that is the point.
+  last: Because the axes disagree on the ranking, no single-axis number is a sufficient summary, and the integrated
+    proxy that combines them is what produces the "Maine lowest" headline (Fig.
+- heading: 3.3 LSOG attributes are genuinely multidimensional
+  sentences: 4
+  first: The correlation structure confirms separable axes.
+  last: A one-axis (canopy or live-structure) classifier therefore discards the dead-wood and continuity information
+    that the four-axis definition retains, which is the mechanistic reason canopy-based maps register big-tree forest
+    rather than old-growth.
+- heading: '3.4 The four-axis funnel: how much is "true" LSOG'
+  sentences: 18
+  first: Requiring more axes sharply reduces the qualifying share, and the reduction differs by state (Table 2,
+    Fig.
+  last: Restricting the continuity axis to harvest disturbance only (LCMS mechanical and tree-removal classes),
+    its primary reading as a management-history filter, raises Maine's true LSOG from 3.1% to 3.7% and the others
+    to 14.2% in New Hampshire, 16.6% in Vermont, and 14.0% in New York; Maine remains the lowest state, and continuity
+    remains most limiting there (harvest-only A4 alone 48%, against 62 to 82% elsewhere), consistent with its working-forest
+    history.
+- heading: '3.5 Cross-map assessment: credible maps disagree'
+  sentences: 10
+  first: The three remote-sensing classifications disagree substantially over the study area (Table 3, Fig.
+  last: The overlap of the top-priority protected sets selected by the Hagan versus the canopy-height map is only
+    0.16–0.30 (Jaccard) for the top 5–20% of hectares, so 70–84% of the prioritized ground differs depending on
+    which equally defensible map is used.
+- heading: '3.6 External validation: the OG class is product-specific'
+  sentences: 4
+  first: (2023) USFS criteria on 925 Northeastern NFS plots, the integrated proxy achieves fair agreement on the
+    combined LS+OG class (Cohen's kappa 0.25) but near-random agreement on the OG-only class (kappa 0.04), the latter
+    driven by the small absolute number of OG plots.
+  last: Across products, OG-share estimates differ several-fold; the LS+OG combined class is the stable unit for
+    policy reporting.
+- heading: '3.7 Trend: stock stable to rising, flux notwithstanding'
+  sentences: 7
+  first: 'Older-forest stock increased across the operational age and structure measures over 2003–2024, with confidence
+    intervals excluding zero: stand age ≥ 100 yr at +0.19%/yr [0.15, 0.23], ≥ 120 yr at +0.065%/yr [0.054, 0.075],
+    and large-tree basal area at +0.17%/yr [0.15, 0.18], while total forestland area was flat (Table 1, Fig.'
+  last: The net-stock increase holds on the large-tree basal-area measure alone (+0.17%/yr [0.15, 0.18]), which
+    uses no age assignment, so the result does not rest on FIA stand age.
+- heading: 3.8 Where LSOG sits in the working landscape
+  sentences: 3
+  first: LSOG occurrence rises with both modeled harvest probability and terrain slope, from 13.1% to 33.5% across
+    harvest-probability terciles and from 11.8% to 37.3% across slope terciles (Table S5).
+  last: 'We read the terrain association cautiously: in this partial-disturbance region a stand can be harvested
+    or wind-thrown and still retain much of its late-successional structure, so the continuity axis records management
+    history; LSOG plots are disturbed at lower rates than non-LSOG forest, most heavily in Maine (Sections 2.3a,
+    3.4).'
+- heading: 3.9 Representation of true LSOG across forest types and ecoregions
+  sentences: 7
+  first: Pooling the four states, true LSOG (all four axes) is present in seven of the eight forest-type groups
+    in the region, but its abundance varies more than thirtyfold among them (Table S6).
+  last: 'Joining the FIA plots to EPA Level III ecoregions gives the same picture geographically (Table 4): true
+    LSOG is present in all nine major ecoregion sections but concentrates strongly, and the representation pattern,
+    not any single state''s aggregate share, is the appropriate target for a regional late-successional strategy
+    (full ecoregion breakdown in Supplementary Text S5).'
+- heading: 3.10 Independent validation against ecological reserves
+  sentences: 27
+  first: 'We validated the classification against the Maine ecological reserve network (Maine Natural Areas Program
+    and The Nature Conservancy): 1,109 precisely located monitoring plots across 36 protected reserves that include
+    Big Reed Forest Reserve, the largest old-growth in New England.'
+  last: The same fused, FIA-anchored 10 m surface, applied across New Hampshire, Vermont, New York, and New Brunswick
+    as a regional demonstration rather than an out-of-jurisdiction accuracy test, is shown in the Supporting Information
+    (Appendix S1, Supplementary Text S2 and Figure S3).
+- heading: 3.11 Temporal stability of the embedding and implications for change detection
+  sentences: 28
+  first: Discrimination is stable across the record.
+  last: Matching the windows by scaling the 2017–2025 classify-then-compare slope to five years leaves the over-report
+    at about 1.3 to 1.9 fold (Maine 2.5 against 1.3, New Hampshire 4.3 against 2.3, New York 3.4 against 2.6 percentage
+    points; 3.2 pooled) and preserves the Vermont sign reversal (classify-then-compare about +3.3 points against
+    the design-based −1.1), so the two-to-threefold over-report is not an artifact of the eight-year window.
+- heading: 4. Discussion
+  sentences: 0
+- heading: 4.1 Reframing LSOG accounting from a number to a range
+  sentences: 15
+  first: The central methodological result is that the defensible answer to "how much LSOG" is a range with its
+    definition and its sampling interval attached.
+  last: Because those coordinates are restricted, the 0.84 is a companion-derived reference, not reproducible from
+    the fuzzed coordinates released here (within-paper spatially blocked AUCs 0.64 to 0.65, Table S12).
+- heading: 4.2 Why credible maps disagree, and what to do about it
+  sentences: 9
+  first: The cross-map assessment shows that high training accuracy does not produce map agreement.
+  last: The practical implication for a $200–300 million prioritization is that the choice of map, not just of parcels,
+    drives most of the spending it informs.
+- heading: 4.3 Maine's structural divergence reflects its working-forest history
+  sentences: 6
+  first: The integrated proxy places Maine lowest in the region, and the axis decomposition shows this is jointly
+    a structure and a continuity result and not an age result.
+  last: 'True LSOG is more concentrated on protected ground than forest as a whole yet still sits mostly on private
+    land: 17.2% ± 0.6% of LSOG forest area is reserved and 69.6% ± 1.7% is privately held, while 66.2% ± 2.4% of
+    reserved forest qualifies as LSOG against 31.1% ± 0.6% of private forest.'
+- heading: 4.4 The dead-wood blind spot and the limiting axis
+  sentences: 10
+  first: That live structure is the limiting axis in 84% of failures, and that dead wood loads separately from live
+    structure, together explain why canopy- and height-based classifications over-include relative to structural
+    definitions.
+  last: A multi-objective formulation of the mapping problem for Maine (a probability surface, a five-learner ensemble
+    with an across-model uncertainty layer, and a support vector regression pilot) is given in the Supporting Information
+    (Appendix S1, Supplementary Text S1; Figures S1 and S2).
+- heading: 4.5 Limitations
+  sentences: 25
+  first: First, the OG-class precision is low (near-random agreement against Pelz and Seven Islands at the plot
+    level), and we do not over-interpret state-level OG percentages.
+  last: The matched-prevalence procedure, the full patch ladder, and the fusion test are given in Supplementary
+    Text S3 (Tables S11 and S15).
+- heading: 4.6 Implications for policy
+  sentences: 3
+  first: For Maine, the LD 1529 working group should know that the state has the lowest integrated LSOG share in
+    the region, that the net older-forest stock is stable to rising instead of collapsing, that the qualifying share
+    depends strongly on definition, and that any single map should be cross-checked before it steers acquisition.
+  last: Because private owners hold most of the region's older-forest acres, uncertainty-aware maps matter for planning
+    on those lands as much as for fee acquisition, and regional planning, not per-state acquisition, is the appropriate
+    frame.
+- heading: 4.7 Relationship to the Comment and future work
+  sentences: 5
+  first: A short Comment on Hagan et al.
+  last: 'Design-based estimation of gross LSOG flux is a natural extension: FIA remeasurement partitions loss into
+    harvesting and natural disturbance through treatment and mortality-agent codes, and these estimates, not any
+    single map, are the appropriate standard for remote-sensing flux estimates.'
+- heading: 5. Conclusion
+  sentences: 7
+  first: Across the Northeast, the amount of LSOG forest is best expressed as a method range with design-based intervals
+    instead of as a single number, and the location of LSOG is genuinely uncertain across credible maps.
+  last: We recommend reporting a method range with design-based intervals, treating LS+OG as the stable policy unit,
+    and reconciling and field-verifying maps against independent inventory before they anchor acquisition.
+- heading: Literature Cited
+  sentences: 287
+  first: Classifying, inventorying, and mapping mature and old-growth forests in the United States.
+  last: Forest Ecology and Management 546:121361. https://doi.org/10.1016/j.foreco.2023.121361
+- heading: Tables
+  sentences: 12
+  first: FIA design-based older-forest area, Maine, 2024 (95% CI) and 2003–2024 trend.
+  last: The Maine-lowest ordering holds under every definition.
+- heading: Figure Legends
+  sentences: 27
+  first: 'Datasets used in the analysis over Maine: USDA FIA inventory plots (grey) on their systematic probability
+    grid, the MNAP/TNC ecological reserve monitoring network (teal) including Big Reed Forest Reserve (red), and
+    the Baxter SFMA continuous forest inventory (orange).'
+  last: Plots are split into undisturbed and disturbed by FIA disturbance and treatment codes; per-year, per-region
+    values are in Tables S12 to S14.
+tables:
+- rows: 5
+  cols: 4
+  first_cell: Ground criterion
+- rows: 5
+  cols: 7
+  first_cell: State
+- rows: 5
+  cols: 4
+  first_cell: Method
+- rows: 10
+  cols: 4
+  first_cell: Ecoregion (EPA Level III)
+- rows: 5
+  cols: 7
+  first_cell: State
+notes: {}
+references: null
+lists:
+  lists: null
+  items: 0
+furniture: []
+extras:
+  text_boxes: []
+  comments: []
+  tracked_insertions: 0
+  tracked_deletions: 0
+flags: []

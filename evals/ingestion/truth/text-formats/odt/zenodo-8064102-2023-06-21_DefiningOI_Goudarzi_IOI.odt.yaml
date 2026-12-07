@@ -1,0 +1,151 @@
+file: odt/zenodo-8064102-2023-06-21_DefiningOI_Goudarzi_IOI.odt
+sha256: ed013b2fd3bc08c5781b8b096daefa5421c9260210d369c9dcbb9f6eb9c1d52c
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- headings from styles named Heading 1-3; the table and figure captions styled Heading 3 are captions on the page
+title_paragraph: 'Defining Open Scholarly Infrastructure: A Review of Relevant Literature'
+headings:
+- level: 0
+  text: 'Defining Open Scholarly Infrastructure: A Review of Relevant Literature'
+  source: title style
+- level: 1
+  text: Authors
+  source: style name Heading 1
+- level: 1
+  text: Introduction
+  source: style name P31
+- level: 1
+  text: Background
+  source: style name Heading 1
+- level: 1
+  text: Approach
+  source: style name Heading 1
+- level: 1
+  text: Key Elements from the Literature
+  source: style name Heading 1
+- level: 2
+  text: Infrastructure Definitions
+  source: style name Heading 2
+- level: 2
+  text: Scholarly Infrastructure Definitions
+  source: style name Heading 2
+- level: 2
+  text: Open Scholarly Infrastructure Definitions
+  source: style name Heading 2
+- level: 1
+  text: Conclusion
+  source: style name Heading 1
+- level: 1
+  text: Acknowledgements
+  source: style name P32
+- level: 1
+  text: References
+  source: style name Heading 1
+sections:
+- heading: 'Defining Open Scholarly Infrastructure: A Review of Relevant Literature'
+  sentences: 0
+- heading: Authors
+  sentences: 2
+  first: Saman Goudarzi, for Invest in Open Infrastructure, 0000-0002-4403-8532
+  last: Richard Dunks, Invest in Open Infrastructure, 0000-0001-6999-7935
+- heading: Introduction
+  sentences: 8
+  first: Invest in Open Infrastructure (IOI) was founded on the premise that open, community-owned infrastructure
+    is necessary for scholarly research to thrive.
+  last: Ultimately, we hope this literature review can inform the development of a robust theoretical framework
+    that can provide structure and support to future projects.
+- heading: Background
+  sentences: 7
+  first: 'To ensure its stakeholders understand the essence and scope of IOI’s work, IOI produced a working definitions
+    of both “infrastructure” and “open infrastructure” in the context of the scholarly research ecosystem in January
+    of 2021, as follows:'
+  last: Does not easily translate to a robust theoretical framework that can provide structure and support to IOI's
+    varying projects.
+- heading: Approach
+  sentences: 16
+  first: The following literature review outlines IOI’s initial attempt towards a more sophisticated framework for
+    understanding open infrastructure for research and scholarship by first understanding the available research
+    on the topic to help develop a more practical and actionable approach to the question of what constitutes open
+    scholarly infrastructure.
+  last: We provide categories to better understand the ways in which “infrastructure”, “scholarly infrastructure”,
+    and “open scholarly infrastructure” have each been conceptualized and defined.2 We then offer a conclusion to
+    this exploration that identifies key areas for future research to continue meeting the aims of this work.
+- heading: Key Elements from the Literature
+  sentences: 0
+- heading: Infrastructure Definitions
+  sentences: 31
+  first: In the digital age, the term “infrastructure” has been used to refer to the “constellations of software
+    technologies and systems usually associated with the Internet” (Karsati et al., 2010, p.
+  last: 'Table 3: Characteristics of Infrastructure Identified by Various Authors'
+- heading: Scholarly Infrastructure Definitions
+  sentences: 15
+  first: In this report, we use the term “scholarly infrastructure” to refer to infrastructures that are specifically
+    associated with research and scholarly knowledge production.
+  last: 'Figure 3: Research Workflow Developed as Part of the Lewis’ (2020) Bibliographic Scan of Digital Scholarly
+    Communication Infrastructure'
+- heading: Open Scholarly Infrastructure Definitions
+  sentences: 18
+  first: In this report, we use the term “open scholarly infrastructure” to refer to scholarly infrastructure that
+    is owned and/or operated by non-commercial actors, such as academic libraries, consortia, professional associations,
+    communities of practice, independent non-profit organizations, and other research bodies.
+  last: (2020), Birkinbine (2020), and Christen (2012).
+- heading: Conclusion
+  sentences: 13
+  first: As demonstrated in the literature reviewed above, there is a strong and vigorous debate about these core
+    concepts.
+  last: The actions must match the words to ensure a truly healthy and viable ecosystem of open infrastructure services.
+- heading: Acknowledgements
+  sentences: 6
+  first: This work was funded by Arcadia, a charitable fund of Lisbet Rausing and Peter Baldwin.
+  last: (Please attribute Invest in Open Infrastructure in any derivative work.)
+- heading: References
+  sentences: 251
+  first: 'The Political Nature of the Book: On Artists’ Books and Radical Open Access.'
+  last: Industry and Innovation, 15(2), 145–168. https://doi.org/10.1080/13662710801970142
+tables:
+- rows: 6
+  cols: 3
+  first_cell: Definition
+- rows: 3
+  cols: 3
+  first_cell: Definition
+- rows: 5
+  cols: 2
+  first_cell: Characteristics of Infrastructure
+- rows: 7
+  cols: 2
+  first_cell: Definition
+- rows: 8
+  cols: 2
+  first_cell: Definition
+- rows: 4
+  cols: 2
+  first_cell: Values for Open Scholarly Infrastructure
+notes:
+  footnote:
+    count: 3
+    samples:
+    - 'The framework described in this report will directly contribute to our Costs of '
+    - These categories emerged organically as we coded our compiled body of literature
+    - Terms such as big science, data-driven science, networked science, open science,
+references: null
+lists:
+  lists: 3
+  items: 8
+furniture: []
+extras:
+  demoted_headings:
+  - 'Table 1: Definitions of Infrastructure Across Varying Research Disciplines'
+  - 'Table 2: Conceptualization of Infrastructure as Related to Organisational Practi'
+  - 'Table 3: Characteristics of Infrastructure Identified by Various Authors'
+  - 'Table 4: Definitions of “Scholarly Infrastructure”'
+  - 'Figure 1: The Academic Research Knowledge Production Lifecycle by Chen et al. (2'
+  - 'Figure 2: Research Workflow Phases Adapted from Kramer & Bosman (2017)'
+  - 'Figure 3: Research Workflow Developed as Part of the Lewis’ (2020) Bibliographic'
+  - 'Table 5: Definitions of “Open Scholarly Infrastructure”'
+  - 'Table 6: Values for Open Scholarly Infrastructure'
+  comments: []
+  tracked_changes: 0
+  text_boxes: []
+flags: []

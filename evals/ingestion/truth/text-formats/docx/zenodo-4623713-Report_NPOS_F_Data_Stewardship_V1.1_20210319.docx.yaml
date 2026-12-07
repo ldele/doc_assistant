@@ -1,0 +1,591 @@
+file: docx/zenodo-4623713-Report_NPOS_F_Data_Stewardship_V1.1_20210319.docx
+sha256: 19fa9fa4e261a24346ecb860a0e6b8195e325528d3bdee4b1a4926bcbd6b766f
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- headings from heading styles; the contents page entries are furniture
+- 155 footnotes; first and last sentences of four sections read against the document
+title_paragraph: 'Professionalising data stewardship in the Netherlands: competences, training and education'
+headings:
+- level: 0
+  text: 'Professionalising data stewardship in the Netherlands: competences, training and education'
+- level: 1
+  text: Foreword by Karel Luyben, National Coordinator of Open Science and President of the EOSC Association
+- level: 1
+  text: 'Preamble: The urgency of a coherent approach towards professionalising data stewardship'
+- level: 1
+  text: Executive summary
+- level: 1
+  text: 'Chapter 1: Introduction and background. Towards data stewardship as a profession'
+- level: 2
+  text: 1.1 The urgency of capacity building in data stewardship
+- level: 2
+  text: 1.2 Challenges for professional data stewardship
+- level: 2
+  text: 1.3 The National Programme Open Science (NPOS)
+- level: 2
+  text: '1.4 NPOS-F: professionalising data stewardship. Competences, training and education'
+- level: 1
+  text: 'Chapter 2: The data stewardship landscape'
+- level: 2
+  text: 2.1 Data stewardship and data stewards
+- level: 2
+  text: 2.2 Differences between training and education
+- level: 2
+  text: 2.3 Data stewardship competences and skills
+- level: 2
+  text: 2.4 Stakeholders in data stewardship
+- level: 1
+  text: 'Chapter 3: Landscape analysis of data stewardship education and training'
+- level: 2
+  text: 3.1 Case studies as first fact-check
+- level: 2
+  text: 3.2 Challenges emerging from the landscape analysis
+- level: 2
+  text: '3.3 Recommendations: lessons learned from the case studies'
+- level: 1
+  text: 'Chapter 4: Job profiles for data stewards and research software engineers'
+- level: 2
+  text: 4.1 Emerging field of expertise
+- level: 2
+  text: 4.2 Challenges for job profiling
+- level: 2
+  text: 4.3 Basic job profile components of a data steward
+- level: 2
+  text: 4.4 Recommendations for job profiling
+- level: 1
+  text: 'Chapter 5: Data stewardship training, education and training certification'
+- level: 2
+  text: 5.1 Identification and findability of (certified) training and education is key
+- level: 2
+  text: 5.2 Challenges for training, education and certification
+- level: 2
+  text: 5.3 Annotating and certifying training and education
+- level: 2
+  text: 5.4 Recommendations
+- level: 1
+  text: 'Chapter 6: Design of a data steward skills tool'
+- level: 2
+  text: 6.1 Connecting job profiles, competences, and training
+- level: 2
+  text: 6.2 Challenges for a data steward skills tool
+- level: 2
+  text: 6.3 Basic features of a data steward skills tools
+- level: 2
+  text: 6.4 Recommendations for a data steward skills tool
+- level: 1
+  text: 'Chapter 7: Towards implementing FAIR data stewardship in the Netherlands'
+- level: 2
+  text: 7.1 The role of data stewardship in the transition to FAIR data
+- level: 2
+  text: 7.2 Summary of the recommendations
+- level: 2
+  text: 7.3 NPOS-F recommendations for specific stakeholders
+- level: 1
+  text: 'Annex 1: Glossary and abbreviations'
+- level: 1
+  text: 'Annex 2: Case studies'
+- level: 1
+  text: 'Annex 3: Domain areas, responsibilities and tasks of a data steward'
+- level: 1
+  text: 'Annex 4: Components of the research software engineer job profile'
+- level: 1
+  text: 'Annex 5: Components of the data steward job profile'
+- level: 1
+  text: 'Annex 6: Good practices'
+- level: 1
+  text: 'Annex 7: UAS data steward job profile'
+- level: 1
+  text: 'Annex 8: RDM trainings'
+- level: 1
+  text: 'Annex 9: Annotating trainings'
+- level: 1
+  text: 'Annex 10: Certification of data stewardship'
+- level: 1
+  text: 'Annex 11: Existing tool examples (Competency Hub, CILIP PKSB)'
+- level: 1
+  text: 'Annex 12: Data steward personas and pathways'
+- level: 1
+  text: 'Annex 13: Other features of a data steward skills tool'
+- level: 1
+  text: 'Annex 14: Composition of project team'
+sections:
+- heading: 'Professionalising data stewardship in the Netherlands: competences, training and education'
+  sentences: 24
+  first: Dutch roadmap towards national implementation of FAIR data stewardship
+  last: Use, reproduction and distribution of the content of this report is permitted if provided with reference
+    to this report.
+- heading: Foreword by Karel Luyben, National Coordinator of Open Science and President of the EOSC Association
+  sentences: 21
+  first: The Dutch National Programme on Open Science has become mature in the last five years.
+  last: Many thanks to the team of the NPOS-project F for delivering this excellent result.
+- heading: 'Preamble: The urgency of a coherent approach towards professionalising data stewardship'
+  sentences: 46
+  first: “Invest 5% of research funds in ensuring data are reusable.
+  last: We are convinced that the recommendations of the NPOS-F project will help stakeholders in the field of data
+    stewardship to take the necessary actions to ensure adequate data steward capacity in the Netherlands to realise
+    its ambitions in Open Science.
+- heading: Executive summary
+  sentences: 33
+  first: This report was commissioned by ZonMw on behalf of the National Programme Open Science (NPOS) to provide
+    arguments for urgent decisions and activities to ensure adequate data steward capacity in the Netherlands to
+    realise its ambitions with respect to Open Science.
+  last: Thanks to active involvement of so many partners and the practical applicability of the recommendations,
+    we are convinced that this will result in the necessary decisions and activities to ensure adequate data steward
+    capacity in the Netherlands.
+- heading: 'Chapter 1: Introduction and background. Towards data stewardship as a profession'
+  sentences: 4
+  first: 'This chapter addresses the following topics:'
+  last: NPOS and the NPOS-F project in particular (Sections 1.3 and 1.4)
+- heading: 1.1 The urgency of capacity building in data stewardship
+  sentences: 23
+  first: Data stewardship and the skills to manage digital data and software are essential in research,,,,.The urgent
+    call for data sharing in the recent Covid-19 pandemic is only one example that illustrates the relevance of
+    Open Science, research data management, FAIR data and research software.
+  last: 'Additionally, for a number of years now national Research Software Engineer (RSE) networks have emerged
+    in various European countries: UK, the Netherlands, Germany, Belgium and the Nordic countries, as well as in
+    the USA, New Zealand and Australia.'
+- heading: 1.2 Challenges for professional data stewardship
+  sentences: 11
+  first: In the Netherlands, vital developments such as defining recruitment procedures and career paths for current
+    and future data stewards and research software engineers are hampered by the lack of consensus on their responsibilities,
+    knowledge and skills.
+  last: For instance, training, refresher courses and further education fall under the generic term professionalisation,
+    but also coaching, intervision, attending a conference or contact with peers.
+- heading: 1.3 The National Programme Open Science (NPOS)
+  sentences: 20
+  first: In 2019, the National Programme Open Science (NPOS) proposed the current project (NPOS-F) on professionalising
+    data stewardship, with a focus on data stewardship competences, training and education.
+  last: It plays an important role in creating awareness, and thereby contributes to the recognition and appreciation
+    of data professionals.
+- heading: '1.4 NPOS-F: professionalising data stewardship. Competences, training and education'
+  sentences: 35
+  first: This NPOS-F project comes in a timely fashion, as data stewardship can no longer be ignored in the Dutch
+    research landscape, which aims at supporting primary research and data processes in creating Open and FAIR data.
+  last: As we want the various data stewardship stakeholders to take the next steps and implement this report’s
+    recommendations, Chapter 7 presents the high-level, overarching recommendations, for each of the stakeholders
+    represented in the NPOS-F project.
+- heading: 'Chapter 2: The data stewardship landscape'
+  sentences: 5
+  first: 'This chapter addresses the following topics:'
+  last: The many stakeholders in data stewardship (Section 2.4)
+- heading: 2.1 Data stewardship and data stewards
+  sentences: 13
+  first: Data stewardship is a catch-all term for numerous support functions, roles and activities with respect
+    to creating, maintaining and using research data.
+  last: 'Our working definition is the definition of data stewardship that has been put forward by DTL: data stewardship
+    is the responsible planning and executing of all actions on digital data before, during and after a research
+    project, with the aim of optimising the usability, reusability and reproducibility of the resulting data.'
+- heading: 2.2 Differences between training and education
+  sentences: 8
+  first: Since data stewardship is an emerging profession, this means that both current and future professionals
+    are in need of acquiring data stewardship knowledge, skills and abilities.
+  last: Table 2.3 Differences between training and education
+- heading: 2.3 Data stewardship competences and skills
+  sentences: 40
+  first: 'In 2019, two complementary projects related to data stewardship were conducted in the Netherlands: Data
+    stewardship on the map and Towards FAIR data steward as profession for the life sciences.'
+  last: 'This becomes for instance visible in Chapter 6 on a data steward skills tool, which introduces five different
+    data steward personas: the embedded and generic data steward (from the organisation perspective), and the policy,
+    research and infrastructure data steward (from an individual perspective).'
+- heading: 2.4 Stakeholders in data stewardship
+  sentences: 23
+  first: In the field of data stewardship expertise many stakeholders can be identified.
+  last: These include future local and thematic Digital Competence Centres, research-performing institutes with
+    their board members, deans and HR managers which are not represented in NPOS-F, such as institutes of KNAW,
+    NWO and TO2, other data service providers, other research funding organisations, and their non-academic, private
+    counterparts.
+- heading: 'Chapter 3: Landscape analysis of data stewardship education and training'
+  sentences: 4
+  first: 'This chapter addresses the following topics:'
+  last: Lessons drawn from the case studies (Section 3.3)
+- heading: 3.1 Case studies as first fact-check
+  sentences: 22
+  first: What are the backgrounds of current data stewards and what training have they received?
+  last: Together, these case studies form an interesting landscape, which we subsequently analysed with a view to
+    finding challenges as well as lessons that could be drawn; see next sections.
+- heading: 3.2 Challenges emerging from the landscape analysis
+  sentences: 3
+  first: Contrary to Chapters 4 to 6, the challenges in this chapter were not the basis for the analysis.
+  last: Table 3.3 Challenges that emerged from the landscape analysis
+- heading: '3.3 Recommendations: lessons learned from the case studies'
+  sentences: 3
+  first: Both local organisations and umbrella organisations are envisioned to be involved in planning and designing
+    training and education programmes.
+  last: Table 3.4 Recommendations based on the landscape analysis
+- heading: 'Chapter 4: Job profiles for data stewards and research software engineers'
+  sentences: 11
+  first: 'This chapter addresses the following topics:'
+  last: Basic components of the research software engineer job profile (Annex 4).
+- heading: 4.1 Emerging field of expertise
+  sentences: 12
+  first: In this chapter the domain areas, responsibilities and tasks, and the competences of data stewards are
+    sketched.
+  last: These roles should have formal job descriptions and have proper career progression paths”.
+- heading: 4.2 Challenges for job profiling
+  sentences: 2
+  first: 'In the development of job profiles for data stewardship and research software engineering functions, the
+    following challenges can be identified:'
+  last: Table 4.1 Challenges for job profiles for data stewardship and research software engineering functions
+- heading: 4.3 Basic job profile components of a data steward
+  sentences: 29
+  first: Figure 4.2 Basic job profile components of a data steward
+  last: 'While Figure 4.2 summarises the proposed job components of the data steward, we address the function of
+    a research software engineer in a similar manner: first, the RSE domain areas and responsibilities, and second,
+    the RSE job profile (Annex 4).'
+- heading: 4.4 Recommendations for job profiling
+  sentences: 3
+  first: Job profiling of data stewards and research software engineers involves both local organisations and umbrella
+    organisations.
+  last: Table 4.3 Recommendations for job profiles for data stewardship and research software engineering functions
+- heading: 'Chapter 5: Data stewardship training, education and training certification'
+  sentences: 5
+  first: 'This chapter addresses the following topics:'
+  last: Annotating and certification of training (Section 5.3)
+- heading: 5.1 Identification and findability of (certified) training and education is key
+  sentences: 12
+  first: In order to professionalise data stewardship, an unambiguous overview of competences is needed.
+  last: Therefore, we made an inventory of existing certification mechanisms for training and education in the Netherlands,
+    both in general sense and specifically for data stewardship.
+- heading: 5.2 Challenges for training, education and certification
+  sentences: 2
+  first: 'There are a number of data stewardship challenges that directly relate to data stewardship training and
+    education:'
+  last: Table 5.1 Data stewardship challenges relating to training and education
+- heading: 5.3 Annotating and certifying training and education
+  sentences: 33
+  first: Inventory of training resources and pilot annotation of courses
+  last: For this reason, it is good to stay tuned with developments outside the Netherlands and align next steps
+    in accordance with emerging standards.
+- heading: 5.4 Recommendations
+  sentences: 5
+  first: A combination of formal, curriculum-based education and training is envisioned, spanning both universities,
+    university medical centres, and universities of applied science.
+  last: Table 5.2 Recommendations relating to training and education
+- heading: 'Chapter 6: Design of a data steward skills tool'
+  sentences: 5
+  first: 'This chapter addresses the following topics:'
+  last: Recommendations for a data steward skills tool (Section 6.4)
+- heading: 6.1 Connecting job profiles, competences, and training
+  sentences: 10
+  first: 'Through our research for this project, it has become apparent that many individuals and organisations
+    are asking the same questions:'
+  last: It would help with the planning for, recruiting, training, and development of data stewards, and would benefit
+    employers of data stewards, potential and current data stewards themselves, and also those organisations involved
+    in developing, offering or funding training.
+- heading: 6.2 Challenges for a data steward skills tool
+  sentences: 10
+  first: 'In the development of a data steward skills tool, the following challenge can be identified:'
+  last: Data stewards and their employing institutions frequently rely on national networks to share ideas and information,
+    but with the growing population of data stewards it is becoming increasingly difficult to keep track of all
+    opportunities and examples of best practice (Chal_Case_4, Chal_Job_4).
+- heading: 6.3 Basic features of a data steward skills tools
+  sentences: 21
+  first: As a first step, we discussed the type of tool needed to bring together the competences and the training
+    needs defined earlier in the project, to present them in a useful way to data stewards, their local organisations
+    and other relevant stakeholders.
+  last: Figure Annex 6.3 Path 4, training resources, example learner journey of a research data steward
+- heading: 6.4 Recommendations for a data steward skills tool
+  sentences: 4
+  first: The further development of a data steward skills tool involves mainly umbrella organisations and/or efforts
+    of an implementation team.
+  last: Table 6.4 Recommendations for the development of a data steward skills tool
+- heading: 'Chapter 7: Towards implementing FAIR data stewardship in the Netherlands'
+  sentences: 4
+  first: 'This chapter addresses the following topics:'
+  last: Recommendations for specific stakeholders (Section 7.3)
+- heading: 7.1 The role of data stewardship in the transition to FAIR data
+  sentences: 21
+  first: A roadmap for the implementation of professionalising data stewardship in the Netherlands should be positioned
+    in the broader context of the NPOS FAIR data programme, as a joint effort of the NPOS-E and NPOS-F projects
+    (see Section 1.3).
+  last: The data landscape in the Netherlands is rich but fragmented, and stands to benefit hugely from a concerted
+    approach to professionalising data stewards.
+- heading: 7.2 Summary of the recommendations
+  sentences: 21
+  first: 'As raised in the preamble, to professionalise data stewardship, it is necessary to address the following
+    questions: what is a data steward, in what context does the data steward operate, and how do we recognise and
+    reward the position of a data steward?'
+  last: Organise a committee of stakeholders and an implementation team for, among others, further tool development
+    (see also Section 7.3).
+- heading: 7.3 NPOS-F recommendations for specific stakeholders
+  sentences: 39
+  first: What are the foreseen steps in a FAIR data stewardship roadmap for the stakeholders represented in the
+    NPOS-F project?
+  last: Facilitate local and national communities and networking activities, such as the Data Stewards Interest
+    Group, LCRDM pool of experts and Health-RI Data Stewardship Community.
+- heading: 'Annex 1: Glossary and abbreviations'
+  sentences: 2
+- heading: 'Annex 2: Case studies'
+  sentences: 392
+  first: Case study 1 Delft University of Technology (TUD)
+  last: This sometimes creates conflicts between the activities.
+- heading: 'Annex 3: Domain areas, responsibilities and tasks of a data steward'
+  sentences: 205
+  first: For a general understanding of what a data steward is and does, this annex provides an overview of the
+    domain areas, responsibilities and tasks of a data steward.
+  last: Caring for structured and secure data storage after a research project
+- heading: 'Annex 4: Components of the research software engineer job profile'
+  sentences: 75
+  first: Domain areas and responsibilities of a research software engineer
+  last: The soft-skill competences for research software engineers are similar to those of data stewards, which
+    are shown in Table Annex 5.2.
+- heading: 'Annex 5: Components of the data steward job profile'
+  sentences: 58
+  first: This annex proposes the basic components of the data steward job profile.
+  last: 'Soft skills: this area comprises activities like accuracy and persuasiveness'
+- heading: 'Annex 6: Good practices'
+  sentences: 163
+  first: In this annex, we present a good practice of three data steward function profiles as proposed for the FUWAVAZ
+    job classification system by a local organisation, the Radboudumc (translations into English is ours).
+  last: 'Table Annex 6.4 Good practice: summary and comparison of the different data stewards'
+- heading: 'Annex 7: UAS data steward job profile'
+  sentences: 158
+  first: More and more practice-oriented research is being conducted within universities of applied sciences (UASs).
+  last: It is essential to distinguish the roles of data steward, data analyst and research software engineer.
+- heading: 'Annex 8: RDM trainings'
+  sentences: 98
+  first: Taking stock of training resources for (aspiring) data stewards has some tradition, both in the Netherlands
+    and abroad.
+  last: 'PARTHENOS: Policies & Guidelines: https://www.parthenos-project.eu/portal/policies_guidelines (humanities
+    and cultural heritage)'
+- heading: 'Annex 9: Annotating trainings'
+  sentences: 112
+  first: To see if and how trainings match with the required competences of data stewards, we did a pilot study,
+    mapping some of the trainings to the data steward competences that were identified previously (see Section 4.3).
+  last: They should be evaluated on the basis of more mappings, which might lead to rewriting and/or finer-grained
+    items.
+- heading: 'Annex 10: Certification of data stewardship'
+  sentences: 21
+  first: For education, three universities/UMCs responded, and four universities of applied sciences.
+  last: Table Annex 10.2 Certification methods and mechanisms for data stewardship education and training
+- heading: 'Annex 11: Existing tool examples (Competency Hub, CILIP PKSB)'
+  sentences: 8
+  first: 'Figure Annex 11.1 Competency Hub example: career profiles, competences and training resources'
+  last: Figure Annex 11.8 CILIP PKSB basic components overview, which also functions as the tool’s navigation wheel
+- heading: 'Annex 12: Data steward personas and pathways'
+  sentences: 107
+  first: Based on the ZonMw data stewardship and the LCRDM data stewardship projects (see Section 2.2), we distinguish
+    the following five different data steward personas.
+  last: Figure Annex 12.14 Path 4, training resources, example learner journey of a research data steward
+- heading: 'Annex 13: Other features of a data steward skills tool'
+  sentences: 54
+  first: 'Having an online competence and training tool would help the Dutch community of data stewards and employers
+    by providing a clear single point of reference for all information related to data stewardship competences and
+    training:'
+  last: Figure Annex 13.3 Example of a self-assessment result page II
+- heading: 'Annex 14: Composition of project team'
+  sentences: 9
+  first: The project was initiated by the National Platform Open Science (NPOS) and coordinated on behalf of NPOS
+    by Margreet Bloemers (ZonMw) and Margriet Miedema (LCRDM).
+  last: For more information about the project, you may contact Mijke Jetten (mijke.jetten@dtls.nl).
+tables:
+- rows: 8
+  cols: 2
+  first_cell: Role
+- rows: 9
+  cols: 2
+  first_cell: Definition
+- rows: 7
+  cols: 2
+  first_cell: Training
+- rows: 7
+  cols: 2
+  first_cell: Challenge number
+- rows: 15
+  cols: 3
+  first_cell: Recommendations landscape analysis
+- rows: 4
+  cols: 2
+  first_cell: Challenge number
+- rows: 2
+  cols: 2
+  first_cell: Chal_Job_4 Good practices
+- rows: 5
+  cols: 3
+  first_cell: Recommendations job profiles
+- rows: 8
+  cols: 3
+  first_cell: Rec_Job_3Create career perspectives
+- rows: 5
+  cols: 2
+  first_cell: Challenge number
+- rows: 11
+  cols: 3
+  first_cell: Recommendations training and education
+- rows: 2
+  cols: 2
+  first_cell: Challenge number
+- rows: 9
+  cols: 3
+  first_cell: Recommendations data steward skills tool
+- rows: 16
+  cols: 2
+  first_cell: Term
+- rows: 45
+  cols: 2
+  first_cell: Term
+- rows: 6
+  cols: 2
+  first_cell: Core activity
+- rows: 9
+  cols: 2
+  first_cell: Core activity
+- rows: 18
+  cols: 2
+  first_cell: Competence
+- rows: 5
+  cols: 2
+  first_cell: Level
+- rows: 12
+  cols: 5
+  first_cell: Function levelScaleCore activities and results
+- rows: 9
+  cols: 4
+  first_cell: Function levelScaleFunction elements
+- rows: 52
+  cols: 5
+  first_cell: Profile title
+- rows: 3
+  cols: 2
+  first_cell: Soft skills
+- rows: 10
+  cols: 2
+  first_cell: Competence area
+- rows: 7
+  cols: 2
+  first_cell: Competence
+- rows: 10
+  cols: 2
+  first_cell: Competence area
+- rows: 10
+  cols: 2
+  first_cell: Competence area
+- rows: 10
+  cols: 2
+  first_cell: Competence area
+- rows: 10
+  cols: 2
+  first_cell: Competence area
+notes:
+  footnote:
+    count: 155
+    samples:
+    - Mons, B. (2020) Invest 5% of research funds in ensuring data are reusable. Natur
+    - European Commission High Level Expert Group on the European Open Science Cloud (
+    - www.openscience.nl
+    - Digital Science, Fane, B., Ayris, P., Hahnel, M., Hrynaszkiewicz, I., Baynes, G.
+    - https://www.openscience.nl/en/projects/project-f-professionalising-data-stewards
+references: null
+lists:
+  lists: null
+  items: 687
+furniture:
+- kind: table of contents
+  string: Foreword by Karel Luyben, National Coordinator of Open Scien
+- kind: table of contents
+  string: 'Preamble: The urgency of a coherent approach towards profess'
+- kind: table of contents
+  string: Executive summary 9
+- kind: table of contents
+  string: 'Chapter 1: Introduction and background. Towards data steward'
+- kind: table of contents
+  string: 1.1 The urgency of capacity building in data stewardship 12
+- kind: table of contents
+  string: 1.2 Challenges for professional data stewardship 15
+- kind: table of contents
+  string: 1.3 The National Programme Open Science (NPOS) 15
+- kind: table of contents
+  string: '1.4 NPOS-F: professionalising data stewardship. Competences,'
+- kind: table of contents
+  string: 'Chapter 2: The data stewardship landscape 20'
+- kind: table of contents
+  string: 2.1 Data stewardship and data stewards 20
+- kind: table of contents
+  string: 2.2 Differences between training and education 23
+- kind: table of contents
+  string: 2.3 Data stewardship competences and skills 24
+- kind: table of contents
+  string: 2.4 Stakeholders in data stewardship 28
+- kind: table of contents
+  string: 'Chapter 3: Landscape analysis of data stewardship education'
+- kind: table of contents
+  string: 3.1 Case studies as first fact-check 31
+- kind: table of contents
+  string: 3.2 Challenges emerging from the landscape analysis 33
+- kind: table of contents
+  string: '3.3 Recommendations: lessons learned from the case studies 3'
+- kind: table of contents
+  string: 'Chapter 4: Job profiles for data stewards and research softw'
+- kind: table of contents
+  string: 4.1 Emerging field of expertise 38
+- kind: table of contents
+  string: 4.2 Challenges for job profiling 39
+- kind: table of contents
+  string: 4.3 Basic job profile components of a data steward 40
+- kind: table of contents
+  string: 4.4 Recommendations for job profiling 42
+- kind: table of contents
+  string: 'Chapter 5: Data stewardship training, education and training'
+- kind: table of contents
+  string: 5.1 Identification and findability of (certified) training a
+- kind: table of contents
+  string: 5.2 Challenges for training, education and certification 45
+- kind: table of contents
+  string: 5.3 Annotating and certifying training and education 45
+- kind: table of contents
+  string: 5.4 Recommendations 47
+- kind: table of contents
+  string: 'Chapter 6: Design of a data steward skills tool 49'
+- kind: table of contents
+  string: 6.1 Connecting job profiles, competences, and training 49
+- kind: table of contents
+  string: 6.2 Challenges for a data steward skills tool 50
+- kind: table of contents
+  string: 6.3 Basic features of a data steward skills tools 51
+- kind: table of contents
+  string: 6.4 Recommendations for a data steward skills tool 53
+- kind: table of contents
+  string: 'Chapter 7: Towards implementing FAIR data stewardship in the'
+- kind: table of contents
+  string: 7.1 The role of data stewardship in the transition to FAIR d
+- kind: table of contents
+  string: 7.2 Summary of the recommendations 57
+- kind: table of contents
+  string: 7.3 NPOS-F recommendations for specific stakeholders 59
+- kind: table of contents
+  string: 'Annex 1: Glossary and abbreviations 62'
+- kind: table of contents
+  string: 'Annex 2: Case studies 67'
+- kind: table of contents
+  string: 'Annex 3: Domain areas, responsibilities and tasks of a data'
+- kind: table of contents
+  string: 'Annex 4: Components of the research software engineer job pr'
+- kind: table of contents
+  string: 'Annex 5: Components of the data steward job profile 109'
+- kind: table of contents
+  string: 'Annex 6: Good practices 122'
+- kind: table of contents
+  string: 'Annex 7: UAS data steward job profile 132'
+- kind: table of contents
+  string: 'Annex 8: RDM trainings 148'
+- kind: table of contents
+  string: 'Annex 9: Annotating trainings 152'
+- kind: table of contents
+  string: 'Annex 10: Certification of data stewardship 163'
+- kind: table of contents
+  string: 'Annex 11: Existing tool examples (Competency Hub, CILIP PKSB'
+- kind: table of contents
+  string: 'Annex 12: Data steward personas and pathways 172'
+- kind: table of contents
+  string: 'Annex 13: Other features of a data steward skills tool 182'
+- kind: table of contents
+  string: 'Annex 14: Composition of project team 187'
+- kind: running footer
+  string: 3NPOS (2021) Professionalising data stewardship in the Netherlands
+extras:
+  layout_tables: 7
+  text_boxes: []
+  tracked_insertions: 0
+  tracked_deletions: 0
+flags: []

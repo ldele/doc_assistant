@@ -1,0 +1,559 @@
+file: docx/zenodo-7763870-Manuscript-GffTchadSpatial-RecommendedPCIZool.docx
+sha256: a7c8f81fbeb72772afa46d1ec760b272da74b5e785ee3a3c87c89a1ca22f5d13
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- no heading styles; bold short lines are the title and the sections, italic short lines outside tables are the
+  subsections (read line by line)
+- the four appendices sit under APPENDICES; their italic subsections one level further down
+headings:
+- level: 0
+  text: Population genetics of Glossina fuscipes fuscipes from southern Chad
+  source: 'hand: promote_bold, title'
+- level: 1
+  text: Abstract
+  source: 'hand: promote_bold'
+- level: 1
+  text: Introduction
+  source: 'hand: promote_bold'
+- level: 1
+  text: Material and Methods
+  source: 'hand: promote_bold'
+- level: 2
+  text: Ethical statement
+  source: 'hand: promote_italic'
+- level: 2
+  text: Origin of the samples
+  source: 'hand: promote_italic'
+- level: 2
+  text: Microsatellite markers
+  source: 'hand: promote_italic'
+- level: 2
+  text: Genotyping
+  source: 'hand: promote_italic'
+- level: 2
+  text: Structure of the data
+  source: 'hand: promote_italic'
+- level: 2
+  text: Temporal issues and population genetics analyses
+  source: 'hand: promote_italic'
+- level: 2
+  text: Defining the relevant hierarchical levels of population structure
+  source: 'hand: promote_italic'
+- level: 2
+  text: Testing the quality of genetic markers and sampling
+  source: 'hand: promote_italic'
+- level: 2
+  text: Population genetics structure regarding reproduction
+  source: 'hand: promote_italic'
+- level: 2
+  text: Global subdivision
+  source: 'hand: promote_italic'
+- level: 2
+  text: Isolation by distance
+  source: 'hand: promote_italic'
+- level: 2
+  text: Effective population sizes
+  source: 'hand: promote_italic'
+- level: 2
+  text: Effective population densities
+  source: 'hand: promote_italic'
+- level: 2
+  text: Dispersal distances
+  source: 'hand: promote_italic'
+- level: 2
+  text: Factorial components analysis (FCA), DAPC and NJTree analyses
+  source: 'hand: promote_italic'
+- level: 2
+  text: Sex specific genetic structure
+  source: 'hand: promote_italic'
+- level: 2
+  text: Bottleneck detection
+  source: 'hand: promote_italic'
+- level: 1
+  text: Results
+  source: 'hand: promote_bold'
+- level: 2
+  text: Sex-ratio within and between zones
+  source: 'hand: promote_italic'
+- level: 2
+  text: Defining the relevant hierarchical levels of population structure
+  source: 'hand: promote_italic'
+- level: 2
+  text: Testing the quality of genetic markers and sampling
+  source: 'hand: promote_italic'
+- level: 2
+  text: Population genetics structure regarding reproduction of tsetse flies from Mandoul
+  source: 'hand: promote_italic'
+- level: 2
+  text: Global subdivision in Mandoul
+  source: 'hand: promote_italic'
+- level: 2
+  text: Isolation by distance in Mandoul
+  source: 'hand: promote_italic'
+- level: 2
+  text: Effective population size in Mandoul
+  source: 'hand: promote_italic'
+- level: 2
+  text: Effective population densities in Mandoul
+  source: 'hand: promote_italic'
+- level: 2
+  text: Dispersal distances in Mandoul
+  source: 'hand: promote_italic'
+- level: 2
+  text: Population genetics structure regarding reproduction of tsetse flies from Maro
+  source: 'hand: promote_italic'
+- level: 2
+  text: Global subdivision in Maro
+  source: 'hand: promote_italic'
+- level: 2
+  text: Isolation by distance in Maro
+  source: 'hand: promote_italic'
+- level: 2
+  text: Effective population size of Maro
+  source: 'hand: promote_italic'
+- level: 2
+  text: Effective population density in Maro
+  source: 'hand: promote_italic'
+- level: 2
+  text: Dispersal distances in Maro
+  source: 'hand: promote_italic'
+- level: 2
+  text: Population genetics structure regarding reproduction of tsetse flies from Dokoutou and Timbéri
+  source: 'hand: promote_italic'
+- level: 2
+  text: Global subdivision between Dokoutou and Timbéri
+  source: 'hand: promote_italic'
+- level: 2
+  text: Isolation by distance within and between Dokoutou and Timbéri
+  source: 'hand: promote_italic'
+- level: 2
+  text: Effective population size of Dokoutou and Timbéri
+  source: 'hand: promote_italic'
+- level: 2
+  text: Effective population densities in Dokoutou and Timbéri
+  source: 'hand: promote_italic'
+- level: 2
+  text: Dispersal distances within and between Dokoutou and Timbéri
+  source: 'hand: promote_italic'
+- level: 2
+  text: Factorial components analysis (FCA), DAPC and NJTRee analyses
+  source: 'hand: promote_italic'
+- level: 2
+  text: Sex specific genetic structure
+  source: 'hand: promote_italic'
+- level: 2
+  text: Bottleneck detection
+  source: 'hand: promote_italic'
+- level: 1
+  text: Discussion
+  source: 'hand: promote_bold'
+- level: 1
+  text: Conclusion
+  source: 'hand: promote_bold'
+- level: 1
+  text: Acknowledgements
+  source: 'hand: promote_bold'
+- level: 1
+  text: Author's contributions
+  source: 'hand: promote_bold'
+- level: 1
+  text: Data availability
+  source: 'hand: promote_bold'
+- level: 1
+  text: Conflict of interest disclosure
+  source: 'hand: promote_bold'
+- level: 1
+  text: References
+  source: 'hand: promote_bold'
+- level: 1
+  text: APPENDICES
+  source: 'hand: promote_bold'
+- level: 2
+  text: 'Appendix 1: Example of scripts to compute geographic distances or surfaces with the R package geosphere'
+  source: hand
+- level: 2
+  text: 'Appendix 2: Script and results for the HierFstat analysis'
+  source: hand
+- level: 2
+  text: 'Appendix 3: Detailed analyses of quality testing of genetic markers and sampling'
+  source: hand
+- level: 3
+  text: In Mandoul
+  source: 'hand: promote_italic; level by hand'
+- level: 3
+  text: In Maro
+  source: 'hand: promote_italic; level by hand'
+- level: 3
+  text: In Dokoutou and Timbéri
+  source: 'hand: promote_italic; level by hand'
+- level: 2
+  text: 'Appendix 4: script, outputs and discussion for the DAPC analysis of Glossina fuscipes fuscipes from southern
+    Chad, with the R package adegenet'
+  source: hand
+- level: 3
+  text: Scripts and outputs
+  source: 'hand: promote_italic; level by hand'
+- level: 3
+  text: Results and discussion
+  source: 'hand: promote_italic; level by hand'
+sections:
+- heading: Population genetics of Glossina fuscipes fuscipes from southern Chad
+  sentences: 12
+  first: Sophie Ravel1, Mahamat Hissène Mahamat2, Adeline Ségard1, Rafael Argiles-Herrero3, Jérémy Bouyer3, Jean-Baptiste
+    Rayaisse†4, Philippe Solano1, Brahim Guihini Mollo2, Mallaye Pèka†5, Justin Darnas5, Adrien Marie Gaston Belem6,
+    Wilfrid Yoni4, Camille Noûs7, Thierry de Meeûs1*
+  last: 'KeyWords: Tsetse flies, Dispersal, Trypanosomosis, Control.'
+- heading: Abstract
+  sentences: 10
+  first: In Subsaharan Africa, tsetse flies (genus Glossina) are vectors of trypanosomes causing Human African Trypanosomiasis
+    (HAT) and Animal African Trypanosomosis (AAT).
+  last: Another strategy will probably be required in Maro focus, which probably experiences much more exchanges
+    with its neighbors.
+- heading: Introduction
+  sentences: 15
+  first: Tsetse flies (genus Glossina) transmit Trypanosoma spp. to humans and domestic animals in sub-Saharan Africa,
+    causing the devastating diseases Human African Trypanosomosis (HAT) or sleeping sickness, and African Animal
+    Trypanosomosis (AAT) or nagana.
+  last: The consequences of these results are discussed in the context of a potential tsetse eradication program
+    in this area.
+- heading: Material and Methods
+  sentences: 0
+- heading: Ethical statement
+  sentences: 1
+  first: A mutually agreed terms (MAT) form was written and approved between Chadian laboratories and French laboratories
+    involved in the study for the use of the genetic diversity found in tsetse flies from Chad.
+- heading: Origin of the samples
+  sentences: 33
+  first: All flies were captured with biconical-Challier-Laveissière traps (Challier & Laveissière, 1973).
+  last: The correlation between densities of captured flies (Dc) and sex-ratio (SR) was tested with a two-sided
+    Spearman's rank correlation test under rcmdr.
+- heading: Microsatellite markers
+  sentences: 2
+  first: A total of nine di-nucleotidic microsatellite loci were used (GFF3, GFF4, GFF8, GFF12, GFF16, GFF18, GFF21,
+    GFF23, GFF27) with primers designed from a previously built microsatellite bank of G. f. fuscipes (Ravel et
+    al., 2020).
+  last: All the markers selected were autosomal (i.e. not on the X chromosome).
+- heading: Genotyping
+  sentences: 6
+  first: Legs from these flies were received in our lab in Montpellier.
+  last: A total of 205 individuals were genotyped (Table 1).
+- heading: Structure of the data
+  sentences: 3
+  first: Raw data are available in the supplementary file S1.
+  last: Except for analyses undertaken with HierFstat and sex biased dispersal (see below), all genetic data were
+    typed in the Create (Coombs et al., 2008) format and converted by this software into the needed formats.
+- heading: Temporal issues and population genetics analyses
+  sentences: 4
+  first: 'Except for Timbéri and Dokoutou that were sampled at the same time, all zones were sampled at very important
+    temporal distances in terms of tsetse generations: cohort 1 for Mandoul, cohort 22 for Maro, and cohort 32 for
+    Dokoutou-Timbéri.'
+  last: This is why we have analyzed each cohort separately, except in the last analyses where we tried to assess
+    the respective effects of both geographic and temporal aspects.
+- heading: Defining the relevant hierarchical levels of population structure
+  sentences: 7
+  first: Different hierarchical levels of population structure could be considered in Chadian tsetse flies.
+  last: More explanations and comments on hierarchical F-statistics can be found in (De Meeûs & Goudet, 2007).
+- heading: Testing the quality of genetic markers and sampling
+  sentences: 20
+  first: We first studied the statistical independence of loci with the G-based test for linkage disequilibrium
+    (LD) across traps implemented in Fstat 2.9.4 (Goudet, 2003), updated from (Goudet, 1995), with 10000 randomizations.
+  last: LD tests, F-statistic estimates and testing, jackknives and bootstraps were undertaken with Fstat 2.9.4
+    (Goudet, 2003) updated from (Goudet, 1995).
+- heading: Population genetics structure regarding reproduction
+  sentences: 5
+  first: Due to the temporal isolation between Mandoul, Maro and the Dokoutou-Timbéri complex, these three samples
+    were studied in specific paragraphs.
+  last: We then used the intercept of the regression FIS (or FIT) ~ NBlanks as an estimate of the basic FIS of the
+    population in absence (or quasi-absence) of null alleles.
+- heading: Global subdivision
+  sentences: 14
+  first: Because of the presence of null alleles, FST was estimated with the ENA correction with FreeNA (Chapuis
+    & Estoup, 2007), for which we recoded missing data as homozygous for null alleles (coded 999, as recommended).
+  last: These standardized subdivision measures could then be used to compute the effective number of immigrants
+    within subpopulations as Nem=(1-FST')/(4FST'), where FST' stands for GST" or FST_FreeNA' (depending on Wang's
+    criterion), or Nem=(1-FST')/(8FST'), in the special case of two subpopulations (i.e.
+- heading: Isolation by distance
+  sentences: 16
+  first: Except for the Timbéri-Dokoutou sites for which captures were done the same year, isolation by distance
+    was tested inside each zone separately.
+  last: We thus computed the one-sided p-value as half the p-value obtained for a positive correlation or 1-(p-value)/2
+    otherwise.
+- heading: Effective population sizes
+  sentences: 11
+  first: For these computations, subsample units used were defined by the results obtained with HierFstat.
+  last: We finally computed the grand average and average minimum and maximum Ne across methods.
+- heading: Effective population densities
+  sentences: 12
+  first: 'All the four zones investigated are quite isolated from each other''s: in time, by at least 10 generations,
+    and in space, by at least 50 km for all, except between Dokoutou and Timbéri, which are spatially isolated from
+    each other''s by 50 km, but are contemporaneous.'
+  last: The effective population density was then obtained as De-DokoutouTimbéri=Ne-DokoutouTimbéri/SDT_Area.
+- heading: Dispersal distances
+  sentences: 13
+  first: The average distance between adults and their parents was extracted with the equation (e.g.
+  last: Individual-based isolation by distance does not correct for null alleles and thus is expected to produce
+    overestimated and more variable slopes.
+- heading: Factorial components analysis (FCA), DAPC and NJTree analyses
+  sentences: 9
+  first: In order to visualize how the genetic information of the different individuals distribute relative to each
+    other's, we have undertaken a factorial correspondence analysis (FCA) (She et al., 1987), where the values of
+    inertia along each principal axis can be seen as FST combinations of different loci (Guinand, 1996).
+  last: One-sided p-values were thus obtained by halving p-values of positive correlations, and computing 1-(p-value)/2
+    otherwise.
+- heading: Sex specific genetic structure
+  sentences: 10
+  first: To test for the existence of a sex specific genetic structure, we used the biased dispersal menu of Fstat.
+  last: More explanations can be found elsewhere (De Meeûs, 2014).
+- heading: Bottleneck detection
+  sentences: 9
+  first: We used the algorithm developed by Cornuet and Luickart (Cornuet & Luikart, 1996) to detect the signature
+    of a recent bottleneck in the different subsamples.
+  last: We also used the Figure 3 in (Cornuet & Luikart, 1996) to extrapolate the probable post and pre bottleneck
+    effective population sizes (Ne-post and Ne-pre respectively), using the probable τ=g/(2Ne-post) and α= Ne-pre/Ne-post,
+    where g is the number of generations after the bottleneck event, and given the number of loci (here 9≈10), their
+    genetic diversity (HS) and sample size (Nsample) used.
+- heading: Results
+  sentences: 0
+- heading: Sex-ratio within and between zones
+  sentences: 5
+  first: There was a global and highly significant biased sex-ratio in favor of females (Table 1).
+  last: However, with four points, this p-value was in fact the minimum possible one.
+- heading: Defining the relevant hierarchical levels of population structure
+  sentences: 13
+  first: The results of this approach are presented in Table 2.
+  last: Following these results, and if not specified otherwise, the subpopulation unit was the subsite in Mandoul,
+    the trap in Maro, and the zone for Timberi-Dokoutou.
+- heading: Testing the quality of genetic markers and sampling
+  sentences: 6
+  first: Detailed analyses were quite fastidious and are presented in Appendix 3.
+  last: There was no evidence of any Wahlund effect in any of the four zones.
+- heading: Population genetics structure regarding reproduction of tsetse flies from Mandoul
+  sentences: 8
+  first: We first considered subsites as the subpopulation units.
+  last: Using FIS or FIT regressions against number of missing genotypes (Appendix 3), the intercept was used to
+    estimate the residual values in absence of null alleles, which were FIS_res=-0.0547 and FIT_res=-0.0474, with
+    subsites, and FIS-res=-0.0493 for the whole zone considered as one population.
+- heading: Global subdivision in Mandoul
+  sentences: 5
+  first: 'With FreeNA, the corrected subdivision measure was bigger than the uncorrected one: FST_FreeNA=0.0192
+    in 95%CI=[0.0084, 0.0295].'
+  last: Some subdivision was observed, but given the correspondence between FIS and FIT it was at best weak.
+- heading: Isolation by distance in Mandoul
+  sentences: 7
+  first: In this zone, isolation by distance between subsites provided a very small and not significant slope b=0.0088
+    in 95%CI=[-0.0303, 0.0407].
+  last: For isolation by distance between individuals, the neighborhood obtained was Nb=607 individuals and Nem=97
+    individuals per generation.
+- heading: Effective population size in Mandoul
+  sentences: 7
+  first: Effective population sizes were computed within each subsite containing enough individuals (i.e. at least
+    7 individuals) or within the whole zone as a single population.
+  last: We thus kept within subsites averaged values.
+- heading: Effective population densities in Mandoul
+  sentences: 2
+  first: The surface of Mandoul was SMandoul=32 km².
+  last: This led to De-Mandoul=1.6 in minimax=[0.3, 47.6] individuals/km².
+- heading: Dispersal distances in Mandoul
+  sentences: 3
+  first: 'Using De-Mandoul, we obtained two different effective dispersal distances: δsubsites=4823 m in minimax=[871,
+    11237] m/generation, for the subsite based isolation by distance regression; and δindividuals=11149 in minimax=[2014,
+    25976] m/generation for the individual based isolation by distance regression.'
+  last: For information, in Mandoul, the two most distant traps that captured at least one fly were 24 km distant
+    from each other's.
+- heading: Population genetics structure regarding reproduction of tsetse flies from Maro
+  sentences: 2
+  first: After correction for stuttering at loci Gff3, 12, 16, 18 and Gff27 (Appendix 3), there was a non-significant
+    and weak heterozygote excess within traps (FIS=-0.001 in 95%CI=[-0.045, 0.036], p-value=0.9268).
+  last: Null alleles affected weakly the data, with pnull=0.0585, and nine missing genotypes for Gff4 and much less
+    for other loci.
+- heading: Global subdivision in Maro
+  sentences: 6
+  first: 'Subdivision was very small and not significant: FST=0.003 in 95%CI=[-0.01, 0.019] (p-value=0.135).'
+  last: There was thus a possibility for a feeble subdivision signature with a global number of effective immigrants
+    (using Meirmans estimates) Nem=5.1 on average and overall the zone, in 95%CI=[3.2, 36.1] individuals per generation.
+- heading: Isolation by distance in Maro
+  sentences: 4
+  first: 'Isolation by distance between traps, using FST estimates with the ENA correction computed with FreeNA,
+    and after recoding missing data as null homozygotes, was not significant with the bootstrap 95%CI of the slope
+    of Rousset''s regression: b=0.0074 in 95%CI=[-0.00024, 0.0169].'
+  last: So, at best, isolation by distance was weak and dispersal distances were probably substantial, and may be
+    close or equal to the maximum length of the zone defined by Maro (32.4 km).
+- heading: Effective population size of Maro
+  sentences: 5
+  first: 'Effective population sizes computations did not output many values within traps: one with the LD method,
+    two with the coancestry method, and five with Balloux''s method (i.e. the five loci with a heterozygous excesses).'
+  last: The average was Ne-Maro=28 in minimax=[20, 36], which was quite convergent with the previous values, confirming
+    that the right scale was the entire zone.
+- heading: Effective population density in Maro
+  sentences: 2
+  first: The area occupied by traps with at least one fly corresponded to a surface SMaro≈227 km².
+  last: 'This yielded to very small effective population densities in the zone: De-Maro=0.24 in minimax=[0.08, 0.52]
+    individuals per km².'
+- heading: Dispersal distances in Maro
+  sentences: 1
+  first: The average dispersal distance was δtraps=13.7 km per generation, in minimax=[9.3, 24.6].
+- heading: Population genetics structure regarding reproduction of tsetse flies from Dokoutou and Timbéri
+  sentences: 2
+  first: After correction for stuttering at loci Gff8, 12 and Gff18 (Appendix 3), there was still a small but not
+    significant heterozygote deficit (FIS=0.031, in 95%CI=[-0.045, 0.144], p-value=0.2906) (panmictic populations),
+    with some evidence of rare null alleles at some loci but with a complete disconnection with t missing genotypes
+    frequencies (only three missing genotypes for a single individual).
+  last: We thus chose not to recode these missing genotypes for FreeNA computations.
+- heading: Global subdivision between Dokoutou and Timbéri
+  sentences: 7
+  first: Subdivision between the two zones was highly significant (FST=0.08 in 95%CI=[0.055, 0.101], p-value<0.0001).
+  last: This allowed the computation of an effective number of immigrants Nem=0.4 in 95%CI=[0.3, 0.7] individuals
+    per generation (with two subpopulations), exchanged between the two zones (e.g. ~ one individual every six months).
+- heading: Isolation by distance within and between Dokoutou and Timbéri
+  sentences: 9
+  first: Isolation by distance was explored first using traps as subsample units, with FST-FreeNA, but without recoding
+    missing data, as these did not correspond to actual null homozygotes.
+  last: Using subsites, we observed a significant isolation by distance in Timbéri with bTimbéri-subsites=0.0095
+    in 95%CI=[0.0042, 0.0147], Nb=105 in 95%CI=[69, 238], Nem=17 in 95%CI=[11, 38].
+- heading: Effective population size of Dokoutou and Timbéri
+  sentences: 8
+  first: We could not get many usable values for Ne, especially for Dokoutou, which only provided infinite results,
+    except with Balloux's method.
+  last: Nevertheless, as the two zones are quite isolated from each other, the total (combined) effective population
+    size can be assumed to correspond to the sum of the effective population sizes in Dokoutou and Timbéri.
+- heading: Effective population densities in Dokoutou and Timbéri
+  sentences: 8
+  first: As seen above, surfaces of these two zones were 0.2452 and 1.37 km² for Dokoutou and Timbéri respectively.
+  last: This led to an effective population density De_DT=22 individuals/km² in minimax=[4, 62] across the whole
+    area defined by the two zones and between.
+- heading: Dispersal distances within and between Dokoutou and Timbéri
+  sentences: 12
+  first: Using the number of immigrants between Dokoutou and Timbéri and averaged Ne computed above, the immigration
+    rate was m=0.0111 on average, and varied between 0.0029 and 0.1132 (minimum and maximum values).
+  last: 'Hence, whatever the scale of study, FST based between the two populations, isolation by distance over all
+    or within Timbéri alone, between subsites, traps or individuals, dispersal distance was almost the same: δaverage≈1092
+    m/generation in minimax≈[247, 5974].'
+- heading: Factorial components analysis (FCA), DAPC and NJTRee analyses
+  sentences: 21
+  first: The results of the FCA analysis is presented in Figure 2.
+  last: Zones and cohorts are indicated with the same colors as for Figure 2.
+- heading: Sex specific genetic structure
+  sentences: 9
+  first: Subsamples with only one gender or one individual were removed for these analyses to avoid error messages.
+  last: Note that with three tests, the maximum possible combined p-value (All) was 0.125.
+- heading: Bottleneck detection
+  sentences: 6
+  first: For these analyses, following the previous results, we considered Mandoul, Maro, Dokoutou, and Timbéri
+    as four different subpopulations.
+  last: For each model of mutation, p-values were combined with the generalized binomial test (All), with the adapted
+    optimal number of tests considered (k'=2), following rules defined for this procedure (see text).
+- heading: Discussion
+  sentences: 76
+  first: Although null alleles explained most heterozygote deficits, there was a tendency for stuttering at several
+    loci.
+  last: 'Figure 4: Map of sample locations (dots) of Glossina fuscipes fuscipes of the present study with the Northern
+    limit described by Gruvel in 1966 (Gruvel, 1966) (grey line, small and big shadow flies), and speculated limits
+    in 1995 (grey dashed lines, big shadow flies), combining different surveys: ancient (Cuisance, 1995) and more
+    recent (Signaboubo et al., 2021), including the present one.'
+- heading: Conclusion
+  sentences: 6
+  first: Population genetics confirmed the field observations of a strong subdivision between tsetse populations
+    in Southern Chad, together with very low population densities.
+  last: For the Maro HAT focus, another strategy based on continuous tsetse suppression will probably be needed.
+- heading: Acknowledgements
+  sentences: 6
+  first: This study was financed by the International Atomic Energy Agency (IAEA), Austria.
+  last: We will also miss Pèka Mallaye, who passed away the 13/08/2022, who was of great help as the coordinator
+    of the Chadian PNLTHA.
+- heading: Author's contributions
+  sentences: 8
+  first: All authors read, amended and/or approved the final manuscript, except JBR who could not check the last
+    versions.
+  last: 'Supervision: Mallaye Peka, Jean-Baptiste Rayaisse, Philippe Solano, Thierry de Meeûs, Sophie Ravel.'
+- heading: Data availability
+  sentences: 6
+  first: Raw data are available in supplementary file S1 "Gff-TchadDataSupFile1.xlsx".
+  last: Detailed analyses of quality testing of data are in Appendix 3 .Data for the DAPC analysis (package adegenet)
+    are in the file "GffChadSpatialTrapsDAPC.txt", and the corresponding script and results in Appendix 4.
+- heading: Conflict of interest disclosure
+  sentences: 3
+  first: The authors declare that they have no financial conflict of interest with the content of this article.
+  last: Thierry de Meeûs is one of the PCI Infections administrators.
+- heading: References
+  sentences: 298
+  first: (2004) Heterozygote excess in small populations and the heterozygote-excess effective population size.
+  last: (1965) The interpretation of population structure by F-statistics with special regard to system of mating.
+- heading: APPENDICES
+  sentences: 0
+- heading: 'Appendix 1: Example of scripts to compute geographic distances or surfaces with the R package geosphere'
+  sentences: 13
+  first: '# to compute geographic distance (in meters) with GPPS coordinate in decimal'
+  last: Dataset <- read.table("MyData.txt", header=TRUE, stringsAsFactors=TRUE, sep="\t", na.strings="NA", dec=".",
+    strip.white=TRUE)
+- heading: 'Appendix 2: Script and results for the HierFstat analysis'
+  sentences: 108
+  first: This shows that without Subsites, Zone becomes significant
+  last: This show that, without traps, Subsite stays non-significant.
+- heading: 'Appendix 3: Detailed analyses of quality testing of genetic markers and sampling'
+  sentences: 30
+  first: In dioecious species as tsetse flies, heterozygote deficits can occur as a result of amplification problems
+    (null alleles, short allele dominance, stuttering or allelic dropouts), under-dominant selection, assortative
+    mating, systematic breeding between relatives (sib mating) and Wahlund effect.
+  last: It produces heterozygote deficits as compared to Hardy-Weinberg expected genotypic proportions, and also
+    affects linkage disequilibrium between loci, positively or negatively so, depending on the initial genetic structure
+    of the different subsamples (Prugnolle & De Meeûs, 2010).
+- heading: In Mandoul
+  sentences: 12
+  first: Taking subsites as subpopulation units, only one LD test was significant (p-value=0.0446), which did not
+    stay significant after BY correction (p-value=1).
+  last: There was no evidence of any Wahlund effect.
+- heading: In Maro
+  sentences: 20
+  first: Only one locus pair displayed a marginally significant LD (p-value=0.0444), which did not stay significant
+    after BY correction (p-value=1).
+  last: There was no evidence of any Wahlund effect.
+- heading: In Dokoutou and Timbéri
+  sentences: 22
+  first: Given the results obtained with the hierarchical analysis, we took directly the whole zones as subpopulation
+    units, except when specified otherwise.
+  last: There was no evidence of any Wahlund effect.
+- heading: 'Appendix 4: script, outputs and discussion for the DAPC analysis of Glossina fuscipes fuscipes from
+    southern Chad, with the R package adegenet'
+  sentences: 0
+- heading: Scripts and outputs
+  sentences: 31
+  first: '> GffChadSpatial<-read.table("GffChadSpatialTrapsDAPC.txt", header=TRUE, sep="\t", na.strings="NA", dec=".",
+    strip.white=TRUE)'
+  last: 'Choose the number discriminant functions to retain (>=1): 3'
+- heading: Results and discussion
+  sentences: 7
+  first: The optimal partition consisted of four clusters (as the number of samples), with a strong average assignment
+    (~1), but containing admixtures of individuals from different zones, even if some clusters contained more individuals
+    from particular zones than others (Figure A1).
+  last: Mandoul flies belong to cohort 1, Maro to cohort 22 and Dokoutou and Timbéri to cohort 32.
+tables:
+- rows: 6
+  cols: 8
+  first_cell: Zone
+- rows: 9
+  cols: 5
+  first_cell: Effect
+- rows: 9
+  cols: 4
+  first_cell: Zone
+- rows: 10
+  cols: 7
+  first_cell: Parameter tested
+- rows: 6
+  cols: 4
+  first_cell: Sample
+- rows: 7
+  cols: 5
+  first_cell: Mandoul
+notes: {}
+references: null
+lists:
+  lists: null
+  items: 0
+furniture: []
+extras:
+  text_boxes: []
+  tracked_insertions: 0
+  tracked_deletions: 0
+flags: []

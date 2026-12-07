@@ -1,0 +1,168 @@
+<!-- status: active · updated: 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
+
+# Text formats — HTML, EPUB, DOCX, ODT
+
+What do the HTML, EPUB, DOCX and ODT readers keep of a document, and what do they let in that is
+not the document? Measured on 32 public files against notes written before any reader ran.
+
+## How it is read
+
+Every format goes through one entry point, `extractors.extract_to_markdown`, which writes the
+markdown the library caches and cuts into passages. Cleaning is a derived layer: the source file
+is never changed (ADR-043).
+
+- **HTML** (BeautifulSoup). The page is read from its one `main` (else its one `article`) when
+  that holds most of the page's words, with the title block when the `h1` sits above it.
+  Navigation, search, banner and site-footer landmarks, hidden elements and asides that are not
+  notes are dropped. A data table becomes a framed markdown grid; an equation a converter laid out
+  as a table (no header cell, math in most cells) stays text. MathML becomes its TeX, once.
+- **EPUB** (ebooklib, then the HTML reader per chapter). The spine is read in reading order; the
+  book title is stated only when no heading already does.
+- **DOCX** (python-docx). Headings come from heading styles, the Title style and outline levels;
+  a caption or a whole paragraph set in a heading style stays text. In a document with no heading
+  style at all, a whole bold line of at most 14 words that does not end like a sentence is a
+  heading. Footnotes and endnotes follow their paragraph as `[^n]`; tracked insertions are read,
+  deleted text, comments and the contents page are not. A table becomes a grid when it has two
+  rows and two filled columns, and either no cell over 500 characters or three or more columns
+  (ADR-072, point 3).
+- **ODT** (odfpy). The body is walked in order with the same rules as DOCX: headings by outline
+  level or style, every run, lists, tables, notes after their paragraph.
+- **Markdown and plain text** are read as they are. **RTF** goes through striprtf.
+
+## How it is measured
+
+**The set.** 32 files ([manifest](corpus/text-formats.yaml)): 8 HTML pages (two journal
+articles, three arXiv HTML renderings, a Wikipedia article, a Python documentation page, a GOV.UK
+guidance page), 6 EPUB books (four Project Gutenberg, two open textbooks), 12 DOCX and 6 ODT
+documents deposited on Zenodo under open licences, plus a GOV.UK form. One document is in both
+DOCX and ODT.
+
+**The truth.** One note per file, drafted from the raw markup by a script that never imports the
+app's readers (lxml for HTML and EPUB, the XML parts for DOCX and ODT), then checked by hand.
+A note lists the file's headings in order, the first and last sentence of each section, its data
+tables by their first cell, its notes, references and lists, and the furniture present (menus,
+cookie banner, running heads, contents page), each named by a string it contains. What the markup
+cannot decide (which bold lines are headings, where a page's body starts) is a hand decision kept
+in [`truth/text-formats/hand.yaml`](truth/text-formats/hand.yaml). The notes were final on
+2026-12-05, before any reader change they measure.
+
+**The scores**, per file, then the mean over a format's files:
+
+| Column | Share of the note's … found in the output | Good |
+|---|---|---|
+| body | first and last sentences of each section (words in order; case, punctuation, markdown ignored) | high |
+| furniture | furniture strings | **low** |
+| headings | headings, as markdown heading lines | high |
+| heading precision | output heading lines that are a heading of the note | high |
+| grids | data tables, as markdown grids (by first cell) | high |
+| notes | footnote and endnote samples | high |
+
+The scorer also reports heading order, heading text found anywhere, table text found anywhere,
+grids that match no table (a layout table read as data), reference samples and encoding faults;
+each is defined in the scorer's docstring
+([`measure/text_formats.py`](measure/text_formats.py)).
+
+## Results
+
+**At `46fc674`, 2026-12-07**, all 32 files (29 from a clone; see *Re-run*), one run (the
+readers are deterministic):
+
+| Format (files) | Body | Furniture | Headings | Heading precision | Grids | Notes | Encoding faults |
+|---|---|---|---|---|---|---|---|
+| HTML (8) | 1.00 | 0.10 | 1.00 | 0.96 | 1.00 | 1.00 | 0 |
+| EPUB (6) | 1.00 | 0.80 | 1.00 | 0.97 | 1.00 | 1.00 | 0 |
+| DOCX (12) | 0.99 | 0.04 | 0.78 | 0.89 | 0.89 | 1.00 | 0 |
+| ODT (6) | 0.98 | 0.34 | 0.89 | 0.97 | 0.70 | 1.00 | 0 |
+
+**How it got here.** Before the 2026-12-07 reader work (`9d4b14b`) the same set scored, among
+others: ODT body 0.28 and headings 0.00 (KI-103: the reader kept only the text directly inside a
+paragraph), HTML and EPUB grids 0.00 (tables flattened a cell to a line), HTML furniture 0.46
+(Wikipedia kept 82% of its furniture strings), DOCX notes 0.20. Each cause and its fix is in the
+DEVLOG entries of 2026-12-07 and in ADR-072 for the wide tables (DOCX grids 0.87 → 0.89).
+
+**The quick subset** (14 files, `--quick`) at the same commit. Its levels differ from the full
+set's, because it holds the hard cases on purpose; what it is for is direction, and on every
+before and after run so far it moved the same way as the full set on every column.
+
+| Format (files) | Body | Furniture | Headings | Heading precision | Grids | Notes |
+|---|---|---|---|---|---|---|
+| HTML (4) | 1.00 | 0.06 | 1.00 | 0.95 | 1.00 | 1.00 |
+| EPUB (2) | 1.00 | 0.66 | 1.00 | 0.97 | 1.00 | 1.00 |
+| DOCX (4) | 0.98 | 0.00 | 0.75 | 0.74 | 0.80 | 1.00 |
+| ODT (4) | 0.99 | 0.00 | 0.83 | 0.98 | 0.65 | 1.00 |
+
+## Limitations
+
+**Of the readers**, by what the scores show:
+
+- **EPUB furniture 0.80.** Kept: the contents pages written into the books' text (all six books,
+  Pressbooks as well as Gutenberg). Project Gutenberg's licence header is a small part (0 to 0.4%
+  of a book's words); its closing licence is already absent.
+- **Bold-line headings in documents that also use a heading style** are missed: the bold-line
+  rule only fires in a document with no heading style at all. Three files: a genomics manuscript
+  (1 of 12 headings), the IPBES summary for policymakers (none of its front-matter labels and
+  section heads) and the GOV.UK form (1 of 3). One manuscript with no heading style finds 24% of
+  its italic headings and makes four false ones from bold comment lines in an R script.
+- **Grids in DOCX 0.89, ODT 0.70.** The tables not found as grids are two-column tables with a
+  paragraph-sized cell (kept as text by choice: a label beside a paragraph reads as well as a
+  grid), forms with merged cells, and a few where the note's first cell glues several
+  paragraphs and cannot match a grid that is there.
+- **ODT furniture 0.34** is almost all one file (1.00) whose running-header string also appears
+  in its body; one other keeps 3% of its furniture strings.
+- **Plain text is read as UTF-8 with undecodable bytes dropped**, silently: a Latin-1 `.txt`
+  loses its accented letters. Not measured.
+
+**Of the measure:**
+
+- **Unmeasured formats:** Markdown, plain text and RTF; the ten *pending* files (four journal
+  HTML pages, six EPUBs from Springer and Standard Ebooks) until they are saved by hand.
+- **A sample, not every sentence.** Body is the first and last sentence of each section; text
+  lost in the middle of a section is not seen. Lists are counted, not scored.
+- **Furniture also in the body counts as kept**, so a furniture share above zero is an upper bound.
+- **Small set.** With 6 to 12 files a format, one file moves a format's mean by 0.08 to 0.17.
+  Indicative, not a benchmark.
+
+## What could improve
+
+- **EPUB contents pages**: a block that is mostly links within the book is navigation, as the
+  DOCX and ODT readers already drop contents-styled lines. A format rule, not a source rule.
+- **Bold-line headings in mixed documents**: apply the bold-line test where the styled headings
+  are too few to be the document's structure, not only where there are none.
+- **Plain-text encoding**: detect the encoding (or say on the document page that bytes were
+  dropped) instead of dropping undecodable bytes silently.
+- **Merged-cell forms**: read a form's merged cells into a grid, or leave forms as text on
+  purpose and say so.
+
+## Next steps
+
+In the order the scores rank them (the cleaning plan, local `docs/plans/`):
+
+1. The EPUB contents-page rule; measure it on HTML and EPUB and check that no body sentence is
+   lost (body must stay at 1.00).
+2. Bold-line headings in mixed documents, on the three files above, watching heading precision.
+3. The ten pending files, then re-run the full set; add a Markdown, a plain-text (non-UTF-8) and
+   an RTF file to the set, with notes, so every supported format is measured.
+4. A middle-of-section sample in the notes (one sentence per section from the middle), so text
+   lost inside a section shows.
+
+## Re-run
+
+```bash
+uv run python -m evals.ingestion.measure fetch text-formats       # the 32 files, hash-checked
+uv run python -m evals.ingestion.measure text-formats --quick     # 14 files, about 3 seconds
+uv run python -m evals.ingestion.measure text-formats <label>     # all of them, about 11 seconds
+uv run python -m evals.ingestion.measure text-formats <label> --compare <earlier label>
+```
+
+`--only NAME ...` scores some files; `--dump` writes each reader output beside the scores, for
+reading; `--extractors FILE` reads with another copy of `extractors.py` (a `git show HEAD:` copy,
+for a before and after on identical files). Results go to `<corpus>/outputs/`. From a clone the
+three arXiv HTML papers have no note (their licence does not allow re-hosting the sentences a
+note quotes), so 29 files are scored and the HTML row covers 5 pages.
+
+Redrafting the notes (after a hand decision changes, or a new file joins the set):
+
+```bash
+uv run python -m evals.ingestion.measure.text_formats_notes            # all notes
+uv run python -m evals.ingestion.measure.text_formats_notes --out DIR  # into DIR, to compare
+```

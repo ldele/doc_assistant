@@ -1,0 +1,192 @@
+file: docx/zenodo-5078227-HardwareX Template_20210707.docx
+sha256: 087bc0db688ef39cbdceb2e61bcb397007a1a39202aac11101cf080c0605e770
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- no heading styles; bold lines read; the template's field labels and sections are headings, the closing reminder
+  and "Thank you!" are not
+- the same document as odt/zenodo-5078227-HardwareX Template_20210707.odt; both notes take this one heading list
+headings:
+- level: 0
+  text: HardwareX article template Version 2 (June 2021)
+  source: hand
+- level: 1
+  text: Still got questions?
+  source: hand
+- level: 1
+  text: Article title
+  source: hand
+- level: 1
+  text: Authors
+  source: hand
+- level: 1
+  text: Affiliations
+  source: hand
+- level: 1
+  text: Corresponding author’s email address and Twitter handle
+  source: hand
+- level: 1
+  text: Abstract
+  source: hand
+- level: 1
+  text: Keywords
+  source: hand
+- level: 1
+  text: Specifications table
+  source: hand
+- level: 1
+  text: Hardware in context
+  source: hand
+- level: 1
+  text: Hardware description
+  source: hand
+- level: 1
+  text: Design files
+  source: hand
+- level: 2
+  text: Design files summary
+  source: hand
+- level: 1
+  text: Bill of materials
+  source: hand
+- level: 2
+  text: Bill of materials summary
+  source: hand
+- level: 1
+  text: Build instructions
+  source: hand
+- level: 1
+  text: Operation instructions
+  source: hand
+- level: 1
+  text: Validation and characterization
+  source: hand
+- level: 1
+  text: Ethics statements
+  source: hand
+- level: 1
+  text: CRediT author statement
+  source: hand
+- level: 1
+  text: Acknowledgments
+  source: hand
+- level: 1
+  text: Author manuscript checklist
+  source: hand
+sections:
+- heading: HardwareX article template Version 2 (June 2021)
+  sentences: 14
+  first: 'Before you complete this template, a few important points to note:'
+  last: We have also developed a step-by-step video guide to help you complete this template accurately and increase
+    your chances of acceptance.
+- heading: Still got questions?
+  sentences: 7
+  first: Visit our Everything you need to know about HardwareX webpage or email us at hardwareX@elsevier.com
+  last: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    - - - - - - - - - - - -'
+- heading: Article title
+  sentences: 1
+  first: Please avoid acronyms and abbreviations where possible.
+- heading: Authors
+  sentences: 2
+  first: Please mark the corresponding author with (*)
+- heading: Affiliations
+  sentences: 1
+  first: Please include the full address of each author institution
+- heading: Corresponding author’s email address and Twitter handle
+  sentences: 2
+  first: 'If you have a Twitter handle, please add it here ‘twitter: @....’'
+- heading: Abstract
+  sentences: 4
+  first: Remember that the abstract is what readers see first in electronic abstracting & indexing services - make
+    it brief, specific, interesting and easy to understand.
+  last: If a research article refers to your hardware, cite that research article here.
+- heading: Keywords
+  sentences: 1
+  first: Add at least 3 keywords and a maximum of 6 keywords.
+- heading: Specifications table
+  sentences: 1
+  first: Please replace the italicized instructions in the right column of the table with the relevant information
+    about your hardware.
+- heading: Hardware in context
+  sentences: 1
+  first: Write a short description of the hardware and provide context, i.e., describe similar open hardware and
+    proprietary equipment in the field.
+- heading: Hardware description
+  sentences: 4
+  first: Describe your hardware, highlighting the customization rather than the steps involved in the procedure.
+  last: Add 3-5 bullet points which broadly explain to other researchers - inside or outside of the original user
+    community - how the hardware could help them, with either standard or novel laboratory tasks.
+- heading: Design files
+  sentences: 14
+  first: Your design files should be editable - see OSHWA’s open source definition of ‘Documentation’ for further
+    details.
+  last: Provide a description of the software and firmware and use extensive comments in the code.
+- heading: Design files summary
+  sentences: 3
+  first: Complete a separate row for each design file associated with your hardware (including the primary design
+    files).
+  last: For each design file listed in the summary table above, include a short description of the file below (just
+    one or two sentences per design file).
+- heading: Bill of materials
+  sentences: 3
+  first: If your bill of materials is long or complex, you can upload the details in an editable spreadsheet, e.g.,
+    ODS file type, Excel spreadsheet or PDF file, to an open access online location, such as the Open Science Framework
+    repository.
+  last: Alternatively, the bill of materials can be submitted alongside your manuscript as supplementary material.
+- heading: Bill of materials summary
+  sentences: 2
+  first: Complete a separate row for each component of your hardware – all components associated with a cost should
+    be listed and any empty rows should be deleted.
+  last: You can use this space for any additional descriptions of the materials used.
+- heading: Build instructions
+  sentences: 7
+  first: 'Provide detailed, step-by-step construction instructions for the submitted hardware:'
+  last: Clearly reference design files and component parts described in the Design file summary and the Bill of
+    materials summary.
+- heading: Operation instructions
+  sentences: 3
+  first: Provide detailed, step-by-step instructions for the safe and proper operation of the hardware.
+- heading: Validation and characterization
+  sentences: 5
+  first: Demonstrate the operation of the hardware and characterize its performance for a specific scientific application.
+  last: For example, load and operation time, spin speed, coefficient of variation, accuracy, precision, etc.
+- heading: Ethics statements
+  sentences: 8
+  first: HardwareX has ethical guidelines that all authors must comply with.
+  last: 'Note, the sex of the animals must be indicated, and, where appropriate, the influence (or association)
+    of sex on the results of the study:'
+- heading: CRediT author statement
+  sentences: 7
+  first: CRediT is in initiative that enables authors to share an accurate and detailed description of their diverse
+    contributions to a published work.
+  last: Please add a CRediT author statement for your data article here, using the categories listed on this webpage.
+- heading: Acknowledgments
+  sentences: 14
+  first: All contributors who do not meet the criteria for authorship should be listed in an acknowledgments section.
+  last: Additional Information for authors. (do not include these lines in your submission)
+- heading: Author manuscript checklist
+  sentences: 21
+  first: Is the subject of the submission under an open source license?
+  last: the instructions in this document (the text in italics), including this paragraph.
+tables:
+- rows: 8
+  cols: 2
+  first_cell: Hardware name
+- rows: 7
+  cols: 4
+  first_cell: Design file name
+- rows: 6
+  cols: 7
+  first_cell: Designator
+notes: {}
+references: null
+lists:
+  lists: null
+  items: 37
+furniture: []
+extras:
+  text_boxes: []
+  tracked_insertions: 0
+  tracked_deletions: 0
+flags: []

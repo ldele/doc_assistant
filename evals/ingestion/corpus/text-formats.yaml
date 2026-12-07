@@ -1,0 +1,304 @@
+about: 'Public HTML/EPUB/DOCX/ODT set for measuring the text-format readers (evals/ingestion/text-formats.md). Fetched for local measurement only, never re-hosted: python -m evals.ingestion.measure fetch text-formats. The owner approved the list on 2026-12-05.'
+user_agent: doc-assistant-format-eval/0.1 (extraction measurement)
+notes: "evals/ingestion/truth/text-formats/<format>/<file>.yaml, one per file, drafted by evals/ingestion/measure/text_formats_notes.py from the raw markup plus hand.yaml (the hand checks and heading decisions). Final for the 32 files on 2026-12-05, before any reader ran on them. Notes of files under a licence that does not allow re-hosting their sentences (arXiv's default) are kept in <corpus>/truth-local/ instead; the 10 pending files have none."
+files:
+- file: html/U01-plos-one.html
+  source: PLOS ONE
+  url: https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0359542
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 285894
+  sha256: fd6878ca943bab5606f487cff2292ed871882f2c685b636d2ff0e9b04b2adc2c
+- file: html/V04-frontiers.html
+  source: Frontiers in Psychology
+  url: https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2026.2008072/full
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 724952
+  sha256: b7f7203c34a79d52a0f7c5329591558cd2ced960c2138b3a2e9d392fe800e13f
+- file: html/U10-arxiv.html
+  source: arXiv HTML (LaTeXML)
+  url: https://arxiv.org/html/2609.38503
+  licence: arXiv
+  fetched: '2026-12-05'
+  size: 2874543
+  sha256: e54602ed91e5c57c9e19b06505d25f3eb0a051f2c0b57e2be859a7db6c9a9d11
+- file: html/V10-arxiv.html
+  source: arXiv HTML (LaTeXML)
+  url: https://arxiv.org/html/2610.39629
+  licence: arXiv
+  fetched: '2026-12-05'
+  size: 551404
+  sha256: 5d378bdfa298ebeb045058c3e6303f271e720fdbd718541ecee0b3372c2705ea
+- file: html/V12-arxiv.html
+  source: arXiv HTML (LaTeXML)
+  url: https://arxiv.org/html/2610.40766
+  licence: arXiv
+  fetched: '2026-12-05'
+  size: 388877
+  sha256: d988a2f3db83396ef9f823b52fd07597316e67dab28bc955cec3c618ff8dba60
+- file: html/wikipedia-retrieval-augmented-generation.html
+  source: Wikipedia
+  url: https://en.wikipedia.org/wiki/Retrieval-augmented_generation
+  licence: CC-BY-SA-4.0
+  fetched: '2026-12-05'
+  size: 277702
+  sha256: c7a67a62c7a080f3aed314844c3377d6d7d3f396987f665f0d3106b27c6e0245
+- file: html/python-tutorial-data-structures.html
+  source: Python documentation
+  url: https://docs.python.org/3/tutorial/datastructures.html
+  licence: PSF-2.0
+  fetched: '2026-12-05'
+  size: 111008
+  sha256: d2d71942d3400f079b8ce99a7785be3fc8a3f0f355be1b787b70b751813cae15
+- file: html/govuk-data-protection-in-schools.html
+  source: GOV.UK
+  url: https://www.gov.uk/guidance/data-protection-in-schools
+  licence: OGL-UK-3.0
+  fetched: '2026-12-05'
+  size: 76218
+  sha256: e3ecfb9d738a410a60be695243652c2d73f81ec5aa5a4f52439613dafcd284a6
+- file: epub/gutenberg-84-frankenstein.epub
+  source: Project Gutenberg (pglaf mirror)
+  url: https://gutenberg.pglaf.org/cache/epub/84/pg84-images-3.epub
+  licence: public-domain
+  fetched: '2026-12-05'
+  size: 440216
+  sha256: b6e688812023020349c0ea0810d1932709c56ce8d34a53cc966922da445ddcd1
+- file: epub/gutenberg-30155-relativity.epub
+  source: Project Gutenberg (pglaf mirror)
+  url: https://gutenberg.pglaf.org/cache/epub/30155/pg30155-images-3.epub
+  licence: public-domain
+  fetched: '2026-12-05'
+  size: 1060569
+  sha256: e3fad6f3765e47155ad8cfbe84a8687310bc019df889fca9ff0d792b320c3a01
+- file: epub/gutenberg-3300-wealth-of-nations.epub
+  source: Project Gutenberg (pglaf mirror)
+  url: https://gutenberg.pglaf.org/cache/epub/3300/pg3300-images-3.epub
+  licence: public-domain
+  fetched: '2026-12-05'
+  size: 947727
+  sha256: 52c8c5b9cc2b18d1edc87a326b76f0d8aee568932995d407083b394aaa9165ab
+- file: epub/gutenberg-33504-opticks.epub
+  source: Project Gutenberg (pglaf mirror)
+  url: https://gutenberg.pglaf.org/cache/epub/33504/pg33504-images-3.epub
+  licence: public-domain
+  fetched: '2026-12-05'
+  size: 1880284
+  sha256: 827566e3f6d02f35d9348cf7a9c4ed2ed3505bfe56955d658d0bb6be2cd0e6ce
+- file: epub/pressbooks-introduction-to-sociology.epub
+  source: BCcampus Pressbooks
+  url: https://opentextbc.ca/introductiontosociology/open/download?type=epub
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 920873
+  sha256: 0657653a2549dcb491221ea9e3ed4039a0a78551bfa7ebf6920788eb9932c2a8
+- file: epub/pressbooks-canadian-history-pre-confederation.epub
+  source: BCcampus Pressbooks
+  url: https://opentextbc.ca/preconfederation/open/download?type=epub
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 10770670
+  sha256: c9bffcd518d6f6fed8c6bf5962c4043a4f357497f5de2364a83918e07f408f60
+- file: docx/zenodo-31765-10RulesIdentifiers_MS_2015-09-24_Final_Clean.docx
+  source: 'Zenodo record 31765: 10 Simple rules for design, provision, and reuse of identifiers for web-based life
+    science data'
+  url: https://zenodo.org/api/records/31765/files/10RulesIdentifiers_MS_2015-09-24_Final_Clean.docx/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 130459
+  sha256: d27cb6868923246393d72274da8959142a68e7112446b6943cc7cbdf6851dec7
+  md5_checked: true
+- file: docx/zenodo-7521410-DIRECT_GenomicsPaper_AuthorsVersion.docx
+  source: 'Zenodo record 7521410: QTL summary statistics from the DIRECT consortium'
+  url: https://zenodo.org/api/records/7521410/files/DIRECT_GenomicsPaper_AuthorsVersion.docx/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 1269290
+  sha256: 71c6d6c73f6c967417054aba97afd347cc31d3367d4e240b82345e5232dbb054
+  md5_checked: true
+- file: docx/zenodo-21837443-Northeast_LSOG_Manuscript_FINAL.docx
+  source: 'Zenodo record 21837443: Late-successional and old-growth forest across the Northeast: definition, mapping,
+    temporal (in)stability, and the consolidated regional product archive'
+  url: https://zenodo.org/api/records/21837443/files/Northeast_LSOG_Manuscript_FINAL.docx/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 8570714
+  sha256: a4c78082669e701b4fb30b7bd439584b705ae698cc46b1cecaf97acdd205b4f8
+  md5_checked: true
+- file: docx/zenodo-7763870-Manuscript-GffTchadSpatial-RecommendedPCIZool.docx
+  source: 'Zenodo record 7763870: Population genetics of Glossina fuscipes fuscipes from southern Chad'
+  url: https://zenodo.org/api/records/7763870/files/Manuscript-GffTchadSpatial-RecommendedPCIZool.docx/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 8050942
+  sha256: a7c8f81fbeb72772afa46d1ec760b272da74b5e785ee3a3c87c89a1ca22f5d13
+  md5_checked: true
+- file: docx/zenodo-11254974-Summary for policymakers_IPBES IAS Assessment.docx
+  source: 'Zenodo record 11254974: IPBES Invasive Alien Species Assessment: Summary for Policymakers'
+  url: https://zenodo.org/api/records/11254974/files/Summary%20for%20policymakers_IPBES%20IAS%20Assessment.docx/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 10852513
+  sha256: 0d8e42719d08e82feddc66297d9ffd968e10bb6320361086ad227da250e574ad
+  md5_checked: true
+- file: docx/zenodo-4623713-Report_NPOS_F_Data_Stewardship_V1.1_20210319.docx
+  source: 'Zenodo record 4623713: Professionalising data stewardship in the Netherlands. Competences, training and
+    education. Dutch roadmap towards national implementation of FAIR data stewardship'
+  url: https://zenodo.org/api/records/4623713/files/Report_NPOS_F_Data_Stewardship_V1.1_20210319.docx/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 8184619
+  sha256: 19fa9fa4e261a24346ecb860a0e6b8195e325528d3bdee4b1a4926bcbd6b766f
+  md5_checked: true
+- file: docx/zenodo-7225070-Report_FAIR Data Steward in Lifesciences_v4.docx
+  source: 'Zenodo record 7225070: Final report: Towards FAIR data steward as profession for the lifesciences. Report
+    of a ZonMw funded collaborative approach built on existing expertise'
+  url: https://zenodo.org/api/records/7225070/files/Report_FAIR%20Data%20Steward%20in%20Lifesciences_v4.docx/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 1096506
+  sha256: 978d20d4189c6699f81d75f3484aa7e4c8d486f863859de7d81f5c740cf1c2cc
+  md5_checked: true
+- file: docx/zenodo-8420533-Covid-NMA Cochrane master protocol_0809.docx
+  source: 'Zenodo record 8420533: Interventions for preventing and treating COVID-19: living systematic reviews
+    and network meta-analyses'
+  url: https://zenodo.org/api/records/8420533/files/Covid-NMA%20Cochrane%20master%20protocol_0809.docx/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 77759
+  sha256: c8c96531f2e5752e745fa0904e6fc9341b523dd8d06b82234b04a51efc5f7ee1
+  md5_checked: true
+- file: docx/zenodo-10050961-Cochrane Qualitative Evidence Syntheses-  Protocol and review template v1.4b 6th Oct
+    2023.docx
+  source: 'Zenodo record 10050961: Cochrane Qualitative Evidence Syntheses:  Protocol and review template v1.4'
+  url: https://zenodo.org/api/records/10050961/files/Cochrane%20Qualitative%20Evidence%20Syntheses-%20%20Protocol%20and%20review%20template%20v1.4b%206th%20Oct%202023.docx/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 1027635
+  sha256: 2315d09c62e17ce5fdc10cdade1959186db1db4d8b3112bbd80660d23b1bc7fd
+  md5_checked: true
+- file: docx/zenodo-19064496-WUR_DMprotocol_TemplateAndGuidance_20240317_v13-01.docx
+  source: 'Zenodo record 19064496: WUR data management protocol template + guidance'
+  url: https://zenodo.org/api/records/19064496/files/WUR_DMprotocol_TemplateAndGuidance_20240317_v13-01.docx/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 228886
+  sha256: 88b60feee855ec840adfb1082e49f2d4389cdce101f42f747fe44bedb69e1a35
+  md5_checked: true
+- file: docx/zenodo-24270097-Peer_Review_File_Response_to_Reviewers_v45.docx
+  source: 'Zenodo record 24270097: Genome of Streptococcus iniae SIKU01 and reverse vaccinology dataset with conservation
+    metadata across 90 isolates'
+  url: https://zenodo.org/api/records/24270097/files/Peer_Review_File_Response_to_Reviewers_v45.docx/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 71526
+  sha256: d995d43f9fa8def2863a490ab2fa53b7bd92a33e85161b8f47e26017cc134078
+  md5_checked: true
+- file: docx/zenodo-5078227-HardwareX Template_20210707.docx
+  source: 'Zenodo record 5078227: HardwareX manuscript templates'
+  url: https://zenodo.org/api/records/5078227/files/HardwareX%20Template_20210707.docx/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 43728
+  sha256: 087bc0db688ef39cbdceb2e61bcb397007a1a39202aac11101cf080c0605e770
+  md5_checked: true
+- file: odt/zenodo-5078227-HardwareX Template_20210707.odt
+  source: 'Zenodo record 5078227: HardwareX manuscript templates'
+  url: https://zenodo.org/api/records/5078227/files/HardwareX%20Template_20210707.odt/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 52843
+  sha256: 6e16b63e3d89c0538ad68f1a87293de874a59b352aa5432a25bfcbf912fa3c72
+  md5_checked: true
+- file: odt/zenodo-8064102-2023-06-21_DefiningOI_Goudarzi_IOI.odt
+  source: 'Zenodo record 8064102: Defining Open Scholarly Infrastructure: A Review of Relevant Literature'
+  url: https://zenodo.org/api/records/8064102/files/2023-06-21_DefiningOI_Goudarzi_IOI.odt/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 330637
+  sha256: ed013b2fd3bc08c5781b8b096daefa5421c9260210d369c9dcbb9f6eb9c1d52c
+  md5_checked: true
+- file: odt/zenodo-14013060-[DRAFT WITH REVIEWER COMMENTS] The Cost and Price of Public Access to Scholarly Publications
+    A Synthesis.odt
+  source: 'Zenodo record 14013060: The Cost and Price of Public Access to Scholarly Publications:  A Synthesis'
+  url: https://zenodo.org/api/records/14013060/files/%5BDRAFT%20WITH%20REVIEWER%20COMMENTS%5D%20The%20Cost%20and%20Price%20of%20Public%20Access%20to%20Scholarly%20Publications%20A%20Synthesis.odt/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 2013294
+  sha256: 05066fd8e06108b8263a95ade4179fad66e6c09829e8e83591c68281d6b1cf80
+  md5_checked: true
+- file: odt/zenodo-3909977-Kenya Country Scan_Draft.odt
+  source: 'Zenodo record 3909977: EdTech in Kenya: A Rapid Scan'
+  url: https://zenodo.org/api/records/3909977/files/Kenya%20Country%20Scan_Draft.odt/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 818288
+  sha256: 48018bc7bed91a5833e22d6c2f75ed0db92703c0c432f9f7c38303a85d89b00d
+  md5_checked: true
+- file: odt/zenodo-13225792-d2.1-reproducible-fair-digital-objects-for-workflows.odt
+  source: 'Zenodo record 13225792: EuroScienceGateway D2.1: Reproducible FAIR Digital Objects for Workflows'
+  url: https://zenodo.org/api/records/13225792/files/d2.1-reproducible-fair-digital-objects-for-workflows.odt/content
+  licence: CC-BY-4.0
+  fetched: '2026-12-05'
+  size: 2682747
+  sha256: 1e07f0162e6e82c30fcaea8823f49e98c2b9c7e48ed375594cd5c33b1a6addc0
+  md5_checked: true
+- file: odt/govuk-consultation-response-form.odt
+  source: GOV.UK
+  url: https://assets.publishing.service.gov.uk/media/6317366b8fa8f5021e8189ba/Consultation_Response_Form_.odt
+  licence: OGL-UK-3.0
+  fetched: '2026-12-05'
+  size: 13124
+  sha256: 51079334adc04f402c201c44f624b9cb88746049b66faee558dcc61ed4a326ba
+pending:
+- file: html/U04-pmc.html
+  source: PubMed Central
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC13630383/
+  licence: CC-BY-4.0
+  status: refused to an automated client (bot-check page); owner to save by hand
+- file: html/U07-bmc.html
+  source: BMC (SpringerLink)
+  url: https://link.springer.com/article/10.1186/s12889-026-29675-1
+  licence: CC-BY-4.0
+  status: refused to an automated client (bot-check page); owner to save by hand
+- file: html/V01-scientific-reports.html
+  source: Scientific Reports
+  url: https://www.nature.com/articles/s41598-026-75061-7
+  licence: CC-BY-4.0
+  status: refused to an automated client (bot-check page); owner to save by hand
+- file: html/V09-nature-communications.html
+  source: Nature Communications
+  url: https://www.nature.com/articles/s41467-026-78393-0
+  licence: CC-BY-4.0
+  status: refused to an automated client (bot-check page); owner to save by hand
+- file: epub/springer-bayes-factors-forensic.epub
+  source: Springer open access
+  url: https://link.springer.com/download/epub/10.1007/978-3-031-09839-0.epub
+  licence: CC-BY-4.0
+  status: refused to an automated client (size 3038 != 5139384); owner to save by hand
+- file: epub/springer-statistical-population-genomics.epub
+  source: Springer open access
+  url: https://link.springer.com/download/epub/10.1007/978-1-0716-0199-0.epub
+  licence: CC-BY-4.0
+  status: refused to an automated client (size 3038 != 31362925); owner to save by hand
+- file: epub/standard-ebooks-frankenstein.epub
+  source: 'Standard Ebooks: Frankenstein'
+  url: https://standardebooks.org/ebooks/mary-shelley/frankenstein
+  licence: CC0-1.0
+  status: download needs a one-time link; owner to save by hand
+- file: epub/standard-ebooks-the-origin-of-species.epub
+  source: 'Standard Ebooks: The Origin of Species'
+  url: https://standardebooks.org/ebooks/charles-darwin/the-origin-of-species
+  licence: CC0-1.0
+  status: download needs a one-time link; owner to save by hand
+- file: epub/standard-ebooks-the-art-of-war.epub
+  source: 'Standard Ebooks: The Art of War (Giles)'
+  url: https://standardebooks.org/ebooks/sun-tzu/the-art-of-war/lionel-giles
+  licence: CC0-1.0
+  status: download needs a one-time link; owner to save by hand
+- file: epub/standard-ebooks-flatland.epub
+  source: 'Standard Ebooks: Flatland'
+  url: https://standardebooks.org/ebooks/edwin-a-abbott/flatland
+  licence: CC0-1.0
+  status: download needs a one-time link; owner to save by hand

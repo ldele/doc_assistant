@@ -1,0 +1,256 @@
+file: docx/zenodo-8420533-Covid-NMA Cochrane master protocol_0809.docx
+sha256: c8c96531f2e5752e745fa0904e6fc9341b523dd8d06b82234b04a51efc5f7ee1
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- headings from heading styles, levels 0-4 as styled
+- U+FEFF characters sit inside words in the body; the note drops them, as a reader sees none
+title_paragraph: 'Interventions for preventing and treating COVID-19: living systematic reviews and network meta-analyses'
+headings:
+- level: 0
+  text: 'Interventions for preventing and treating COVID-19: living systematic reviews and network meta-analyses'
+- level: 1
+  text: Authors
+- level: 1
+  text: Background
+- level: 2
+  text: Description of the condition
+- level: 2
+  text: Description of the intervention
+- level: 2
+  text: How the intervention might work
+- level: 2
+  text: Why it is important to do this review
+- level: 1
+  text: Objectives
+- level: 1
+  text: Methods
+- level: 2
+  text: General principles
+- level: 3
+  text: Steering committee
+- level: 3
+  text: Process and quality control
+- level: 3
+  text: Evolution of the protocol over time
+- level: 2
+  text: Criteria for considering studies for this review
+- level: 3
+  text: Types of studies
+- level: 3
+  text: Types of participants
+- level: 3
+  text: Types of interventions
+- level: 3
+  text: Types of outcome measures
+- level: 4
+  text: Primary outcomes
+- level: 4
+  text: Secondary outcomes
+- level: 2
+  text: Search methods for identification of studies
+- level: 3
+  text: Electronic searches
+- level: 2
+  text: Data collection and analysis
+- level: 3
+  text: Selection of studies
+- level: 3
+  text: Data extraction and management
+- level: 3
+  text: Assessment of risk of bias in included studies
+- level: 3
+  text: Measures of treatment effect
+- level: 3
+  text: Unit of analysis issues
+- level: 3
+  text: Dealing with missing data
+- level: 3
+  text: Assessment of heterogeneity and transitivity
+- level: 3
+  text: Assessment of reporting biases
+- level: 3
+  text: Data synthesis
+- level: 3
+  text: Subgroup analysis and investigation of heterogeneity and incoherence
+- level: 3
+  text: Sensitivity analysis
+- level: 1
+  text: Acknowledgements
+- level: 1
+  text: References
+- level: 1
+  text: Appendices
+sections:
+- heading: 'Interventions for preventing and treating COVID-19: living systematic reviews and network meta-analyses'
+  sentences: 0
+- heading: Authors
+  sentences: 61
+  first: Isabelle Boutron1,2, Anna Chaimani1,2, Joerg J Meerpohl3,4, Asbjørn Hróbjartsson5, Declan Devane6, Gabriel
+    Rada7, David Tovey2, Giacomo Grasselli8,9, Philippe Ravaud1,2 and the COVID-NMA consortium
+  last: Laboratoire d'Informatique pour la Mécanique et les Sciences de l'Ingénieur (LIMSI), CNRS, France
+- heading: Background
+  sentences: 0
+- heading: Description of the condition
+  sentences: 7
+  first: In December 2019, a novel coronavirus outbreak was documented in Wuhan, Hubei Province, China.
+  last: Although frail older patients are at higher risk, young and otherwise healthy patients can have severe forms
+    as well (Report of the WHO-China Joint Mission on Coronavirus Disease 2019 (COVID-19), 2020).
+- heading: Description of the intervention
+  sentences: 8
+  first: To address this pandemic, researchers are working to accelerate the development of preventive and therapeutic
+    interventions.
+  last: The different research questions will be addressed in detail in specific sub-protocols of this ‘master’
+    protocol.
+- heading: How the intervention might work
+  sentences: 1
+  first: Descriptions will be provided in the specific sub-protocols.
+- heading: Why it is important to do this review
+  sentences: 6
+  first: This emerging situation requires the optimal planning and conduct of trials as well as strategies for the
+    appropriate translation of research into practice.
+  last: Here we describe the protocol for the evidence synthesis.
+- heading: Objectives
+  sentences: 5
+  first: To assess and rank where appropriate the relative effects of interventions for the prevention and treatment
+    of COVID-19.
+  last: All our results are made publicly available on a website (https://covid-nma.com/) updated every week.
+- heading: Methods
+  sentences: 0
+- heading: General principles
+  sentences: 7
+  first: Our goal is to provide decision makers a complete, high-quality and up-to-date synthesis of evidence as
+    soon as results are available.
+  last: The updated synthesis will be reported at least every week and all results available on a website https://covid-nma.com/.
+- heading: Steering committee
+  sentences: 3
+  first: A steering committee of epidemiologists, methodologists, statisticians and clinicians with content expertise
+    will be set-up.
+  last: Changes in the protocol could consist for example of changes in the search strategy, eligibility criteria
+    (e.g., study design), research questions for the pairwise meta-analyses, outcomes.
+- heading: Process and quality control
+  sentences: 11
+  first: 'To standardize the process and ensure both rapidity and quality, we will proceed as follow:'
+  last: We will set-up working groups on different domains to improve our process such as a specific working group
+    with trialists; a working group with guideline developers.
+- heading: Evolution of the protocol over time
+  sentences: 2
+  first: The process will also evolve over time according to the new knowledge available regarding Covid-19.
+  last: The steering committee will systematically discuss and achieve consensus on the changes of protocol proposed.
+- heading: Criteria for considering studies for this review
+  sentences: 0
+- heading: Types of studies
+  sentences: 6
+  first: The criteria for study selection have evolved.
+  last: We have no restriction on language.
+- heading: Types of participants
+  sentences: 1
+  first: The type of participants will be described in each sub-protocol.
+- heading: Types of interventions
+  sentences: 9
+  first: For each research question, we will consider different interventions.
+  last: Interventions will be described in each sub-protocol.
+- heading: Types of outcome measures
+  sentences: 3
+  first: We based our outcome selection on the CORE outcome sets developed by the WHO (WHO Working Group on the
+    Clinical Characterization of COVID-19 infection) and on the meta-COS for research in COVID-19 hospitalized patients
+    identified through the COMET initiative (http://www.comet-initiative.org/Studies/Details/1538).
+  last: The primary and secondary outcomes will be defined in the specific sub-protocol for each research question
+- heading: Primary outcomes
+  sentences: 1
+- heading: Secondary outcomes
+  sentences: 1
+- heading: Search methods for identification of studies
+  sentences: 21
+  first: For this review, it is crucial that we identify relevant results as rapidly as possible.
+  last: We will also search the FDA website to identify FDA approval documents.
+- heading: Electronic searches
+  sentences: 1
+  first: Details are available in Appendix 2 and a description of the L.OVE platform in Appendix 3.
+- heading: Data collection and analysis
+  sentences: 3
+  first: Our aim is to update the synthesis at least every week.
+  last: The updated synthesis will be reported at least every week.
+- heading: Selection of studies
+  sentences: 6
+  first: We search and screen the citations retrieved on a daily basis.
+  last: Secondary sources are screened by one reviewer once a week.
+- heading: Data extraction and management
+  sentences: 21
+  first: All data will be extracted in duplicate, with consensus in case of disagreement.
+  last: Once a week, all the data for new studies, or updates of studies previously identified are sent to the statistical
+    analysis team who will perform the relevant analyses and update the forest plots available online weekly.
+- heading: Assessment of risk of bias in included studies
+  sentences: 21
+  first: Each study will be assessed with the Cochrane 'Risk of bias 2' (RoB 2) tool for randomized controlled trials
+    (Sterne 2019).
+  last: The domains of imprecision, heterogeneity and incoherence use a pre-specified clinically important size
+    of effect to specify the margin of clinical equivalence between two interventions.
+- heading: Measures of treatment effect
+  sentences: 1
+  first: Details will be provided in each sub-protocol.
+- heading: Unit of analysis issues
+  sentences: 1
+  first: Details will be provided in each sub-protocol.
+- heading: Dealing with missing data
+  sentences: 3
+  first: For missing outcome data, we will extract the number of participants who dropped out before the completion
+    of the study and how missing outcome data were handled by the study authors.
+  last: To assess the potential impact of missing outcome data on the results, we will conduct sensitivity analyses,
+    making different assumptions.
+- heading: Assessment of heterogeneity and transitivity
+  sentences: 9
+  first: At each update, we will first generate descriptive statistics for study and population characteristics
+    to show the available comparisons, the amount of information and the distribution of important clinical and
+    methodological variables (such as age, disease severity, comorbidities, location etc.).
+  last: We will also investigate whether different studies similarly define the interventions forming the nodes
+    of the networks.
+- heading: Assessment of reporting biases
+  sentences: 5
+  first: We will assess the selective non-reporting or under-reporting of results in the studies identified according
+    to the framework proposed in Chapter 13 of the Cochrane Handbook (Higgins et al., 2019).
+  last: If publication bias is suspected, we will apply selection models that make assumptions about the probability
+    of publication based on the study results (Mavridis et al., 2014).
+- heading: Data synthesis
+  sentences: 18
+  first: The main analysis will include RCTs only.
+  last: Tests for incoherence are known to have low power, so we will interpret the results of the tests with caution.
+- heading: Subgroup analysis and investigation of heterogeneity and incoherence
+  sentences: 1
+  first: Pre-specified subgroup analyses will be detailed in each subprotocol.
+- heading: Sensitivity analysis
+  sentences: 2
+  first: We will perform sensitivity analyses by 1) excluding studies at high risk of bias, 2) excluding preprints.
+  last: We will also run the analyses using the number of participants analyzed instead of those randomized as well
+    as by incorporating uncertainty in our missing outcome data assumptions (Chaimani et al., 2018; Mavridis et
+    al., 2015; White et al., 2008).
+- heading: Acknowledgements
+  sentences: 1
+  first: This work received some funding from the Agence Nationale de la Recherche (ANR), the World Health Organization
+    (WHO), the German Federal Ministry of Health, Cochrane France, the Center of Research in Epidemiology and StatisticS
+    (CRESS), the Centre d’Epidémiologie Clinique (GHU Cochin, Hôtel Dieu), Assistance Publique Hôpitaux de Paris
+    (APHP) and Université de Paris and the CNRS (Centre National de la Recherche Scientifique).
+- heading: References
+  sentences: 118
+  first: Bucher, H.C., Guyatt, G.H., Griffith, L.E., Walter, S.D., 1997.
+  last: A Candidate Core Outcome Measure Set for Clinical Research During the SARS-CoV-2/COVID-19 Pandemic. submitted.
+- heading: Appendices
+  sentences: 133
+  first: Changes in criteria for considering types of studies
+  last: Other articles This category displays all articles not yet classified or not fulfilling the definitions
+    for the categories above.
+tables:
+- rows: 12
+  cols: 2
+  first_cell: RCT Search Strategy
+notes: {}
+references: null
+lists:
+  lists: null
+  items: 112
+furniture: []
+extras:
+  text_boxes: []
+  tracked_insertions: 0
+  tracked_deletions: 0
+flags: []

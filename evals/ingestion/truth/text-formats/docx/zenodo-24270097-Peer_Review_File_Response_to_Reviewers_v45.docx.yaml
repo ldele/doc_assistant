@@ -1,0 +1,253 @@
+file: docx/zenodo-24270097-Peer_Review_File_Response_to_Reviewers_v45.docx
+sha256: d995d43f9fa8def2863a490ab2fa53b7bd92a33e85161b8f47e26017cc134078
+drafted: formats_notes.py from the raw markup (lxml); none of the app's readers
+hand_edited: true
+checked:
+- headings from heading styles (title, Reviewer 1-2, each numbered comment)
+- first and last sentences of four sections read against the document
+title_paragraph: Point-by-point response to the reviewers
+headings:
+- level: 0
+  text: Point-by-point response to the reviewers
+- level: 1
+  text: Reviewer 1
+- level: 2
+  text: R1.1 The conservation gate is reversed in the supplied ranking code
+- level: 2
+  text: R1.2 The submitted code package is not executable or complete
+- level: 2
+  text: R1.3 Epitope homology is described as epitope prediction and the code contradicts the Methods
+- level: 2
+  text: R1.4 The claimed QbD/manufacturability framework is a heuristic ranking, not a validated process design
+- level: 2
+  text: R1.5 pDNA filtering, CAI interpretation, and final survivor reporting are internally inconsistent
+- level: 2
+  text: R1.6 Candidate biology is under-filtered for a reverse-vaccinology claim
+- level: 2
+  text: R1.7 Counts and labels in the supplementary workbooks require reconciliation
+- level: 2
+  text: R1 “Required minimum revision package”
+- level: 1
+  text: Reviewer 2
+- level: 2
+  text: R2.1 Novelty of the QbD framework
+- level: 2
+  text: R2.2 Rationale and sensitivity of the thresholds
+- level: 2
+  text: R2.3 Limitations of the manufacturability predictions
+- level: 2
+  text: R2.4 Additional immunoinformatic analyses
+- level: 2
+  text: R2.5 Using a single reference genome for candidate prioritization
+- level: 1
+  text: Reviewer 3
+- level: 2
+  text: R3.1 “Complete circular genome” from short reads
+- level: 2
+  text: 'R3.2 Scope: Data Descriptor, QbD reframing'
+- level: 2
+  text: R3.3 Numerical inconsistency in Figure 3b
+- level: 2
+  text: R3.4 IEDB bias towards mammalian systems; peripheral isolates and the pangenome
+- level: 2
+  text: R3.5 SIKU02–SIKU05
+- level: 2
+  text: R3.6 SNIPPY citation; cellulose-binding-module length
+- level: 2
+  text: R3.7 CAI worked example
+- level: 2
+  text: R3.8 HDBSCAN minPts = 40; are the M1 cutoffs community standards?
+- level: 2
+  text: R3.9 Legibility of figures
+- level: 2
+  text: R3.10 Dependency list for the ranking script
+- level: 1
+  text: Appendix A. Reconciliation of original and revised analyses
+sections:
+- heading: Point-by-point response to the reviewers
+  sentences: 7
+  first: 'Manuscript: Genome of Streptococcus iniae SIKU01 and reverse vaccinology dataset with conservation metadata
+    across 90 isolates (revised version v45).'
+  last: Numbers quoted here were checked against the deposited Data files 1–3.
+- heading: Reviewer 1
+  sentences: 7
+  first: “The genome sequence is an Illumina-only, reference-guided reconstruction with manually reinserted repetitive
+    regions, yet it is repeatedly called a complete circular genome.
+  last: 'Each of the three points is answered below: the genome terminology under Reviewer 3, comment 1 (and “Required
+    minimum revision package”); the entropy direction under comment 1; the reproducibility and the epitope parameters
+    under comments 2 and 3.'
+- heading: R1.1 The conservation gate is reversed in the supplied ranking code
+  sentences: 43
+  first: “The Methods define H.norm = 0 as fully conserved and H.norm = 1 as maximally variable, then state that
+    the inverted score (1 − H.norm) must be at least 0.98.
+  last: Enolase, GAPDH, and GroEL each had median H.norm = 1.000.
+- heading: R1.2 The submitted code package is not executable or complete
+  sentences: 49
+  first: “S10_generate_MSAs_for_conservation.py is named in the manuscript but absent from the archive.
+  last: Historical ranking scripts and superseded intermediate outputs are retained only for reproducibility and
+    provenance where indicated and should not be treated as the current rule authority.
+- heading: R1.3 Epitope homology is described as epitope prediction and the code contradicts the Methods
+  sentences: 62
+  first: “The analysis searches the complete SIKU01 proteome against an IEDB-derived peptide FASTA using DIAMOND.
+  last: IEDB is dominated by human and mouse antigen-receptor data, with little to no teleost MHC binding information;
+    peptide-homology matches were therefore treated as cross-species evidence[56]. […] Teleosts nevertheless differ
+    from mammals in MHC organisation and antigen-processing machinery, most strikingly in the loss of MHC class
+    II and CD4 in Atlantic cod (Gadus morhua) [159], and mammalian immunological paradigms transfer to fish only
+    partially[160]. […]
+- heading: R1.4 The claimed QbD/manufacturability framework is a heuristic ranking, not a validated process design
+  sentences: 80
+  first: “The route-specific rules are expert-chosen cutoffs applied to sequence-derived descriptors.
+  last: Comparative testing across additional S. iniae strains would also be valuable[9,17,18].
+- heading: R1.5 pDNA filtering, CAI interpretation, and final survivor reporting are internally inconsistent
+  sentences: 61
+  first: “The manuscript presents sequential mandatory gates and final pools of 57 (tilapia) and 65 (zebrafish).
+  last: In total, the final route-specific outcomes were 85 candidates for silica affinity, 515 for cellulose affinity,
+    387 for AEX, 118 for CEX and 363 for each of the two pDNA routes (Table 9; Data file 3, sheet ‘final_route_outcomes’).
+- heading: R1.6 Candidate biology is under-filtered for a reverse-vaccinology claim
+  sentences: 50
+  first: “The workflow rewards known peptide matches and literature mentions but does not consistently require surface
+    exposure, secretion, lack of multiple transmembrane helices, absence of cytoplasmic housekeeping localization,
+    lack of host homology, or safety screens. […] A 10% identity peptide hit can further amplify non-specific evidence.
+  last: This distinction reflects the manufacturing-oriented scope of the prioritization and the differing requirements
+    of recombinant-protein and pDNA vaccine routes.
+- heading: R1.7 Counts and labels in the supplementary workbooks require reconciliation
+  sentences: 72
+  first: “Sheet S27 has 822 data rows […] although its description states n = 1,101.
+  last: Across 55 descriptor pairs shared by the full proteome and core subset, correlation coefficients were closely
+    concordant (Pearson r = 0.998), supporting the consistency of the descriptor relationships across both populations
+    (Data file 1, sheets ‘Descriptor_correlations’, ‘Descriptor_multimodality’, ‘GRAVY_localization_test’ and ‘Panel_pairwise_correlations’).
+- heading: R1 “Required minimum revision package”
+  sentences: 0
+- heading: Reviewer 2
+  sentences: 0
+- heading: R2.1 Novelty of the QbD framework
+  sentences: 20
+  first: “Since many of the selection criteria […] are widely used in computational protein prioritization, the
+    manuscript should better distinguish the methodological innovation from the application of existing physicochemical
+    descriptors.”
+  last: The framework identifies conserved, experimentally grounded candidates with predicted compatibility for
+    practical vaccine production, without establishing protective efficacy or measured manufacturing cost before
+    empirical validation.
+- heading: R2.2 Rationale and sensitivity of the thresholds
+  sentences: 21
+  first: “It would be helpful to clarify whether these cut-off values are derived from previous literature, experimental
+    evidence, or expert judgment.
+  last: For the silica route, the magnitude-based net charge (z) criterion (z ≤ −15 at pH 7.0) was applied as a
+    screen; no experimental optimum was established for the cutoff. […] A direction-based alternative, such as pI
+    below the loading pH, could identify net-negative cargo without a magnitude cutoff; future sensitivity analyses
+    could compare these two representations. […]
+- heading: R2.3 Limitations of the manufacturability predictions
+  sentences: 24
+  first: The manufacturability assessment is now stated to be an in silico assessment and not an experimentally
+    validated manufacturing outcome (Discussion), and the Methods describe the criteria as heuristic preferences,
+    not as established predictors of expression or purification performance; molecular weight, pI, charge, hydrophobicity,
+    instability, transmembrane topology and related descriptors support comparative prioritization, but expression
+    yield, solubility, purification behaviour, stability, aggregation and formulation performance require experimental
+    evaluation.
+  last: Comparative testing across additional S. iniae strains would also be valuable[9,17,18].
+- heading: R2.4 Additional immunoinformatic analyses
+  sentences: 22
+  first: The Discussion now addresses antigenicity, allergenicity, toxicity and adhesin prediction.
+  last: Finally, PASA and surface-exposure metrics were intentionally omitted to maintain the predefined analytical
+    scope; future inclusion could add a structure-based measure of residue exposure, distinguishing surface-accessible
+    from buried conserved regions and thereby refining antigen-accessibility prioritization.
+- heading: R2.5 Using a single reference genome for candidate prioritization
+  sentences: 21
+  first: Carriage and sequence variability were evaluated across the 90-genome panel, while the molecular and biophysical
+    descriptors were calculated from the SIKU01 sequence because the pipeline ranks the specific candidate sequence
+    available from the laboratory strain and intended for expression and purification.
+  last: It was therefore used as a proxy for filtering out broadly variable proteins rather than as a complete representation
+    of residue-level conservation or functional importance.
+- heading: Reviewer 3
+  sentences: 0
+- heading: R3.1 “Complete circular genome” from short reads
+  sentences: 44
+  first: “It is highly unlikely that a complete, closed circular bacterial genome can be resolved strictly from
+    short reads […].
+  last: 'Genome assembly and annotation of Streptococcus iniae strain SIKU01. (a) Assembly workflow from WGS reads
+    to the SIKU01 chromosome, combining de novo and reference-guided assembly; five isolates (SIKU01–SIKU05) were
+    sequenced and the SIKU01 dataset was carried through to the final assembly: 2,091,102 bp, 2,004 genes and 1,855
+    protein-coding CDS. […]'
+- heading: 'R3.2 Scope: Data Descriptor, QbD reframing'
+  sentences: 27
+  first: “Reframe the QbD scoring metrics as predicted metadata to be used for future empirical testing, not as
+    a proven stand-alone analytical methodology.”
+  last: Comparative testing across additional S. iniae strains would also be valuable[9,17,18].
+- heading: R3.3 Numerical inconsistency in Figure 3b
+  sentences: 25
+  first: “[…] the intermediate CAI-gate survivor counts of 186 and 188 are plotted in the same axis with the final
+    M2-filtered counts for the protein routes (20/49/98/100) in Figure 3b. […] Please change the pDNA bars in Figure
+    3b to the correct final numbers (57 and 65), or re-label.”
+  last: In total, the final route-specific outcomes were 85 candidates for silica affinity, 515 for cellulose affinity,
+    387 for AEX, 118 for CEX and 363 for each of the two pDNA routes (Table 9; Data file 3, sheet ‘final_route_outcomes’).
+- heading: R3.4 IEDB bias towards mammalian systems; peripheral isolates and the pangenome
+  sentences: 65
+  first: “[…] The asian seabass and other teleost fish have unique MHC repertoires and antigen-processing mechanisms.
+  last: Teleosts nevertheless differ from mammals in MHC organisation and antigen-processing machinery, most strikingly
+    in the loss of MHC class II and CD4 in Atlantic cod (Gadus morhua) [159], and mammalian immunological paradigms
+    transfer to fish only partially[160]. […]
+- heading: R3.5 SIKU02–SIKU05
+  sentences: 23
+  first: “SIKU02–SIKU05 mapping presumably took place on a reference species, which is not mentioned nor are the
+    data published. […] please briefly state the method that was used to confirm the SIKU02-05 as S. iniae […] before
+    their reads were utilized in the pangenome ortholog clustering.”
+  last: The annotated genome of strain SIKU01 is available in NCBI GenBank under accession CP121692.1 [171]; the
+    corresponding assemblies are GCA_046581345.1 (GenBank) and GCF_046581345.1 (RefSeq).
+- heading: R3.6 SNIPPY citation; cellulose-binding-module length
+  sentences: 22
+  first: “[…] the citation of SNIPPY v4.6.0 as reference [35] is erroneous. […] The CBM fusion length comment in
+    the Methods text and Table 2 states ‘30–200 aa’ while Figure 2b states ‘120–300 aa’.
+  last: The protein-length cutoff was varied across the prespecified sensitivity sweep.
+- heading: R3.7 CAI worked example
+  sentences: 15
+  first: “[…] append one last sentence that works through the calculation of the geometric mean for a short hypothetical
+    sequence to fully tie together the individual w_i values and the final CAI score.”
+  last: Thus, for a hypothetical Pro–Pro–Pro–Pro peptide encoded by CCG–CCA–CCT–CCC, L = 4 and the final CAI score
+    is CAI = (0.448 × 0.885 × 1.000 × 0.903)^(1/4) = 0.774 (Data file 1, sheet ‘CAI_verification’).
+- heading: R3.8 HDBSCAN minPts = 40; are the M1 cutoffs community standards?
+  sentences: 42
+  first: “The statistical analysis section mentions HDBSCAN with minPts = 40.
+  last: Its criterion therefore favored a range in which a given mass dose corresponds to a comparatively larger
+    number of antigen copies as MW decreases, and for globular proteins, this increase in molecule number also has
+    a surface-area consequence at fixed total protein mass. […]
+- heading: R3.9 Legibility of figures
+  sentences: 12
+  first: “Many files containing 2D scatter plots and histograms (e.g., S4, S5, S6, S7) are nearly unreadable […].
+  last: 'Revised in: Figures 1–6 and legends; deposited figure files (SIKU01_6_figures_journal_450dpi.zip, MANIFEST.tsv)
+    and code (figures/code/).'
+- heading: R3.10 Dependency list for the ranking script
+  sentences: 24
+  first: “Please provide a short, clear dependency list in the README or in the text that indicates precisely which
+    intermediate output files (from the Zenodo archive) this script needs to run successfully.”
+  last: Historical ranking scripts and superseded intermediate outputs are retained only for reproducibility and
+    provenance where indicated and should not be treated as the current rule authority.
+- heading: Appendix A. Reconciliation of original and revised analyses
+  sentences: 2
+  first: (Supplementary table of the revised submission.
+  last: “Original” values are those stated by the reviewers or in the original submission; “Revised” values are
+    those of v45 and of the Data files.)
+tables:
+- rows: 7
+  cols: 2
+  first_cell: Requested
+- rows: 5
+  cols: 2
+  first_cell: Expected result
+- rows: 7
+  cols: 3
+  first_cell: Route
+- rows: 26
+  cols: 6
+  first_cell: Item
+notes: {}
+references: null
+lists:
+  lists: null
+  items: 45
+furniture: []
+extras:
+  text_boxes: []
+  comments: []
+  tracked_insertions: 0
+  tracked_deletions: 0
+flags: []

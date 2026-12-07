@@ -1,0 +1,253 @@
+# Hand judgements for the format set's truth notes (2026-12-05), applied by eda/formats_notes.py.
+# Per file: what was checked by hand, and the decisions the markup cannot make (which lines are
+# headings, which styled headings are not). Every note is regenerated from the markup plus this
+# file. A check listed here was done; a check not listed was not.
+#
+# Keys: checked, remarks, set (fields merged into the note), promote (explicit headings, by text
+# or by regex `pattern`), relevel (regex `pattern` -> level, for a marked heading at a wrong level),
+# promote_bold / promote_italic (short bold or italic lines become headings; level a number or
+# "numbering" = depth of the section number; exclude = regexes; title_first), demote (regexes:
+# a styled heading that is not one on the page becomes body text), furnish (regexes: a heading
+# of the page furniture, such as the contents page's own).
+
+# ---------------------------------------------------------------- HTML
+
+html/U01-plos-one.html:
+  checked:
+    - body root div#artText; every furniture string is outside it (nav, header, footer, aside)
+    - references 97, as in the publisher XML (eda/jats/U01, 97 <ref>)
+    - tables: none as a grid on the page; 3 shown as images with captions, as the XML's 3
+  remarks:
+    - the article information (citation, editor, dates, copyright, data availability, funding,
+      competing interests) sits under the Abstract heading on the page and counts as body
+  set:
+    title: Using GIS, remote-sensing and linear modeling to prioritize spatially explicit action
+      against erosion and sediment transport within Lake Victoria watershed in Kenya
+    tables_as_images: 3
+
+html/V04-frontiers.html:
+  checked:
+    - body root div.ArticleContent; the outline menu, toolbars and side columns are furniture
+    - references 32, as in the publisher XML (eda/jats/V04, 32 <ref>)
+    - tables 3, as the XML's 3 table-wrap
+  remarks:
+    - the closing Summary block (keywords, citation, dates, copyright, publisher's note) is body
+  set:
+    title: "Screening-positive subclinical eating disorder symptoms and associated factors among
+      high school students: a cross-sectional study"
+
+html/U10-arxiv.html:
+  checked:
+    - body root article.ltx_document; the arXiv banner, report-issue dialog and footer are furniture
+    - data tables are LaTeXML figure.ltx_table grids only (the page has 258 <table>, most of them
+      equation layout)
+    - footnotes are the ltx_role_footnote spans, taken out of their paragraphs
+  remarks:
+    - the abstract heading is an h6 in LaTeXML output and is recorded at level 6
+html/V10-arxiv.html:
+  checked:
+    - body root, data tables and footnotes as for U10
+html/V12-arxiv.html:
+  checked:
+    - body root, data tables and footnotes as for U10
+    - the body has no section headings (a letter): only the back matter is headed
+
+html/wikipedia-retrieval-augmented-generation.html:
+  checked:
+    - body root div#mw-content-text; navboxes, hatnotes and [edit] links are furniture
+    - the 25 cite notes are the reference list (ol.references), counted as references
+    - no wikitable on the page
+html/python-tutorial-data-structures.html:
+  checked:
+    - body root role=main; the pilcrow permalink after each heading is furniture
+    - the one footnote (aside role=doc-footnote) is a note, not a sidebar
+    - 40 code blocks are counted and never sampled as sentences
+html/govuk-data-protection-in-schools.html:
+  checked:
+    - body is main plus the title block (h1 and dates), a header outside main
+    - cookie banner, navigation menus, breadcrumbs and footer are furniture
+  remarks:
+    - the Contents section lists the guidance's sub-pages with a line each; it is the page's body
+
+# ---------------------------------------------------------------- EPUB
+
+epub/gutenberg-84-frankenstein.epub:
+  checked: &gutenberg
+    - the Gutenberg header section and the licence section are furniture, not body
+    - the CONTENTS table (a column of links) is furniture, not a data table
+    - headings and the first and last section read against the book's spine order
+epub/gutenberg-30155-relativity.epub:
+  checked:
+    - *gutenberg
+    - 34 footnotes are p.footnote
+epub/gutenberg-3300-wealth-of-nations.epub:
+  checked: *gutenberg
+epub/gutenberg-33504-opticks.epub:
+  checked:
+    - *gutenberg
+    - 13 footnotes are div.footnote; the a.fnanchor marks in the text are their references
+    - 6 data tables, each a grid of measurements
+epub/pressbooks-introduction-to-sociology.epub:
+  checked:
+    - the Contents page in the spine is furniture
+    - tables 12; 97 one-column table.simplelist attribution boxes and 1 figure layout are layout
+epub/pressbooks-canadian-history-pre-confederation.epub:
+  checked:
+    - the Contents page in the spine is furniture
+    - 391 footnotes are the items of div.footnotes lists; a.footnote marks are their references
+
+# ---------------------------------------------------------------- DOCX
+
+docx/zenodo-21837443-Northeast_LSOG_Manuscript_FINAL.docx:
+  checked:
+    - no heading styles; every bold short line read, each a section heading except the
+      "Figure N" labels above the legends
+  promote_bold: {level: numbering, unnumbered: 1, exclude: ['^Figure \d+$']}
+
+docx/zenodo-5078227-HardwareX Template_20210707.docx:
+  checked: &hardwarex
+    - no heading styles; bold lines read; the template's field labels and sections are headings,
+      the closing reminder and "Thank you!" are not
+    - the same document as odt/zenodo-5078227-HardwareX Template_20210707.odt; both notes take
+      this one heading list
+  promote: &hardwarex_headings
+    - {text: "HardwareX article template Version 2 (June 2021)", level: 0}
+    - {text: "Still got questions?", level: 1}
+    - {text: "Article title", level: 1}
+    - {text: "Authors", level: 1}
+    - {text: "Affiliations", level: 1}
+    - {text: "Corresponding author’s email address and Twitter handle", level: 1}
+    - {text: "Abstract", level: 1}
+    - {text: "Keywords", level: 1}
+    - {text: "Specifications table", level: 1}
+    - {text: "Hardware in context", level: 1}
+    - {text: "Hardware description", level: 1}
+    - {text: "Design files", level: 1}
+    - {text: "Design files summary", level: 2}
+    - {text: "Bill of materials", level: 1}
+    - {text: "Bill of materials summary", level: 2}
+    - {text: "Build instructions", level: 1}
+    - {text: "Operation instructions", level: 1}
+    - {text: "Validation and characterization", level: 1}
+    - {text: "Ethics statements", level: 1}
+    - {text: "CRediT author statement", level: 1}
+    - {text: "Acknowledgments", level: 1}
+    - {text: "Author manuscript checklist", level: 1}
+odt/zenodo-5078227-HardwareX Template_20210707.odt:
+  checked: *hardwarex
+  promote: *hardwarex_headings
+
+docx/zenodo-7521410-DIRECT_GenomicsPaper_AuthorsVersion.docx:
+  checked:
+    - one heading style (Competing interests); the other headings are bold lines, the three
+      Results subsections one level down
+  promote:
+    - {text: Abstract, level: 1}
+    - {text: Introduction, level: 1}
+    - {text: Results, level: 1}
+    - {text: Distal genetic regulation shared properties with local regulation, level: 2}
+    - {text: Causal networks, level: 2}
+    - {text: Integration of molecular QTLs identifies networks of GWAS variants effects, level: 2}
+    - {text: Discussion, level: 1}
+    - {text: Methods, level: 1}
+    - {text: Data availability, level: 1}
+    - {text: Acknowledgments, level: 1}
+    - {text: Authors contribution statement, level: 1}
+  relevel:
+    - {pattern: '^Competing interests$', level: 1}
+
+docx/zenodo-7763870-Manuscript-GffTchadSpatial-RecommendedPCIZool.docx:
+  checked:
+    - no heading styles; bold short lines are the title and the sections, italic short lines
+      outside tables are the subsections (read line by line)
+    - the four appendices sit under APPENDICES; their italic subsections one level further down
+  promote:
+    - {pattern: '^Appendix \d+: ', level: 2}
+  promote_bold: {level: 1, title_first: true}
+  promote_italic: {level: 2}
+  relevel:
+    - {pattern: '^(In Mandoul|In Maro|In Dokoutou and Timbéri|Scripts and outputs|Results and discussion)$', level: 3}
+
+docx/zenodo-10050961-Cochrane Qualitative Evidence Syntheses-  Protocol and review template v1.4b 6th Oct 2023.docx:
+  checked:
+    - headings come from the custom styles QESHeading1 and QESHeading2, which declare no
+      outline level
+    - text boxes counted once (Word keeps a second, fallback copy of each)
+
+docx/zenodo-19064496-WUR_DMprotocol_TemplateAndGuidance_20240317_v13-01.docx:
+  checked:
+    - headings from heading styles; the template's [info] markers are part of its heading text
+    - first and last sentences of four sections read against the document
+docx/zenodo-24270097-Peer_Review_File_Response_to_Reviewers_v45.docx:
+  checked:
+    - headings from heading styles (title, Reviewer 1-2, each numbered comment)
+    - first and last sentences of four sections read against the document
+docx/zenodo-31765-10RulesIdentifiers_MS_2015-09-24_Final_Clean.docx:
+  checked:
+    - the manuscript has no title page; the body opens at Introduction
+    - the rules are Heading 2 and Acknowledgments and References Heading 1, as styled
+    - the rule-summary box is a one-column layout table, its text body
+docx/zenodo-4623713-Report_NPOS_F_Data_Stewardship_V1.1_20210319.docx:
+  checked:
+    - headings from heading styles; the contents page entries are furniture
+    - 155 footnotes; first and last sentences of four sections read against the document
+docx/zenodo-8420533-Covid-NMA Cochrane master protocol_0809.docx:
+  checked:
+    - headings from heading styles, levels 0-4 as styled
+    - U+FEFF characters sit inside words in the body; the note drops them, as a reader sees none
+"odt/zenodo-13225792-d2.1-reproducible-fair-digital-objects-for-workflows.odt":
+  checked:
+    - headings from text:h; the cover tables (acronym, document, version) are data tables
+    - the table-of-content index is furniture; 2 footnotes
+
+# ---------------------------------------------------------------- ODT
+
+odt/zenodo-3909977-Kenya Country Scan_Draft.odt:
+  checked:
+    - headings from styles named Heading 1-2 and their automatic children
+    - the figure and table captions are styled Heading 6 (or a child of it) and are captions on
+      the page; one body sentence carries a heading style and is body
+  demote: ['^(Figure|Table) \d+[.:]', '^Kenya is an East African nation']
+
+odt/zenodo-8064102-2023-06-21_DefiningOI_Goudarzi_IOI.odt:
+  checked:
+    - headings from styles named Heading 1-3; the table and figure captions styled Heading 3 are
+      captions on the page
+  demote: ['^(Figure|Table) \d+:']
+
+docx/zenodo-11254974-Summary for policymakers_IPBES IAS Assessment.docx:
+  checked:
+    - every paragraph styled heading 3 is a whole numbered message of 100-450 words (KM-A1 to
+      KM-D7, A1 to D33), body on the page, not headings
+    - the headings are the bold unstyled lines, read in body order; the title is in the
+      ZZ_Anx_title style; the Box SPM.n and Table SPM.n bold lines are captions, not headings
+    - running header and footer are furniture; no tracked changes
+  remarks:
+    - the front-matter labels (Authors, Members of the management committee..., Review editors)
+      are set as siblings at level 1; their nesting on the page is a judgement
+    - the first lettered head of KEY MESSAGES gets its "A." from Word numbering, not its text
+  demote: ['^(KM-)?[A-D]\d+\. ']
+  promote:
+    - {text: Summary for policymakers of the thematic assessment of invasive alien species and their control, level: 0}
+    - {pattern: '^(Authors|Members of the management committee who provided guidance for the preparation of this assessment|Review editors|Disclaimer|Definitions, concepts and the context of the assessment|KEY MESSAGES|BACKGROUND|APPENDICES)$', level: 1}
+    - {text: "Invasive alien species are a major threat to nature, nature’s contributions to people, and good quality of life", level: 2}
+    - {pattern: '^[A-D]\. ', level: 2}
+    - {pattern: '^Appendix (I|II|III): ', level: 2}
+
+docx/zenodo-7225070-Report_FAIR Data Steward in Lifesciences_v4.docx:
+  checked:
+    - headings from heading styles; title and the report subtitle are both in title styles (level 0)
+    - the "Content" heading and the contents entries are the contents page: furniture
+  furnish: ['^Content$']
+
+"odt/zenodo-14013060-[DRAFT WITH REVIEWER COMMENTS] The Cost and Price of Public Access to Scholarly Publications A Synthesis.odt":
+  checked:
+    - headings from styles named Heading 1-4 that declare no outline level
+    - 12 reviewer comments and 1 tracked change are not body
+
+odt/govuk-consultation-response-form.odt:
+  checked:
+    - one text:h heading; the two bold "Section 5.x" lines below it are its subsections
+  promote:
+    - {text: Section 5.1 Consultation Questions, level: 2}
+    - {text: Section 5.2, level: 2}

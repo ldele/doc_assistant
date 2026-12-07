@@ -46,6 +46,33 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-07 (13) — PDF text and reading order measured
+
+**What.**
+- `measure/pdf_text.py`, `pdf-text HOME`: the stored markdown of the 18 journal papers against
+  their publishers' XML (JATS). Body recall over 6-word runs, paragraphs out of the XML's order
+  (longest in-order sequence), and added words in the body's span sorted by rule (repeated,
+  joined, garbled, numbers, other), with those inside a paragraph counted apart.
+- The truth is the abstract and the body's own sections: Europe PMC keeps back matter (funding,
+  declarations, footnotes, even the reference list) inside `<body>` in its own order, and a
+  supplementary note inside the abstract, so those are left out by section type and title.
+- `pdf-text.md` written in seven sections; index tables; 3 tests.
+
+**Measured** at `73a9e41` (the passages home): body recall 0.979; 7 of 1,006 paragraphs out of
+place; 2.6% of the body's words added, most of them tables the finder did not frame (U08, V07),
+formulas and page-1 matter; 116 words joined where a line-end hyphen was dropped.
+
+**Why.** Session 5 of the ingestion-reports plan, which had planned hand truth per page on the
+quick subset; the publishers' XML is blind, already fetched and gives paragraph order directly.
+
+**Rejected.** Hand truth per page (running lines, body start and end) on the quick subset: slower,
+smaller, and mine. Sequence alignment over a whole paper (`difflib`): quadratic on 10,000-word
+papers, where runs score all 18 in a second.
+
+**Opens.** The 34 arXiv papers have no truth (their LaTeX sources would give it). Five
+out-of-place paragraphs not traced. The hyphen rule misses compounds a paper never writes inside
+a line.
+
 ## 2026-12-07 (12) — Passages measured from the repo
 
 **What.**

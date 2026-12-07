@@ -3,13 +3,14 @@
     list                 the categories, their report and their re-run command
     fetch <set>          fetch a document set by manifest (`--verify-only` checks what is there)
     index-home HOME      index the PDF set into a new scratch data home, for the measures that
-                         read a library (references, metadata-and-warnings)
+                         read a library (references, metadata-and-warnings, passages, pdf-text)
     text-formats         score the HTML, EPUB, DOCX and ODT readers (`--quick` for the subset)
     pdf-tables           score the PDF table finder (pieces, cells, publisher XML)
     pdf-figures          score the PDF figure finder and its captions (publisher XML)
     references HOME      score the reference parser's entry counts, on an indexed home
     metadata-and-warnings HOME   score the extraction record's warnings, on an indexed home
     passages HOME        retrieval of long-table values once tables are cut, on an indexed home
+    pdf-text HOME        body text, reading order and added text against the publishers' XML
 
 Each command takes `--help`. The reports are in evals/ingestion/<category>.md.
 """
@@ -29,7 +30,7 @@ CATEGORIES: dict[str, tuple[str, str]] = {
     "references": ("references.md", "measured; reads a home (index-home)"),
     "metadata-and-warnings": ("metadata-and-warnings.md", "measured; reads a home"),
     "passages": ("passages.md", "measured; reads a home (--wide-docx)"),
-    "pdf-text": ("pdf-text.md", "no truth yet"),
+    "pdf-text": ("pdf-text.md", "measured; reads a home"),
 }
 
 
@@ -41,6 +42,7 @@ def _commands() -> dict[str, Callable[[list[str]], int]]:
         passages,
         pdf_figures,
         pdf_tables,
+        pdf_text,
         references,
         text_formats,
     )
@@ -54,6 +56,7 @@ def _commands() -> dict[str, Callable[[list[str]], int]]:
         "references": references.main,
         "metadata-and-warnings": metadata_warnings.main,
         "passages": passages.main,
+        "pdf-text": pdf_text.main,
     }
 
 

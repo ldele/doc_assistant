@@ -20,6 +20,7 @@ from evals.ingestion.measure import (
     passages,
     pdf_figures,
     pdf_tables,
+    pdf_text,
     references,
     text_formats,
 )
@@ -349,3 +350,61 @@ def test_the_passage_cases_load_and_cite_documents_of_the_measured_home() -> Non
     for c in long:
         assert any(cite in n for cite in c.expected_citations for n in names), c.id
     assert len(load_cases_yaml(passages.CASE_SETS["public"])) == 18
+
+
+JATS_TEXT = """<article><front><article-meta><abstract>
+<p>We sampled twelve rivers in spring and weighed every fish caught twice over.</p>
+<sec><title>Supplementary Information</title><p>The online version contains extra material
+for readers who want the whole data set at once.</p></sec></abstract></article-meta></front>
+<body><sec><title>Methods of the study</title>
+<p>Each site was visited on three mornings in a row by two people with nets and a bucket
+of river water.</p>
+<p>Fish were measured<xref>4</xref> with a ruler and released where they were caught.</p>
+<fig><caption><p>Map of the twelve river sites used in the study area.</p></caption></fig>
+</sec><sec><title>Funding</title><p>This work was paid for by a small grant from a river
+trust.</p></sec></body></article>"""
+
+
+def test_the_text_truth_is_the_abstract_and_body_without_back_matter(tmp_path: Path) -> None:
+    xml = tmp_path / "U99_PMC1.xml"
+    xml.write_text(JATS_TEXT, encoding="utf-8")
+    truth = pdf_text.read_truth(xml)
+    texts = [t for _, t in truth["paragraphs"]]
+    assert texts[0].startswith("We sampled twelve rivers")
+    assert not any("online version" in t or "river trust" in t or "Map of" in t for t in texts)
+    assert ("title", "Methods of the study") in truth["paragraphs"]
+    # A superscript glued to its word is two words, as in the PDF text.
+    assert pdf_text.words("measured4 with") == ["measured", "4", "with"]
+    assert ("trust", "this", "work") not in truth["all_runs"]  # runs follow the XML's order
+    assert ("paid", "for", "by", "a", "small", "grant") in truth["all_runs"]
+
+
+def test_text_scores_recall_order_and_added_words_by_kind(tmp_path: Path) -> None:
+    xml = tmp_path / "U99_PMC1.xml"
+    xml.write_text(JATS_TEXT, encoding="utf-8")
+    truth = pdf_text.read_truth(xml)
+    md = """<!-- page:1 -->
+We sampled twelve rivers in spring and weighed every fish caught twice over.
+
+<!-- page:2 -->
+Fish were measured 4 with a ruler and released where they were caught.
+
+River Journal 2026
+
+Each site was visited on three mornings in a row by twopeople with nets and a bucket of river
+water.
+"""
+    stored, pages = pdf_text.read_stored(md)
+    r = pdf_text.score_paper(truth, stored, pages)
+    assert r["paragraphs"] == 3 and r["placed"] == 3
+    assert r["out_of_place"] == 1  # the methods' two paragraphs are stored the other way round
+    assert 0.6 < r["found"] / r["runs"] < 1  # "twopeople" loses the runs across it
+    assert r["added_kinds"]["joined"] == 1
+    assert r["added_kinds"].get("other") == 3  # river journal 2026, on one page only
+
+
+def test_a_garbled_run_and_a_repeated_line_are_told_apart() -> None:
+    assert pdf_text._GARBLED.search("pppppppp")
+    assert not pdf_text._GARBLED.search("gggg")  # a DNA sequence
+    assert pdf_text._joined("decisionmaking", {"decision", "making"})
+    assert not pdf_text._joined("making", {"decision", "making"})

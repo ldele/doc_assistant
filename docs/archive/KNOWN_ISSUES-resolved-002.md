@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-03 · class: disposable -->
+<!-- status: archived · updated: 2026-12-07 · class: disposable -->
 
 # KNOWN ISSUES — resolved (archive 002)
 
@@ -1076,3 +1076,35 @@ reads around it, the second direction below.
 it): either keep the reader's table pass off a page that holds a references heading, or let
 `detect_references_section` read a heading inside a table row and unroll the rows. The second
 is local to `citations.py` but works around a wrong table rather than fixing it.
+
+## KI-103 — an ODT document loses its headings and every formatted run of text — **FIXED 2026-12-07** in `55dd22c` (filed 2026-12-05)
+
+**What happens.** `extractors.extract_odt` reads only `text:p` paragraphs, and of each only the
+text nodes directly inside it. A heading (`text:h`) is never read, and text inside a `text:span`
+(any styled run: bold, italic, a changed font), a link (`text:a`) or a footnote is dropped. A
+two-line check on 2026-12-05: a heading *Results* and a paragraph *Body with* **bold words** came
+out as `'Body with '`. LibreOffice wraps most real editing in spans, so a typical ODT loses words
+mid-sentence, silently: the document indexes, and its passages read whole.
+
+**How often.** The owner's library holds no ODT (112 PDFs, 2026-12-05). Any user who adds one
+meets it. Found while reading the per-format readers for the 0.9.0 plan's cleaning item.
+
+**Cause.** The paragraph loop (`node.data for node in p.childNodes`) keeps only direct text
+nodes; `H` is not in the element types it asks for.
+
+**Workaround.** Convert the ODT to DOCX or PDF before adding it.
+
+**Fix direction.** Read headings and paragraphs in document order with their whole text
+(`odf.teletype.extractText`), headings as `#` lines by outline level, tables as the DOCX reader
+does. Prove it on public ODT files, in the per-format set the cleaning item builds first.
+
+**Fix (2026-12-07, uncommitted).** `extract_odt` is now `_OdtReader`: it walks `office:text` in
+document order, reads each paragraph's whole inline text (spans, links, `text:s` spaces, tabs,
+line breaks), writes headings as `#` lines by outline level or heading style, lists as `- ` lines,
+tables as framed grids like DOCX, notes as `[^n]` with their text after the paragraph, and text
+boxes after their anchor. Tracked deletions, comments and the table of contents are left out.
+Measured against hand-checked truth notes on the 6 public ODT files of the per-format set
+(`evals/README.md`, *The non-PDF readers, checked against truth*): body sentences found
+0.28 → 0.98, headings 0 → 0.89, notes 0.05 → 1.00, tables kept as grids 0 → 0.70 (most of the rest have
+a cell over 500 characters and stay text, as in DOCX). Guard tests: the ODT cases in
+`tests/unit/test_extractors_structure.py`. Committed in `55dd22c`.

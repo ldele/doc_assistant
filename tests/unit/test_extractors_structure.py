@@ -1,6 +1,6 @@
 """What the non-PDF readers keep of a document's structure (2026-12-07, the per-format cleaning).
 
-Each test pins one behaviour the format measure (`local/public-corpus/eda/formats_measure.py`,
+Each test pins one behaviour the format measure (`evals/ingestion/measure/text_formats.py`,
 scored against truth notes written before any reader ran) moved: the ODT reader's rewrite for
 KI-103, DOCX notes, tracked changes, content controls and heading styles, the HTML page's own
 content, tables as grids in HTML and EPUB, MathML read once, EPUB spine order. Fixtures are built

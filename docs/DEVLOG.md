@@ -46,6 +46,24 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-07 (14) — Ingestion reports closed
+
+**What.** The close of the ingestion-reports plan. Every relative link in `evals/`, the README
+and `docs/architecture.md` resolves (100 links, anchors included). The measure tests pass with an
+empty corpus folder, so a clone or CI without the documents runs them (29 tests). One stale path
+fixed: `test_extractors_structure.py` named the old local format scorer.
+
+**Where things stand.** Seven categories, each a report in `evals/ingestion/` with a re-run
+command: text formats, PDF tables and PDF figures run on the documents alone; references,
+metadata and warnings, passages and PDF text on a scratch home built by `index-home`.
+
+**Why.** Session 6 of the plan.
+
+**Rejected.** Adding `evals/` to CI's ruff step: the commit hook already lints it, and CI was to
+stay unchanged.
+
+**Opens.** No truth yet for the arXiv papers' text, for authors, or for markdown and plain text.
+
 ## 2026-12-07 (13) — PDF text and reading order measured
 
 **What.**

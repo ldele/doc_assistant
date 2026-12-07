@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (created: one report per ingestion category, the scorers and truth moved in from the local EDA folder) · class: living -->
+<!-- status: active · updated: 2026-12-07 (PDF tables and figures runnable; the PDF manifest and fetch); 2026-12-07 (created: one report per ingestion category, the scorers and truth moved in from the local EDA folder) · class: living -->
 
 # Ingestion — what indexing keeps of a document
 
@@ -17,8 +17,8 @@ Every report has the same seven sections: *How it is read* · *How it is measure
 | Category | Report | Set | Truth | State |
 |---|---|---|---|---|
 | HTML, EPUB, DOCX, ODT | [text-formats.md](text-formats.md) | 32 files | hand notes | measured, runnable |
-| PDF tables | pdf-tables.md | 52 papers | hand counts per page; publisher XML (18) | to move in |
-| PDF figures and captions | pdf-figures.md | 18 journal papers | publisher XML | to move in |
+| PDF tables | [pdf-tables.md](pdf-tables.md) | 24 papers + 27 eval pages | hand counts per page, 15 cell grids, publisher XML (18) | measured, runnable |
+| PDF figures and captions | [pdf-figures.md](pdf-figures.md) | 18 journal papers | publisher XML | measured, runnable |
 | References | references.md | 52 papers | hand counts | to move in |
 | Metadata and warnings | [metadata-and-warnings.md](metadata-and-warnings.md) | 52 papers | hand counts, OpenAlex | measured; report to complete |
 | Passages | [passages.md](passages.md) | 52 papers + 2 DOCX | retrieval cases | measured; report to complete |
@@ -31,7 +31,9 @@ Every report has the same seven sections: *How it is read* · *How it is measure
 - **The PDF set: 52 public papers.** The 28 arXiv papers of the public eval and demo collections
   ([`tests/eval/corpus_manifest.yaml`](../../tests/eval/corpus_manifest.yaml)), and 24 recent
   open-access papers (18 journal, 6 arXiv) chosen by a fixed rule and truthed before any table
-  finder ran on them.
+  finder ran on them ([`corpus/pdf-unseen.yaml`](corpus/pdf-unseen.yaml), with the Europe PMC
+  id of each journal paper's XML). Nine are from Springer Nature, whose site refuses scripts:
+  they are saved by hand.
 - **The text-format set: 32 files** ([`corpus/text-formats.yaml`](corpus/text-formats.yaml)):
   8 HTML pages, 6 EPUB books, 12 DOCX and 6 ODT documents, each with its source, licence and
   SHA-256. Ten more are listed as *pending*: their publishers refuse scripts, so they are saved
@@ -52,6 +54,10 @@ uv run python -m evals.ingestion.measure fetch text-formats            # fetch, 
 uv run python -m evals.ingestion.measure fetch text-formats --verify-only
 uv run python -m evals.ingestion.measure text-formats --quick          # 14 files, a few seconds
 uv run python -m evals.ingestion.measure text-formats my-label         # all 32, about 11 seconds
+uv run python -m evals.ingestion.measure fetch pdf                     # the 52 PDFs
+uv run python -m evals.ingestion.measure fetch jats                    # the 18 publishers' XML
+uv run python -m evals.ingestion.measure pdf-tables --quick            # 8 papers, about 9 seconds
+uv run python -m evals.ingestion.measure pdf-figures --quick           # 6 papers, about 13 seconds
 ```
 
 A run reads each document through the app's own entry point, so what is scored is what indexing
@@ -63,7 +69,7 @@ earlier run. Nothing is written to the repository or to a library.
 
 | Path | Holds |
 |---|---|
-| `measure/` | the scorers and the runner (`__main__.py`), the fetch step, the note drafter |
+| `measure/` | the scorers and the runner (`__main__.py`), the fetch step, the note drafter, the publisher-XML reader (`jats.py`) |
 | `truth/` | the hand truth, one folder per category |
 | `corpus/` | the manifests: what to fetch, from where, under which licence, with which hash |
 
@@ -73,6 +79,11 @@ Licence, the PSF licence or in the public domain are committed, with the attribu
 manifest carries. The three arXiv HTML papers under arXiv's default licence keep their notes in
 `<corpus>/truth-local/`; a clone without them scores 29 of the 32 files. A unit test fails if a
 note of a file under any other licence is committed.
+
+Truth that is counts, labels or a table's cells (the PDF table counts and grids) is committed:
+it quotes no running text. The table cell grids live once, in
+[`tests/fixtures/tables/grids.json`](../../tests/fixtures/tables/grids.json), read by the finder's
+unit test and by the `pdf-tables` measure.
 
 **Writing truth.** Truth is drafted from the raw source by a script that never imports the app's
 readers (`measure/text_formats_notes.py` reads markup with lxml), then checked by hand; the hand

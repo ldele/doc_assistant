@@ -46,6 +46,38 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-07 (9) — PDF tables and figures measured from the repo
+
+**What.**
+- `evals/ingestion/corpus/pdf-unseen.yaml`: the 24 unseen PDFs with DOI, licence (all CC BY),
+  SHA-256 and, for the 18 journal papers, the Europe PMC id and hash of their JATS XML.
+  `fetch pdf` takes these plus the 28 arXiv papers of `tests/eval/corpus_manifest.yaml`;
+  `fetch jats` the 18 XML files. The nine Springer Nature papers are listed to save by hand.
+- `measure/pdf_tables.py`: the finder as indexing runs it, scored for pieces (hand counts,
+  `truth/pdf-tables/unseen.yaml`), cells in the right column (the 15 grids of
+  `tests/fixtures/tables/grids.json`, the unit test's own definition) and cells against the
+  XML; `eval-pages.yaml` (not blind) apart. `measure/pdf_figures.py`: figure labels and caption
+  words against the XML, from `detect_figure_regions` directly (no data home, no model).
+  `measure/jats.py`: the XML reader both share. `--quick` subsets chosen by failure kind.
+- Reports `evals/ingestion/pdf-tables.md` and `pdf-figures.md`; index tables updated.
+- Tests: 8 more in `tests/unit/test_eval_ingestion_measure.py` (scorers on small inputs, the
+  fetch lists, truth names files of the manifest, licences).
+
+**Measured** at `5ef6ae4`: pieces 128 of 130, cells 387 of 391, XML tables 98 of 102 (cell recall
+0.92); figures 86 of 86 by label, 78 of 86 captions at word recall 0.9 or more. The figure port
+reproduces the 2026-12-03 figures exactly (mean recall 0.965, precision 0.991). 39 papers in
+about 30 s for tables, 18 in about 25 s for figures.
+
+**Why.** Session 2 of the ingestion-reports plan.
+
+**Rejected.** Keeping the grids in `unseen.yaml` too: they duplicate the committed fixture, so
+the measure reads the fixture. Scoring figures from an indexed data home, as the old script did:
+the rows are the finder's regions one for one, and a home costs an indexing run.
+
+**Opens.** The XML shows what the piece count hides: U09's Table 1 is boxed as its header rows
+only. The unseen sets are fitted now (fixes of 2026-11-30 to 12-04 read them); a blind number
+needs a third set. Long captions continued below their first block are cut (8 of 86).
+
 ## 2026-12-07 (8) — The High-level flow names the eight formats
 
 **What.** `docs/architecture.md`, the plain-text High-level flow: PDF/EPUB/HTML/DOCX/MD becomes

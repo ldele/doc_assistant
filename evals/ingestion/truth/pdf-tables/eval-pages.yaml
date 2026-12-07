@@ -1,0 +1,114 @@
+# PDF tables: truth for selected pages of the eval and demo arXiv papers. NOT blind: the pages
+# were chosen from the finder's own output (captions that owned no table, 2026-12-01; pages where
+# the record's tables_missed warning fired, 2026-12-05) and read from renders after it ran. It
+# checks those pages only, never the papers as a whole; scored apart from the unseen truth.
+# pieces as in unseen.yaml; 0 = the page holds no table.
+papers:
+  dpr_karpukhin_2020:
+    file: eval/dpr_karpukhin_2020.pdf
+    pieces:
+      12: 2
+      13: 1
+      7: 0
+    notes:
+      12: lonely 'Table 3. This is due to...' is a sentence wrapped to a line start
+      13: 'Table 7: a three-column text table, caption below'
+      7: running text opens with 'Table N shows/compares/summarizes'; no table (tables_missed fired here, 2026-12-05)
+  gpipe_huang_2018:
+    file: eval/gpipe_huang_2018.pdf
+    pieces:
+      4: 1
+      6: 1
+    notes:
+      4: 'Table 1: two panels, caption above in 4 lines'
+      6: 'Table 4: caption above in 3 lines'
+  identity_mappings_he_2016:
+    file: eval/identity_mappings_he_2016.pdf
+    pieces:
+      12: 1
+      13: 1
+    notes:
+      12: 'Table 4: two panels side by side, caption above in 5 lines'
+      13: 'Table 5: caption above in 4 lines'
+  llm_judge_zheng_2023:
+    file: eval/llm_judge_zheng_2023.pdf
+    pieces:
+      8: 3
+      27: 1
+      29: 1
+    notes:
+      8: Tables 5 (panels a, b side by side), 6, 7; Table 5's caption in 5 lines
+      27: 'Table 13: panels (a) and (b) stacked, caption above in 6 lines'
+      29: 'Table 15: caption above in 4 lines'
+  mpnn_gilmer_2017:
+    file: eval/mpnn_gilmer_2017.pdf
+    pieces:
+      6: 1
+      8: 3
+      12: 1
+      13: 3
+    notes:
+      6: 'Table 1 Atom Features: small two-column table, caption above'
+      8: Tables 2, 3, 4
+      12: 'Table 5: small table, caption above'
+      13: Tables 6, 7, 8; italic captions above
+  nmt_attention_bahdanau_2014:
+    file: eval/nmt_attention_bahdanau_2014.pdf
+    pieces:
+      7: 1
+    notes:
+      7: 'Table 1: caption set beside the table, to its right'
+  order_matters_vinyals_2015:
+    file: eval/order_matters_vinyals_2015.pdf
+    pieces:
+      5: 1
+    notes:
+      5: 'Table 1: caption above in 3 lines'
+  relation_networks_santoro_2017:
+    file: eval/relation_networks_santoro_2017.pdf
+    pieces:
+      14: 1
+    notes:
+      14: 'Table 2: a grid of photographs with two text rows each'
+  sbert_reimers_2019:
+    file: eval/sbert_reimers_2019.pdf
+    pieces:
+      7: 2
+    notes:
+      7: Tables 5 and 6; Table 6 in one column, caption below in 5 lines
+  transformer_vaswani_2017:
+    file: eval/transformer_vaswani_2017.pdf
+    pieces:
+      9: 1
+    notes:
+      9: 'Table 3: caption above in 4 lines'
+  vlae_chen_2016:
+    file: eval/vlae_chen_2016.pdf
+    pieces:
+      9: 1
+    notes:
+      9: 'Table 5: caption above in 3 lines'
+  deep_speech2_amodei_2015:
+    file: eval/deep_speech2_amodei_2015.pdf
+    pieces:
+      13: 0
+    notes:
+      13: running text opens with 'Table N shows/compares/summarizes'; no table (tables_missed fired here, 2026-12-05)
+  dilated_conv_yu_2015:
+    file: eval/dilated_conv_yu_2015.pdf
+    pieces:
+      6: 0
+    notes:
+      6: running text opens with 'Table N shows/compares/summarizes'; no table (tables_missed fired here, 2026-12-05)
+  rag_lewis_2020:
+    file: eval/rag_lewis_2020.pdf
+    pieces:
+      5: 0
+    notes:
+      5: running text opens with 'Table N shows/compares/summarizes'; no table (tables_missed fired here, 2026-12-05)
+  resnet_he_2015:
+    file: eval/resnet_he_2015.pdf
+    pieces:
+      10: 0
+    notes:
+      10: running text opens with 'Table N shows/compares/summarizes'; no table (tables_missed fired here, 2026-12-05)

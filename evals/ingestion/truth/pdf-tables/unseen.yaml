@@ -1,0 +1,177 @@
+# PDF tables: hand truth for the 24 unseen papers, written from page renders BEFORE any table
+# finder ran on them, then frozen (first set sha1 47edd4e090, second fa6b2af2bc, ADR-071).
+#
+# pieces: table pieces per page. A table continued on the next page counts on both pages; a second
+#   panel under the same caption (side by side or stacked) is the same table. Pages read: every
+#   page that mentions "table" (any case) and the pages seen to continue a table (first set), or
+#   the page after each (second set); a page not listed holds no table.
+# The cell grids written with these counts (one small table per paper, 15 papers) are committed
+#   once, as tests/fixtures/tables/grids.json, which the finder's unit test and the pdf-tables
+#   measure both read. No grid: U02, U04, U06, V02, V05, V09, V10 (no table on one page with at
+#   most 12 body rows); V07 (cells are subscripted formulas); V08 (printed sideways).
+# kind (second set): the paper's table style, for scoring per kind.
+papers:
+  U01:
+    file: unseen1/U01_plos_0359542.pdf
+    pieces:
+      9: 1
+      11: 1
+      12: 1
+  U02:
+    file: unseen1/U02_plos_0359565.pdf
+    pieces:
+      7: 1
+  U03:
+    file: unseen1/U03_plos_0357768.pdf
+    pieces:
+      4: 1
+      10: 1
+  U04:
+    file: unseen1/U04_elife_109426.pdf
+    pieces:
+      12: 1
+  U05:
+    file: unseen1/U05_elife_105146.pdf
+    pieces:
+      28: 2
+      29: 3
+      30: 3
+      31: 3
+      32: 3
+      33: 4
+      34: 4
+      35: 3
+      36: 3
+      37: 4
+      38: 3
+      39: 3
+      40: 2
+  U06:
+    file: unseen1/U06_elife_108588.pdf
+    pieces:
+      14: 1
+      15: 1
+  U07:
+    file: unseen1/U07_bmc_29675.pdf
+    pieces:
+      7: 3
+      10: 4
+  U08:
+    file: unseen1/U08_bmc_29630.pdf
+    pieces:
+      6: 1
+      7: 2
+      8: 2
+      9: 2
+      10: 2
+  U09:
+    file: unseen1/U09_bmc_29728.pdf
+    pieces:
+      7: 1
+      8: 1
+      9: 1
+      10: 2
+  U10:
+    file: unseen1/U10_arxiv_2609.38503.pdf
+    pieces:
+      106: 1
+      107: 1
+      108: 1
+      109: 1
+      110: 1
+      111: 1
+      112: 1
+      113: 1
+      114: 1
+  U11:
+    file: unseen1/U11_arxiv_2609.40156.pdf
+    pieces:
+      39: 1
+      41: 1
+      42: 1
+      43: 1
+      44: 1
+  U12:
+    file: unseen1/U12_arxiv_2610.00322.pdf
+    pieces:
+      4: 1
+      8: 1
+  V01:
+    file: unseen2/V01_srep_75061.pdf
+    pieces:
+      3: 1
+      5: 2
+      7: 1
+      8: 1
+    kind: gridded
+  V02:
+    file: unseen2/V02_srep_76813.pdf
+    pieces:
+      11: 1
+      12: 1
+    kind: gridded
+  V03:
+    file: unseen2/V03_srep_72569.pdf
+    pieces:
+      3: 1
+      5: 1
+      6: 1
+    kind: gridded
+  V04:
+    file: unseen2/V04_front_2008072.pdf
+    pieces:
+      5: 2
+      6: 1
+    kind: rule under every row
+  V05:
+    file: unseen2/V05_front_1890841.pdf
+    pieces:
+      8: 2
+      9: 2
+    kind: rule under every row
+  V06:
+    file: unseen2/V06_front_1910559.pdf
+    pieces:
+      5: 1
+      7: 1
+      8: 1
+      9: 3
+      10: 2
+      11: 3
+      12: 2
+      13: 2
+      14: 1
+      15: 2
+      16: 1
+    kind: rule under every row
+  V07:
+    file: unseen2/V07_ncomm_78281.pdf
+    pieces:
+      5: 1
+      7: 1
+    kind: rule under every row
+  V08:
+    file: unseen2/V08_ncomm_77835.pdf
+    pieces:
+      14: 1
+    kind: sideways
+  V09:
+    file: unseen2/V09_ncomm_78393.pdf
+    pieces:
+      7: 1
+    kind: rule under every row
+  V10:
+    file: unseen2/V10_arxiv_2610.39629.pdf
+    pieces:
+      6: 2
+    kind: ruled across only
+  V11:
+    file: unseen2/V11_arxiv_2610.40685.pdf
+    pieces:
+      9: 1
+    kind: ruled across only
+  V12:
+    file: unseen2/V12_arxiv_2610.40766.pdf
+    pieces:
+      4: 1
+    kind: ruled across only

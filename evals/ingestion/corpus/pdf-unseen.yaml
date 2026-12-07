@@ -1,0 +1,232 @@
+# The PDF set's 24 unseen papers: recent open-access articles chosen by a fixed rule (per source,
+# research articles under CC BY, in ID order, the first three whose full text holds a table) and
+# truthed before any table finder ran on them. Rules and departures: ADR-071 (Measured on unseen
+# papers; Second unseen set). The 28 arXiv papers of the eval and demo collections are the other
+# part of the PDF set, in tests/eval/corpus_manifest.yaml.
+#
+# Fetched for local measurement only, never re-hosted:
+#   python -m evals.ingestion.measure fetch pdf    (the PDFs, both manifests)
+#   python -m evals.ingestion.measure fetch jats   (the publishers' XML of the 18 journal papers)
+# `status` says where a script cannot fetch the file; `pmcid` names the Europe PMC full text
+# (JATS) that the figure, caption and table-cell truth is read from.
+about: PDF set, unseen part (evals/ingestion/README.md)
+user_agent: provenote-eval/0.1 (extraction measurement)
+files:
+- file: unseen1/U01_plos_0359542.pdf
+  source: PLOS ONE
+  doi: 10.1371/journal.pone.0359542
+  url: https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0359542&type=printable
+  licence: CC-BY-4.0
+  size: 2341330
+  sha256: fbaa5c6779924658396c5c3e1183016d67cce597ca4f0acdf3ce70b0a21f21b1
+  pmcid: PMC13630186
+  jats_sha256: 5c698e80cf4b96f50b684ce4b668ef1775d2ab91d28741e7dd1b5c71b13c1c20
+- file: unseen1/U02_plos_0359565.pdf
+  source: PLOS ONE
+  doi: 10.1371/journal.pone.0359565
+  url: https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0359565&type=printable
+  licence: CC-BY-4.0
+  size: 4750815
+  sha256: 13fc1c2fe69113f556a02ab5ba30fdcbca1c865e024389b39e0afb17fbf285a0
+  pmcid: PMC13630192
+  jats_sha256: 195fca728c2ad67f01472783f67eb14eb0fc6275787a2a3b53937fe9bea36c8c
+- file: unseen1/U03_plos_0357768.pdf
+  source: PLOS ONE
+  doi: 10.1371/journal.pone.0357768
+  url: https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0357768&type=printable
+  licence: CC-BY-4.0
+  size: 1556861
+  sha256: f6fd4cc4ee64bf9b4036a97fbb86da0686f87bb9dc848c129243788b69ad2c89
+  pmcid: PMC13630193
+  jats_sha256: 7861edc4c458e74fda5bb31a9717b618b31c007589c3e9c93735887356a421a8
+- file: unseen1/U04_elife_109426.pdf
+  source: eLife
+  doi: 10.7554/eLife.109426
+  url: https://cdn.elifesciences.org/articles/109426/elife-109426-v1.pdf
+  licence: CC-BY-4.0
+  size: 1242501
+  sha256: 48fc0d29b2071714a6da968629a32c431cffb1a4c51faf7d804fc8bdcf24c59f
+  pmcid: PMC13630383
+  jats_sha256: 7e24cc34b0b1ccf0e547838dbb83563163a45d09f2e89fdbeeef54c535da82b4
+- file: unseen1/U05_elife_105146.pdf
+  source: eLife
+  doi: 10.7554/eLife.105146
+  url: https://cdn.elifesciences.org/articles/105146/elife-105146-v1.pdf
+  licence: CC-BY-4.0
+  size: 3472974
+  sha256: 8a691d6e534617bc618dc0ac01cda4bcdcb0bbb6556787b8d427c77ce9201406
+  pmcid: PMC13630384
+  jats_sha256: 6c163bf957ef556304b71c5868c24d530abec06c5ef6c2d3ea5dc19746a80a83
+- file: unseen1/U06_elife_108588.pdf
+  source: eLife
+  doi: 10.7554/eLife.108588
+  url: https://cdn.elifesciences.org/articles/108588/elife-108588-v1.pdf
+  licence: CC-BY-4.0
+  size: 13870071
+  sha256: 4b632aebe21f01c45bdafa5338be46f40593e145a5d74d4cb2db9f1ead9f4e4d
+  pmcid: PMC13630385
+  jats_sha256: b81054c4b5618035a024c449d151083b79441e63513eecd0b27ab37ee7173c92
+- file: unseen1/U07_bmc_29675.pdf
+  source: BMC Public Health
+  doi: 10.1186/s12889-026-29675-1
+  url: https://bmcpublichealth.biomedcentral.com/counter/pdf/10.1186/s12889-026-29675-1.pdf
+  licence: CC-BY-4.0
+  size: 1988780
+  sha256: 9a5095029fd0d01fc5bf413d1610de777e52ae6d66c66e9e0918f94b90cd2ed1
+  pmcid: PMC13632156
+  jats_sha256: e12181b4ae7621da301bf85bef5f659cdfd3e7fa5c8ada9bfe581625c4caffff
+  status: the publisher answers scripts with a bot-check page (checked 2026-12-07); save by hand
+- file: unseen1/U08_bmc_29630.pdf
+  source: BMC Public Health
+  doi: 10.1186/s12889-026-29630-0
+  url: https://bmcpublichealth.biomedcentral.com/counter/pdf/10.1186/s12889-026-29630-0.pdf
+  licence: CC-BY-4.0
+  size: 1333911
+  sha256: 66a8502243e4fa2074e390ecef9eb9ff243d3f6e481aa11be1b89fcb4c8d0a7d
+  pmcid: PMC13632195
+  jats_sha256: bd8c3c5bd06a65a7329b71a4cdb5ca1d9221d0459372a503e5333a6fb804905c
+  status: the publisher answers scripts with a bot-check page (checked 2026-12-07); save by hand
+- file: unseen1/U09_bmc_29728.pdf
+  source: BMC Public Health
+  doi: 10.1186/s12889-026-29728-5
+  url: https://bmcpublichealth.biomedcentral.com/counter/pdf/10.1186/s12889-026-29728-5.pdf
+  licence: CC-BY-4.0
+  size: 1794117
+  sha256: 7c8572d2ad525e41a0e42e1e511d7354620e00e3c61a0ba4c75818ec47c47db3
+  pmcid: PMC13633638
+  jats_sha256: 3df4f88647eba84b04498a135a9eccaf7a3110b9935ff005529092b2a01f1281
+  status: the publisher answers scripts with a bot-check page (checked 2026-12-07); save by hand
+- file: unseen1/U10_arxiv_2609.38503.pdf
+  source: arXiv
+  doi: 10.48550/arXiv.2609.38503
+  url: https://arxiv.org/pdf/2609.38503v1
+  licence: CC-BY-4.0
+  size: 2544302
+  sha256: 8240d85b9ce0ab159ab88bb4fe80ec3ba186728caf924273ed48cffec5eb8bcf
+- file: unseen1/U11_arxiv_2609.40156.pdf
+  source: arXiv
+  doi: 10.48550/arXiv.2609.40156
+  url: https://arxiv.org/pdf/2609.40156v1
+  licence: CC-BY-4.0
+  size: 842911
+  sha256: 4d8ac1d0db76541f4286278970c8d3ed1ec4f824e87836449f86b5d3aaf41cef
+- file: unseen1/U12_arxiv_2610.00322.pdf
+  source: arXiv
+  doi: 10.48550/arXiv.2610.00322
+  url: https://arxiv.org/pdf/2610.00322v1
+  licence: CC-BY-4.0
+  size: 332719
+  sha256: fa97ad287ca2dbd6f383f3f80a97d5f805f3cf571bd3e5492fd0479b17bcf193
+- file: unseen2/V01_srep_75061.pdf
+  source: Scientific Reports
+  doi: 10.1038/s41598-026-75061-7
+  url: https://www.nature.com/articles/s41598-026-75061-7.pdf
+  licence: CC-BY-4.0
+  size: 3623297
+  sha256: f0441ba5c87d6e44571a39a656ef1c9801d6db607fad655b110ca2fbaba7590b
+  pmcid: PMC13727661
+  jats_sha256: 63608802c50525e6deb76244efe9b8495c00a8678d4d5eb0880d05237b8f7e9e
+  status: the publisher answers scripts with a bot-check page (checked 2026-12-07); save by hand
+- file: unseen2/V02_srep_76813.pdf
+  source: Scientific Reports
+  doi: 10.1038/s41598-026-76813-1
+  url: https://www.nature.com/articles/s41598-026-76813-1.pdf
+  licence: CC-BY-4.0
+  size: 4499723
+  sha256: d7e978491c9f03273c4f0d0342b193af7676add0435e96ca9794fa0c8c98133f
+  pmcid: PMC13731136
+  jats_sha256: f834640061f05bc97ca816772957132840aca0f0c81a230cdfb1197d028d5592
+  status: the publisher answers scripts with a bot-check page (checked 2026-12-07); save by hand
+- file: unseen2/V03_srep_72569.pdf
+  source: Scientific Reports
+  doi: 10.1038/s41598-026-72569-w
+  url: https://www.nature.com/articles/s41598-026-72569-w.pdf
+  licence: CC-BY-4.0
+  size: 2319890
+  sha256: c5dc7a58d3039e6572fc82f1da40ccfb3adc20b433d2c082b944ebb889c5b907
+  pmcid: PMC13719494
+  jats_sha256: 9ddcc8837a724493a79df462399577f3a5588635459f8f202e7e8de73e5fbccf
+  status: the publisher answers scripts with a bot-check page (checked 2026-12-07); save by hand
+- file: unseen2/V04_front_2008072.pdf
+  source: Frontiers in Psychology
+  doi: 10.3389/fpsyg.2026.2008072
+  url: https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2026.2008072/pdf
+  licence: CC-BY-4.0
+  size: 279654
+  sha256: 233317ae47dd8c8c942f6c864bf2b6afebac7686be4600c378e0c73b7245fc90
+  pmcid: PMC13770782
+  jats_sha256: 4e521f6cb0721f1b01c131b36a915a974bd73861aef049dfbe3e1ca9b52ccfbc
+  status: the publisher answers a HEAD request with no content (checked 2026-12-07); a fetch may work
+- file: unseen2/V05_front_1890841.pdf
+  source: Frontiers in Psychology
+  doi: 10.3389/fpsyg.2026.1890841
+  url: https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2026.1890841/pdf
+  licence: CC-BY-4.0
+  size: 3651226
+  sha256: de2fba252f906a67e0348c7c5bbe3026831bf1bf95d9bb3b2b469d1f8af0d889
+  pmcid: PMC13770785
+  jats_sha256: ad2b6457884383d19e852fbada63342bceb3a6cb0f21276af485e951df82697c
+  status: the publisher answers a HEAD request with no content (checked 2026-12-07); a fetch may work
+- file: unseen2/V06_front_1910559.pdf
+  source: Frontiers in Psychology
+  doi: 10.3389/fpsyg.2026.1910559
+  url: https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2026.1910559/pdf
+  licence: CC-BY-4.0
+  size: 958262
+  sha256: 78c1f8a6bd945697df2cdd80c6a8e9a3d48a0a489bd064f08128a3aa64597dc6
+  pmcid: PMC13770818
+  jats_sha256: 1ed78eb76f92e4068bcb9c537b57f3687baa569e7ce6e646a63dfc3372259d42
+  status: the publisher answers a HEAD request with no content (checked 2026-12-07); a fetch may work
+- file: unseen2/V07_ncomm_78281.pdf
+  source: Nature Communications
+  doi: 10.1038/s41467-026-78281-7
+  url: https://www.nature.com/articles/s41467-026-78281-7.pdf
+  licence: CC-BY-4.0
+  size: 1226461
+  sha256: 0c81570cf84aca5220a6cd9e010f349017547b3724ae66373d199bb6435d847f
+  pmcid: PMC13728115
+  jats_sha256: db6ecc38c5a1f13128a204d5262adccfb422cdcc09b5f8d4e971819899dfa7f3
+  status: the publisher answers scripts with a bot-check page (checked 2026-12-07); save by hand
+- file: unseen2/V08_ncomm_77835.pdf
+  source: Nature Communications
+  doi: 10.1038/s41467-026-77835-z
+  url: https://www.nature.com/articles/s41467-026-77835-z.pdf
+  licence: CC-BY-4.0
+  size: 6373630
+  sha256: 9b4b295c2991b658c4525c89913ec967c3b7e953e12f08bd8487a04cdfa39c61
+  pmcid: PMC13728199
+  jats_sha256: ebbb5bf4c8e50a2d475c0be02fb0a19121f076777afdd0899b0bc4f2d8acb079
+  status: the publisher answers scripts with a bot-check page (checked 2026-12-07); save by hand
+- file: unseen2/V09_ncomm_78393.pdf
+  source: Nature Communications
+  doi: 10.1038/s41467-026-78393-0
+  url: https://www.nature.com/articles/s41467-026-78393-0.pdf
+  licence: CC-BY-4.0
+  size: 2518535
+  sha256: 3171492382368d25954c5277487ce9969a90a64731f3d065a3de14a560a8332a
+  pmcid: PMC13731659
+  jats_sha256: f9b1afb8d424bb728ea23fc6ebcc8b977f93365fca46a90f761324e8b05f7377
+  status: the publisher answers scripts with a bot-check page (checked 2026-12-07); save by hand
+- file: unseen2/V10_arxiv_2610.39629.pdf
+  source: arXiv
+  doi: 10.48550/arXiv.2610.39629
+  url: https://arxiv.org/pdf/2610.39629v1
+  licence: CC-BY-4.0
+  size: 5874621
+  sha256: df5d87fd693aff0bf65a2aff5613419a18d1c1076bd21d7e8ce0d7c0cbd2ea5f
+  status: arXiv now serves 5875669 bytes, not the 5874621 the truth was written on (checked 2026-12-07);
+    the fetch will refuse the new bytes
+- file: unseen2/V11_arxiv_2610.40685.pdf
+  source: arXiv
+  doi: 10.48550/arXiv.2610.40685
+  url: https://arxiv.org/pdf/2610.40685v1
+  licence: CC-BY-4.0
+  size: 724359
+  sha256: 45881c58cc3c0fdaf4b74df3c39a75b973135688dbe71befd0695978f10eab90
+- file: unseen2/V12_arxiv_2610.40766.pdf
+  source: arXiv
+  doi: 10.48550/arXiv.2610.40766
+  url: https://arxiv.org/pdf/2610.40766v1
+  licence: CC-BY-4.0
+  size: 620701
+  sha256: ee2797ff7a5d6453fb507f04fc77b1729a85b62b590b5da8332e4b902d38863b

@@ -1,4 +1,4 @@
-"""The ingestion measures under evals/ingestion/: the runner, the text-format scorer, the guards.
+"""The ingestion measures under evals/ingestion/: the runner, the scorers, the guards.
 
 The documents are not in the repository, so the end-to-end test builds a one-file corpus in a
 temporary folder and scores it with the app's own reader.
@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 import yaml
 from evals.ingestion.measure import __main__ as runner
-from evals.ingestion.measure import common, fetch, text_formats
+from evals.ingestion.measure import common, fetch, jats, pdf_figures, pdf_tables, text_formats
 
 TEXT_FORMATS_TRUTH = common.TRUTH / "text-formats"
 
@@ -102,6 +102,18 @@ def test_the_corpus_folder_comes_from_the_argument_then_the_environment(
     assert common.corpus_root() == common.REPO / "local" / "public-corpus"
 
 
+def test_the_pdf_set_is_the_eval_papers_and_the_unseen_papers_with_springer_by_hand() -> None:
+    files, _ = fetch.entries("pdf")
+    names = [f["file"] for f in files]
+    assert len(names) == len(set(names)) == 52
+    assert sum(n.startswith("eval/") for n in names) == 28
+    by_hand = {f["file"].split("/")[1][:3] for f in files if f["by_hand"]}
+    assert by_hand == {"U07", "U08", "U09", "V01", "V02", "V03", "V07", "V08", "V09"}
+    xml, _ = fetch.entries("jats")
+    assert len(xml) == 18
+    assert all(f["url"].endswith("/fullTextXML") and len(f["sha256"]) == 64 for f in xml)
+
+
 def test_fetch_verify_only_reports_what_is_absent(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -143,3 +155,95 @@ def test_every_committable_file_of_the_set_has_its_note_committed() -> None:
 def test_the_quick_subset_names_files_of_the_set() -> None:
     files = {f["file"] for f in _manifest()["files"]}
     assert set(text_formats.QUICK) <= files
+
+
+# --- PDF tables and figures ---
+
+
+def _found(tables: list[tuple[int, list[list[str]]]], uncertain=(), lonely=()) -> dict:
+    return {
+        "pages_read": [],
+        "tables": [{"page": p, "rows": rows} for p, rows in tables],
+        "uncertain": list(uncertain),
+        "lonely": list(lonely),
+    }
+
+
+def test_pieces_count_boxes_on_truth_pages_and_false_tables_elsewhere() -> None:
+    found = _found([(3, [["a"]]), (3, [["b"]]), (5, [["c"]]), (9, [["d"]])], uncertain=[4])
+    r = pdf_tables.score_pieces({3: 1, 4: 1, 5: 2}, found)
+    assert r["truth"] == 4
+    assert r["found"] == 3  # p3 one (of two boxes), p4 the doubted one, p5 one of two
+    assert r["kept"] == 2 and r["extra"] == 1 and r["uncertain"] == 1
+    assert r["false"] == 1  # page 9 holds no table
+    # truth on chosen pages only: page 9 is not known, so it is not scored
+    assert pdf_tables.score_pieces({3: 1, 4: 1, 5: 2}, found, whole_paper=False)["false"] == 0
+
+
+def test_a_cell_counts_only_in_its_own_column() -> None:
+    grid = {
+        "page": 2,
+        "header_rows": 1,
+        "rows": [["Site", "Mass"], ["North", "7.2"], ["South", "1,5"]],
+    }
+    shifted = [["Site", "Mass"], ["", "North", "7.2"], ["South", "1.5"]]
+    good = [["Site", "Mass"], ["North", "7.2"], ["South", "15"]]  # commas set aside
+    r = pdf_tables.score_grid(grid, _found([(2, shifted), (2, good)]))
+    assert r == {"cells": 4, "right": 4, "anywhere": 4}
+    alone = pdf_tables.score_grid(grid, _found([(2, shifted)]))
+    assert alone["right"] == 1 and alone["anywhere"] == 3  # South only; 1.5 is not 15
+    assert pdf_tables.score_grid(grid, _found([(3, good)]))["right"] == 0  # another page
+
+
+JATS = """<article><body>
+<fig id="f1"><label>Figure 1</label><caption><p>Sites sampled along the river.</p></caption></fig>
+<fig id="f1s"><label>Figure 1-figure supplement 1</label><caption><p>Online.</p></caption></fig>
+<table-wrap><label>Table 1</label><table>
+<tr><th>Site</th><th>Mass</th></tr><tr><td>North</td><td>7.2</td></tr><tr><td>South</td><td>1.5</td></tr>
+</table></table-wrap></body></article>"""
+
+
+def test_tables_and_figures_score_against_the_publishers_xml(tmp_path: Path) -> None:
+    xml = tmp_path / "U01_PMC1.xml"
+    xml.write_text(JATS, encoding="utf-8")
+    assert jats.papers(tmp_path) == {"U01": xml}
+    half = _found([(4, [["Site", "Mass"], ["North", "7.2"]]), (6, [["x", "y"]])])
+    r = pdf_tables.score_xml(xml, half)
+    assert r["xml_found"] == 1 and r["xml_cells"] == 6 and r["cells_hit"] == 4
+    assert r["stray"] == 1 and r["shape_ok"] == 0  # 2 rows found of 3
+    rows = [
+        {
+            "page": 2,
+            "kind": "chart",
+            "caption": "Figure 1. Sites sampled along the",
+            "key": "figure 1",
+            "method": "image_block",
+        },
+        {"page": 3, "kind": "chart", "caption": "", "key": None, "method": "largest_block"},
+    ]
+    f = pdf_figures.score(xml, rows)
+    assert f["xml_figures"] == 1 and f["online_only"] == 1 and f["matched"] == 1
+    assert f["no_label"] == 1 and f["caption_recall"] == [0.8] and f["caption_precision"] == [1.0]
+
+
+def test_the_table_truth_names_files_of_the_pdf_manifest() -> None:
+    files = {f["file"] for f in fetch.entries("pdf")[0]}
+    for name in ("unseen.yaml", "eval-pages.yaml"):
+        for key, paper in pdf_tables.load_truth(name).items():
+            assert paper["file"] in files, key
+            assert all(isinstance(p, int) and n >= 0 for p, n in paper["pieces"].items()), key
+    unseen = pdf_tables.load_truth("unseen.yaml")
+    grids = yaml.safe_load(pdf_tables.GRIDS.read_text(encoding="utf-8"))
+    assert set(grids) <= set(unseen)
+    truth_keys = set(unseen) | set(pdf_tables.load_truth("eval-pages.yaml"))
+    assert set(pdf_tables.QUICK) <= truth_keys
+
+
+def test_the_figures_quick_subset_has_publisher_xml() -> None:
+    with_xml = {f["file"][:3] for f in fetch.entries("jats")[0]}
+    assert set(pdf_figures.QUICK) <= with_xml
+
+
+def test_every_unseen_paper_is_cc_by() -> None:
+    for f in fetch.load_manifest("pdf-unseen")["files"]:
+        assert f["licence"] == "CC-BY-4.0", f["file"]

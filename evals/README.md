@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (split by kind: this file is the index; the answer benchmarks moved verbatim to retrieval-and-answers.md, the extraction measures to ingestion/); 2026-12-07 (§ The non-PDF readers, checked against truth); 2026-12-05 (§ Extraction warnings, checked against truth); 2026-11-24 (§ The chat benchmark (0.8.0): the release baseline, H6); 2026-11-16 (§ The judge, checked against a person: H5); 2026-08-11 (chunk sizes re-measured 2026-08-08 — RG-026 closed, the lock holds) · class: living -->
+<!-- status: active · updated: 2026-12-07 (PDF tables and figures reports linked); 2026-12-07 (split by kind: this file is the index; the answer benchmarks moved verbatim to retrieval-and-answers.md, the extraction measures to ingestion/); 2026-12-07 (§ The non-PDF readers, checked against truth); 2026-12-05 (§ Extraction warnings, checked against truth); 2026-11-24 (§ The chat benchmark (0.8.0): the release baseline, H6); 2026-11-16 (§ The judge, checked against a person: H5); 2026-08-11 (chunk sizes re-measured 2026-08-08 — RG-026 closed, the lock holds) · class: living -->
 
 # Evals — the quality record
 
@@ -19,8 +19,8 @@ The record has three kinds, each with its own instrument:
 | Category | Report | Truth | State |
 |---|---|---|---|
 | HTML, EPUB, DOCX, ODT | [text-formats.md](ingestion/text-formats.md) | 32 hand notes | measured |
-| PDF tables | pdf-tables.md | hand counts, publisher XML | to write |
-| PDF figures and captions | pdf-figures.md | publisher XML | to write |
+| PDF tables | [pdf-tables.md](ingestion/pdf-tables.md) | hand counts and grids, publisher XML | measured |
+| PDF figures and captions | [pdf-figures.md](ingestion/pdf-figures.md) | publisher XML | measured |
 | References | references.md | hand counts | to write |
 | Metadata and warnings | [metadata-and-warnings.md](ingestion/metadata-and-warnings.md) | hand counts, OpenAlex | measured, report to complete |
 | Passages (chunking) | [passages.md](ingestion/passages.md) | retrieval cases | measured, report to complete |

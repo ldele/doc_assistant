@@ -3,6 +3,8 @@
     list                 the categories, their report and their re-run command
     fetch <set>          fetch a document set by manifest (`--verify-only` checks what is there)
     text-formats         score the HTML, EPUB, DOCX and ODT readers (`--quick` for the subset)
+    pdf-tables           score the PDF table finder (pieces, cells, publisher XML)
+    pdf-figures          score the PDF figure finder and its captions (publisher XML)
 
 Each command takes `--help`. The reports are in evals/ingestion/<category>.md.
 """
@@ -17,8 +19,8 @@ from .common import pin_utf8_stdout
 #: Category -> (report, state). A category with no command yet says what is missing.
 CATEGORIES: dict[str, tuple[str, str]] = {
     "text-formats": ("text-formats.md", "measured"),
-    "pdf-tables": ("pdf-tables.md", "scorer not yet moved in"),
-    "pdf-figures": ("pdf-figures.md", "scorer not yet moved in"),
+    "pdf-tables": ("pdf-tables.md", "measured"),
+    "pdf-figures": ("pdf-figures.md", "measured"),
     "references": ("references.md", "scorer not yet moved in"),
     "metadata-and-warnings": ("metadata-and-warnings.md", "scorer not yet moved in"),
     "passages": ("passages.md", "probe not yet moved in"),
@@ -27,9 +29,14 @@ CATEGORIES: dict[str, tuple[str, str]] = {
 
 
 def _commands() -> dict[str, Callable[[list[str]], int]]:
-    from . import fetch, text_formats
+    from . import fetch, pdf_figures, pdf_tables, text_formats
 
-    return {"fetch": fetch.main, "text-formats": text_formats.main}
+    return {
+        "fetch": fetch.main,
+        "text-formats": text_formats.main,
+        "pdf-tables": pdf_tables.main,
+        "pdf-figures": pdf_figures.main,
+    }
 
 
 def main(argv: list[str]) -> int:

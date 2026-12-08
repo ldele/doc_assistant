@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 · class: append-only -->
+<!-- status: active · updated: 2026-12-08 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -45,6 +45,22 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-08 (1) — cpc re-vendored, 1.26.1 to 1.28.0
+
+**What.** 2026-12-08 — re-vendored cpc 1.26.1 -> 1.28.0 (tools/conventions/cpc/, 89 modules), from a
+worktree of the `v1.28.0` tag, on Lucas's "update cpc"; nothing laid. `cpc-verdict-diff --base
+v1.26.1` shows +0 and -0. The cpc gates, `init_check`, `docs_check --strict` and
+`integrity_check` pass. CONTEXT.md and the `conventions.toml` header name 1.28.0.
+
+**Why.** Two releases behind. Neither migration note asks anything of this project: no
+`version_files` pattern, no rc tags, no test imports cpc, no `docs/wireframes/`.
+
+**Rejected.** The new opt-in pieces (`--add ui`, `[gates] slow`, `python -m cpc.workers`,
+`[release] migrations`): nothing here needs them yet. `docs/performance.md` already exists by hand.
+
+**Opens.** `cpc-drift` still names one heading, `## Resolved index` in `docs/KNOWN_ISSUES.md`
+(the deny rules open on 2026-11-26 are no longer reported); on Lucas's yes.
 
 ## 2026-12-07 (14) — Ingestion reports closed
 

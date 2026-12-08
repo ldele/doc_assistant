@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-08 (§1: LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -200,7 +200,7 @@ made for this table (CONTEXT rule 12), so no Claude-tokenizer count exists yet.
 
 | Step (runner) | Calls | Default model | Tokens per document | Kind |
 |---|---|---|---|---|
-| Figure description (`describe_figures`) | 1 per eligible figure | **Claude Haiku 4.5, paid, Anthropic-only** | ~4,600 in / ~720 out (2.89 eligible figures × ~1,580 in, ~250 out) | E, built on M inputs |
+| Figure description (`describe_figures`) | 1 per eligible figure | **Claude Haiku 5.5 since 2026-12-08** (was 4.5), paid, Anthropic-only | ~4,100 in / ~720 out on Haiku 5.5 (2.89 eligible figures × ~1,410 in, ~250 out; ~4,600 in on 4.5) | E, built on M inputs |
 | ⇒ of which image tokens | | | 474 per figure mean, 304 median, 1,911 max | M (patch rule on the crops) |
 | Keyword scan (ADR-058 `kwscan-v1`, trial only, not in the app) | 1 | Haiku 5.5 planned | ~6,000 in / 1,000–3,000 out | E; local tokenizers M: 4,469–6,128 in |
 | Relation/stance, Node B (`build_concept_skeleton`) | 1 per document with ≥2 concepts | Ollama llama3.1:8b | 286–571 in (mean 370) / 25–618 out (mean 192); 2.7–11.6 s a call | M (Ollama) |
@@ -237,7 +237,9 @@ it, 16,000 (`max_tokens` in `scan_trial.py`) is the ceiling.
 | Keyword scan, Opus 5.5 | same | $0.044–0.084 · $0.022–0.042 | $44–84 · $22–42 | $440–840 · $220–420 | E |
 | Keyword scan through a Claude Code subagent | **92,000–98,000** per paper, 25–46 s | ≤$0.0098 at Haiku 5.5 input rates; no Batches | ≤$9.80 | ≤$98 (0.92–0.98 billion tokens), and ~70–130 hours at 25–46 s each | tokens M (trial), $ E |
 | Keyword scan, local Ollama | 0 API tokens (4,469–6,128 prompt) | $0 | $0, ~3.7 h (qwen) | $0, **~37 h qwen2.5:7b** (13.4 s mean) · ~56 h llama3.1:8b (20.3 s) | M (RTX 4070) |
-| Figure description, Haiku 4.5 (today's default) | ~4,600 in / ~720 out | $0.0082 · $0.0041 | $8.20 · $4.10 | **$82 · $41** | E |
+| Keyword hybrid H2, local qwen2.5:7b: the script narrows (front matter + TF-IDF candidates), the model chooses | 0 API tokens (1,518–2,149 prompt, mean 1,799; 284–952 out) | $0 | $0, ~3.2 h | $0, ~32 h (11.5 s mean) | M (RTX 4070) |
+| Keyword hybrid H2, Haiku 5.5 | ~2,300 in / 600–2,000 out | $0.0005–0.0012 · $0.0003–0.0006 | $0.53–1.23 · $0.27–0.62 | $5.30–12.30 · $2.70–6.20 | E |
+| Figure description, Haiku 4.5 (the default until 2026-12-08) | ~4,600 in / ~720 out | $0.0082 · $0.0041 | $8.20 · $4.10 | **$82 · $41** | E |
 | Figure description, Haiku 5.5 | ~4,100 in / ~720 out | $0.0008 · $0.0004 | $0.77 · $0.38 | $7.70 · $3.80 | E |
 | Figure description, Sonnet 5.5 | same | $0.015 · $0.0077 | $15 · $7.70 | $154 · $77 | E |
 
@@ -250,11 +252,12 @@ entry warm, but not on Haiku 4.5, whose minimum is 4,096. The
 Batches API is the lever that applies: every ingest-time call can wait, and it halves the bill.
 Neither applies to the subagent route.
 
-**Two findings this pass was not looking for.** (1) `FIGURE_VLM_MODEL` still defaults to
+**Two findings this pass was not looking for.** (1) `FIGURE_VLM_MODEL` defaulted to
 `claude-haiku-4-5` ($1 / $5 per MTok); Haiku 5.5 is $0.10 / $0.50, about **10×** cheaper per
-figure at these sizes. Moving needs a check, not only an env change: the call forces
-`tool_choice` and was tuned against Haiku 4.5's failure modes (the 17.5% validation loss of
-2026-08-08). (2) Node B's output grows with the square of the concepts a document carries: about 22
+figure at these sizes. **The default is `claude-haiku-5-5` since 2026-12-08**, after reading its
+migration notes: it accepts the forced `tool_choice` and skips thinking on that call. Not yet run
+on a real figure (no paid call); the 17.5% validation loss of 2026-08-08 was Haiku 4.5's, so the
+first run should check `vlm_call_skipped_reason` on five figures. (2) Node B's output grows with the square of the concepts a document carries: about 22
 tokens per pair (618 tokens for the 28 pairs of an 8-concept document), so its 2,048-token cap
 is reached near 90 pairs, about 14 concepts in one document. Past that the JSON is cut off,
 `parse_annotations` returns nothing and the whole document's edges stay unannotated. Today's
@@ -270,6 +273,13 @@ thinking off). On Haiku 5.5 either would cost about $0.0001 a document; they spe
 question (the "Keyword finder baseline" report): TF-IDF missed main topics and took reference-list
 debris, Haiku kept 71 of 71 with topics close to Opus's, the local 7-8B models were vaguer and
 llama3.1:8b failed one paper in five.
+
+**Hybrids, scored against Opus** (2026-12-08, the same five papers, qwen2.5:7b, exact match after
+case folding against Opus's 75 keywords and 15 main topics; agreement, not correctness): the full
+input shares 26 keywords and 9 topics; **H2** (script narrows, model chooses) 20 and 8 on 1,799
+prompt tokens instead of ~5,400; **H3** (script terms, model names 3 topics) 14 and 5 in 4.5 s;
+TF-IDF alone 9 and 0, and filtering its debris (H1) 8 and 0. The Haiku subagent shares 44 and 9.
+H2 on Haiku 5.5 would cost about half the direct call; its agreement there is unmeasured.
 
 ### Memory and disk
 

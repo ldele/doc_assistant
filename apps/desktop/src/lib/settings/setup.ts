@@ -22,7 +22,7 @@ export function suggestOllamaModel(models: string[]): string | null {
 }
 
 /** The Claude model offered when Anthropic is picked without one (the app's documented default). */
-export const DEFAULT_CLAUDE_MODEL = 'claude-haiku-4-5-20251001'
+export const DEFAULT_CLAUDE_MODEL = 'claude-haiku-5-5'
 
 const isClaude = (model: string): boolean => /^claude/i.test(model.trim())
 

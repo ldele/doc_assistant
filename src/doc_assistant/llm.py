@@ -26,10 +26,11 @@ Locked design choices
   no longer pass a ``model=`` kwarg around.
 * **No vendor SDK at module import.** ``anthropic`` is imported lazily
   inside ``AnthropicClient``; ``langchain_ollama`` inside ``OllamaClient``.
-* **Reviewer and judge are pinned instruments.** They default to a fixed,
-  version-recorded reference model (``REVIEWER_MODEL`` / ``JUDGE_MODEL``)
-  so cross-run numbers stay comparable; moving them to local is a config
-  flip, gated on calibration — never silent.
+* **The judge is a pinned instrument.** It defaults to a fixed,
+  version-recorded reference model (``JUDGE_MODEL``, Haiku 4.5) so cross-run
+  numbers stay comparable; moving it is a config flip, gated on calibration —
+  never silent. The reviewer defaults to Haiku 5.5 (``REVIEWER_MODEL``, since
+  2026-12-08) and is pinned only when ``REVIEWER_PROVIDER`` is set.
 * **Ollama reasoning is off by default.** This adapter's whole job is to
   return a short JSON object, and on a thinking model the reasoning is
   emitted first and eats the same ``num_predict`` budget. Measured against
@@ -201,7 +202,8 @@ class AnthropicClient:
     On a model from Opus 4.7 on (:func:`is_older_claude`) ``temperature`` is not sent, because the
     API refuses it, so that call samples at the default. It asks for low effort and gets
     :data:`THINKING_ROOM` instead: this is a short JSON reply, and the thinking must not spend it.
-    The reviewer and judge pinned to Haiku 4.5 keep their temperature 0.
+    The judge, pinned to Haiku 4.5, keeps its temperature 0; the reviewer on Haiku 5.5 samples at
+    the default.
     """
 
     def __init__(self, model: str, *, api_key: str | None = None) -> None:
@@ -367,7 +369,7 @@ def resolve_reviewer(
     """Resolve the reviewer's effective ``(provider, model)`` (ADR-011, U1c).
 
     With no args: today's behaviour — ``REVIEWER_PROVIDER``/``REVIEWER_MODEL`` (an explicit
-    ``.env`` pin, or its default of ``LLM_PROVIDER`` + the pinned reference model).
+    ``.env`` pin, or its default of ``LLM_PROVIDER`` + Haiku 5.5).
 
     A caller passes the *live* generation ``(effective_provider, effective_model)`` to make the
     reviewer **follow** a provider switch (fork C) — but only when ``REVIEWER_PROVIDER`` was never

@@ -48,6 +48,36 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-08 (8) — Haiku 5.5 by default for figures, chat and the reviewer
+
+**What.** `FIGURE_VLM_MODEL`, the Anthropic chat default (`LLM_MODEL`), `REVIEWER_MODEL` and the
+desktop's `DEFAULT_CLAUDE_MODEL` default to `claude-haiku-5-5` (was `claude-haiku-4-5`);
+`JUDGE_MODEL` stays on Haiku 4.5. `.env.example`, `docs/figures-and-tables.md` and
+`docs/performance.md` §1 follow. §1 also gains the keyword hybrid
+routes (script narrows, model chooses), priced and scored against Opus on the five trial papers
+with a local model. The Docker image was rebuilt from `ba60b37` as a check: it builds
+(`uv sync --locked --extra cpu`, 501 s, 3 GB), reports healthy after 43 s and carries torch
+2.14.1+cpu, so the torch upgrade did not break it.
+
+**Why.** Haiku 5.5 costs about a tenth of Haiku 4.5 per figure ($7.70 against $82 per 10,000
+documents, estimated), accepts the forced `tool_choice` the describer sends and skips thinking on
+that call (its migration notes).
+
+Chat and the reviewer move on the owner's choice; the adapters already send no `temperature` and
+leave thinking room on newer models (`llm.is_older_claude`).
+
+**Rejected.** Moving the judge too: it is a pinned instrument, and moving it breaks comparison with
+every recorded run.
+Caching the describer's prefix now: worth a quarter of each call, but it belongs with the first real
+run.
+
+**Opens.** No real figure has been described on Haiku 5.5 yet (no paid call): the first run should
+read `vlm_call_skipped_reason` on five figures. The reviewer now samples at the default
+temperature (Haiku 5.5 refuses one), so its verdicts are less repeatable; chat thinks at effort
+`medium` by default, which costs output tokens and first-token time. Neither is measured yet.
+
+---
+
 ## 2026-12-08 (7) — LLM tokens per document, by route, in the cost record
 
 **What.** `docs/performance.md` §1 gains *LLM tokens per document*: which indexing and enrichment

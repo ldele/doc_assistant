@@ -1,0 +1,304 @@
+<!-- status: archived · updated: 2026-12-08 · class: append-only -->
+
+# DEVLOG — archive 012 (2026-12-04 (7) → 2026-12-07 (6))
+
+Rotated DEVLOG entries — moved here from `docs/DEVLOG.md` once it held more than 20, **verbatim** per cpc ADR-023 rule 13b and cpc ADR-053. Newest entry on top. Append-only; never edited.
+
+## 2026-12-07 (6) — The evals split by kind; the text-format measure moves into the repo
+
+**What.**
+- `evals/README.md` is now an index of three kinds: ingestion, retrieval and answers, cost. The
+  answer benchmarks moved verbatim to `evals/retrieval-and-answers.md`; the two extraction
+  sections to `evals/ingestion/metadata-and-warnings.md` and `passages.md`, to be rebuilt.
+- `evals/ingestion/`: one report per category in seven sections (how it is read, measured,
+  results, limitations, improvements, next steps, re-run). The first is `text-formats.md`.
+- The text-format scorer, its note drafter, the 32-file manifest and 29 notes moved in from the
+  local EDA folder; `python -m evals.ingestion.measure` runs `list`, `fetch <set>` and
+  `text-formats [--quick]`. Documents stay out of git, fetched by manifest and SHA-256.
+- Tests: `tests/unit/test_eval_ingestion_measure.py` (10), guards on licences included.
+
+**Measured.** The moved scorer gives identical results to the old one on all 32 files at
+`46fc674`; a redraft reproduces all 32 notes byte for byte. Full set 11 s, quick set 3 s.
+
+**Why.** The owner asked for one re-runnable report per ingestion category. The instruments
+lived in a gitignored folder with no history and no off-machine copy.
+
+**Rejected.** Notebooks per category (harder to run as a check); committing the three arXiv
+HTML notes, which quote a sentence per section of papers under arXiv's default licence (kept
+in `<corpus>/truth-local/`, owner to decide).
+
+**Opens.** The other categories' scorers and truth (tables, figures, references, warnings,
+passages); the PDF text category has no truth yet.
+
+## 2026-12-07 (5) — Each piece of a table names its table and columns (ADR-072 amended)
+
+**What.**
+- `ingest/chunking.py`: an embedded piece lying inside a passage's framed table gets the
+  paragraph before the frame (at most 300 characters) and the header row in front, unless it
+  holds the header already (`_table_piece_context`, `_table_region`). By position: a piece cut
+  from inside a long cell has no cell border and still gets it. Prose pieces get nothing; the
+  parent, the offsets and the cached text are unchanged.
+- Tests: seven more in `tests/unit/test_chunk_table_groups.py`; the offset test strips the prefix.
+
+**Measured.** Retrieval only, three homes (52 public PDFs, identical text; NPOS, FAIR):
+long-table values in the prompt 5/9 whole tables, **1/9** row groups (`2efd80c`), **7/9** with
+the prefix (4 at rank 1, from ranks 2 to 8); public and table cases 17/19 in all three. Table in
+ADR-072 *Amendment*. Answer level (Ollama `llama3.1:8b`, `--repeat 3`): long-table values
+in the answer 0.33 → 0.43, citation coverage 0.61 → 0.86, both intervals touching zero at n = 9;
+public cases unmoved.
+
+**Why.** Row groups alone took four row values out of reach: a piece of rows with no caption or
+column names stopped matching a question that names the table. The owner amended point 5.
+
+**Rejected.** A cell border at line start as the test for a table piece: it lost FAIR research
+(rank 6 → miss), whose cells are paragraphs. The passage's first 300 characters as caption.
+
+**Opens.** U10's notation table and NPOS's glossary miss in every version (how they are read).
+
+## 2026-12-07 (4) — A long table is cut into row groups (ADR-072)
+
+**What.**
+- `ingest/chunking.py`: `_table_row_groups` cuts a framed table over `PARENT_CHUNK_SIZE` into
+  groups of whole rows, each repeating the caption, the frame's opening lines and the header
+  row. A row longer than a passage is a group of its own. Each group carries its span in the
+  cache, and a piece inside it is looked up there or gets no offset.
+- `extractors._is_docx_grid`: a text-format table of three or more columns is framed whatever
+  its cells hold (`WIDE_TABLE_MIN_COLS`); two-column long-celled tables stay text.
+- Tests: `tests/unit/test_chunk_table_groups.py`; the DOCX long-table test asserts groups.
+
+**Measured.** Table passages over 2,000 characters on the public set: PDF 26 → 0, DOCX
+15 → 11 (rows over a passage, up to 3,335), ODT 2 → 0, HTML 4 → 0. Reader grids: DOCX
+0.87 → 0.89, U10's HTML symbol table 0.67 → 1.00; nothing else moved. Table in ADR-072
+*As built*. Retrieval is not yet measured.
+
+**Why.** A framed table was one passage whatever its length: one row of V10's Table 1 cost the
+answer prompt 9,711 characters. The owner judged wide tables worth their own change and took
+all six ADR-072 points as recommended.
+
+**Rejected.** Labelled cells for long rows (a second form of a table); a larger passage for
+tables (a locked setting).
+
+**Opens.** The retrieval measure before ADR-072 is accepted as built; the header on each
+embedded piece (point 5), a retrieval experiment of its own.
+
+## 2026-12-07 (3) — `filelock` 4.3.3, `serde_json` 1.0.157: both audits red on new advisories
+
+**What.** `uv.lock`: `filelock` 4.2.4 → 4.3.3 (`uv lock --upgrade-package filelock`); the
+4.1.0 branch, for Python < 3.11 only, is unchanged. `apps/desktop/src-tauri/Cargo.lock`:
+`serde_json` 1.0.150 → 1.0.157 (`cargo update -p serde_json`, nothing else moved).
+**Found by:** the pre-commit audit run for the ODT change: 30 `filelock` advisories (29 fixed in
+4.3.0, one in 4.2.12) and RUSTSEC-2026-0649/-0650 (`RawValue` validation skip, stack overflow).
+
+**Why.** CI runs both gates as blocking, so every push went red, whatever it touched. Nothing
+here imports `filelock` (huggingface_hub, torch and virtualenv do); the advisories need another
+local account writing to a shared lock directory. Checked: both gates pass (pip-audit on a
+`uv export` of CI's three extras: 0 unreviewed; 4.2.4 flagged, 4.3.3 clean on the same command);
+on 4.3.3 via a `--target` overlay, a lock-contention probe (8 threads + 4 processes, 600/600)
+and the embedding, retrieval and reranker tests (44 passed). Not compiled: the Rust tree.
+
+**Rejected.** Reviewed ignores: a fixed release resolves for both packages.
+
+**Opens.** Nothing new.
+
+## 2026-12-07 (2) — DOCX, HTML and EPUB keep their structure
+
+**What.** `extractors.py`, each change answering a miss the truth notes show:
+- HTML: `_html_main` reads the one `main` (or outermost `article`) holding over half the words,
+  plus the title block and notes outside it; ARIA landmarks, `hidden` parts and non-note asides
+  are dropped; a heading stays on one line.
+- HTML, EPUB and ODT tables become framed grids like DOCX (`TEXT_TABLE_MARKER`, was
+  `DOCX_TABLE_MARKER`); a LaTeXML equation layout is not a table. `ingest/record.py` counts
+  them (`TEXT_TABLE_FORMATS`).
+- MathML is written once, as its TeX. EPUB reads in spine order, numbers tables across
+  documents and adds its title only when no heading says it.
+- DOCX: notes as `[^n]`, tracked insertions in and deletions out, text boxes once, content
+  controls read, the contents page not; Title and outline levels are headings.
+- A heading-styled paragraph over 50 words or starting *Table N* stays text
+  (`STYLED_HEADING_MAX_WORDS`, structural: true headings top out at 35 words of 2,709). With no
+  styled heading at all, one-line bold paragraphs of at most 14 words become headings.
+
+**Measured.** 26 public files, HEAD → working tree: HTML furniture 0.46 → 0.10, grids 0 → 0.92;
+EPUB headings 0.73 → 1.00; DOCX furniture 0.23 → 0.04, headings 0.58 → 0.78, notes 0.20 → 1.00.
+Body text unchanged. Full table: `evals/README.md`. PDF's fingerprint is unchanged.
+
+**Why.** Cleaning per format (plan 2026-12-05), session 2.
+
+**Rejected.** Dropping Gutenberg's licence pages (a rule for a source, not a format); bold
+lines as headings in styled documents (there they are emphasis); lifting the 500-character
+cell limit the PDF finder shares.
+
+**Opens.** EPUB furniture stays 0.80; GffTchad's italic headings (24%, 4 false); the quick
+subset has no DOCX contents page.
+
+## 2026-12-07 — The ODT reader reads the whole document (KI-103); the text formats get a scorer
+
+**What.**
+- `extract_odt` is rewritten as `_OdtReader`: document order over `office:text`, whole inline
+  text (spans, links, spaces, tabs, line breaks), headings by outline level or style, lists,
+  framed grid tables, notes as `[^n]`, text boxes. Tracked deletions, comments and the table
+  of contents are skipped. Tests: `tests/unit/test_extractors_structure.py`.
+- `local/public-corpus/eda/formats_measure.py` (local, like the other EDA scripts) scores every
+  reader on the 32-file public format set against the truth notes: body sentences, furniture,
+  headings found and their precision and order, grids, table text, notes, references, encoding.
+  `--quick` runs a 14-file subset; `--compare` prints the deltas against a saved run.
+
+**Measured.** ODT, 6 public files: body sentences 0.28 → 0.98, headings 0 → 0.89 (precision
+0.97), notes 0.05 → 1.00, grids 0 → 0.70. Furniture reads 0.01 → 0.34, one artifact: a
+repeated hashtag that is also body text.
+
+**Why.** KI-103: a styled run of text was silently dropped, mid-sentence. The scorer is the
+before-and-after the plan asked for, and a check any later reader change can re-run.
+
+**Rejected.**
+- `odf.teletype.extractText` on each paragraph: whole text, but no notes, boxes or tables, and
+  it reads deleted text.
+- Scoring with a greedy order walk: one moved heading scored a document 0.01; the scorer uses
+  the longest common subsequence.
+
+**Opens.** The 10 files of the format set not yet given truth notes.
+
+## 2026-12-05 (2) — Two warnings stop naming what is not there
+
+**What.**
+- `ingest/extraction_report.py` `table_mentions`: a page *names a table* when a line of it
+  passes the table finder's caption test (`table_rules.TABLE_CAPTION_PATTERN`), after taking off
+  markdown's emphasis and heading marks. The record's own pattern, any line starting *Table N*,
+  is gone.
+- `ingest/regions.py` `image_area_on_page`: the page classifier counts only image area on the
+  page. An inverted box counts nothing, and a box running off the page counts its overlap.
+- `ingest/figures.py` `detect_figure_regions` keeps no region that has neither a box nor a
+  caption.
+- Tests for each; the record spec's `tables_missed` row and `docs/figures-and-tables.md` say
+  the new rules.
+
+**Measured.** A second fresh index of the 52 public papers (`C:/Projects/pv-warn2`, working
+tree on `bfa34b6`), scored with `warnings_measure.py`. The evals section has both runs.
+- `tables_missed`: right on 2 of 2 pages, was 2 of 8. Its two misses are unchanged and out of a
+  caption check's reach.
+- `figures_uncaptioned`: 0 raised, was 3 wrong of 3.
+- On the 52 cached texts the new mention rule drops exactly the six false pages and adds 33 that
+  hold a table: eLife's *Appendix 1—table N* and the upper-case *TABLE 1* were missed before.
+- Four empty figure rows dropped: the three Frontiers first pages and a table of photographs in
+  relation_networks.
+- Nothing else moved. All 52 cached texts are identical between the runs, every other figure
+  row and table count is the same, and so are the other warnings.
+
+**Why.** The first measure (entry below) found both warnings wrong more often than right, each
+for one cause. The owner chose fixing the causes over rewording them as hints.
+
+**Rejected.**
+- Excluding *Table N* followed by a verb with a word list: the finder already has a caption
+  definition (one since `754014f`), and two definitions drift.
+- Only the empty-row guard in the figure pass: the classifier would still read an off-page
+  image as a page of photo, and a photo page is never a table candidate.
+- Only clipping the box to the page: an inverted box clipped still covered 13% of page 1.
+
+**Opens.**
+- `regions` is in the table fingerprint, so every PDF re-reads its tables at the next indexing.
+  0.9.0 already does that, since the 2026-12-04 `table_rules` fixes.
+- The roman-numeral caption needs punctuation after the number (*Table IV.*), as in the finder,
+  so *Table IV Means* no longer counts. One unit test changed for that.
+
+## 2026-12-05 — The extraction warnings, scored against the public set's truth
+
+**What.** `evals/README.md` gains *Extraction warnings, checked against truth*: for each warning
+the extraction record raises, how often it was raised, right, wrong, the faults it missed, and its
+false alarms, on the 52 public papers (one fresh index at `fb8d4cf`, data home
+`C:/Projects/pv-warn`). The scorer is `public-corpus/eda/warnings_measure.py`, outside the repo
+like the `ext_*` scripts. It reads every warning through `ingest.record.as_dict`, so it scores
+what the app shows. Two pieces of truth were added by eye on 2026-12-05: the five eval-set pages
+`tables_missed` named (`truth/eval_tables.py` `WARNED_PAGES`, all without a table), and two
+printed titles (gpipe's pinned version was retitled; OpenAlex adds "(HyDE)").
+
+Result:
+- `tables_missed` is right on 2 of 8 pages. All six wrong pages open a line of running text with
+  *Table N shows…*, which `_TABLE_MENTION` takes for a caption.
+- `figures_uncaptioned` is wrong on 3 of 3, all one empty `caption_only` row on page 1 of three
+  Frontiers papers.
+- `year_before_references` is right on 1 of 1. It missed 4 of the 5 years that are too early;
+  all four are within its one-year slack.
+- The reference and title warnings never fired. They had 0 false alarms on 48 and on 50
+  documents with no fault, and nearly nothing to find: 2 lists short by 1 and 2, no wrong title.
+
+**Why.** First item of the 0.9.0 plan's reliability stack. A warning nobody has measured is a
+guess shown as a fact. The plan's rule: a warning that is wrong more often than right gets its
+cause fixed, or it is reworded as a hint.
+
+**Rejected.**
+- Scoring the records already in `pv-071-cost`: they predate the 2026-12-04 table fixes.
+- Counting a later stored year as a fault the year warning missed: it can only see a year that
+  is too early, and on the arXiv papers a later year is the venue's.
+- Calling a blank title a miss of the title warnings: blanks are `metadata_missing`'s.
+
+**Opens.**
+- The owner's choice for the two failing warnings: fix the cause or reword. The fixes are a
+  caption-shaped `_TABLE_MENTION` (`ingest/extraction_report.py:50`) and no row for a figure
+  page that found neither a region nor a caption (`ingest/figures.py:183`). Either way, re-run
+  the scorer afterwards.
+- The lonely-caption fact (`captions_without_table`, not a warning, not shown anywhere) is right
+  on 2 of 18. Seven of the wrong ones are eLife's *Continued on next page* lines.
+
+## 2026-12-04 (9) — CI runs the suite on every runner core; the suite's cost is on record
+
+**What.** `.github/workflows/ci.yml`: the pytest step gains `-n auto` (one process per runner
+core, coverage combined across them). `docs/performance.md` §1 gets *The test suite*: before and
+after times, where the time went, and what a performance review re-measures; §2 a ledger row for
+(7) and (8); §7 the commands.
+
+CI's command run here on 4 processes: 3,959 passed, 3 skipped, coverage 94.39% (CI's last serial
+run: 94.36%), 3 min 27 s. CI's own time is the first run after the push; serial it was 6 min 35 s
+and 8 min 56 s on two runs.
+
+**Why.** The owner: test benchmarks belong in performance reviews, beside the app's own costs.
+CI's runner has 4 cores and 16 GB; four processes of up to ~2 GB fit.
+
+**Rejected.** A fixed `-n 4`: `auto` follows the runner if it changes. A separate file for the
+suite's cost: `docs/performance.md` is the one home for what things cost.
+
+**Opens.** Read CI's time on the next push and fill the §1 row.
+
+## 2026-12-04 (8) — `just test-parallel`: the suite on several processes
+
+**What.** `pytest-xdist` 3.8 joins the `dev` extra (lock: it and `execnet`, nothing else moved).
+`just test-parallel` runs `tests/unit tests/integration` on `DOC_TEST_WORKERS` processes, 6 by
+default; `just test` stays serial. One test made robust: the preset-key test in
+`test_api_setup.py` asserts what the setup state reads after a 2 s probe, and under ten processes
+the probe of its in-process fake server came late; it now gives the probe 30 s. Forcing the probe
+timeout near zero gave the same failure, so it was load, not the tests sharing state.
+
+Measured here, same counts as serial (3,959 passed, 3 skipped): 6 processes 2 min 40 s and
+4 min 11 s on two runs (other work on the machine), 10 processes 2 min 22 s with free memory down
+to 4.5 GB; serial 7 min 09 s.
+
+**Why.** Each test process already has its own data home (`tests/conftest.py`), so the suite was
+ready to split; after (7) the schema no longer dominates, and the rest divides by process.
+
+**Rejected.** `-n auto`: 28 processes here at up to ~2 GB each. Making `just test` parallel: the
+serial run stays the one CI's command matches.
+
+**Opens.** CI on `-n auto` (four cores there); affected-only runs and a `slow` mark.
+
+## 2026-12-04 (7) — the suite copies its database schema instead of building it 1,400 times
+
+**What.** `tests/conftest.py` `_create_all_from_template`: when `Base.metadata.create_all` runs on
+an empty SQLite file, the suite copies in a schema built once per process (SQLite's backup API)
+instead of building it from nothing. Another metadata, a subset of tables, an in-memory database
+or one already holding tables (the migration tests) gets the real call;
+`DOC_TESTS_REAL_CREATE_ALL=1` turns the copy off. `tests/unit/test_suite_schema_template.py`
+compares the copy with a real build, row by row of `sqlite_master`, and checks that an older
+schema keeps its rows.
+
+Measured on this machine, same counts before and after (3,957 passed + the 2 new, 3 skipped):
+serial 16 min 56 s → 7 min 09 s; on six `pytest-xdist` workers 7 min 05 s → 2 min 40 s. A probe
+around `create_all` counted 1,410 real builds a run (36 tables, ~0.53 s each, ~2,000 s across the
+six workers); 238 remain, 14 s in all.
+
+**Why.** Three quarters of the suite's time was this one fixture step, repeated by 31 copies of a
+`temp_db` fixture and by the app's own `init_db()` on each test client.
+
+**Rejected.** One shared fixture replacing the 31 copies: 95 call sites in 87 files, and
+`init_db()` inside the app would still build from nothing. An in-memory database: the tests and
+the app open the file by path.
+
+**Opens.** `pytest-xdist` as a dev dependency and a parallel recipe; then affected-only runs
+(`pytest-testmon`) and a `slow` mark for the dozen ingest tests of 10–32 s.

@@ -25,6 +25,8 @@ export interface RecordWarning {
 export interface ReadingSection {
   recorded: boolean
   hyphens_kept: number
+  /** Of those, hyphens kept because both halves are words in the document (ADR-068 amendment). */
+  hyphens_from_words: number
   pages_read_again: number[]
   figure_texts: number
   /** Distinct running lines left out; `running_line_removals` counts them page by page. */

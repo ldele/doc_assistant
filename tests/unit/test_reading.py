@@ -41,13 +41,71 @@ def test_a_line_end_hyphen_comes_back_where_the_document_spells_the_compound_wit
     layer = "a simple, position-\nwise fully connected layer"
     text, kept = reading.keep_line_end_hyphens(page, layer, {"position-wise"})
     assert text == "a simple, position-wise fully connected layer"
-    assert kept == ["position-wise"]
+    assert kept == [("position-wise", "spelled")]
 
 
 def test_a_break_the_document_gives_no_evidence_for_stays_joined() -> None:
     page = "the pretrained model"
     text, kept = reading.keep_line_end_hyphens(page, "the pre-\ntrained model", set())
     assert (text, kept) == (page, [])
+
+
+def test_a_hyphen_is_kept_when_both_halves_are_words_and_the_closed_form_never_occurs() -> None:
+    # The amendment of 2026-12-08: no `time-restricted` inside a line, but `time` and
+    # `restricted` are words of the document and `timerestricted` is not.
+    layers = ["a time-\nrestricted diet", "the time it took", "restricted access"]
+    words = reading.document_words(layers)
+    text, kept = reading.keep_line_end_hyphens("a timerestricted diet", layers[0], set(), words)
+    assert text == "a time-restricted diet"
+    assert kept == [("time-restricted", "words")]
+
+
+def test_a_break_whose_closed_form_the_document_writes_stays_joined() -> None:
+    # `framework` printed closed on another page: the break at `frame-` is typesetting.
+    layers = ["our frame-\nwork is", "the framework, the frame and the work"]
+    words = reading.document_words(layers)
+    text, kept = reading.keep_line_end_hyphens("our framework is", layers[0], set(), words)
+    assert (text, kept) == ("our framework is", [])
+
+
+def test_a_half_the_document_never_uses_alone_gives_no_evidence() -> None:
+    # `whitney` occurs only inside the break: no word evidence, so the reader's join stands.
+    layers = ["a Mann-\nWhitney test", "Mann said"]
+    words = reading.document_words(layers)
+    text, kept = reading.keep_line_end_hyphens("a MannWhitney test", layers[0], set(), words)
+    assert (text, kept) == ("a MannWhitney test", [])
+
+
+def test_a_drawn_hyphen_followed_by_a_soft_hyphen_is_still_a_break() -> None:
+    layer = "visual processing-\u00ad\nrelated neurons"
+    text, kept = reading.keep_line_end_hyphens(
+        "visual processingrelated neurons", layer, {"processing-related"}
+    )
+    assert text == "visual processing-related neurons"
+    assert kept == [("processing-related", "spelled")]
+
+
+def test_a_soft_hyphen_alone_is_a_typesetting_break_and_stays_joined() -> None:
+    layer = "visual process\u00ad\ning of neurons"
+    text, kept = reading.keep_line_end_hyphens(
+        "visual processing of neurons", layer, {"process-ing"}
+    )
+    assert (text, kept) == ("visual processing of neurons", [])
+
+
+def test_the_hyphen_pass_reads_ligatures_as_letters() -> None:
+    # The layer writes `speci\ufb01c` with the ligature; the markdown writes `specific`.
+    layer = "a region-\nspeci\ufb01c rule".translate(reading._LIGATURES)
+    assert layer == "a region-\nspecific rule"
+    text, kept = reading.keep_line_end_hyphens("a regionspecific rule", layer, {"region-specific"})
+    assert (text, kept) == ("a region-specific rule", [("region-specific", "spelled")])
+
+
+def test_document_words_leave_out_the_halves_of_a_break() -> None:
+    words = reading.document_words(["a pre-\ntrained model", "naïve Bayes, 3 runs"])
+    assert words["pre"] == words["trained"] == words["pretrained"] == 0
+    assert words["model"] == words["naïve"] == words["runs"] == 1
+    assert reading.document_words([]) == {}
 
 
 def test_a_word_the_page_also_shows_closed_is_left_alone() -> None:
@@ -146,7 +204,7 @@ def test_the_reading_keeps_hyphens_from_the_pdfs_own_layer(tmp_path: Path) -> No
     markdown = _md(["The layer is position-wise here.\nA simple positionwise network."])
     text, record = reading.read_as_the_page_shows(pdf, markdown)
     assert "A simple position-wise network." in text
-    assert record["hyphens_kept"] == [{"page": 1, "word": "position-wise"}]
+    assert record["hyphens_kept"] == [{"page": 1, "word": "position-wise", "by": "spelled"}]
 
 
 def test_text_with_no_page_markers_is_returned_as_it_is(tmp_path: Path) -> None:
@@ -166,7 +224,10 @@ def test_the_summary_counts_each_change_and_reads_no_sidecar_as_not_recorded() -
     assert reading.summary(None)["recorded"] is False
     s = reading.summary(
         {
-            "hyphens_kept": [{"page": 1, "word": "b-c"}, {"page": 2, "word": "a-b"}],
+            "hyphens_kept": [
+                {"page": 1, "word": "b-c", "by": "words"},
+                {"page": 2, "word": "a-b", "by": "spelled"},
+            ],
             "pages_read_again": [4],
             "figure_texts": [{"page": 1, "text": "x"}],
             "running_lines": [{"line": "Head", "pages": [2, 3, 4]}],
@@ -174,6 +235,7 @@ def test_the_summary_counts_each_change_and_reads_no_sidecar_as_not_recorded() -
         }
     )
     assert (s["hyphens_kept"], s["figure_texts"], s["running_lines"]) == (2, 1, 1)
+    assert s["hyphens_from_words"] == 1
     assert s["running_line_removals"] == 3 and s["pages_read_again"] == [4]
     assert s["examples"] == {"hyphens_kept": ["a-b", "b-c"], "running_lines": ["Head"]}
 

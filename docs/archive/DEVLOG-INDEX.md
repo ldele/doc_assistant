@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-07 · class: living -->
+<!-- status: archived · updated: 2026-12-08 · class: living -->
 
 # DEVLOG archive index
 
@@ -6,6 +6,20 @@ One line per rotated entry, grouped per archive file, newest file first. Laid by
 `cpc-rotate` at the first rollover (ADR-045). Each later rotation writes the lines it
 owes when `[rotate] write_index` is on, and prints them for a human to place when it
 is off; docs_check rule 17 fails while any archived entry is missing here.
+
+## DEVLOG-archive-012.md
+
+- **2026-12-07** (6) — The evals split by kind; the text-format measure moves into the repo
+- **2026-12-07** (5) — Each piece of a table names its table and columns (ADR-072 amended)
+- **2026-12-07** (4) — A long table is cut into row groups (ADR-072)
+- **2026-12-07** (3) — `filelock` 4.3.3, `serde_json` 1.0.157: both audits red on new advisories
+- **2026-12-07** (2) — DOCX, HTML and EPUB keep their structure
+- **2026-12-07** — The ODT reader reads the whole document (KI-103); the text formats get a scorer
+- **2026-12-05** (2) — Two warnings stop naming what is not there
+- **2026-12-05** — The extraction warnings, scored against the public set's truth
+- **2026-12-04** (9) — CI runs the suite on every runner core; the suite's cost is on record
+- **2026-12-04** (8) — `just test-parallel`: the suite on several processes
+- **2026-12-04** (7) — the suite copies its database schema instead of building it 1,400 times
 
 ## DEVLOG-archive-011.md
 

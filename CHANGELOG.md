@@ -23,7 +23,9 @@ The engineering record is finer-grained than this file: per-change entries live 
 ### Changed
 
 - **Passages read as the page shows them** (ADR-068). A hyphen the page draws at a line end is
-  kept where the document spells the word with one, and a page that repeated the page before is
+  kept where the document spells the word with one, or where both halves are words of the
+  document and it never writes the word closed (*time-restricted*, not *timerestricted*); the
+  document's page counts the second kind as *inferred*. A page that repeated the page before is
   read again. Text read off a figure and running headers leave the passages; the document's page
   lists what was left out.
 - **The reranker reads a passage with its document's running header** (ADR-069). A header was

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-28 (accepted as recommended; built the same day, As built at the end) · class: append-only -->
+<!-- status: active · updated: 2026-12-08 (amendment to point 1 accepted as recommended, all four points; proposed the same day); 2026-11-28 (accepted as recommended; built the same day, As built at the end) · class: append-only -->
 
 # ADR-068 — Passage text is read as the page shows it, and what the reader leaves out is recorded
 
@@ -137,3 +137,116 @@ other fault is in metadata or a sidecar.
   blocks in the passages 92 → 0 (17 papers), running-line hits at page edges 78 → 0 (6 papers),
   56 line-end hyphens put back. The owner's library, in the local review, shows the same, and
   KI-57's 13 repeated pages read again.
+
+## Amendment — point 1 takes the document's own words as evidence (accepted, 2026-12-08)
+
+- **Status:** accepted as recommended (owner, 2026-12-08: "Accept as recommended"), all four
+  points. Proposed by Claude Code the same day, for 0.9.0's fast-track fixes (the PDF text
+  report's first *Next step*). Points 2 to 6 are unchanged.
+- **In one sentence:** a line-end hyphen the page draws is also kept when both halves occur as words
+  elsewhere in the same document and the closed form occurs nowhere in it; on the 18 journal papers
+  this keeps 185 of 221 real hyphens instead of 140, and hyphenates none of 552 breaks the
+  publisher writes closed.
+
+**To decide** (each with a recommendation):
+
+1. **Widen point 1 with the document's own words (rule R1 below).** *Recommended:* yes. The
+   evidence stays inside the document: its text layer says where the page drew a hyphen, its words
+   say whether each half stands alone and whether the paper ever writes the word closed. No word
+   list, no constant.
+2. **Also veto a hyphen when another document of the library writes the closed form (rule R4).**
+   *Recommended:* not now. It removes most of R1's slips on arXiv papers (below), but one
+   document's reading would then depend on which other documents are in the library: the same PDF
+   read in two libraries could differ, and adding a document would leave earlier readings stale
+   until they are re-read. Named as the seam: when the library has a vocabulary that reading can
+   consult at a stated cost, R4 is the next step, with this measure as its before.
+3. **The example in *What it does to real pages*.** Point 1 said `pre-` / `trained`, with no
+   `pre-trained` in the paper, stays joined. Under R1 it becomes `pre-trained` when the paper uses
+   `pre` and `trained` as words and never writes `pretrained`. *Recommended:* accept that; the
+   paragraph above stays as written (append-only), and this amendment is the correction.
+4. **The record names the evidence.** *Recommended:* each kept hyphen in the sidecar says which
+   rule kept it (`spelled`: the paper writes the compound inside a line; `words`: the halves stand
+   alone and the closed form is absent), so the two count apart in *What indexing found* and a
+   wrong `words` hyphen can be traced. `READING_VERSION` goes to 2, so every PDF is re-read once;
+   0.9.0 re-reads every PDF on upgrade already, so landing before the release adds no second
+   re-read.
+
+**Worked example (public papers, `local/public-corpus`, 2026-12-08).** Today's stored text has
+*timerestricted* on pages 1 and 4 of V03, *deidentified* twice in V06, and *largescale*,
+*highquality*, *selfadministered*, *middleaged* in others: the page draws each hyphen at a line
+end, the publisher's XML writes each hyphenated, and none of these papers writes the compound
+inside a line, so point 1 has no evidence. Each paper does use both halves as words (*time*,
+*restricted*; *identified*) and never writes the word closed. R1 keeps the hyphen in all of them.
+What R1 does not reach: a compound whose halves never stand alone in that paper, mostly names
+(*Mann-Whitney*, *Kruskal-Wallis*, *Johnson-Neyman*) and words used only in that compound
+(*in-person*, *time-consuming*). Those stay joined, as today.
+
+**The measure.** Every line-end break in each PDF's text layer read without dehyphenation
+(`reading._layer`, `reading._LINE_END_BREAK`), labelled by the publisher's JATS XML for the 18
+journal papers: *real* when the XML writes `first-second` and not `firstsecond`, *break* for the
+opposite, *both* or *none* otherwise (none: reference lists, figure text, running lines). Probe kept
+in the session's scratchpad, not in the repo.
+
+| Rule (keeps the hyphen when…) | Real kept, of 221 | Breaks hyphenated, of 552 | Unlabelled kept, of 27 |
+|---|---|---|---|
+| R0, point 1 today: the paper writes the compound inside a line | 140 | 0 | 0 |
+| **R1:** R0, or both halves are words in the paper and the closed form is absent | **185** | **0** | 20 |
+| R2: R0, or the closed form is absent | 221 | 114 | 27 |
+| L0: R0 with all 52 papers' spelling pooled | 160 | 2 | 1 |
+| R4: R1, vetoed when another paper of the 52 writes the closed form | 184 | 0 | 20 |
+
+R2 fails on ordinary breaks (*assump-tion*, *com-paring*). Of the 20 unlabelled breaks R1 keeps,
+most are a compound continued across a line, where the hyphen is right: *out-of-sample*,
+*width-to-height*, *emotion- and motivation-related*.
+
+**On the 34 arXiv papers** (no XML, so no labels): 2,966 breaks; R0 keeps 232, R1 adds 86. Read by
+eye, not against the page, about 14 of the 86 are TeX hyphenating a closed word at a part-word
+boundary: *frame-work*, *al-low* (twice), *other-wise*, *some-what*, *out-perform* (twice),
+*work-load*, *re-place*, *sub-samples*. Both halves are words in those papers and the closed form
+appears nowhere else in them, so R1 cannot tell them apart. R4 vetoes all of these, plus
+*hyper-parameters* and *pre-trained*, where both spellings are in use; on the journals it loses
+*pro-inflammatory*.
+
+**Consequences.**
+
+- **Easier:** about one in five of the real line-end hyphens on journal pages, lost today, is
+  kept, so a search for *time-restricted* finds the passage that prints it at a line end.
+- **Harder:** on TeX-set papers about one in six of R1's additions is a closed word stored with a
+  hyphen (*frame-work*), the mirror of today's fault, and the record shows each one.
+- **Scale and robustness:** one word count per document, built from the pages reading already
+  opens; no library-wide pass, so the cost per document does not grow with the library. An empty
+  library is unaffected; a document with no line-end hyphen is unchanged.
+
+**Confidence.**
+
+- ✓ The journal figures are labelled by the publisher's XML, written for the journal and blind to
+  the reader. 0 of 552: with none seen, the true rate of wrong hyphens on such pages is below
+  about 0.5% (rule of three, 95%).
+- ⚠ The arXiv reading is by eye, on words only; nobody checked the 86 against the pages. The
+  LaTeX sources (the PDF text report's *Next step* 3) would label them.
+- ⚠ Not yet re-measured end to end: once built, the PDF text measure's *joined* count (116) and the
+  passages measure, before and after, on a fresh scratch home.
+
+**What would reverse it:** R1's wrong hyphens outnumbering the real ones it restores on a labelled
+set of TeX-set papers; then R4, or point 1 as it was.
+
+### As built (2026-12-08)
+
+- **Where:** `reading.document_words` counts the document's words outside the line-end breaks,
+  from every page's text layer read once; `keep_line_end_hyphens` takes them and returns each
+  compound with `by` (`spelled` or `words`); the sidecar's entries carry `by`, and
+  `READING_VERSION` is 2. `summary` adds `hyphens_from_words`, carried by the API's
+  `ReadingSection` and shown in *What indexing found* as "12 hyphens kept (5 inferred)".
+- **Two matching faults found by the first build, fixed in this change:** the text layer writes
+  ligatures (`speciﬁc`) that the markdown spells out, so a break before one never matched;
+  and some typesetters follow the drawn hyphen with a soft hyphen (U+00AD), which the break pattern
+  did not allow. The hyphen pass now reads the layer with ligatures spelled out and allows that
+  soft hyphen. A soft hyphen alone (909 line ends on the 52 PDFs) is the PDF marking a typesetting
+  break and stays joined. Both fixes also reach the `spelled` rule: 298 hyphens kept that way
+  before, 319 after.
+- **Measured** on two fresh scratch homes of the 52 public PDFs (and the two wide DOCX), before
+  (`73a9e41`) and after, with the PDF text measure: *joined* words 116 → **47**, body recall
+  0.979 → **0.983**, no paper lower on recall or order, added words 3,980 → 3,894. Hyphens kept by
+  `words`: 158 across the 52 PDFs. The passages measure (28 retrieval cases) moved nothing. What
+  stays joined: names and words that occur only in the compound (*Mann-Whitney*, *in-person*), and
+  words run together by a dropped space (*accordingto*), which is another fault.

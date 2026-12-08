@@ -5,10 +5,11 @@ the chunks, keywords, quotes and the source viewer all read the same text. Four 
 recorded:
 
 - **a line-end hyphen the page draws is kept** (point 1) where the document writes the same
-  compound with a hyphen inside a line. The reader joins every line-end hyphen
-  (`position-` / `wise` becomes `positionwise`); the PDF's text layer, read without that joining,
-  says where each break was, and the document's own spelling says which hyphens are part of the
-  word. A break the document gives no evidence for stays joined, as before;
+  compound with a hyphen inside a line, or where both halves occur as words elsewhere in the
+  document and the closed form never does (the amendment of 2026-12-08). The reader joins every
+  line-end hyphen (`position-` / `wise` becomes `positionwise`); the PDF's text layer, read
+  without that joining, says where each break was, and the document's own spelling and words say
+  which hyphens are part of the word. A break the document gives no evidence for stays joined;
 - **a page that repeats the page before is read again** (point 4, KI-57) from the PDF's text layer,
   as `extractors._recover_lost_page` does for a page the markdown lost;
 - **text read off a figure leaves the passage** (point 2): the reader's `Start of picture text`
@@ -53,8 +54,8 @@ RUNNING_MIN_CHARS = 4
 RUNNING_EDGE_LINES = 2
 #: How many examples of each change the extraction record carries (the sidecar keeps them all).
 EXAMPLES_KEPT = 5
-#: The sidecar's shape.
-READING_VERSION = 1
+#: The sidecar's shape. 2: each kept hyphen says which evidence kept it (`by`).
+READING_VERSION = 2
 
 _DIGITS = re.compile(r"\d+")
 _SPACES = re.compile(r"\s+")
@@ -68,8 +69,25 @@ _PICTURE_TEXT = re.compile(
 _BLANK_RUN = re.compile(r"\n{3,}")
 # A caption's label: the word and its number, maybe "continued" (a caption begun on a page before).
 _CAPTION_LABEL = re.compile(r"(?i)^(fig(ure)?|table|tab)\.?\s*[0-9IVXLC]+")
-# A word broken at a line end in the text layer: letters, a hyphen, the line break, letters.
-_LINE_END_BREAK = re.compile(r"([A-Za-z]+)-[ \t]*\n[ \t]*([A-Za-z]+)")
+# A word broken at a line end in the text layer: letters, a hyphen, the line break, letters. Some
+# typesetters follow the drawn hyphen with a soft hyphen (U+00AD); a soft hyphen alone is the PDF
+# marking a typesetting break, so it is not matched and the reader's join stands.
+_LINE_END_BREAK = re.compile(r"([A-Za-z]+)-\u00ad?[ \t]*\n[ \t]*([A-Za-z]+)")
+# The text layer keeps typographic ligatures (`speci\ufb01c`) that the stored markdown writes as
+# letters; the hyphen pass reads the layer with them spelled out, or a break never matches.
+_LIGATURES = str.maketrans(
+    {
+        "\ufb00": "ff",
+        "\ufb01": "fi",
+        "\ufb02": "fl",
+        "\ufb03": "ffi",
+        "\ufb04": "ffl",
+        "\ufb05": "st",
+        "\ufb06": "st",
+    }
+)
+# A word, for the document's word counts: a run of letters, any script.
+_WORD = re.compile(r"[^\W\d_]+")
 
 
 # ============================================================
@@ -185,28 +203,52 @@ def _hyphenated_inline(markdown: str) -> set[str]:
     }
 
 
-def keep_line_end_hyphens(page_text: str, layer: str, spelled: set[str]) -> tuple[str, list[str]]:
-    """``page_text`` with the hyphens the page draws at a line end put back where the document
-    spells the compound with one, and the compounds restored.
+def document_words(layers: Sequence[str]) -> Counter[str]:
+    """Each word of the document, lower-cased, counted outside the line-end breaks: the words
+    point 1's second rule reads. A break's two halves are left out, so a word split at a line end
+    neither counts as its halves nor as its closed form."""
+    words: Counter[str] = Counter()
+    for layer in layers:
+        words.update(w.lower() for w in _WORD.findall(_LINE_END_BREAK.sub(" ", layer)))
+    return words
 
-    ``layer`` is the page's text layer read without the reader's joining, ``spelled`` the
-    document's own hyphenated compounds (:func:`_hyphenated_inline`). A joined form is restored
+
+def keep_line_end_hyphens(
+    page_text: str, layer: str, spelled: set[str], words: Counter[str] | None = None
+) -> tuple[str, list[tuple[str, str]]]:
+    """``page_text`` with the hyphens the page draws at a line end put back where the document
+    gives evidence for them, and each compound restored with the evidence that kept it.
+
+    ``layer`` is the page's text layer read without the reader's joining. Two kinds of evidence,
+    both the document's own (ADR-068 point 1 and its amendment): ``spelled``, its compounds
+    written with a hyphen inside a line (:func:`_hyphenated_inline`), gives ``"spelled"``;
+    ``words``, its word counts outside the breaks (:func:`document_words`), gives ``"words"``
+    when both halves occur as words and the closed form never does. A joined form is restored
     only when every occurrence of it on the page comes from a break, so a word the paper writes
     both ways (`multihead` in one place, `multi-head` in another) is never changed where the
     page shows it closed."""
     breaks: Counter[tuple[str, str]] = Counter(
         (m.group(1), m.group(2)) for m in _LINE_END_BREAK.finditer(layer)
     )
-    restored: list[str] = []
+    restored: list[tuple[str, str]] = []
     for (first, second), n in breaks.items():
         compound = f"{first}-{second}"
-        if compound.lower() not in spelled:
+        if compound.lower() in spelled:
+            by = "spelled"
+        elif (
+            words is not None
+            and words[first.lower()] > 0
+            and words[second.lower()] > 0
+            and words[(first + second).lower()] == 0
+        ):
+            by = "words"
+        else:
             continue
         joined = re.compile(rf"(?<![A-Za-z]){re.escape(first + second)}(?![A-Za-z])")
         if len(joined.findall(page_text)) != n:
             continue
         page_text = joined.sub(compound, page_text)
-        restored.extend([compound] * n)
+        restored.extend([(compound, by)] * n)
     return page_text, restored
 
 
@@ -285,15 +327,15 @@ def _keep_hyphens(
     doc: Any, pages: list[tuple[str, int, str]], head: str, record: dict[str, Any]
 ) -> list[tuple[str, int, str]]:
     spelled = _hyphenated_inline(_join(head, pages))
-    if not spelled:
-        return pages
+    layers = [_layer(doc, i, dehyphenate=False).translate(_LIGATURES) for i in range(len(doc))]
+    words = document_words(layers)
     out = []
     for marker, page, text in pages:
         if 0 < page <= len(doc):
-            text, restored = keep_line_end_hyphens(
-                text, _layer(doc, page - 1, dehyphenate=False), spelled
+            text, restored = keep_line_end_hyphens(text, layers[page - 1], spelled, words)
+            record["hyphens_kept"].extend(
+                {"page": page, "word": w, "by": by} for w, by in restored
             )
-            record["hyphens_kept"].extend({"page": page, "word": w} for w in restored)
         out.append((marker, page, text))
     return out
 
@@ -348,6 +390,7 @@ def summary(record: dict[str, Any] | None) -> dict[str, Any]:
         return {
             "recorded": False,
             "hyphens_kept": 0,
+            "hyphens_from_words": 0,
             "pages_read_again": [],
             "figure_texts": 0,
             "running_lines": 0,
@@ -359,6 +402,7 @@ def summary(record: dict[str, Any] | None) -> dict[str, Any]:
     return {
         "recorded": True,
         "hyphens_kept": len(record.get("hyphens_kept", [])),
+        "hyphens_from_words": sum(h.get("by") == "words" for h in record.get("hyphens_kept", [])),
         "pages_read_again": list(record.get("pages_read_again", [])),
         "figure_texts": len(record.get("figure_texts", [])),
         "running_lines": len(lines),

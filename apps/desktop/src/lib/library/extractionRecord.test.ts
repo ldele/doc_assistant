@@ -7,6 +7,7 @@ import { factLines, fixFor, readingLine, recordView, whenLine } from './extracti
 const NOT_READ: ReadingSection = {
   recorded: false,
   hyphens_kept: 0,
+  hyphens_from_words: 0,
   pages_read_again: [],
   figure_texts: 0,
   running_lines: 0,
@@ -90,6 +91,10 @@ test('the reading says what it changed, and nothing for a record written before 
   assert.equal(
     readingLine({ ...read, hyphens_kept: 12, running_lines: 1, running_line_removals: 14, figure_texts: 8, pages_read_again: [26] }),
     '12 hyphens kept · 1 running line and 8 figure texts left out · page 26 read again',
+  )
+  assert.equal(
+    readingLine({ ...read, hyphens_kept: 12, hyphens_from_words: 5 }),
+    '12 hyphens kept (5 inferred)',
   )
   assert.match(readingLine({ ...read, error: 'OSError: x' }) ?? '', /^read as extracted \(the reading failed/)
   const lines = factLines(rec({ text: { pages: 9, chars: 1, empty_pages: [], reading: { ...read, hyphens_kept: 3 } } }))

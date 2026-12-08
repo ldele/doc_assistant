@@ -68,7 +68,10 @@ export function readingLine(reading: ReadingSection): string | null {
   if (!reading.recorded) return null
   if (reading.error) return `read as extracted (the reading failed: ${reading.error})`
   const parts: string[] = []
-  if (reading.hyphens_kept) parts.push(`${n(reading.hyphens_kept, 'hyphen', 'hyphens')} kept`)
+  if (reading.hyphens_kept) {
+    const inferred = reading.hyphens_from_words ? ` (${reading.hyphens_from_words} inferred)` : ''
+    parts.push(`${n(reading.hyphens_kept, 'hyphen', 'hyphens')} kept${inferred}`)
+  }
   const out: string[] = []
   if (reading.running_lines) out.push(n(reading.running_lines, 'running line', 'running lines'))
   if (reading.figure_texts) out.push(n(reading.figure_texts, 'figure text', 'figure texts'))

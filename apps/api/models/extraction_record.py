@@ -36,6 +36,8 @@ class ReadingSection(BaseModel):
 
     recorded: bool = False
     hyphens_kept: int = 0
+    #: Of those, hyphens kept because both halves are words in the document (ADR-068 amendment).
+    hyphens_from_words: int = 0
     pages_read_again: list[int] = []
     figure_texts: int = 0
     running_lines: int = 0

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (created: the PDF text and reading-order measure against the publishers' XML, at 73a9e41) · class: living -->
+<!-- status: active · updated: 2026-12-08 (re-measured after ADR-068's amendment: hyphens from the document's own words); 2026-12-07 (created: the PDF text and reading-order measure against the publishers' XML, at 73a9e41) · class: living -->
 
 # PDF text and reading order
 
@@ -16,9 +16,10 @@ no model:
 - **Running lines** (ADR-068 point 3). A line at a page's top or bottom that recurs on enough
   pages is taken out and listed in the reading record. Page 1 keeps it, so a title stays where it
   is first printed.
-- **Hyphens at line ends** (ADR-068 point 1). The reader joins every word broken at a line end;
-  the hyphen is put back where the document itself writes the same compound with a hyphen inside
-  a line. A break with no such evidence stays joined.
+- **Hyphens at line ends** (ADR-068 point 1 and its amendment of 2026-12-08). The reader joins
+  every word broken at a line end; the hyphen is put back where the document itself writes the
+  same compound with a hyphen inside a line, or where both halves are words of the document and
+  it never writes the word closed. A break with no such evidence stays joined.
 - **Figure text** (axis ticks, legends) leaves the passage for the record (ADR-068 point 2);
   tables and figures are framed apart (see [pdf-tables.md](pdf-tables.md),
   [pdf-figures.md](pdf-figures.md)); page markers keep each passage's page.
@@ -80,7 +81,22 @@ in U07, two in V07, one in V01) are not traced yet.
 (U05, U09, V03, V04, V07, V08) score recall 0.979, 2 out of place (V07), 2.6% added. It has no
 garbled text (V02 is not in it).
 
-This is the first measure of the category: there is no earlier figure to compare against.
+**After ADR-068's amendment, 2026-12-08**, a fresh index of the same set with hyphens also kept
+from the document's own words (and two matching faults fixed: ligatures in the text layer, a soft
+hyphen after the drawn one):
+
+| Score | `73a9e41` | After |
+|---|---|---|
+| Body recall | 0.979 | **0.983** (112,417 of 114,332 runs) |
+| Out of place | 7 | 7 |
+| Added words | 3,980 (665 inside a paragraph) | **3,894** (626) |
+| of which *joined* | 116 | **47** |
+
+No paper is lower on recall or order. The 47 left are compounds whose halves never stand alone in
+the paper, mostly names (*mannwhitney*, *friedrichalexander*) and words used only in that compound
+(*inperson*, *timeconsuming*), and words run together by a dropped space (*accordingto*,
+*thatother*). The change is fitted on this measure, so these 18 papers are no longer blind to it;
+the arXiv papers, with no truth here, carry its known slip (*frame-work*, ADR-068's amendment).
 
 ## Limitations
 
@@ -89,9 +105,10 @@ This is the first measure of the category: there is no earlier figure to compare
 - **Tables the finder does not frame come out as running text** (U08's numbers, V07's tables of
   words): the largest share of added words, and a fault of the table finder that the text bears
   (`tables_missed` sees U08's page, see [metadata-and-warnings.md](metadata-and-warnings.md)).
-- **Hyphens dropped at line ends**: most of the 116 joined words, *decision-making* stored as *decisionmaking*
-  on eLife pages: a compound the paper never writes with its hyphen inside a line has no evidence
-  for ADR-068's rule, so it stays joined. A search for the hyphenated form does not match it.
+- **Hyphens dropped at line ends**: 47 joined words left of 116 since ADR-068's amendment:
+  a compound whose halves never stand alone in the paper (a name, *Mann-Whitney*) has no evidence,
+  so it stays joined. On TeX-set papers the amendment's rule hyphenates some closed words split
+  at a part-word boundary (*frame-work*); nothing labels those yet.
 - **Formulas** are stored as their text layer, glyph by glyph, which reads as noise.
 - **Page-1 matter** (PLOS ONE's side column, BMC's banner, e-mail addresses, the running footer
   page 1 keeps by rule) is stored inside the abstract's span.
@@ -107,13 +124,13 @@ This is the first measure of the category: there is no earlier figure to compare
   in two and stored apart counts once at most, and a sentence repeated elsewhere can misplace one
   (U08).
 - **Run length moves recall by about 0.01**: 0.987 at 4 words, 0.979 at 6, 0.971 at 8.
-- **Fitted to nothing yet.** No reader change has been made against this measure, so it is blind
-  today; it will not stay so once fixes are made here.
+- **Fitted once.** ADR-068's amendment (2026-12-08) was measured here; the score is no longer
+  blind to hyphens on these 18 papers.
 
 ## What could improve
 
-- **Hyphens at line ends**: evidence beyond the paper's own spelling (both halves are words, the
-  joined form is not), checked on the 116 joined words found here.
+- **Hyphens at line ends**: a label for TeX-set papers (their LaTeX sources), to count the
+  amendment's wrong hyphens; then, if they matter, the library-wide veto the amendment names.
 - **Truth for the arXiv papers**: their LaTeX sources are on arXiv and give paragraphs in order,
   the same way the XML does for journals.
 - **Order by pieces, not paragraphs**: place each run, not each paragraph, to count a paragraph
@@ -122,7 +139,8 @@ This is the first measure of the category: there is no earlier figure to compare
 
 ## Next steps
 
-1. Look at the joined words and fix the hyphen rule if most are one cause; measure here.
+1. ~~Look at the joined words and fix the hyphen rule~~: done 2026-12-08 (ADR-068 amendment),
+   116 → 47.
 2. Trace the out-of-place paragraphs (U07, V01, V07) on the PDF pages.
 3. Paragraph truth for the arXiv papers from their LaTeX source, starting with the quick subset's
    two-column papers.

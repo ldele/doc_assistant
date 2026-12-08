@@ -68,7 +68,7 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **A DOCX file keeps its footnotes and endnotes**, each after the paragraph that cites it, and
   reads text inserted with tracked changes, while deleted text, the table of contents and a
   heading-styled paragraph of body text stay out. A document that marks its headings only in
-  bold gets them as headings.
+  bold gets them as headings, and its subheadings set in italic as subheadings.
 - **A web page is read without its menus, banners and footers** when it marks its main content,
   and a heading broken over two lines stays one heading.
 - **Tables in web pages, EPUB and ODT files are kept as tables**, like DOCX ones, and the

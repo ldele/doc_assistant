@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-08 (EPUB contents pages left out: furniture 0.80 to 0.64); 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
+<!-- status: active · updated: 2026-12-08 (DOCX italic subsections: headings 0.78 to 0.84); 2026-12-08 (EPUB contents pages left out: furniture 0.80 to 0.64); 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
 
 # Text formats — HTML, EPUB, DOCX, ODT
 
@@ -23,7 +23,9 @@ is never changed (ADR-043).
 - **DOCX** (python-docx). Headings come from heading styles, the Title style and outline levels;
   a caption or a whole paragraph set in a heading style stays text. In a document with no heading
   style at all, a whole bold line of at most 14 words that does not end like a sentence is a
-  heading. Footnotes and endnotes follow their paragraph as `[^n]`; tracked insertions are read,
+  heading and, under such headings, a whole italic line of the same shape is a subheading when a
+  plain paragraph follows it (a template's italic guidance runs into a heading, a table or more
+  italics, and stays text). Footnotes and endnotes follow their paragraph as `[^n]`; tracked insertions are read,
   deleted text, comments and the contents page are not. A table becomes a grid when it has two
   rows and two filled columns, and either no cell over 500 characters or three or more columns
   (ADR-072, point 3).
@@ -84,6 +86,14 @@ books). Line by line against the reader before it, only the five contents lists 
 book's own headings (*Preface*, *Letter 1*), which the body also holds, and Gutenberg's licence
 lines, kept on purpose.
 
+**After the DOCX italic-subsection rule, 2026-12-08**, all 32 files: DOCX headings **0.78 → 0.84**,
+heading precision **0.89 → 0.91**; every other column of every format unchanged, the quick subset
+too (it holds no document without heading styles). One file moved: the genomics manuscript with
+no heading style, headings 0.24 → 0.97 (61 of 63) and precision 0.79 → 0.94. A first version that
+took every italic short line also turned nine of the HardwareX template's italic instructions
+into headings (its precision 0.96 → 0.69); requiring a plain paragraph after the line took them
+all back out and lost none of the manuscript's 46 subsections.
+
 **How it got here.** Before the 2026-12-07 reader work (`9d4b14b`) the same set scored, among
 others: ODT body 0.28 and headings 0.00 (KI-103: the reader kept only the text directly inside a
 paragraph), HTML and EPUB grids 0.00 (tables flattened a cell to a line), HTML furniture 0.46
@@ -113,8 +123,12 @@ before and after run so far it moved the same way as the full set on every colum
 - **Bold-line headings in documents that also use a heading style** are missed: the bold-line
   rule only fires in a document with no heading style at all. Three files: a genomics manuscript
   (1 of 12 headings), the IPBES summary for policymakers (none of its front-matter labels and
-  section heads) and the GOV.UK form (1 of 3). One manuscript with no heading style finds 24% of
-  its italic headings and makes four false ones from bold comment lines in an R script.
+  section heads) and the GOV.UK form (1 of 3).
+- **A body line that starts with `#` and a space reads as a heading.** The manuscript with no
+  heading style prints an R script whose comment lines start that way: four false headings, and
+  the passages under them get an R comment as their section. No reader escapes the mark today.
+- **A bold heading over 14 words is missed**: the same manuscript's Appendix 1 and 4 titles (16
+  and 24 words).
 - **Grids in DOCX 0.89, ODT 0.70.** The tables not found as grids are two-column tables with a
   paragraph-sized cell (kept as text by choice: a label beside a paragraph reads as well as a
   grid), forms with merged cells, and a few where the note's first cell glues several
@@ -148,10 +162,14 @@ before and after run so far it moved the same way as the full set on every colum
 In the order the scores rank them (the cleaning plan, local `docs/plans/`):
 
 1. ~~The EPUB contents-page rule~~: done 2026-12-08, furniture 0.80 → 0.64, body 1.00.
-2. Bold-line headings in mixed documents, on the three files above, watching heading precision.
-3. The ten pending files, then re-run the full set; add a Markdown, a plain-text (non-UTF-8) and
+2. ~~Italic subsections in a document with no heading style~~: done 2026-12-08, DOCX headings
+   0.78 → 0.84, precision 0.89 → 0.91. The ODT reader has the bold-line rule but not this one
+   (no ODT in the set needs it).
+3. A body line starting with `#`: keep it from reading as a heading (four false headings).
+4. Bold-line headings in mixed documents, on the three files above, watching heading precision.
+5. The ten pending files, then re-run the full set; add a Markdown, a plain-text (non-UTF-8) and
    an RTF file to the set, with notes, so every supported format is measured.
-4. A middle-of-section sample in the notes (one sentence per section from the middle), so text
+6. A middle-of-section sample in the notes (one sentence per section from the middle), so text
    lost inside a section shows.
 
 ## Re-run

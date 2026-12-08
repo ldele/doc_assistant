@@ -955,8 +955,9 @@ BOLD_HEADING_MAX_WORDS = 14
 
 
 def _is_bold_line(text: str) -> bool:
-    """A line that could be a section title set in bold: one line, short, not ending like a
-    sentence or a lead-in (``.``, ``,``, ``;``, ``:``, ``!``), not a caption."""
+    """A line that could be a section title set in bold (or a subsection title in italic): one
+    line, short, not ending like a sentence or a lead-in (``.``, ``,``, ``;``, ``:``, ``!``),
+    not a caption."""
     flat = " ".join(text.split())
     return (
         "\n" not in text
@@ -966,28 +967,29 @@ def _is_bold_line(text: str) -> bool:
     )
 
 
-def _docx_all_bold(item: Any) -> bool:
-    """Every run of the paragraph that holds text is bold: by the run, its character style or the
-    paragraph's style (up its ``based on`` chain)."""
+def _docx_all_bold(item: Any, attr: str = "bold") -> bool:
+    """Every run of the paragraph that holds text is bold (or ``attr="italic"``, italic): by the
+    run, its character style or the paragraph's style (up its ``based on`` chain)."""
 
-    def style_bold(style: Any) -> bool | None:
+    def style_set(style: Any) -> bool | None:
         seen: set[int] = set()
         while style is not None and id(style) not in seen:
             seen.add(id(style))
-            if style.font.bold is not None:
-                return bool(style.font.bold)
+            value = getattr(style.font, attr)
+            if value is not None:
+                return bool(value)
             style = style.base_style
         return None
 
     runs = [r for r in item.runs if r.text.strip()]
     if not runs:
         return False
-    para = style_bold(item.style)
+    para = style_set(item.style)
     for run in runs:
-        bold = run.bold
-        if bold is None and run.style is not None:
-            bold = style_bold(run.style)
-        if not (bold if bold is not None else para):
+        value = getattr(run, attr)
+        if value is None and run.style is not None:
+            value = style_set(run.style)
+        if not (value if value is not None else para):
             return False
     return True
 
@@ -1104,7 +1106,10 @@ def extract_docx(docx_path: Path) -> str:
     """Extract DOCX to markdown: paragraphs and tables in the order the document holds them.
 
     A paragraph is a heading by its style (``_docx_style_level``) or its own outline level,
-    unless it is a caption or a whole paragraph (``_styled_heading``). Its text is the current
+    unless it is a caption or a whole paragraph (``_styled_heading``). In a document with no
+    heading style at all, a whole bold short line (``_is_bold_line``) is a section and, when
+    there are such sections, a whole italic short line that a plain paragraph follows is a
+    subsection. Its text is the current
     text: tracked insertions in, deletions out. A footnote or endnote leaves ``[^n]`` where it is
     cited and its text follows the paragraph; a text box follows its paragraph too.
 
@@ -1123,6 +1128,11 @@ def extract_docx(docx_path: Path) -> str:
     tables = 0
     styled = [0]  # paragraphs whose style or outline level made them headings
     bold_lines: list[int] = []  # parts that are a whole bold short line (``_is_bold_line``)
+    # Parts that are a whole italic short line, not bold, followed by a plain body paragraph: a
+    # subsection opens on its text. An italic line followed by a heading, another bold or
+    # italic paragraph or a table is an instruction or a note (a template's italic guidance).
+    italic_lines: list[int] = []
+    italic_open: list[int] = []  # the italic line waiting for the paragraph after it
 
     def paragraph(item: Paragraph, in_body: bool = True) -> None:
         boxes: list[Any] = []
@@ -1138,10 +1148,19 @@ def extract_docx(docx_path: Path) -> str:
                 int(own[0]) + 1 if own and own[0].isdigit() and int(own[0]) < 9
                 else _docx_style_level(item.style)
             )  # fmt: skip
+            bold = level is None and in_body and _docx_all_bold(item)
+            italic = level is None and in_body and not bold and _docx_all_bold(item, "italic")
+            if in_body:
+                if italic_open and level is None and not bold and not italic:
+                    italic_lines.append(italic_open[0])
+                italic_open.clear()
             if level is not None:
                 styled[0] += 1
-            elif in_body and _is_bold_line(text) and _docx_all_bold(item):
-                bold_lines.append(len(parts))
+            elif in_body and _is_bold_line(text):
+                if bold:
+                    bold_lines.append(len(parts))
+                elif italic:
+                    italic_open.append(len(parts))
             parts.append(_styled_heading(text, level) if level is not None else text)
         for box in boxes:
             for p in box.iter(_W + "p"):
@@ -1157,6 +1176,7 @@ def extract_docx(docx_path: Path) -> str:
                     continue  # a contents page line: a heading again, with its page number
                 paragraph(item)
             elif el.tag == _W + "tbl":
+                italic_open.clear()
                 rows = _docx_table_rows(Table(el, doc.part))
                 if _is_docx_grid(rows):
                     tables += 1
@@ -1176,10 +1196,14 @@ def extract_docx(docx_path: Path) -> str:
                     break
 
     blocks(doc.element.body)
-    if not styled[0]:
-        # A document with no heading style at all marks its sections by bold lines.
+    if not styled[0] and bold_lines:
+        # A document with no heading style at all marks its sections by bold lines, and their
+        # subsections by italic lines, one level down. Italic lines alone are not read as
+        # headings: without bold sections above them they are as likely emphasis or a quote.
         for i in bold_lines:
             parts[i] = f"## {parts[i]}"
+        for i in italic_lines:
+            parts[i] = f"### {parts[i]}"
     return "\n\n".join(parts)
 
 

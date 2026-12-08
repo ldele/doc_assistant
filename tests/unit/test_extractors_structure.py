@@ -359,6 +359,38 @@ def test_docx_with_heading_styles_leaves_its_bold_lines_as_text(tmp_path: Path) 
     assert "\n\nMethods\n\n" in md and "## Methods" not in md
 
 
+def _docx_italic_lines(path: Path, *, with_bold_sections: bool) -> Path:
+    from docx import Document
+
+    doc = Document()
+    if with_bold_sections:
+        doc.add_paragraph().add_run("Methods").bold = True
+    doc.add_paragraph().add_run("Genotyping").italic = True
+    doc.add_paragraph("Legs were genotyped at nine loci.")
+    doc.add_paragraph().add_run("Please list every author").italic = True  # guidance, then a
+    doc.add_paragraph().add_run("Is the design reproducible?").italic = True  # second italic
+    doc.add_paragraph().add_run("Add three keywords").italic = True  # then a table
+    doc.add_table(rows=1, cols=2)
+    doc.add_paragraph().add_run("Fill in the form").italic = True  # then a bold section
+    doc.add_paragraph().add_run("Results").bold = with_bold_sections
+    doc.add_paragraph().add_run("An aside in italics.").italic = True  # a sentence
+    doc.add_paragraph("Closing text.")
+    doc.save(str(path))
+    return path
+
+
+def test_docx_reads_an_italic_line_opening_body_text_as_a_subsection(tmp_path: Path) -> None:
+    md = extract_docx(_docx_italic_lines(tmp_path / "a.docx", with_bold_sections=True))
+    headings = [part for part in md.split("\n\n") if part.startswith("#")]
+    assert headings == ["## Methods", "### Genotyping", "## Results"]
+
+
+def test_docx_with_no_bold_sections_leaves_its_italic_lines_as_text(tmp_path: Path) -> None:
+    md = extract_docx(_docx_italic_lines(tmp_path / "a.docx", with_bold_sections=False))
+    assert not [part for part in md.split("\n\n") if part.startswith("#")]
+    assert md.startswith("Genotyping\n\n")
+
+
 def test_odt_with_no_heading_style_reads_its_bold_lines_as_headings(tmp_path: Path) -> None:
     from odf.style import Style, TextProperties
     from odf.text import P, Span

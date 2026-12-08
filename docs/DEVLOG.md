@@ -48,6 +48,26 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-08 (5) — DOCX italic subsections under bold sections
+
+**What.** `extract_docx`: in a document with no heading style, a whole italic short line (the
+bold-line shape, `_is_bold_line`) is a `###` subsection when the document has bold-line sections
+and the next body paragraph is plain (not a heading, not all bold or all italic, not a table).
+`_docx_all_bold` takes `attr="italic"`. Two tests. Text-format measure, all 32 files: DOCX
+headings 0.78 -> 0.84, precision 0.89 -> 0.91, every other column of every format unchanged; one
+file moved (GffTchad 0.24 -> 0.97, 61 of 63; precision 0.79 -> 0.94).
+
+**Why.** 0.8.1's fast track; the cleaning plan's next 3.
+
+**Rejected.** Every italic short line: nine of the HardwareX template's italic instructions became
+headings (its precision 0.96 -> 0.69); each runs into a heading or more italics, which the
+follow-on test uses. Italic lines as headings with no bold sections: as likely emphasis.
+
+**Opens.** The four false headings left are R comments starting with `# `, not bold lines (the
+report had it wrong): a body line read as a markdown heading by the chunker, every format; the
+fix is the owner's call (`\#` would show in passages). Appendix 1 and 4 (16, 24 words) are over
+`BOLD_HEADING_MAX_WORDS`. The ODT reader has no italic rule (no ODT in the set needs it).
+
 ## 2026-12-08 (4) — EPUB contents pages are not body text
 
 **What.** `extractors._drop_contents_pages`: in an EPUB document, an outermost block with at least

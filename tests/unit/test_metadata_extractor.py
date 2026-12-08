@@ -418,10 +418,15 @@ _POINTER_NETWORKS_HEAD = (
 
 
 def test_a_sentence_is_never_stored_as_the_authors():
-    """The real shape: with no author line that passes, the answer is None, not the prose."""
+    """The real shape: the bold names are read, and with them gone the answer is None, never
+    the prose (the author block reader reads the names this test once had to give up on)."""
     meta = extract_metadata(_POINTER_NETWORKS_HEAD, filename="pointer_networks_vinyals_2015.pdf")
     assert meta.title == "Pointer Networks"
-    assert meta.authors is None
+    assert meta.authors == "Oriol Vinyals, Meire Fortunato, Navdeep Jaitly"
+    no_names = "\n\n".join(
+        part for part in _POINTER_NETWORKS_HEAD.split("\n\n") if "Google Brain" not in part
+    )
+    assert extract_metadata(no_names, filename="pointer_networks_vinyals_2015.pdf").authors is None
 
 
 def test_a_prose_candidate_falls_through_to_the_real_author_line():
@@ -499,3 +504,151 @@ def test_journal_citation_heading_is_skipped_case_insensitively():
 
     assert _is_skippable_heading("J. Physiol. (1952) 117, 500-544")
     assert not _is_skippable_heading("Dense Passage Retrieval for Open-Domain Question Answering")
+
+
+# ============================================================
+# The author block: every name between the title and the abstract (2026-12-08). Shapes reduced
+# from the public papers; invented names where the shape came from elsewhere.
+# ============================================================
+
+_COPY = chr(0xA9)  # the ORCID mark some PDFs extract as a copyright sign
+
+
+def _authors(body: str, title: str = "# **A Study of Example Systems**") -> str | None:
+    return extract_metadata(f"{title}\n\n{body}\n\n## **Abstract**\n\nWe study things.\n").authors
+
+
+def test_bold_rows_with_footnote_marks_inside_the_bold():
+    body = "**Ada Lovelace[1*]**\n\n**Grace Hopper[1*] Alan Turing[2] Emmy Noether[3]**"
+    assert _authors(body) == "Ada Lovelace, Grace Hopper, Alan Turing, Emmy Noether"
+
+
+def test_one_author_per_line_with_affiliation_and_e_mail():
+    """`ai_usage_cards_2023.pdf`: the name, then the place, then the address."""
+    body = (
+        "Jan Philip Wahle University of Gottingen Gottingen, Germany wahle@uni-goettingen.de\n\n"
+        "Saif M. Mohammad National Research Council Canada Ottawa, Canada saif@nrc.ca"
+    )
+    assert _authors(body) == "Jan Philip Wahle, Saif M. Mohammad"
+
+
+def test_what_follows_the_last_e_mail_is_an_affiliation():
+    """`bge_cpack_xiao_2023.pdf`: name, address, place; the place is not a name."""
+    body = (
+        "Shitao Xiao stxiao@baai.ac.cn Beijing Academy of AI Beijing, China\n\n"
+        "Niklas Muennighoff n.m@gmail.com HuggingFace Beijing, China"
+    )
+    assert _authors(body) == "Shitao Xiao, Niklas Muennighoff"
+
+
+def test_code_spans_separate_names_on_one_line():
+    """`ntm_graves_2014.pdf`; its affiliation line under them is not a name list."""
+    body = (
+        "Alex Graves `gravesa@example.com` Greg Wayne `gw@example.com` "
+        "Ivo Danihelka `id@example.com`\n\nGoogle DeepMind, London, UK"
+    )
+    assert _authors(body) == "Alex Graves, Greg Wayne, Ivo Danihelka"
+
+
+def test_a_date_stamp_and_orcid_marks_around_the_names():
+    """Nature Communications prints the received date before the names and ORCID marks after."""
+    body = (
+        f"Received: 18 December 2025 Simon Schlehuber {_COPY} 1 , Moritz Gutsch (iD) 1, "
+        f"Thomas Hendrickson[2] & Stephan von Delft {_COPY} 1,3 Accepted: 6 May 2026"
+    )
+    assert (
+        _authors(body) == "Simon Schlehuber, Moritz Gutsch, Thomas Hendrickson, Stephan von Delft"
+    )
+
+
+def test_capitals_with_the_affiliation_in_normal_case():
+    body = "ADA LOVELACE, YUE LI, and ZIYU LIU, University of Example, Example City, Country"
+    assert _authors(body) == "ADA LOVELACE, YUE LI, ZIYU LIU"
+
+
+def test_a_capitals_line_alone_is_not_a_name():
+    """A subtitle in capitals (`hebb_1949.pdf`'s A NEUROPSYCHOLOGICAL THEORY) is not an author."""
+    assert _authors("A NEUROPSYCHOLOGICAL THEORY\n\nD. O. HEBB McGill University") == "D. O. HEBB"
+
+
+def test_a_roman_line_in_a_bold_block_is_an_affiliation():
+    """`order_matters_vinyals_2015.pdf`: the names are bold, "Google Brain" under them is not."""
+    body = "## **Oriol Vinyals, Samy Bengio, Manjunath Kudlur**\n\nGoogle Brain"
+    assert _authors(body) == "Oriol Vinyals, Samy Bengio, Manjunath Kudlur"
+
+
+def test_names_before_a_university_on_the_same_line():
+    """`U11`: the date line under the names was stored as the authors."""
+    body = (
+        "Bruno Costa Florian Gunsilius University of Michigan Emory University\n\nOctober 1, 2026"
+    )
+    assert _authors(body) == "Bruno Costa Florian Gunsilius"
+
+
+def test_names_set_as_a_plain_heading_are_read():
+    """eLife's PDFs extract the author line as a heading."""
+    body = "## Eric Jonas[1] *, Konrad Kording[2][,][3]\n\n1Department of Example, University of X"
+    assert (
+        _authors(body, title="## Automatic discovery of cell types")
+        == "Eric Jonas, Konrad Kording"
+    )
+
+
+def test_a_heading_at_the_title_level_ends_the_block_a_sub_heading_does_not():
+    head = (
+        "# A Report on Things\n\n### Ada Lovelace\n\n#### Grace Hopper, Alan Turing\n\nSome text."
+    )
+    assert extract_metadata(head).authors == "Ada Lovelace, Grace Hopper, Alan Turing"
+    head = (
+        "# The Cost of Access\n\nJennifer Kemp\n\nInvest in Open Infrastructure,\n\n"
+        "# Executive Summary\n"
+    )
+    assert extract_metadata(head).authors == "Jennifer Kemp"
+
+
+def test_a_menu_of_one_word_lines_is_not_an_author_block():
+    """A web page's language menu under its title (a wiki article): no names, and none invented."""
+    head = "# Retrieval-augmented generation\n\nDeutsch\n\nBahasa Indonesia\n\nEspanol\n\nText."
+    assert extract_metadata(head).authors is None
+
+
+@pytest.mark.parametrize("furniture", ["Open Access", "Research Article"])
+def test_page_furniture_set_like_a_name_is_not_one(furniture: str):
+    assert _authors(f"**{furniture}**") is None
+
+
+# ============================================================
+# A year the document states past its head (2026-12-08)
+# ============================================================
+
+_FILLER = "Body text without any year in it at all. " * 120  # past the 3,000-character head
+
+
+def test_a_copyright_year_at_the_end_beats_a_loose_year_in_the_head():
+    md = f"# **A Paper**\n\nFirst seen in 2018.\n\n{_FILLER}\n\n{_COPY} The Author(s) 2025\n"
+    assert extract_metadata(md).year == 2025
+
+
+def test_a_publication_line_past_the_head_fills_a_blank_year():
+    assert (
+        extract_metadata(f"# **A Paper**\n\n{_FILLER}\n\nPublished online: 12 April 2022\n").year
+        == 2022
+    )
+    assert (
+        extract_metadata(f"# **A Paper**\n\n{_FILLER}\n\nPublished December 6, 2021.\n").year
+        == 2021
+    )
+
+
+def test_a_sentence_about_other_work_is_not_a_stated_year():
+    assert (
+        extract_metadata(
+            f"# **A Paper**\n\n{_FILLER}\n\nIt was published in 1998 by others.\n"
+        ).year
+        is None
+    )
+
+
+def test_a_year_the_head_states_is_not_overridden_by_the_text():
+    md = f"# **A Paper**\n\nPublished: 3 March 2020\n\n{_FILLER}\n\n{_COPY} 2024 Reprint House\n"
+    assert extract_metadata(md).year == 2020

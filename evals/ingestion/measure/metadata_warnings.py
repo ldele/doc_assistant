@@ -45,6 +45,7 @@ import json
 import math
 import re
 import sys
+import unicodedata
 from collections import Counter
 from datetime import datetime
 from difflib import SequenceMatcher
@@ -66,6 +67,7 @@ from .references import load_truth as reference_truth
 CATEGORY = "metadata-and-warnings"
 TITLE_RIGHT = 0.9
 META_TRUTH = TRUTH / "metadata" / "titles-years.yaml"
+AUTHOR_TRUTH = TRUTH / "metadata" / "authors.yaml"
 EVAL_MANIFEST = REPO / "tests" / "eval" / "corpus_manifest.yaml"
 
 REF_TRUTH = {k: (v["count"], v["kind"]) for k, v in reference_truth().items()}
@@ -97,6 +99,25 @@ def truth_meta() -> dict[str, dict]:
     for k, title in truth["printed"].items():
         out[k]["title"] = title
     return out
+
+
+def _fold(text: str) -> str:
+    """Lowercase without accents, so "Bosch" finds "Bösch" and "Grunwald" finds "Grünwald"."""
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)
+    ).lower()
+
+
+def author_kind(stored: str | None, truth: dict) -> str:
+    """right: the first stored name holds the first author's family name (OpenAlex's, or the one
+    the PDF prints); elsewhere: a later stored name does; wrong: none does; blank: none stored."""
+    if not (stored or "").strip():
+        return "blank"
+    families = {_fold(truth["family"]), _fold(truth.get("printed") or truth["family"])}
+    words = [set(re.findall(r"[^\W\d_]+", _fold(name))) for name in stored.split(",")]
+    if families & words[0]:
+        return "right"
+    return "elsewhere" if any(families & w for w in words[1:]) else "wrong"
 
 
 def title_kind(stored: str | None, true: str) -> tuple[str, float]:
@@ -148,6 +169,7 @@ def read_home(home: Path) -> list[dict]:
             {
                 "key": key_of(d["filename"]),
                 "title": d["title"],
+                "authors": d["authors"],
                 "year": d["year"],
                 "record": record,
                 "warnings": {w["id"] for w in record["warnings"]},
@@ -227,6 +249,36 @@ def score(docs: list[dict], jats_dir: Path) -> tuple[list[dict], dict]:
         if int(d["record"]["references"].get("entries") or 0)
         > REF_TRUTH[d["key"]][0] + TOL[REF_TRUTH[d["key"]][1]]
     ]
+
+    # --- authors and years, as stored (no warning claims them; metadata_missing reads blanks)
+    authors_truth = yaml.safe_load(AUTHOR_TRUTH.read_text(encoding="utf-8"))["openalex"]
+    by_kind: dict[str, list[str]] = {}
+    for d in docs:
+        if d["key"] in authors_truth:
+            kind = author_kind(d["authors"], authors_truth[d["key"]])
+            by_kind.setdefault(kind, []).append(d["key"])
+    extra["authors_by_kind"] = {k: len(v) for k, v in sorted(by_kind.items())}
+    extra["authors_not_right"] = {
+        d["key"]: d["authors"]
+        for d in docs
+        if d["key"] in authors_truth and d["key"] not in by_kind.get("right", [])
+    }
+    years_kind: Counter = Counter()
+    for d in docs:
+        years = meta.get(d["key"], {}).get("years") or set()
+        y = d["year"]
+        if not years:
+            continue
+        years_kind[
+            "blank"
+            if y is None
+            else "right"
+            if y in years
+            else "early"
+            if y < min(years)
+            else "late"
+        ] += 1
+    extra["years_by_kind"] = dict(sorted(years_kind.items()))
 
     # --- year
     # The warning can only see a year earlier than the paper's: a later stored year (on the arXiv
@@ -408,6 +460,9 @@ def main(argv: list[str]) -> int:
             if r[kind]:
                 print(f"\n{r['warning']} {kind.upper()}: " + "; ".join(r[kind]))
     for k in (
+        "authors_by_kind",
+        "authors_not_right",
+        "years_by_kind",
         "references_long",
         "years_later",
         "years_too_early_newest_refs",

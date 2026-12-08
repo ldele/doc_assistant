@@ -48,6 +48,40 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-08 (7) — Authors read from the block under the title; years stated past the head
+
+**What.** `metadata_extractor._author_block` reads every name between the title and the abstract:
+bold rows with footnote marks, one author per line beside an affiliation and an e-mail, names in
+front of their university, capitals with the affiliation after them, a received date before the
+names. Marks, ORCID signs, e-mails and code spans separate names; an organisation word ends a
+line's names; what follows a line's last e-mail is an affiliation; when any line is bold, roman
+lines are affiliations. The block ends at the abstract (or keywords, an editorial block), at a
+line of running text, at a plain heading at the title's level after the names, and at a one-word
+line before any name. When it finds nothing, the old one-line scan runs as before. A new year tier,
+`_YEAR_STATED`, reads a copyright line (*© The Author(s) 2025*) or a full publication date
+(*Published online: 12 April 2022*) anywhere in the text when the head states no year, before the
+head's loose number. Author truth from the cached OpenAlex records
+(`evals/ingestion/truth/metadata/authors.yaml`) and an author and year tally in
+`metadata-and-warnings`.
+
+**Why.** Authors were blank on 22 of the 52 public papers and wrong on 4 (a date line, an
+affiliation, a citation line, a third row of names): the extractor tried one line near the title
+and the names spread over several in shapes it did not take. A fresh index now gives the first
+author right on 50 of 52 (2 blank) and the year on 44 (was 40); titles and every other year are
+unchanged; `metadata_missing` fires on 4 documents (was 25). Proved first offline, HEAD's module
+against the working tree on the cached text of three homes and the 32 text-format files.
+
+**Rejected.** A word list of organisations or countries to tell names from places: the separators
+the page prints (marks, e-mails, commas, bold) carry the decision, and the organisation words kept
+are the vocabulary of institution names. Reading the stated year ahead of the head's own keyword:
+the head's *Published* line is about the document, a later copyright can be a reprint's.
+Collecting one-word names outside bold: it lets *London, UK* in.
+
+**Opens.** Space-separated rows stay one entry; *X University of Y* with no separator keeps X with
+the name; ACM capitals lines keep the names before the first affiliation; years one year early,
+where the head prints both a published and an earlier date, are untouched. Values already stored
+are kept: *Re-run… > Metadata* re-reads a document.
+
 ## 2026-12-08 (6) — Mermaid charts that survive GitHub's renderer
 
 **What.** The five charts (README, `docs/architecture.md` x2, `docs/how-answers-work.md`,

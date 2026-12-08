@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (rebuilt in seven sections; the scorer and truth moved into the repository, re-run at ac1715f on a fresh scratch home); 2026-12-07 (created: the section moved verbatim from evals/README.md) · class: living -->
+<!-- status: active · updated: 2026-12-08 (authors read from the block under the title, author truth from OpenAlex; re-run on a fresh home); 2026-12-07 (rebuilt in seven sections; the scorer and truth moved into the repository, re-run at ac1715f on a fresh scratch home); 2026-12-07 (created: the section moved verbatim from evals/README.md) · class: living -->
 
 # Metadata and warnings
 
@@ -8,8 +8,12 @@ a warning, is there a fault? Measured on the 52 public papers of the PDF set.
 ## How it is read
 
 - **Metadata** (`metadata_extractor.py`). Title, authors, year and DOI are read from the first
-  3,000 characters of the cached markdown, with no model. The year prefers a *published* or
-  *copyright* date over a *received* or *accepted* one. A value the owner types wins over what
+  3,000 characters of the cached markdown, with no model. The authors are every name in the block
+  between the title and the abstract (bold rows, one author per line beside an affiliation and an
+  e-mail, names before their university, a date stamp before them), else the first line near the
+  title that reads as a name list. The year prefers a *published* or *copyright* date over a
+  *received* or *accepted* one; when the head states none, a copyright line or a full publication
+  date anywhere in the text comes before a loose number from the head. A value the owner types wins over what
   was read and is never overwritten.
 - **The extraction record** (`ingest/record.py`). Indexing writes one record per document: what
   the text, metadata, references, figures and tables passes found. Each warning is a predicate
@@ -36,6 +40,10 @@ a warning, is there a fault? Measured on the 52 public papers of the PDF set.
 - **References:** [`truth/references/counts.yaml`](truth/references/counts.yaml), 50 papers (see
   [references.md](references.md)). A list is *short* when its entries fall below the count by more
   than the tolerance (0 exact, 2 estimate).
+- **Authors:** [`truth/metadata/authors.yaml`](truth/metadata/authors.yaml), the first author and
+  the number of authors in the same OpenAlex records. A stored author list is *right* when its
+  first name holds the first author's family name (the one the PDF prints, where it differs:
+  colbert's *Khatab*), *elsewhere* when a later name does, *wrong* when none does.
 - **Titles and years:** [`truth/metadata/titles-years.yaml`](truth/metadata/titles-years.yaml),
   OpenAlex's record of each paper, and for the 28 arXiv papers the eval manifest's title and year
   too (the manifest's title wins; both years count as right). Two printed titles take precedence
@@ -55,33 +63,46 @@ Intervals are Wilson 95% on the counts.
 
 ## Results
 
-**At `ac1715f`, 2026-12-07**, one fresh index of the 52 PDFs (about 14 minutes), one run.
+**At `01a802b` with the author block reader (2026-12-08)**, one fresh index of the 52 PDFs, against
+the 2026-12-07 index at `ac1715f` scored with the same truth. One run each.
 
 **Metadata**:
 
-| Field | Right | Not right |
-|---|---|---|
-| Title | 48 of 52 | 1 padded (U08: *( RESEARCH Open Access …* before it), 1 cut (U09), 2 blank (U07, mdl_tutorial) |
-| Year | 40 of 52 | 5 earlier than the truth, 4 later (arXiv papers given their venue's year), 3 blank (V01, V02, V11) |
-| Authors | not truthed | stored for 30 of 52; none on 22, 15 of them arXiv eval papers |
+| Field | Right before | Right now | Not right now |
+|---|---|---|---|
+| Title | 48 of 52 | 48 of 52 | unchanged: 1 padded (U08), 1 cut (U09), 2 blank (U07, mdl_tutorial) |
+| Authors (first author) | 26 of 52 | **50 of 52** | 2 blank: V06 (Frontiers prints the names only in its citation block), mdl_tutorial (no title read, so no block) |
+| Year | 40 of 52 | **44 of 52** | 3 a year early (U04, U05, U06), 4 later (arXiv papers given their venue's year), 1 blank (V11) |
+
+Before, 4 author lists were wrong (a date line, an affiliation, a citation line, the third row of
+names) and 22 blank. The four years gained were blank or early: V01 and V02 print *© The Author(s)
+2026* past the head; V03 and V09 had a loose or submission year in the head.
 
 **Warnings**:
 
 | Warning | Raised | Right | Wrong | Faults it missed | False alarms on documents with no fault |
 |---|--:|--:|--:|---|---|
 | Reference list short (any of the four) | 0 | – | – | 2 of 2 (V04 short by 1, V07 by 2) | 0/48 (0–7%) |
-| `year_before_references` | 1 | 1 | 0 | 4 of 5 | 0/47 (0–8%) |
+| `year_before_references` | 0 | – | – | 3 of 3 | 0/49 (0–7%) |
 | Title (either) | 0 | – | – | none to find | 0/50 (0–7%) |
 | `tables_missed` (pages) | 2 | 2 | 0 | 2 of 4 | – (precision 2/2, 34–100%) |
 | `tables_uncertain` (pages) | 0 | – | – | – | – |
 | `figures_uncaptioned` | 0 | – | – | none to find | 0/18 (0–18%) |
 
-Not scored, with how often each was raised: `metadata_missing` 25 (it reads the store's own
-blanks: 22 without authors, 3 without a year, 2 without a title), `text_empty_pages` 1;
-`references_fewer_than_before`, `figures_descriptions_dropped` and `stale` 0 (they need an earlier
-run of the same library). Two facts the record keeps without warning are scored too: captions that
-own no table (19, of which 2 sit on a page whose table was missed; 7 are eLife's *Continued on
-next page* lines), and the one caption-only figure (right: the XML has that figure).
+`year_before_references` lost its one hit (V03, 2021 for a 2026 paper) because that year is now
+right. Not scored, with how often each was raised: `metadata_missing` 4 (was 25: 22 without
+authors, 3 without a year, 2 without a title; now 2, 1 and 2), `text_empty_pages` 1;
+`references_fewer_than_before`, `figures_descriptions_dropped` and `stale` 0. Two facts the record
+keeps without warning are scored too: captions that own no table (19, of which 2 sit on a page
+whose table was missed; 7 are eLife's *Continued on next page* lines), and the one caption-only
+figure (right: the XML has that figure).
+
+**What the author numbers do not show.** The score checks the first author. Behind it: rows set
+with spaces and no separator stay one entry (*Kaiming He Xiangyu Zhang Shaoqing Ren Jian Sun*);
+on a line with no separator before an *X University of Y*, the X stays with the name. Off this
+set, on the 32 files of the text-formats set, 8 author values changed: 6 for the better, one junk
+value for another (V04's HTML, whose title is its article-type label), and one draft report gains
+a label set like a name (*Country Scan*).
 
 **How it got here.** The first measure (2026-12-05, a fresh index at `fb8d4cf`) found two
 warnings wrong more often than right, each for one cause:
@@ -96,8 +117,9 @@ warnings wrong more often than right, each for one cause:
   pages of image. **Fix:** only image area on the page counts (`regions.image_area_on_page`), and
   the figure pass keeps no row with neither a region nor a caption.
 
-A second fresh index with both fixes (2026-12-05) gave the table above; this run, from the
-repository's scorer and truth on a third fresh index, reproduces it row for row.
+A second fresh index with both fixes (2026-12-05) gave the warnings table of 2026-12-07; that run,
+from the repository's scorer and truth on a third fresh index, reproduced it row for row. The
+2026-12-08 run differs from it only where a year or the authors changed.
 
 ## Limitations
 
@@ -107,18 +129,20 @@ repository's scorer and truth on a third fresh index, reproduces it row for row.
   warnings almost nothing to find: the lists are complete within tolerance on 48 of 50 papers,
   and no stored title is *wrong*. They raise no false alarm here; the faults they exist for are on
   other documents.
-- **`year_before_references` misses years one year early** (4 of 5: 2025 stored for a 2026
-  paper; U05 stores 2024): the second-newest reference falls within its deliberate one-year
-  slack. It caught the one far-off year (V03: 2021 for a 2026 paper).
+- **`year_before_references` misses years one year early** (3 of 3 now, 4 of 5 before: 2025
+  stored for a 2026 paper; U05 stores 2024): the second-newest reference falls within its
+  deliberate one-year slack. It caught the one far-off year (V03: 2021 for a 2026 paper), which
+  the stated-year tier has since made right.
 - **`tables_missed` cannot see a table with no caption** (U10 p. 108, a notation table) nor one
   whose caption the text reader lost (V08 p. 14).
 - **A padded or cut title has no warning**: U08's title starts with the journal's banner, U09's
   stops halfway, and neither title warning claims those.
-- **Authors are missing on 22 of 52 papers** and only `metadata_missing` says so.
 
 **Of the measure:**
 
-- **No truth for authors or DOIs**, so the metadata score covers titles and years only.
+- **Authors are scored by the first author only**, and no truth for DOIs.
+- **Fitted, for authors too.** The author block reader was written on this set and on the text of
+  a larger library; its 50 of 52 here is not blind.
 - **Small faults, small counts.** With 2 to 5 faults per warning, recall intervals are wide
   (0–66% for the reference warnings); the false-alarm rates are the firmer result.
 - **Fitted.** The two fixes above were made on this set, so the warnings' precision here is no
@@ -128,8 +152,6 @@ repository's scorer and truth on a third fresh index, reproduces it row for row.
 
 ## What could improve
 
-- **Author truth from OpenAlex** (its authorships are in the same records the titles come from),
-  and a rule for authors on arXiv papers, where most of the 22 blanks are.
 - **Padded and cut titles**: a check that the stored title does not start with page furniture
   (a banner, an *Open Access* line) and does not end mid-phrase.
 - **Years one year early**: compare against the publication line's date when both a *published*
@@ -137,8 +159,8 @@ repository's scorer and truth on a third fresh index, reproduces it row for row.
 
 ## Next steps
 
-1. Author truth (first author and count) from OpenAlex for the 52 papers; score what is stored.
-2. Look at the 22 papers without authors and fix the commonest cause.
+1. Years one year early: the publication line's date when the head prints both dates.
+2. Score every author, not the first: the count is in the truth already.
 3. Padded and cut titles: decide whether a warning or a fix, measured here.
 4. Score the quiet warnings on documents that have their faults: dismissals of a warning
    (*this is right*, planned) will count the false alarms in real libraries.

@@ -22,6 +22,14 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **Authors are read from the whole block under the title**, where only one line near it was
+  tried: names in bold rows with footnote marks, one author per line beside an affiliation and an
+  e-mail, names in front of their university, capitals with the affiliation after them, a
+  received date before the names. ORCID marks and affiliation numbers stay out of the names, and
+  a date, an affiliation or a citation line is no longer stored as the authors. A year the
+  document states past its first page (a copyright line, *Published online: …*) fills a blank
+  year, or replaces one guessed from a stray number on the first page. Values already stored are
+  kept; *Re-run… > Metadata* reads a document again.
 - **Passages read as the page shows them** (ADR-068). A hyphen the page draws at a line end is
   kept where the document spells the word with one, or where both halves are words of the
   document and it never writes the word closed (*time-restricted*, not *timerestricted*); the

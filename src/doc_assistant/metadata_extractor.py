@@ -59,6 +59,20 @@ _YEAR_MONTH = re.compile(
     re.IGNORECASE,
 )
 
+# A year the document states about itself anywhere in its text, read only when the head states
+# none: a copyright line with its year ("© The Author(s) 2025", "© 2015 Macmillan") or a
+# publication line with its full date ("Published online: 12 April 2022", "Published December 6,
+# 2021"). Journals print both at the end or in a running line, past the head's 3,000 characters;
+# `s41598-025-33686-0.pdf` was given a loose 2018 from its head while its last page says 2025.
+# Strict on purpose: the year must follow the mark at once, or a whole date must follow
+# *published*, so a sentence about other work ("published in 1998") is never read.
+_YEAR_STATED = re.compile(
+    rf"(?:(?:©|\(c\)|copyright)\s*(?:the\s+authors?(?:\(s\))?\s*)?((?:19|20)\d{{2}})\b"
+    rf"|published(?:\s+online)?\s*:?\s+(?:\d{{1,2}}\s+{_MONTH}|{_MONTH}\s+\d{{1,2}},?)\s+"
+    rf"((?:19|20)\d{{2}})\b)",
+    re.IGNORECASE,
+)
+
 # arxiv identifier "1707.01836" -> year 2017
 _ARXIV_ID = re.compile(r"\b(\d{2})(\d{2})\.\d{4,5}(?:v\d+)?\b")
 
@@ -152,6 +166,87 @@ _NON_AUTHOR_LEAD = re.compile(
     r"|abstract|introduction|copyright)",
     re.IGNORECASE,
 )
+
+# The author block (the lines between the title and the abstract). Organisation words name a
+# place, never a person: where one appears, the names on that stretch of line have ended. The
+# list is the vocabulary of institution names, not a corpus measurement.
+_ORG_WORD = re.compile(
+    r"universit\S*|institut\S*|department\S*|dept|laborator\S*|labs?|college|school|hospital"
+    r"|cent(?:er|re)|centrum|research|academy|museums?|foundation|council|faculty|clinics?"
+    r"|corporation|inc|ltd|gmbh|division|group",
+    re.IGNORECASE,
+)
+# A word of a printed name: letters, with inner hyphens, apostrophes and the spacing accents a PDF
+# leaves beside a letter (an acute or a diaeresis set apart, as in a broken "Grunwald"). An
+# initial is a capital with a dot.
+_NAME_WORD = re.compile(
+    r"[^\W\d_](?:[^\W\d_]|['\u2019\u2010-\u2015\-\u00b4\u00a8\u02d8\u02c6\u02dc\u00b8\u02c7`])*"
+)
+_INITIALS = re.compile(r"(?:-?[A-Z\u00c0-\u00de][a-z]{0,2}\.)+")
+# The lowercase words a name list holds: connectives and name particles, in the languages the
+# readers meet. Any other lowercase word means the line is not a name.
+_NAME_PARTICLES = frozenset(
+    {
+        "and",
+        "und",
+        "et",
+        "y",
+        "e",
+        "i",
+        "dan",
+        "och",
+        "og",
+        "en",
+        "de",
+        "da",
+        "di",
+        "du",
+        "des",
+        "del",
+        "della",
+        "der",
+        "den",
+        "van",
+        "von",
+        "ter",
+        "ten",
+        "la",
+        "le",
+        "dos",
+        "das",
+        "do",
+        "bin",
+        "ibn",
+        "al",
+        "el",
+        "zu",
+        "af",
+        "av",
+    }
+)
+# A date stamp some publishers print in front of the names ("Received: 18 December 2025 Simon
+# Schlehuber…"), and the later stamps that end them on the same line.
+_DATE_STAMP = re.compile(
+    rf"^(?:\*\*)?(?:received|accepted|published(?:\s+online)?)\s*:?\s*\d{{1,2}}\s+{_MONTH}\s+"
+    rf"(?:19|20)\d{{2}}\s*",
+    re.IGNORECASE,
+)
+_LATER_STAMP = re.compile(r"\b(?:received|revised|accepted|published)\b\s*:", re.IGNORECASE)
+# An e-mail address, a code span or a braced group of user names: where one author's entry ends.
+_ADDRESS = re.compile(r"\S+@\S+|`[^`]*`|\{[^}]*\}")
+_YEAR_IN_LINE = re.compile(r"\b(?:19|20)\d{2}\b")
+# What ends the author block: the abstract and what can stand in for it, or a publisher's editorial
+# and citation block.
+_BLOCK_END = re.compile(
+    r"^(?:abstract|introduction|summary|key\s*words?|index terms|citation|edited by|reviewed by"
+    r"|correspondence|corresponding author|ccs concepts|acm reference format"
+    r"|\d+\.?\s+introduction)\b",
+    re.IGNORECASE,
+)
+# How many non-blank lines after the title the block may run before it is given up: the old
+# single-line scan read 15 raw lines; author blocks with many rows (eight authors a row,
+# affiliations between) stay well inside it.
+_AUTHOR_BLOCK_LINES = 15
 
 # A word for the prose test below: a run of letters, which may carry an inner apostrophe or hyphen
 # ("O'Dwyer", "Multi-animal") so a name does not split into a capitalised half and a lowercase one.
@@ -368,7 +463,7 @@ def _doi_year(doi: str | None) -> int | None:
     return int(m.group(1)) if m else None
 
 
-def _has_authoritative_year(head: str, doi: str | None) -> bool:
+def _has_authoritative_year(head: str, doi: str | None, text: str = "") -> bool:
     """Did the document *state* its year (publication keyword or DOI), rather than us infer it?
 
     The dividing line for whether a filename year may override the head (KI-26).
@@ -377,14 +472,24 @@ def _has_authoritative_year(head: str, doi: str | None) -> bool:
         _YEAR_PUBLISHED.search(head) is not None
         or _YEAR_SUBMITTED.search(head) is not None
         or _doi_year(doi) is not None
+        or _stated_year(text) is not None
     )
 
 
-def _extract_year(head: str, *, doi: str | None = None) -> int | None:
+def _stated_year(text: str) -> int | None:
+    """The first year the whole text states about the document (:data:`_YEAR_STATED`), or None."""
+    m = _YEAR_STATED.search(text)
+    if m is None:
+        return None
+    return int(m.group(1) or m.group(2))
+
+
+def _extract_year(head: str, *, doi: str | None = None, text: str = "") -> int | None:
     """Publication year, most-trustworthy signal first.
 
     Order (KI-26): an explicit publication keyword → an arXiv id → a year embedded in the DOI →
-    a parenthesised or loose year **restricted to the front matter**. Each tier is a *statement
+    a copyright or publication line anywhere in ``text`` (the whole document) → a parenthesised or
+    loose year **restricted to the front matter**. Each tier is a *statement
     about this document*; the loose tier is last and bounded because it is the only one that can
     confuse another paper's year for this one's.
     """
@@ -404,6 +509,10 @@ def _extract_year(head: str, *, doi: str | None = None) -> int | None:
     from_doi = _doi_year(doi)
     if from_doi is not None:
         return from_doi
+
+    stated = _stated_year(text)
+    if stated is not None:
+        return stated
 
     front = _front_matter(head)
     m = _YEAR_MONTH.search(front)
@@ -494,16 +603,174 @@ def _looks_like_author_line(line: str) -> tuple[bool, str]:
     return True, cleaned
 
 
+def _org_start(words: list[str]) -> int | None:
+    """Index where an organisation name starts in a run of words, or None.
+
+    An organisation word ("University", "Institute", "Research", "Labs") names a place, never a
+    person. "University of X" starts at the word itself; "Stanford University" or "Microsoft
+    Research" one capitalised word earlier, since the name in front of it belongs to the place.
+    That loses a person's name only when it sits right before an "X University" with no
+    separator, which the block's other separators (marks, e-mails, commas) usually supply.
+    """
+    for i, word in enumerate(words):
+        if _ORG_WORD.fullmatch(word.strip(".,;:()")):
+            followed_by_of = i + 1 < len(words) and words[i + 1].lower() in ("of", "for", "de")
+            if followed_by_of or i == 0 or not words[i - 1][:1].isupper():
+                return i
+            return i - 1
+    return None
+
+
+def _is_name_word(word: str) -> bool:
+    """A word a printed name is made of: capitalised, an initial, or an all-capitals word."""
+    if _INITIALS.fullmatch(word):
+        return True
+    return word[:1].isupper() and _NAME_WORD.fullmatch(word) is not None
+
+
+def _name_chunk(chunk: str, *, caps_line: bool, min_words: int = 2) -> str | None:
+    """A chunk of an author line (between marks, commas, e-mails) as a name, or None.
+
+    A name is two or more name words; a lowercase word is only a particle or a connective
+    (:data:`_NAME_PARTICLES`) and never opens or closes it. An all-capitals chunk ("ABHIRAM
+    BELLUR") counts only on a line that also has mixed-case words, the shape where capitals
+    mark the names and the affiliation is set in normal case; alone it is a heading or a
+    subtitle ("A NEUROPSYCHOLOGICAL THEORY"). A bold span may hold a one-word name
+    (``min_words=1``: "Muhammad Syaifuddin, Suswanta, Misran…"), since the bold marks it a name.
+    """
+    words = chunk.split()
+    if not words or chunk.lower() in _SKIP_HEADINGS:
+        return None  # "Open Access", "Research Article": page furniture set like a name
+    names = [w for w in words if _is_name_word(w)]
+    others = [w for w in words if not _is_name_word(w)]
+    if any(w.lower() not in _NAME_PARTICLES for w in others):
+        return None
+    if words[0] in others or words[-1] in others or len(names) < min_words:
+        return None
+    caps_only = all(w.isupper() or _INITIALS.fullmatch(w) for w in names)
+    has_initial = any(_INITIALS.fullmatch(w) for w in names)
+    if caps_only and not has_initial and not caps_line:
+        return None
+    return " ".join(words)
+
+
+def _names_on_line(line: str) -> list[str]:
+    """The names an author-block line carries, in order; [] when it carries none.
+
+    Reads only the bold spans when the line has any (a template sets names in bold and the
+    affiliation in roman). Footnote marks, ORCID marks, e-mails and code spans separate names;
+    an organisation word ends the line's names, except that an e-mail starts the next author's
+    (the shape "Name Affiliation e-mail Name Affiliation e-mail"), and what follows the last
+    e-mail is an affiliation ("Name e-mail Affiliation"). One chunk that is not a name
+    rejects the whole line, which keeps "Google DeepMind, London, UK" out.
+    """
+    text = _DATE_STAMP.sub("", line.strip())
+    stop = _LATER_STAMP.search(text)
+    if stop is not None:
+        text = text[: stop.start()]
+    if _YEAR_IN_LINE.search(text) or "http" in text.lower():
+        return []
+    text = re.sub(r"~~.*?~~", " ", text)
+    text = re.sub(r"^#{1,6}\s+", "", text)
+    text = re.sub(r"^(?:\*\*)?(?:by|BY|By)\s+", "", text)
+    bold = re.findall(r"\*\*(.+?)\*\*", text)
+    if bold:
+        text = " | ".join(bold)
+    text = _ADDRESS.sub(" @@ ", text)
+    marks = r"\[[^\]]*\]|\(iD\)|\biD\b|[\u00a9\u2020\u2021\u2217\u2605\u00a7\u00b6\u00b7*|;]"
+    text = re.sub(marks, " | ", text)
+    text = re.sub(r"[_\\]", " ", text)
+    text = re.sub(r"(?<!\w)\d+(?:[,.]\d+)*(?!\w)", " ", text)  # affiliation numbers: "1", "1,3"
+    text = re.sub(r"(?<!\w)\d+(?=[^\W\d_])", " ", text)  # glued to a word: "1Rutgers"
+    caps_line = any(w[:1].isupper() and not w.isupper() for w in text.split())
+    names: list[str] = []
+    parts = text.split(" @@ ")
+    if len(parts) > 1:
+        parts = parts[:-1]  # what follows the last address is that author's affiliation
+    for part in parts:
+        words = part.split()
+        cut = _org_start(words)
+        if cut is not None:
+            words = words[:cut]
+        for chunk in re.split(r",|\|| and | & ", f" {' '.join(words)} "):
+            chunk = re.sub(r"^\s*and\s+", "", chunk).strip()
+            if not chunk:
+                continue
+            name = _name_chunk(chunk, caps_line=caps_line, min_words=1 if bold else 2)
+            if name is None:
+                return []
+            names.append(name)
+    if not any(" " in n for n in names):
+        return []  # a single word per chunk is a list of places or a heading, not names
+    return names
+
+
+def _heading_level(line: str) -> int:
+    """The markdown heading level of a line (1 to 6), 0 when it is not a heading."""
+    m = re.match(r"^\s*(#{1,6})\s", line)
+    return len(m.group(1)) if m else 0
+
+
+def _author_block(head: str, title_idx: int) -> str | None:
+    """Every name printed between the title and the abstract, joined with commas, or None.
+
+    The author block of a paper is the lines after its title, up to the abstract (or the
+    introduction, keywords, or a publisher's editorial block), and it spreads over several lines
+    in most templates: one author per line with an affiliation, names in bold rows, a date stamp
+    before them. It also ends at a line of running text, at a plain heading after the names at the
+    title's level or above (names themselves may be set as a heading, often one level below), and
+    at a one-word line before any name (a language menu, a banner). When any line sets its names
+    in bold, the template marks names that way, so a roman line ("Google Brain") is read as an
+    affiliation.
+    """
+    lines = head.split("\n")
+    title_level = _heading_level(lines[title_idx])
+    found: list[tuple[str, bool]] = []
+    seen = 0
+    for line in lines[title_idx + 1 :]:
+        if not line.strip() or any(p.search(line) for p in _SKIP_LINE_PATTERNS):
+            continue
+        seen += 1
+        if seen > _AUTHOR_BLOCK_LINES:
+            break
+        plain = _clean_markdown(re.sub(r"^#{1,6}\s+", "", line))
+        if _BLOCK_END.match(plain):
+            break
+        stripped = line.lstrip()
+        if stripped[:1] in (">", "|") or stripped[:1].isdigit() or stripped.startswith("```"):
+            continue
+        level = _heading_level(line)
+        heading = level > 0
+        if heading and found and "**" not in line and (not title_level or level <= title_level):
+            break  # a section heading after the names ("# Executive Summary"), not a sub-heading
+        if not found and not heading and len(plain.split()) == 1:
+            break  # a menu or a banner before any name: the block is not here
+        names = _names_on_line(line)
+        if not names and _reads_as_prose(_ADDRESS.sub(" ", plain)):
+            break
+        bold = "**" in line
+        found.extend((n, bold) for n in names)
+    if any(bold for _, bold in found):
+        found = [(n, bold) for n, bold in found if bold]
+    unique = list(dict.fromkeys(n for n, _ in found))
+    return ", ".join(unique) or None
+
+
 def _extract_authors(head: str, title: str | None) -> str | None:
-    """Find an author-like line near the title."""
+    """The author block under the title, else the first author-like line near it."""
     lines = head.split("\n")
     title_idx = -1
     if title is not None:
         marker = title[:30]
         for i, line in enumerate(lines):
-            if marker in line:
+            # The title is stored cleaned; its line may still carry bold marks mid-way.
+            if marker in line or marker in _clean_markdown(line):
                 title_idx = i
                 break
+    if title_idx >= 0:
+        block = _author_block(head, title_idx)
+        if block is not None:
+            return block
 
     start = title_idx + 1 if title_idx >= 0 else 0
     for line in lines[start : start + 15]:
@@ -556,7 +823,7 @@ def extract_metadata(markdown: str, *, filename: str | None = None) -> DocMetada
     head = markdown[:_HEAD_CHARS]
     title = _extract_title(head)
     doi = _extract_doi(head)
-    year_from_head = _extract_year(head, doi=doi)
+    year_from_head = _extract_year(head, doi=doi, text=markdown)
     arxiv_year = _arxiv_year_from_filename(filename)
     # Prefer arXiv year over loose head-year because head can pick up
     # spurious in-text citation years.
@@ -565,7 +832,7 @@ def extract_metadata(markdown: str, *, filename: str | None = None) -> DocMetada
     # can be wrong is the unkeyworded one, and the filename is at least a claim about this file.
     # It never overrides the keyword/arXiv/DOI tiers — `_extract_year` returns those, and they are
     # statements the document makes about itself.
-    if year is None or (arxiv_year is None and not _has_authoritative_year(head, doi)):
+    if year is None or (arxiv_year is None and not _has_authoritative_year(head, doi, markdown)):
         from_filename = _year_from_filename(filename)
         if from_filename is not None:
             year = from_filename

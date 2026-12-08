@@ -1,0 +1,267 @@
+# Author truth: each paper's first author and number of authors as OpenAlex records them (the
+# records fetched 2026-12-03 to 12-05 for titles-years.yaml; OpenAlex data is CC0). `family` is
+# the last word of the first author's name, what the scorer looks for in the stored authors.
+# `printed` is the family name the PDF prints where it differs from OpenAlex's (read 2026-12-08):
+# colbert's first page spells its first author Khatab.
+openalex:
+  U01:
+    first: "Nickson Erick Otieno"
+    family: "Otieno"
+    count: 1
+    openalex: https://openalex.org/W7215045951
+  U02:
+    first: "Lulu Li"
+    family: "Li"
+    count: 11
+    openalex: https://openalex.org/W7215127281
+  U03:
+    first: "Hossain Rezayee"
+    family: "Rezayee"
+    count: 7
+    openalex: https://openalex.org/W7215038979
+  U04:
+    first: "Puja Biswas"
+    family: "Biswas"
+    count: 2
+    openalex: https://openalex.org/W7116666901
+  U05:
+    first: "Blair R. K. Shevlin"
+    family: "Shevlin"
+    count: 7
+    openalex: https://openalex.org/W4400016354
+  U06:
+    first: "Jinghan Qiao"
+    family: "Qiao"
+    count: 6
+    openalex: https://openalex.org/W7105989980
+  U07:
+    first: "Lara Amling"
+    family: "Amling"
+    count: 7
+    openalex: https://openalex.org/W7216029252
+  U08:
+    first: "Lala Joulha Ian"
+    family: "Ian"
+    count: 2
+    openalex: https://openalex.org/W7216521995
+  U09:
+    first: "Julia-Sophia Scheuermann"
+    family: "Scheuermann"
+    count: 7
+    openalex: https://openalex.org/W7218623214
+  U10:
+    first: "Vipin P. Veetil"
+    family: "Veetil"
+    count: 1
+    openalex: https://openalex.org/W7215050011
+  U11:
+    first: "Bruno N. Costa"
+    family: "Costa"
+    count: 2
+    openalex: https://openalex.org/W7215042924
+  U12:
+    first: "Ekaterina Korotkova"
+    family: "Korotkova"
+    count: 2
+    openalex: https://openalex.org/W7204638941
+  V01:
+    first: "Samuel Adekunle"
+    family: "Adekunle"
+    count: 10
+    openalex: https://openalex.org/W7220888983
+  V02:
+    first: "Kevin Bösch"
+    family: "Bösch"
+    count: 4
+    openalex: https://openalex.org/W7171724802
+  V03:
+    first: "Craig A. Beam"
+    family: "Beam"
+    count: 11
+    openalex: https://openalex.org/W7160413277
+  V04:
+    first: "Shumin Li"
+    family: "Li"
+    count: 8
+    openalex: https://openalex.org/W7225094295
+  V05:
+    first: "Zhengfa Han"
+    family: "Han"
+    count: 3
+    openalex: https://openalex.org/W7225076208
+  V06:
+    first: "Amanda Patricia Martínez-Yacelga"
+    family: "Martínez-Yacelga"
+    count: 5
+    openalex: https://openalex.org/W7225111092
+  V07:
+    first: "Simon Schlehuber"
+    family: "Schlehuber"
+    count: 5
+    openalex: https://openalex.org/W7225085090
+  V08:
+    first: "Morgan L. Turner"
+    family: "Turner"
+    count: 587
+    openalex: https://openalex.org/W4416156676
+  V09:
+    first: "Diego A. Esquivel"
+    family: "Esquivel"
+    count: 4
+    openalex: https://openalex.org/W7225200602
+  V10:
+    first: "Jingshuo Yang"
+    family: "Yang"
+    count: 2
+    openalex: https://openalex.org/W7224838868
+  V11:
+    first: "Chaipat Tirapongprasert"
+    family: "Tirapongprasert"
+    count: 2
+    openalex: https://openalex.org/W7225094368
+  V12:
+    first: "Daniel Gilman"
+    family: "Gilman"
+    count: 6
+    openalex: https://openalex.org/W7225094956
+  ai_usage_cards_2023:
+    first: "Jan Philip Wahle"
+    family: "Wahle"
+    count: 5
+    openalex: https://openalex.org/W4323651041
+  bge_cpack_xiao_2023:
+    first: "Shitao Xiao"
+    family: "Xiao"
+    count: 6
+    openalex: https://openalex.org/W4400531953
+  coffee_automaton_aaronson_2014:
+    first: "Scott Aaronson"
+    family: "Aaronson"
+    count: 3
+    openalex: https://openalex.org/W1757869357
+  colbert_khattab_2020:
+    first: "Omar Khattab"
+    family: "Khattab"
+    printed: "Khatab"
+    count: 2
+    openalex: https://openalex.org/W3034439313
+  deep_speech2_amodei_2015:
+    first: "Dario Amodei"
+    family: "Amodei"
+    count: 34
+    openalex: https://openalex.org/W2193413348
+  dilated_conv_yu_2015:
+    first: "Fisher Yu"
+    family: "Yu"
+    count: 2
+    openalex: https://openalex.org/W2286929393
+  dpr_karpukhin_2020:
+    first: "Vladimir Karpukhin"
+    family: "Karpukhin"
+    count: 8
+    openalex: https://openalex.org/W3015883388
+  gpipe_huang_2018:
+    first: "Yanping Huang"
+    family: "Huang"
+    count: 11
+    openalex: https://openalex.org/W2901299405
+  hyde_gao_2022:
+    first: "Luyu Gao"
+    family: "Gao"
+    count: 4
+    openalex: https://openalex.org/W4385565351
+  identity_mappings_he_2016:
+    first: "Kaiming He"
+    family: "He"
+    count: 4
+    openalex: https://openalex.org/W2302255633
+  llm_judge_zheng_2023:
+    first: "Lianmin Zheng"
+    family: "Zheng"
+    count: 13
+    openalex: https://openalex.org/W7133239970
+  mdl_tutorial_grunwald_2004:
+    first: "Peter Grünwald"
+    family: "Grünwald"
+    count: 1
+    openalex: https://openalex.org/W1585280831
+  mpnn_gilmer_2017:
+    first: "Justin Gilmer"
+    family: "Gilmer"
+    count: 5
+    openalex: https://openalex.org/W2606780347
+  nmt_attention_bahdanau_2014:
+    first: "Dzmitry Bahdanau"
+    family: "Bahdanau"
+    count: 3
+    openalex: https://openalex.org/W2133564696
+  ntm_graves_2014:
+    first: "Alex Graves"
+    family: "Graves"
+    count: 3
+    openalex: https://openalex.org/W2167839676
+  order_matters_vinyals_2015:
+    first: "Oriol Vinyals"
+    family: "Vinyals"
+    count: 3
+    openalex: https://openalex.org/W2173183968
+  pointer_networks_vinyals_2015:
+    first: "Oriol Vinyals"
+    family: "Vinyals"
+    count: 3
+    openalex: https://openalex.org/W4394639039
+  rag_lewis_2020:
+    first: "Patrick Lewis"
+    family: "Lewis"
+    count: 12
+    openalex: https://openalex.org/W3027879771
+  relation_networks_santoro_2017:
+    first: "Adam Santoro"
+    family: "Santoro"
+    count: 7
+    openalex: https://openalex.org/W2624614404
+  relational_rnn_santoro_2018:
+    first: "Adam Santoro"
+    family: "Santoro"
+    count: 10
+    openalex: https://openalex.org/W2807290615
+  reranking_bert_nogueira_2019:
+    first: "Rodrigo Frassetto Nogueira"
+    family: "Nogueira"
+    count: 2
+    openalex: https://openalex.org/W2909544278
+  resnet_he_2015:
+    first: "Kaiming He"
+    family: "He"
+    count: 4
+    openalex: https://openalex.org/W2949650786
+  rnn_regularization_zaremba_2014:
+    first: "Wojciech Zaremba"
+    family: "Zaremba"
+    count: 3
+    openalex: https://openalex.org/W1591801644
+  sbert_reimers_2019:
+    first: "Nils Reimers"
+    family: "Reimers"
+    count: 2
+    openalex: https://openalex.org/W2971193649
+  scaling_laws_kaplan_2020:
+    first: "Jared Kaplan"
+    family: "Kaplan"
+    count: 10
+    openalex: https://openalex.org/W3001279689
+  specter2_scirepeval_singh_2022:
+    first: "Amanpreet Singh"
+    family: "Singh"
+    count: 5
+    openalex: https://openalex.org/W4389524502
+  transformer_vaswani_2017:
+    first: "Ashish Vaswani"
+    family: "Vaswani"
+    count: 8
+    openalex: https://openalex.org/W2626778328
+  vlae_chen_2016:
+    first: "Xi Chen"
+    family: "Chen"
+    count: 8
+    openalex: https://openalex.org/W2560512785

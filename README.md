@@ -123,30 +123,30 @@ the chunk-size and weight sweeps, the caveats and the reproduction steps are in
 ## How it works
 
 ```mermaid
-flowchart TB
-    subgraph IDX["Indexing · once per document"]
-        direction LR
-        F["Your files<br/>PDF · EPUB · HTML · DOCX<br/>ODT · MD · TXT · RTF"] --> X["Read to text<br/>cached, page by page"]
-        X --> T["Tidy the text<br/>running heads, hyphens,<br/>tables found and kept"]
-        T --> C["Cut into passages<br/>a long table in row groups"]
-        C --> E["Embed<br/>on this computer"]
-        E --> P["Figures, references<br/>and metadata, plus a<br/>record with warnings"]
+flowchart LR
+    subgraph IDX["Indexing"]
+        direction TB
+        F["Your files<br/>8 formats"] --> X["Read to text"]
+        X --> T["Clean the text<br/>keep tables"]
+        T --> C["Cut into<br/>passages"]
+        C --> E["Embed<br/>locally"]
+        E --> P["Figures, refs,<br/>warnings"]
     end
 
     subgraph STO["Stores"]
-        direction LR
-        V[("Passages<br/>vectors + keyword index")]
-        L[("Library<br/>documents, records, sidecars")]
+        direction TB
+        V[("Passages<br/>vectors and<br/>keywords")]
+        L[("Library<br/>documents<br/>and records")]
         V ~~~ L
     end
 
-    subgraph ASK["Answering · each question"]
-        direction LR
-        Q["Your question"] --> R["Find passages<br/>keyword + vector"]
-        R --> K["Rerank<br/>cross-encoder"]
-        K --> G["Write the answer<br/>Claude, Ollama or<br/>another provider"]
-        G --> A["Answer with citations<br/>+ provenance record"]
-        A -. "if flagged" .-> RV["Reviewer<br/>separate context"]
+    subgraph ASK["Answering"]
+        direction TB
+        Q["Your question"] --> R["Find passages<br/>hybrid search"]
+        R --> K["Rerank"]
+        K --> G["Write answer<br/>any provider"]
+        G --> A["Answer with<br/>citations"]
+        A -.-> RV["Reviewer<br/>if flagged"]
     end
 
     IDX --> STO --> ASK

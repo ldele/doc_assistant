@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (the mermaid charts redrawn against the code and restyled: the flow shows questions answered from the library's records); 2026-11-20 (A8b: claims coloured in the answer; What it looked up; What the answer carried); 2026-11-20 (A8a: a chat's mode and folders are set when it starts; Continue in a new chat carries its exchanges); 2026-11-20 (A7b: asking within several folders or one concept; `/folder` and `/concept` questions); 2026-11-20 (A7: chat modes; evidence only calls no model); 2026-11-19 (A6: questions about the library itself, answered from its records); 2026-09-17 (KL1: contested?/superseded? chips labelled experimental; unsourced_claim shown as Uncited in answers) · class: living -->
+<!-- status: active · updated: 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the flow shows questions answered from the library's records); 2026-11-20 (A8b: claims coloured in the answer; What it looked up; What the answer carried); 2026-11-20 (A8a: a chat's mode and folders are set when it starts; Continue in a new chat carries its exchanges); 2026-11-20 (A7b: asking within several folders or one concept; `/folder` and `/concept` questions); 2026-11-20 (A7: chat modes; evidence only calls no model); 2026-11-19 (A6: questions about the library itself, answered from its records); 2026-09-17 (KL1: contested?/superseded? chips labelled experimental; unsourced_claim shown as Uncited in answers) · class: living -->
 
 # How answers work — evidence vs. interpretation
 
@@ -164,15 +164,15 @@ it, with the document count; a folder that no longer holds a document is named t
 ## The flow
 
 ```mermaid
-flowchart LR
-    Q["Your question"] --> LQ{"About the<br/>library itself?"}
-    LQ -->|yes| REC["Answer from its records<br/>no passage, no model"]
-    LQ -->|no| R["Find and rerank passages<br/>top passages + scores"]
-    R --> EV["Evidence<br/>passages shown verbatim<br/>all you get in human mode"]
-    R -->|"mode = ai"| GEN["AI interpretation<br/>cited, claim by claim"]
-    GEN --> MK["Per-claim markers<br/>from rerank scores"]
-    MK --> ADJ["Accept, reject or edit<br/>logged with the answer"]
-    MK -. "if flagged" .-> REV["Reviewer<br/>separate context"]
+flowchart TB
+    Q["Your question"] --> LQ{"About the<br/>library?"}
+    LQ -->|yes| REC["Answer from<br/>its records<br/>no model"]
+    LQ -->|no| R["Find and rerank<br/>passages"]
+    R --> EV["Evidence<br/>passages as<br/>written"]
+    R -->|AI mode| GEN["AI answer<br/>cited claim<br/>by claim"]
+    GEN --> MK["A marker<br/>per claim"]
+    MK --> ADJ["Accept, reject<br/>or edit"]
+    MK -.->|flagged| REV["Reviewer<br/>own context"]
 
     classDef step fill:#dbe8f7,stroke:#4a74a8,color:#10243d
     classDef model fill:#e7def5,stroke:#7656a3,color:#2a1a45

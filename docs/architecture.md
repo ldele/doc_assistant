@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (High-level flow: what the SQLite store holds; chunks live only in Chroma); 2026-12-07 (High-level flow: the eight formats the reader takes); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
+<!-- status: active · updated: 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (High-level flow: what the SQLite store holds; chunks live only in Chroma); 2026-12-07 (High-level flow: the eight formats the reader takes); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
 
 # Architecture
 
@@ -28,46 +28,45 @@ Indexing (each document, then the passes run on what the run added), the optiona
 enrichment runners, the stores, and the answer path:
 
 ```mermaid
-flowchart TB
-    subgraph ING["Indexing · each document · ingest/"]
-        direction LR
+flowchart LR
+    subgraph ING["Indexing · ingest/"]
+        direction TB
         SRC["Source file<br/>8 formats"] --> EXT["extractors.py<br/>to markdown"]
-        EXT --> RD["reading.py<br/>PDF: text as the page<br/>shows it · ADR-068"]
-        RD --> TBL["tables.py<br/>PDF: tables between<br/>rules · ADR-071"]
-        TBL --> CH["chunking.py<br/>parents + children<br/>row groups · ADR-072"]
+        EXT --> RD["reading.py<br/>PDF text order<br/>ADR-068"]
+        RD --> TBL["tables.py<br/>PDF tables<br/>ADR-071"]
+        TBL --> CH["chunking.py<br/>parent, child<br/>ADR-072"]
         CH --> EMB["embeddings.py<br/>BGE-base, local"]
     end
 
-    subgraph AFT["Indexing · after the loop, on what the run added"]
-        direction LR
-        MET["metadata_enrich.py<br/>catalogue first, then<br/>fill what is blank"] --> CHK["document_checks.py<br/>text addressed to AI"]
-        CHK --> FR["reingest.py<br/>figure + reference<br/>passes"]
-        FR --> REC["ingest/record.py<br/>extraction record<br/>+ warnings"]
+    subgraph AFT["After the run"]
+        direction TB
+        MET["metadata_enrich.py<br/>catalogue, then<br/>fill blanks"] --> CHK["document_checks.py<br/>text aimed at AI"]
+        CHK --> FR["reingest.py<br/>figures and<br/>references"]
+        FR --> REC["ingest/record.py<br/>record and<br/>warnings"]
     end
 
     subgraph ST["Stores · data/"]
-        direction LR
-        CACHE[("Markdown cache<br/>+ reading, table records")]
-        CHROMA[("Chroma<br/>parent-child + baseline")]
-        FTS[("Keyword index<br/>SQLite FTS5")]
-        SQL[("library.db<br/>documents, figures, citations,<br/>records, answers, concepts")]
-        CACHE ~~~ CHROMA ~~~ FTS ~~~ SQL
-    end
-
-    subgraph ENR["Optional runners · scripts/"]
         direction TB
-        DV["doc_vectors.py<br/>document similarity"] ~~~ FD["figure descriptions<br/>vision model, paid"] ~~~ KN["knowledge/<br/>keywords, concept graph,<br/>gaps, epistemics, wiki"]
+        CACHE[("Markdown<br/>cache")] ~~~ CHROMA[("Chroma<br/>vectors")]
+        CHROMA ~~~ FTS[("Keyword index<br/>SQLite FTS5")]
+        FTS ~~~ SQL[("library.db<br/>documents,<br/>records")]
     end
 
-    subgraph QRY["Answering · each question · chat_controller/"]
-        direction LR
-        Q["Question"] --> RT["query_router.py<br/>record_lookups.py"]
-        RT -->|"about the<br/>library"| LIB["Answer from records<br/>no model"]
-        RT -->|content| RET["pipeline.py<br/>keyword + vector arms<br/>CANDIDATE_K=20 each"]
-        RET --> RR["Cross-encoder rerank<br/>with running lines<br/>TOP_K=10 parents"]
-        RR --> GEN["llm.py<br/>Claude, Ollama<br/>or compatible"]
-        GEN --> SYN["synthesis.py<br/>provenance.py<br/>claims, markers, record"]
-        SYN -. flagged .-> REV["reviewer.py<br/>separate context"]
+    subgraph QRY["Answering · chat_controller/"]
+        direction TB
+        Q["Question"] --> RT["query_router.py"]
+        RT -->|library| LIB["Answer from<br/>records"]
+        RT -->|content| RET["pipeline.py<br/>two arms<br/>20 each"]
+        RET --> RR["Rerank<br/>top 10"]
+        RR --> GEN["llm.py<br/>any provider"]
+        GEN --> SYN["synthesis.py<br/>provenance.py"]
+        SYN -.->|flagged| REV["reviewer.py"]
+    end
+
+    subgraph ENR["Optional · scripts/"]
+        direction TB
+        DV["doc_vectors.py<br/>similarity"] ~~~ FD["figure<br/>descriptions<br/>vision, paid"]
+        FD ~~~ KN["knowledge/<br/>graph, gaps,<br/>wiki"]
     end
 
     ING --> AFT
@@ -322,32 +321,32 @@ precision, large unit for context.
 
 ```mermaid
 flowchart TB
-    D["Cached markdown<br/>page markers, spliced tables"]
+    D["Cached markdown<br/>page markers,<br/>tables"]
 
-    P0["Parent · prose<br/>'## Method  We use a hybrid…'"]
-    P1["Parent · table + caption<br/>one passage when it fits"]
-    P2["Parents · long table<br/>row groups, each repeating<br/>the caption and header row"]
-    P3["Parent · figure<br/>caption + description,<br/>with the prose that cites it"]
+    P0["Parent<br/>prose"]
+    P1["Parent<br/>table and<br/>caption"]
+    P2["Parents<br/>long table,<br/>row groups"]
+    P3["Parent<br/>figure and<br/>the prose<br/>citing it"]
 
-    C0["Children · prose spans<br/>'The dense retriever embeds…'"]
-    C1["Children · table pieces<br/>caption + header row in front"]
-    C3["One child<br/>the figure's own text"]
+    C0["Children<br/>prose spans"]
+    C1["Children<br/>table pieces,<br/>header in front"]
+    C3["One child<br/>figure text"]
 
-    CH[("Chroma<br/>vector + metadata")]
-    LLM["Model context<br/>the child's parent_text"]
+    CH[("Chroma<br/>vectors")]
+    LLM["Model context<br/>parent_text"]
 
-    D -->|"split · 2,000 / 200"| P0
-    D -->|"kept whole"| P1
-    D -->|"cut between rows"| P2
-    D -.->|"after figure<br/>descriptions"| P3
-    P0 -->|"split · 400 / 50"| C0
+    D -->|"2,000 / 200"| P0
+    D -->|whole| P1
+    D -->|by rows| P2
+    D -.->|later| P3
+    P0 -->|"400 / 50"| C0
     P1 --> C1
     P2 --> C1
     P3 --> C3
-    C0 -->|"only children<br/>are embedded"| CH
+    C0 -->|embedded| CH
     C1 --> CH
     C3 --> CH
-    CH -->|"a child wins:<br/>unpack parent_text"| LLM
+    CH -->|"a child wins"| LLM
 
     classDef step fill:#dbe8f7,stroke:#4a74a8,color:#10243d
     classDef store fill:#f3e6c9,stroke:#a07a2c,color:#3a2a08

@@ -48,6 +48,28 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-08 (6) — Mermaid charts that survive GitHub's renderer
+
+**What.** The five charts (README, `docs/architecture.md` x2, `docs/how-answers-work.md`,
+`docs/knowledge-layer.md`) redrawn with lines of at most about 14 characters, one ADR per line,
+edge labels of a word or two, and columns (`flowchart LR` over `direction TB` subgraphs) instead
+of six-box rows. Same colours and frames as 2026-12-07. Checked in GitHub's own viewer
+(`viewscreen.githubusercontent.com`, fed through its message protocol from a github.com page), dark
+and light, at the README's 567 px column and at 880 px: no line re-wrapped, nothing shrunk.
+
+**Why.** On GitHub the 2026-12-07 charts lost text. GitHub's mermaid build wraps a label near 14
+characters where the local mermaid 11.17.2 does not (*ADR- / 018*, *Write the / answer / ... /
+provider*), so boxes grow, the wide charts shrink to fit the column (text about 6 px), the viewer's
+zoom buttons cover the last box, and an LR edge label loses its first letter (*f flagged*). The
+local render with GitHub's config and page CSS does not show it.
+
+**Rejected.** Keeping the long labels with a mermaid `config` block: GitHub's build is not the
+local one, so a setting proven locally proves nothing there. Static SVG images: they would go stale
+against the code, which is what the 2026-12-07 redraw was for.
+
+**Opens.** Detail the charts dropped (formats list, CANDIDATE_K, human mode) stays in each
+document's prose. A new chart should be checked in GitHub's viewer, not a local render.
+
 ## 2026-12-08 (5) — DOCX italic subsections under bold sections
 
 **What.** `extract_docx`: in a document with no heading style, a whole italic short line (the

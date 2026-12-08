@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (the mermaid charts redrawn against the code and restyled: derived and curated groups, wiki fed by document similarity); 2026-11-02 (the plan's archived path; 2026-10-18: C2: KL1b closed, the gap list is the per-concept classification; wiki row: KI-65 fixed, a large topic is summarised from a sample its note names; trust table: taxonomy placement states its three measured runs (RG-015) and the wiki row is added (RG-018); the wiki reads similarity edges, communities opt-in; the term signals the concept panel shows; 2026-10-14, presence: a form's words joined any way are one form, KI-63; 2026-10-09: what the user's marks on the 22 forms did to presence — ADR-054 addendum; presence reads the document's prose, not figure chunks — ROADMAP 97; 2026-10-01: concepts and terms; presence counts exact forms, broad forms beside — ADR-054) · class: living -->
+<!-- status: active · updated: 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (the mermaid charts redrawn against the code and restyled: derived and curated groups, wiki fed by document similarity); 2026-11-02 (the plan's archived path; 2026-10-18: C2: KL1b closed, the gap list is the per-concept classification; wiki row: KI-65 fixed, a large topic is summarised from a sample its note names; trust table: taxonomy placement states its three measured runs (RG-015) and the wiki row is added (RG-018); the wiki reads similarity edges, communities opt-in; the term signals the concept panel shows; 2026-10-14, presence: a form's words joined any way are one form, KI-63; 2026-10-09: what the user's marks on the 22 forms did to presence — ADR-054 addendum; presence reads the document's prose, not figure chunks — ROADMAP 97; 2026-10-01: concepts and terms; presence counts exact forms, broad forms beside — ADR-054) · class: living -->
 
 # The knowledge layer — what the concept graph is for, and which of its signals you can trust
 
@@ -112,33 +112,33 @@ annotations — rebuild with `--apply --enrich` together.
 
 ```mermaid
 flowchart TB
-    ING[("Passages<br/>from indexing")] --> KW["keywords.py<br/>contrastive termhood<br/>ADR-006"]
-    KW --> CON[("Vocabulary rows<br/>concepts you took on,<br/>and terms<br/>ADR-054 · ADR-018")]
+    ING[("Passages")] --> KW["keywords.py<br/>termhood<br/>ADR-006"]
+    KW --> CON[("Vocabulary<br/>concepts<br/>and terms<br/>ADR-054")]
 
-    subgraph DER["Derived · dropped and rebuilt"]
-        NA["Node A<br/>concept_skeleton.py<br/>co-occurrence + Louvain<br/>no LLM · ADR-008"]
-        NB["Node B<br/>concept_skeleton_enrich.py<br/>LLM relation + stance"]
-        SK[("skeleton.json + concept_edges<br/>nodes, edges, communities")]
+    subgraph DER["Derived · rebuilt"]
+        NA["Node A<br/>concept_skeleton.py<br/>co-occurrence<br/>no LLM<br/>ADR-008"]
+        NB["Node B<br/>LLM relation<br/>and stance"]
+        SK[("skeleton.json<br/>concept_edges")]
         NA --> SK
         NA -. optional .-> NB
         NB -.-> SK
     end
 
-    subgraph CUR["Curated · survives rebuilds"]
-        TAX["taxonomy.py<br/>is_a / in_field DAG<br/>ADR-028"]
+    subgraph CUR["Curated · kept"]
+        TAX["taxonomy.py<br/>is_a, in_field<br/>ADR-028"]
     end
 
     CON --> DER
     CON --> CUR
 
-    SK --> GAPS["gaps.py<br/>isolated, single_source,<br/>thin_bridge,<br/>under_connected"]
-    SK --> EPI["epistemics.py<br/>node weights onto passages"]
-    SK --> GV["Graph view<br/>read-only · ADR-017"]
-    DS[("Document similarity<br/>doc_vectors.py")] --> WIKI["wiki.py<br/>notes by document<br/>similarity; communities<br/>opt-in · RG-018"]
+    SK --> GAPS["gaps.py<br/>isolated,<br/>thin bridges"]
+    SK --> EPI["epistemics.py<br/>weights on<br/>passages"]
+    SK --> GV["Graph view<br/>read-only<br/>ADR-017"]
+    DS[("doc_vectors.py<br/>similarity")] --> WIKI["wiki.py<br/>notes by<br/>similarity"]
     SK -. opt-in .-> WIKI
 
     GAPS --> GL["Gap list"]
-    EPI --> STRIP["Source-evaluation strip<br/>+ answer-layer markers<br/>ADR-027 D3, D2"]
+    EPI --> STRIP["Source strip,<br/>claim markers<br/>ADR-027"]
 
     classDef step fill:#dbe8f7,stroke:#4a74a8,color:#10243d
     classDef store fill:#f3e6c9,stroke:#a07a2c,color:#3a2a08

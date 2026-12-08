@@ -48,6 +48,61 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-08 (9) — Haiku 5.5 by default for figures, chat and the reviewer
+
+**What.** `FIGURE_VLM_MODEL`, the Anthropic chat default (`LLM_MODEL`), `REVIEWER_MODEL` and the
+desktop's `DEFAULT_CLAUDE_MODEL` default to `claude-haiku-5-5` (was `claude-haiku-4-5`);
+`JUDGE_MODEL` stays on Haiku 4.5. `.env.example`, `docs/figures-and-tables.md` and
+`docs/performance.md` §1 follow. §1 also gains the keyword hybrid
+routes (script narrows, model chooses), priced and scored against Opus on the five trial papers
+with a local model. The Docker image was rebuilt from `ba60b37` as a check: it builds
+(`uv sync --locked --extra cpu`, 501 s, 3 GB), reports healthy after 43 s and carries torch
+2.14.1+cpu, so the torch upgrade did not break it.
+
+**Why.** Haiku 5.5 costs about a tenth of Haiku 4.5 per figure ($7.70 against $82 per 10,000
+documents, estimated), accepts the forced `tool_choice` the describer sends and skips thinking on
+that call (its migration notes).
+
+Chat and the reviewer move on the owner's choice; the adapters already send no `temperature` and
+leave thinking room on newer models (`llm.is_older_claude`).
+
+**Rejected.** Moving the judge too: it is a pinned instrument, and moving it breaks comparison with
+every recorded run.
+Caching the describer's prefix now: worth a quarter of each call, but it belongs with the first real
+run.
+
+**Opens.** No real figure has been described on Haiku 5.5 yet (no paid call): the first run should
+read `vlm_call_skipped_reason` on five figures. The reviewer now samples at the default
+temperature (Haiku 5.5 refuses one), so its verdicts are less repeatable; chat thinks at effort
+`medium` by default, which costs output tokens and first-token time. Neither is measured yet.
+
+---
+
+## 2026-12-08 (8) — LLM tokens per document, by route, in the cost record
+
+**What.** `docs/performance.md` §1 gains *LLM tokens per document*: which indexing and enrichment
+steps call a model (only the enrichment runners; all but `describe_figures` default to Ollama),
+tokens per document for each, and what the keyword and figure routes cost per document and at
+1,000 and 10,000 documents, standard and through the Batches API. §6 records that no Claude
+tokenizer count exists yet. Figures are marked measured or estimated: figure crops and their image
+tokens measured on the 54 public papers; Node B and the taxonomy proposer measured with Ollama;
+Claude-side counts estimated, because no paid call was made (rule 12).
+
+**Why.** Token cost is now a deciding factor between a script and a model for keywords
+(ADR-058), and the record held time and disk but no tokens.
+
+**Rejected.** Calling `count_tokens` for exact Claude counts: it is an outbound call carrying
+paper text, made without the owner's yes; the estimate is enough to rank routes an order of
+magnitude apart. Pricing the subagent route as billed: it runs on a Claude Code plan, so it is
+priced as Haiku 5.5 input, an upper figure.
+
+**Opens.** `FIGURE_VLM_MODEL` still defaults to Haiku 4.5, about 10x Haiku 5.5's cost per figure;
+a switch needs a check of the forced tool call. Node B's 2,048-token output cap is reached near
+14 concepts in one document. The measuring run (`scan_trial.py haiku`, about $0.01) waits on
+credit and a yes.
+
+---
+
 ## 2026-12-08 (7) — Authors read from the block under the title; years stated past the head
 
 **What.** `metadata_extractor._author_block` reads every name between the title and the abstract:
@@ -81,6 +136,8 @@ Collecting one-word names outside bold: it lets *London, UK* in.
 the name; ACM capitals lines keep the names before the first affiliation; years one year early,
 where the head prints both a published and an earlier date, are untouched. Values already stored
 are kept: *Re-run… > Metadata* re-reads a document.
+
+---
 
 ## 2026-12-08 (6) — Mermaid charts that survive GitHub's renderer
 

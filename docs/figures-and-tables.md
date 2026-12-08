@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-05 (image area counted on the page only); 2026-07-03 · class: living -->
+<!-- status: active · updated: 2026-12-08 (`FIGURE_VLM_MODEL` defaults to Haiku 5.5); 2026-12-05 (image area counted on the page only); 2026-07-03 · class: living -->
 
 # Figures & Tables — detection and extraction (Phase 6 / Feature 4)
 
@@ -217,9 +217,11 @@ to `Figure.vlm_description`, and the next `ingest` materialises
   self-describing; and `MAX_VLM_CALLS_PER_DOC` caps spend per paper. Every skip
   records an auditable `vlm_call_skipped_reason`
   (`no_image` / `caption_sufficient` / `budget_exhausted` / `image_missing`).
-- **Model** is the `FIGURE_VLM_MODEL` knob (default `claude-haiku-4-5` — vision-
-  capable and cheapest, matching the reviewer/judge cost convention; bump to
-  Sonnet/Opus for higher fidelity). Anthropic-only by decision — no local path.
+- **Model** is the `FIGURE_VLM_MODEL` knob (default `claude-haiku-5-5` since
+  2026-12-08 — vision-capable and cheapest, about a tenth of Haiku 4.5's cost per
+  figure; Sonnet 5.5 and Opus 5.5 reject the forced tool choice the describer sends,
+  so a bump there needs `tool_choice: auto` first). Anthropic-only by decision — no
+  local path.
 - **Eval hook.** `eval/scorers.py:FigureRetrievalScorer` answers "given a query
   about a figure, did its figure chunk come back?" (reads the per-chunk
   descriptors the eval adapter now exposes in `EvalOutput.raw["retrieved"]`).

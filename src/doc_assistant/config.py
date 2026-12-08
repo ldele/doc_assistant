@@ -147,18 +147,20 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 #   * One-shot reviewer + eval judge (normalized LLMClient.complete) →
 #     REVIEWER_* / JUDGE_*
 # LLM_MODE is kept for back-compat and derives the analysis provider default.
-# The generator targets fully local (Ollama, no API key); the reviewer and
-# judge default to a pinned reference model so cross-run numbers stay
-# comparable (see tests/eval/TESTING.md → "The judge is a pinned instrument").
+# The generator targets fully local (Ollama, no API key). On Anthropic, chat and the reviewer
+# default to Haiku 5.5 (since 2026-12-08: about a tenth of Haiku 4.5's price, docs/performance.md
+# §1); the judge stays on a pinned reference model so cross-run numbers stay comparable
+# (see tests/eval/TESTING.md → "The judge is a pinned instrument").
+_CLAUDE_DEFAULT_MODEL = "claude-haiku-5-5"
 _REFERENCE_MODEL = "claude-haiku-4-5-20251001"
 
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "anthropic" if LLM_MODE == "api" else "ollama")
 # Analysis-model default is provider-dependent so historical behaviour is
 # preserved exactly: api → haiku (ChatAnthropic), ollama → llama3 (OllamaLLM).
-_DEFAULT_ANALYSIS_MODEL = _REFERENCE_MODEL if LLM_PROVIDER == "anthropic" else "llama3"
+_DEFAULT_ANALYSIS_MODEL = _CLAUDE_DEFAULT_MODEL if LLM_PROVIDER == "anthropic" else "llama3"
 LLM_MODEL = os.getenv("LLM_MODEL", _DEFAULT_ANALYSIS_MODEL)
 REVIEWER_PROVIDER = os.getenv("REVIEWER_PROVIDER", LLM_PROVIDER)
-REVIEWER_MODEL = os.getenv("REVIEWER_MODEL", _REFERENCE_MODEL)
+REVIEWER_MODEL = os.getenv("REVIEWER_MODEL", _CLAUDE_DEFAULT_MODEL)
 JUDGE_PROVIDER = os.getenv("JUDGE_PROVIDER", LLM_PROVIDER)
 JUDGE_MODEL = os.getenv("JUDGE_MODEL", _REFERENCE_MODEL)
 
@@ -408,11 +410,13 @@ FIGURE_PLATE_MAX_TEXT_LINES = int(os.getenv("FIGURE_PLATE_MAX_TEXT_LINES", "20")
 # call budget, and the 4b precondition that only figures with a rendered PNG are
 # eligible. Anthropic-only by decision (vision + tool-use); no local path.
 
-# Vision model for figure description. Defaults to Haiku 4.5 — vision-capable and
-# the cheapest tier — matching this project's cost-gated instrument convention
-# (the reviewer/judge also default to a Haiku reference model). Bump to
-# `claude-sonnet-4-6` or `claude-opus-4-8` via env for higher-fidelity crops.
-FIGURE_VLM_MODEL = os.getenv("FIGURE_VLM_MODEL", "claude-haiku-4-5")
+# Vision model for figure description. Defaults to Haiku 5.5 — vision-capable and
+# the cheapest tier, about a tenth of Haiku 4.5's price per figure (docs/performance.md
+# §1, LLM tokens per document). It accepts the forced `tool_choice` the describer sends
+# and skips thinking on that call. Haiku 4.5 (`claude-haiku-4-5`) stays reachable via
+# env; `claude-sonnet-5-5` for higher-fidelity crops (it rejects a forced tool choice,
+# so the describer would need `auto` first).
+FIGURE_VLM_MODEL = os.getenv("FIGURE_VLM_MODEL", "claude-haiku-5-5")
 
 # Hard ceiling on VLM calls per document — the cost ceiling for one paper. A
 # figure page beyond this many figures records `vlm_call_skipped_reason=

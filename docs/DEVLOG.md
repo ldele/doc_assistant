@@ -48,6 +48,22 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-08 (4) — EPUB contents pages are not body text
+
+**What.** `extractors._drop_contents_pages`: in an EPUB document, an outermost block with at least
+`CONTENTS_MIN_LINKS` (3) links into the book whose words are mostly link text is left out before
+the HTML reader runs. Four tests. Text-format measure, all 32 files: EPUB furniture 0.80 -> 0.64,
+every other column of every format unchanged. Against the old reader only the five contents
+lists go (Opticks prints none), nothing added.
+
+**Why.** 0.8.1's fast track; the cleaning plan's next 1, the contents pages in all six books.
+
+**Rejected.** The same rule for HTML: a *See also* list of relative links reads as navigation, and
+"into the page" cannot be checked as exactly as "into the book". A minimum of 2 links: the same
+five blocks here, but *see Chapter 2 and Chapter 5* would go.
+
+**Opens.** A chapter's own section list, one link per paragraph (Pressbooks), is still read.
+
 ## 2026-12-08 (3) — Hyphens kept from the document's own words, built
 
 **What.** ADR-068's amendment, accepted as recommended and built: `reading.document_words`, the

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
+<!-- status: active · updated: 2026-12-08 (EPUB contents pages left out: furniture 0.80 to 0.64); 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
 
 # Text formats — HTML, EPUB, DOCX, ODT
 
@@ -17,7 +17,9 @@ is never changed (ADR-043).
   notes are dropped. A data table becomes a framed markdown grid; an equation a converter laid out
   as a table (no header cell, math in most cells) stays text. MathML becomes its TeX, once.
 - **EPUB** (ebooklib, then the HTML reader per chapter). The spine is read in reading order; the
-  book title is stated only when no heading already does.
+  book title is stated only when no heading already does. A contents page the book prints as a
+  chapter is left out: a block with at least three links into the book whose words are mostly
+  link text (`extractors._drop_contents_pages`).
 - **DOCX** (python-docx). Headings come from heading styles, the Title style and outline levels;
   a caption or a whole paragraph set in a heading style stays text. In a document with no heading
   style at all, a whole bold line of at most 14 words that does not end like a sentence is a
@@ -74,6 +76,14 @@ readers are deterministic):
 | DOCX (12) | 0.99 | 0.04 | 0.78 | 0.89 | 0.89 | 1.00 | 0 |
 | ODT (6) | 0.98 | 0.34 | 0.89 | 0.97 | 0.70 | 1.00 | 0 |
 
+**After the EPUB contents-page rule, 2026-12-08**, all 32 files: EPUB furniture **0.80 → 0.64**;
+every other EPUB column, and every HTML, DOCX and ODT column, unchanged (body 1.00 on all six
+books). Line by line against the reader before it, only the five contents lists left (372, 462,
+58, 887 and 130 words; Opticks prints none) and nothing was added. One book moved on the score
+(Pressbooks' Canadian history, 1.00 → 0.00): in the others the contents strings left are the
+book's own headings (*Preface*, *Letter 1*), which the body also holds, and Gutenberg's licence
+lines, kept on purpose.
+
 **How it got here.** Before the 2026-12-07 reader work (`9d4b14b`) the same set scored, among
 others: ODT body 0.28 and headings 0.00 (KI-103: the reader kept only the text directly inside a
 paragraph), HTML and EPUB grids 0.00 (tables flattened a cell to a line), HTML furniture 0.46
@@ -95,9 +105,11 @@ before and after run so far it moved the same way as the full set on every colum
 
 **Of the readers**, by what the scores show:
 
-- **EPUB furniture 0.80.** Kept: the contents pages written into the books' text (all six books,
-  Pressbooks as well as Gutenberg). Project Gutenberg's licence header is a small part (0 to 0.4%
-  of a book's words); its closing licence is already absent.
+- **EPUB furniture 0.64.** The contents pages are left out since 2026-12-08; what the score still
+  counts is the books' own headings that a contents page also named (the body holds them, so the
+  share is an upper bound) and Project Gutenberg's licence header, kept by the owner's choice (0
+  to 0.4% of a book's words; its closing licence is already absent). A chapter's own list of its
+  sections, one link per paragraph, is still read (Pressbooks' sociology book).
 - **Bold-line headings in documents that also use a heading style** are missed: the bold-line
   rule only fires in a document with no heading style at all. Three files: a genomics manuscript
   (1 of 12 headings), the IPBES summary for policymakers (none of its front-matter labels and
@@ -124,8 +136,6 @@ before and after run so far it moved the same way as the full set on every colum
 
 ## What could improve
 
-- **EPUB contents pages**: a block that is mostly links within the book is navigation, as the
-  DOCX and ODT readers already drop contents-styled lines. A format rule, not a source rule.
 - **Bold-line headings in mixed documents**: apply the bold-line test where the styled headings
   are too few to be the document's structure, not only where there are none.
 - **Plain-text encoding**: detect the encoding (or say on the document page that bytes were
@@ -137,8 +147,7 @@ before and after run so far it moved the same way as the full set on every colum
 
 In the order the scores rank them (the cleaning plan, local `docs/plans/`):
 
-1. The EPUB contents-page rule; measure it on HTML and EPUB and check that no body sentence is
-   lost (body must stay at 1.00).
+1. ~~The EPUB contents-page rule~~: done 2026-12-08, furniture 0.80 → 0.64, body 1.00.
 2. Bold-line headings in mixed documents, on the three files above, watching heading precision.
 3. The ten pending files, then re-run the full set; add a Markdown, a plain-text (non-UTF-8) and
    an RTF file to the set, with notes, so every supported format is measured.

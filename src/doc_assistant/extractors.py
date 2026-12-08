@@ -1,12 +1,14 @@
 """Format-specific extractors. Each returns markdown text."""
 
 import itertools
+import posixpath
 import re
 import statistics
 import zipfile
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any, Protocol
+from urllib.parse import unquote, urlsplit
 
 import structlog
 from bs4 import BeautifulSoup
@@ -715,9 +717,63 @@ def _soup_to_markdown(
     return str(soup.get_text(separator="\n").strip())
 
 
+#: A block is a book's contents page when it holds at least this many links into the book and most
+#: of its words are link text. Structural, not tuned: one or two links are a cross-reference
+#: (*see Chapter 2 and Chapter 5*) or a back-link (*Return to Figure 4.11*); a contents page
+#: lists several places. On the format set's six books, 2 and 3 find the same five blocks (one per
+#: book that prints a contents page) and nothing else.
+CONTENTS_MIN_LINKS = 3
+
+
+def _links_into_the_book(href: str, here: str, documents: set[str]) -> bool:
+    """``href``, read in the book document named ``here``, points into the book: a fragment of the
+    same document or a document of the book's manifest. A web address does not."""
+    parts = urlsplit(href)
+    if parts.scheme or parts.netloc:
+        return False
+    if not parts.path:
+        return True
+    target = posixpath.normpath(posixpath.join(posixpath.dirname(here), unquote(parts.path)))
+    return target in documents
+
+
+def _drop_contents_pages(soup: BeautifulSoup, here: str, documents: set[str]) -> int:
+    """Take out of ``soup`` each outermost block that is a contents page written into the book's
+    text (a Gutenberg contents table, a Pressbooks contents document): at least
+    ``CONTENTS_MIN_LINKS`` links into the book, and more than half its words link text. The
+    generated navigation document is skipped by type already; this is the contents page a book
+    prints as a chapter. Returns how many blocks went. The file is not changed (ADR-043): the
+    page stays in the book, it is only not read as body text."""
+    found: list[Any] = []
+
+    def walk(element: Any) -> None:
+        if not getattr(element, "name", None):
+            return
+        if element.name not in ("html", "body"):
+            links = [
+                a
+                for a in element.find_all("a", href=True)
+                if _links_into_the_book(str(a["href"]), here, documents)
+            ]
+            if len(links) >= CONTENTS_MIN_LINKS:
+                words = len(element.get_text(" ").split())
+                linked = sum(len(a.get_text(" ").split()) for a in links)
+                if words and 2 * linked > words:
+                    found.append(element)
+                    return
+        for child in list(element.children):
+            walk(child)
+
+    walk(soup.body or soup)
+    for element in found:
+        element.decompose()
+    return len(found)
+
+
 def extract_epub(epub_path: Path) -> str:
     """Extract EPUB to markdown: the documents of its spine in reading order, each through
-    ``_soup_to_markdown``. The book's title opens the text unless a heading already says it."""
+    ``_soup_to_markdown``, its contents pages left out (``_drop_contents_pages``). The book's
+    title opens the text unless a heading already says it."""
     from ebooklib import ITEM_DOCUMENT, epub
 
     book = epub.read_epub(str(epub_path))
@@ -725,6 +781,7 @@ def extract_epub(epub_path: Path) -> str:
     tables = [0]
 
     documents = {item.get_id(): item for item in book.get_items_of_type(ITEM_DOCUMENT)}
+    names = {item.get_name() for item in documents.values()}
     spine = [documents[idref] for idref, _ in book.spine if idref in documents]
     # A document the spine leaves out is still read, after it: the manifest is all the book has.
     spine += [item for item in documents.values() if item not in spine]
@@ -733,7 +790,9 @@ def extract_epub(epub_path: Path) -> str:
         # otherwise emit the book's own table of contents as body prose.
         if isinstance(item, epub.EpubNav):
             continue
-        text = _soup_to_markdown(BeautifulSoup(item.get_content(), "lxml"), "epub", tables)
+        soup = BeautifulSoup(item.get_content(), "lxml")
+        _drop_contents_pages(soup, item.get_name(), names)
+        text = _soup_to_markdown(soup, "epub", tables)
         if text:
             parts.append(text)
 

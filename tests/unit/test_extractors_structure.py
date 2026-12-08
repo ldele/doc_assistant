@@ -526,3 +526,53 @@ def test_epub_numbers_its_tables_across_documents(tmp_path: Path) -> None:
     md = extract_epub(path)
     assert "<!-- table-extracted-by: epub table=1 -->" in md
     assert "<!-- table-extracted-by: epub table=2 -->" in md
+
+
+# --- contents pages written into a book (the cleaning plan, next 1) --------------------------- #
+
+
+def test_epub_leaves_out_a_contents_page_written_into_the_book(tmp_path: Path) -> None:
+    contents = (
+        "<h2>Contents</h2><table>"
+        '<tr><td><a href="c1.xhtml">Chapter One</a></td></tr>'
+        '<tr><td><a href="c2.xhtml#start">Chapter Two</a></td></tr>'
+        '<tr><td><a href="c3.xhtml">Chapter Three</a></td></tr></table>'
+    )
+    path = _epub(
+        tmp_path / "a.epub",
+        [
+            ("Front", "<div>" + contents + "</div><p>A preface that stays.</p>"),
+            ("One", "<h2>Chapter One</h2><p>First.</p>"),
+            ("Two", "<h2>Chapter Two</h2><p>Second.</p>"),
+            ("Three", "<h2>Chapter Three</h2><p>Third.</p>"),
+        ],
+        [0, 1, 2, 3],
+    )
+    md = extract_epub(path)
+    assert "Contents" not in md
+    assert md.count("Chapter One") == 1 and "A preface that stays." in md
+
+
+def test_epub_keeps_a_sentence_with_two_cross_references(tmp_path: Path) -> None:
+    # Two links, mostly link words: a cross-reference, not a contents page.
+    para = '<p>See <a href="c1.xhtml">Chapter Two</a> and <a href="c1.xhtml">Chapter Five</a>.</p>'
+    path = _epub(tmp_path / "a.epub", [("A", para), ("B", "<p>Body.</p>")], [0, 1])
+    assert "See Chapter Two and Chapter Five." in extract_epub(path)
+
+
+def test_epub_keeps_a_list_of_web_links(tmp_path: Path) -> None:
+    # Links out of the book (a reading list) are content, however many there are.
+    items = "".join(f'<li><a href="https://example.org/{i}">Source {i}</a></li>' for i in range(5))
+    path = _epub(tmp_path / "a.epub", [("A", f"<ul>{items}</ul>")], [0])
+    assert "Source 4" in extract_epub(path)
+
+
+def test_links_into_the_book_read_relative_to_the_document() -> None:
+    from doc_assistant.extractors import _links_into_the_book
+
+    docs = {"OEBPS/c1.xhtml", "OEBPS/text/c2.xhtml"}
+    assert _links_into_the_book("#top", "OEBPS/c1.xhtml", docs)
+    assert _links_into_the_book("text/c2.xhtml#s", "OEBPS/c1.xhtml", docs)
+    assert _links_into_the_book("../c1.xhtml", "OEBPS/text/c2.xhtml", docs)
+    assert not _links_into_the_book("https://example.org/c1.xhtml", "OEBPS/c1.xhtml", docs)
+    assert not _links_into_the_book("missing.xhtml", "OEBPS/c1.xhtml", docs)

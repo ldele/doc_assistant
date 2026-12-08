@@ -78,7 +78,8 @@ The engineering record is finer-grained than this file: per-change entries live 
   more columns in a DOCX, ODT, EPUB or web page is now kept as a table even when its cells hold
   paragraphs.
 - **A formula is written once**, as its TeX, where a web page or EPUB used to give it twice.
-- **An EPUB is read in its reading order**, and its title is not repeated.
+- **An EPUB is read in its reading order**, and its title is not repeated. A contents page the
+  book prints as a chapter is no longer read as body text.
 
 ### Install
 

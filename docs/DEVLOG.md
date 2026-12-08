@@ -48,6 +48,30 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-08 (7) — LLM tokens per document, by route, in the cost record
+
+**What.** `docs/performance.md` §1 gains *LLM tokens per document*: which indexing and enrichment
+steps call a model (only the enrichment runners; all but `describe_figures` default to Ollama),
+tokens per document for each, and what the keyword and figure routes cost per document and at
+1,000 and 10,000 documents, standard and through the Batches API. §6 records that no Claude
+tokenizer count exists yet. Figures are marked measured or estimated: figure crops and their image
+tokens measured on the 54 public papers; Node B and the taxonomy proposer measured with Ollama;
+Claude-side counts estimated, because no paid call was made (rule 12).
+
+**Why.** Token cost is now a deciding factor between a script and a model for keywords
+(ADR-058), and the record held time and disk but no tokens.
+
+**Rejected.** Calling `count_tokens` for exact Claude counts: it is an outbound call carrying
+paper text, made without the owner's yes; the estimate is enough to rank routes an order of
+magnitude apart. Pricing the subagent route as billed: it runs on a Claude Code plan, so it is
+priced as Haiku 5.5 input, an upper figure.
+
+**Opens.** `FIGURE_VLM_MODEL` still defaults to Haiku 4.5, about 10x Haiku 5.5's cost per figure;
+a switch needs a check of the forced tool call. Node B's 2,048-token output cap is reached near
+14 concepts in one document. The measuring run (`scan_trial.py haiku`, about $0.01) waits on
+credit and a yes.
+
+---
 ## 2026-12-08 (6) — Mermaid charts that survive GitHub's renderer
 
 **What.** The five charts (README, `docs/architecture.md` x2, `docs/how-answers-work.md`,

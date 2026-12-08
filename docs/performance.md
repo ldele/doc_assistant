@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-08 (§1: LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -188,6 +188,88 @@ unexplained. Anyone projecting a large ingest should use **~1.5x**, not the core
 | `extract_keywords` | 4.14 s | **saves 4%** (corpus TF-IDF is global by construction) |
 | `compute_epistemics` | 5.61 s | no flag (full recompute) |
 | `extract_citations` | **54.1 s** | **7.4 s** (since KI-30) |
+
+### LLM tokens per document (2026-12-08)
+
+**Indexing itself spends no LLM token.** Extraction, chunking, embedding (bge-base, local), the
+reranker (local), figure detection, the table splice, references, metadata (`metadata_enrich`,
+heuristic) and TF-IDF keywords are local code or local models. Tokens are spent only by the
+enrichment runners, each a separate command, and all but one default to a local Ollama model
+(`config.py`: `*_LLM_PROVIDER = "ollama"`). **M** = measured, **E** = estimated; no paid call was
+made for this table (CONTEXT rule 12), so no Claude-tokenizer count exists yet.
+
+| Step (runner) | Calls | Default model | Tokens per document | Kind |
+|---|---|---|---|---|
+| Figure description (`describe_figures`) | 1 per eligible figure | **Claude Haiku 4.5, paid, Anthropic-only** | ~4,600 in / ~720 out (2.89 eligible figures × ~1,580 in, ~250 out) | E, built on M inputs |
+| ⇒ of which image tokens | | | 474 per figure mean, 304 median, 1,911 max | M (patch rule on the crops) |
+| Keyword scan (ADR-058 `kwscan-v1`, trial only, not in the app) | 1 | Haiku 5.5 planned | ~6,000 in / 1,000–3,000 out | E; local tokenizers M: 4,469–6,128 in |
+| Relation/stance, Node B (`build_concept_skeleton`) | 1 per document with ≥2 concepts | Ollama llama3.1:8b | 286–571 in (mean 370) / 25–618 out (mean 192); 2.7–11.6 s a call | M (Ollama) |
+| Taxonomy placement (`propose_taxonomy`) | 2 per unclassified document | Ollama qwen3.5:9b | ~674 in (stage 1: 336–471, mean 374; stage 2: 227–415, mean 300) / ~33 out; ~6 s for both | M (Ollama) |
+| Gap suggestions, concept curation, wiki | per concept / per batch of 25 labels / per topic | Ollama (wiki, gaps); `LLM_PROVIDER` (curation) | not per document: they scale with the vocabulary and the topics | — |
+
+**How each figure was obtained.** *Figures:* the 54 public papers in a scratch home
+(`local/homes/eval-r1b-hyphens`): 302 figures, 288 with a crop, **156 eligible** after the gate
+(caption under 300 characters, at most 30 per document): 2.89 per document, median 2, max 12.
+Image tokens are the vision page's rule, ⌈w/28⌉×⌈h/28⌉ after the tier's resize (1,568 px and
+1,568 tokens on Haiku 4.5; 2,576 px and 4,784 on 4.7+ models), on each crop's real size; the two
+tiers differ by 2% on these crops (474 vs 484 mean). Text per call is estimated from its
+characters: prompt 283 + caption 155 mean (~120 tokens), the tool schema 1,421 (~400) and the
+forced-tool system prompt the pricing page lists (588 on Haiku 4.5, 406 on Haiku 5.5). Output is
+estimated from the stored descriptions in the dev library (mean 709 characters, ~250 tokens with
+the JSON keys). The 2026-08-08 entry's "≈$0.002 per figure" counted the image alone; with the
+schema and the system prompt it is ≈$0.0028 on Haiku 4.5. *Keywords:* the five public papers of
+the 2026-12-08 trial (`local/keyword-extraction-trial/`, worktree `keywords-work-report-000d68`):
+Ollama's `prompt_eval_count` for the same input, qwen2.5:7b 4,653–6,128 and llama3.1:8b 4,469–5,953;
+Claude's 4.7+ tokenizer gives about 30% more tokens than its older one (pricing page), hence
+~6,000. Output: Claude's answers in the trial are 2,567–3,760 characters of JSON (~1,000 tokens),
+and Haiku 5.5 thinks by default (adaptive, effort `medium`), billed as output: 3,000 allows for
+it, 16,000 (`max_tokens` in `scan_trial.py`) is the ceiling.
+
+**What each route costs per document** (prices: platform.claude.com pricing page, read
+2026-12-08; standard / Batches API, which halves every token, cache reads and writes included):
+
+| Route | Tokens per document | Per document | 1,000 documents | 10,000 documents | Kind |
+|---|---|---:|---:|---:|---|
+| TF-IDF keywords (`extract_keywords`) | 0 | $0 | $0 (corpus pass 4.14 s at 97 docs) | $0, but a whole-corpus pass on every add | M |
+| Keyword scan, Haiku 5.5 direct call | ~6,000 in / 1,000–3,000 out | $0.0011–0.0021 · batch $0.0006–0.0011 | $1.10–2.10 · $0.55–1.05 | **$11–21 · $5.50–10.50** | E |
+| ⇒ same, every answer at the 16,000 cap | 6,000 / 16,000 | $0.0086 · $0.0043 | $8.60 · $4.30 | $86 · $43 | E (ceiling) |
+| Keyword scan, Sonnet 5.5 | same | $0.022–0.042 · $0.011–0.021 | $22–42 · $11–21 | $220–420 · $110–210 | E |
+| Keyword scan, Opus 5.5 | same | $0.044–0.084 · $0.022–0.042 | $44–84 · $22–42 | $440–840 · $220–420 | E |
+| Keyword scan through a Claude Code subagent | **92,000–98,000** per paper, 25–46 s | ≤$0.0098 at Haiku 5.5 input rates; no Batches | ≤$9.80 | ≤$98 (0.92–0.98 billion tokens), and ~70–130 hours at 25–46 s each | tokens M (trial), $ E |
+| Keyword scan, local Ollama | 0 API tokens (4,469–6,128 prompt) | $0 | $0, ~3.7 h (qwen) | $0, **~37 h qwen2.5:7b** (13.4 s mean) · ~56 h llama3.1:8b (20.3 s) | M (RTX 4070) |
+| Figure description, Haiku 4.5 (today's default) | ~4,600 in / ~720 out | $0.0082 · $0.0041 | $8.20 · $4.10 | **$82 · $41** | E |
+| Figure description, Haiku 5.5 | ~4,100 in / ~720 out | $0.0008 · $0.0004 | $0.77 · $0.38 | $7.70 · $3.80 | E |
+| Figure description, Sonnet 5.5 | same | $0.015 · $0.0077 | $15 · $7.70 | $154 · $77 | E |
+
+**Prompt caching buys little at ingest, and the reason is structural:** what repeats across
+documents is the instructions, not the document. kwscan-v1's fixed part (system + task, ~350
+tokens) is under the 512-token minimum on the 5.5 models, so it does not cache at all; the
+figure call's tool schema plus system prompt (~800 tokens) does cache on Haiku 5.5 (reads at
+0.1×), which saves about a quarter of that call's cost on a run whose calls keep the
+entry warm, but not on Haiku 4.5, whose minimum is 4,096. The
+Batches API is the lever that applies: every ingest-time call can wait, and it halves the bill.
+Neither applies to the subagent route.
+
+**Two findings this pass was not looking for.** (1) `FIGURE_VLM_MODEL` still defaults to
+`claude-haiku-4-5` ($1 / $5 per MTok); Haiku 5.5 is $0.10 / $0.50, about **10×** cheaper per
+figure at these sizes. Moving needs a check, not only an env change: the call forces
+`tool_choice` and was tuned against Haiku 4.5's failure modes (the 17.5% validation loss of
+2026-08-08). (2) Node B's output grows with the square of the concepts a document carries: about 22
+tokens per pair (618 tokens for the 28 pairs of an 8-concept document), so its 2,048-token cap
+is reached near 90 pairs, about 14 concepts in one document. Past that the JSON is cut off,
+`parse_annotations` returns nothing and the whole document's edges stay unannotated. Today's
+13-concept vocabulary is far from it; a base vocabulary per field (ADR-054) is not.
+
+**The Ollama figures**, 2026-12-08, RTX 4070, prompts built by the runners' own builders, data read
+read-only: Node B over the 14 dev-library documents holding two or more graph concepts
+(llama3.1:8b, `max_tokens` 2,048, every pair of co-present concepts); the taxonomy proposer over
+the 54 public papers, both stages, against the vendored ANZSRC divisions and groups (qwen3.5:9b,
+thinking off). On Haiku 5.5 either would cost about $0.0001 a document; they spend time, not money.
+
+**Quality is not in this table.** Which route picks the right keywords is the 2026-12-08 trial's
+question (the "Keyword finder baseline" report): TF-IDF missed main topics and took reference-list
+debris, Haiku kept 71 of 71 with topics close to Opus's, the local 7-8B models were vaguer and
+llama3.1:8b failed one paper in five.
 
 ### Memory and disk
 
@@ -434,6 +516,11 @@ settings stay locked.
 
 ## 6. Measurement debt
 
+- **No LLM token count has been measured on a Claude tokenizer** (§1, LLM tokens per document).
+  Every Claude figure there is built from local tokenizers (Ollama) and character counts; the
+  measuring run is `scan_trial.py haiku` on the five trial papers (about $0.01, blocked
+  2026-12-08 by an empty credit balance) plus five figures through `describe_figures`. Thinking
+  tokens on Haiku 5.5 are the largest unknown.
 - **The Library pane loads the whole document list, 6.5 s and 4.2 MB at 10,000 documents**
   (measured 2026-11-05 on an invented library, §3). Nothing pages it; the grid, the rail's counts
   and the search all read that one list. Measured over HTTP only; how long the grid then takes to

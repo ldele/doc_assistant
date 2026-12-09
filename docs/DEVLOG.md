@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-08 · class: append-only -->
+<!-- status: active · updated: 2026-12-09 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -47,6 +47,40 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-09 — The concept finder can read plurals and possessives, behind a switch (ADR-059 layer a)
+
+**What.** `concept_skeleton.form_matcher(..., inflect=True)` also finds the plural and the
+possessive of a form's last word (`neurons`, `neuron's`, `neurons'`, `queries`, `keys`,
+`language models`, `Cre's` for a form written `Cre`). The regex only proposes; a match counts when
+`keyword_families.stem_candidates` (made public, was `_stem_candidates`) accepts it, so the finder
+and the family detector share one rule about plurals. A cased form keeps its case on the word's
+base. A new `concept_matchers` builds one concept's matchers for `match_presence` and the scorer,
+and with the switch on it drops a form another form already covers (`neurons` beside `neuron`), so
+a mention counts once. `match_presence(..., inflect=False)` is the default, and no caller passes
+it, so the app does not change. 24 tests are in `tests/unit/test_concept_skeleton.py`.
+
+**Measured** on the synthetic set (`local/public-corpus/eda/kl_score.py synthetic --inflect`, now
+using the app's own `concept_matchers` and `FormMatcher.finditer` instead of copying them):
+recall 0.63 -> 0.71, precision 0.75 -> 0.73; `plural_possessive` 1.00/1.00; *neuron*, *query* and
+*language model* all found. The two new wrong hits are artificial `neurons` under the biological
+*neuron* (`homograph_neuron`), as ADR-059's walk-through predicts: telling them apart is decision 3
+(the meaning check), not inflection. The gate (all found, none wrong) still fails: 15 misses, mostly
+layer (b) damage and layer (c) short forms. Run record:
+`local/knowledge-proving/baselines/synthetic-inflect.json`.
+
+**Why.** Session 1 of `docs/plans/PLAN_knowledge-layer-next.md` §5 (ADR-059, accepted 2026-12-08
+on `agent/keywords-work-report-000d68`, not yet merged): layer (a) takes *neuron* from 484 to
+1,763 mentions on the library (regex counts, indicative), with no word list and no model.
+
+**Rejected.** A stemmer (ADR-059's option): it strips derived words (`neuronal`), which the ADR
+counts as a related concept, not a form. Writing every plural form out: `-es` is ambiguous without a
+lexicon, which `stem_candidates` already handles. Irregular plurals (`analyses`, `corpora`): left
+out by the shared rule; they would need a word list.
+
+**Opens.** Layer (b), extraction damage (`broken_text`: 4 misses), the next step of session 1. The
+switch flips in the app only on the owner's yes, after RG-009's labels on *neuron*, *RAG* and *Cre*.
+`match_broad_presence`, `definitions`, `epistemics` and `term_signals` still call the plain matcher.
 
 ## 2026-12-08 (9) — Haiku 5.5 by default for figures, chat and the reviewer
 

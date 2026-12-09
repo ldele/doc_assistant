@@ -18,6 +18,7 @@ from doc_assistant.knowledge.concept_skeleton import (
     add_similarity_provenance,
     analyze_skeleton,
     compile_boundary_pattern,
+    concept_matchers,
     cooccurrence_edges,
     edge_weight,
     form_key,
@@ -726,3 +727,90 @@ def test_isolated_concept_is_a_zero_degree_node() -> None:
     by_id = {n.id: n for n in sk.nodes}
     assert by_id["lonely"].degree == 0
     assert by_id["a"].degree == 1
+
+
+# ---- inflections: ADR-059 layer (a), behind a switch -------------------------
+
+CURLY = chr(0x2019)  # a typographic apostrophe, by code point
+
+
+def _count(form: str, text: str, written: str | None = None, *, inflect: bool = True) -> int:
+    return form_matcher(form, written, inflect=inflect).count(text, text.casefold())
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "one neuron",
+        "two neurons",
+        "the neuron's soma",
+        "the neurons' rates",
+        f"the neuron{CURLY}s soma",
+        f"the neurons{CURLY} rates",
+        "Neurons drift",
+    ],
+)
+def test_inflect_finds_the_plural_and_possessive(text: str) -> None:
+    assert _count("neuron", text) == 1
+
+
+@pytest.mark.parametrize("text", ["neuronal activity", "neuronss", "neurone", "aneurons"])
+def test_inflect_finds_no_derived_or_longer_word(text: str) -> None:
+    assert _count("neuron", text) == 0
+
+
+def test_inflect_is_off_by_default_and_presence_is_unchanged() -> None:
+    assert _count("neuron", "two neurons", inflect=False) == 0
+    chunks = [("d1:p0", "d1", "Neurons fire. A neuron's spike.")]
+    off = match_presence([("n", "neuron")], {}, chunks)
+    on = match_presence([("n", "neuron")], {}, chunks, inflect=True)
+    assert off[0].n_mentions == 1
+    assert on[0].n_mentions == 2
+
+
+@pytest.mark.parametrize(
+    ("form", "text"),
+    [
+        ("query", "the queries asked"),
+        ("query", "each query's result"),
+        ("key", "two keys"),
+        ("class", "three classes"),
+        ("database", "two databases"),
+        ("language model", "large language models"),
+        ("cross-encoder", "the cross- encoders were slow"),
+        ("rag", "RAGs differ"),
+    ],
+)
+def test_inflect_follows_the_family_detectors_stem_rule(form: str, text: str) -> None:
+    assert _count(form, text) == 1
+
+
+def test_inflect_keeps_the_stem_rules_limits() -> None:
+    assert _count("analysis", "two analyses") == 0  # irregular plural: not layer (a)
+    assert _count("sc", "the SCs") == 0  # three letters or fewer are never stripped
+    assert _count("bm25", "bm25s") == 0  # a last word ending in a digit does not inflect
+    assert _count("sc", "the SC's layers") == 1  # a possessive is still the word
+
+
+def test_inflect_keeps_the_written_case_on_the_base() -> None:
+    assert _count("cre", "Cre lines and Cre's driver", "Cre") == 2
+    assert _count("cre", "two Cres", "Cre") == 1
+    assert _count("cre", "CREs bind", "Cre") == 0
+    assert _count("din", "the dINs", "dIN") == 1
+    assert _count("din", "the Dins", "dIN") == 0
+
+
+def test_inflect_counts_a_mention_once_when_a_form_is_anothers_plural() -> None:
+    forms = ["neuron", "neurons"]
+    matchers = concept_matchers("n", forms, {}, inflect=True)
+    assert [m.form for m in matchers] == ["neuron"]
+    plural_first = concept_matchers("n", ["neurons", "neuron"], {}, inflect=True)
+    assert [m.form for m in plural_first] == ["neuron"]
+    chunks = [("d1:p0", "d1", "Neurons and a neuron.")]
+    presence = match_presence([("n", "neurons")], {"n": ["neuron"]}, chunks, inflect=True)
+    assert presence[0].n_mentions == 2
+
+
+def test_inflect_without_it_keeps_both_forms() -> None:
+    matchers = concept_matchers("n", ["neuron", "neurons"], {})
+    assert [m.form for m in matchers] == ["neuron", "neurons"]

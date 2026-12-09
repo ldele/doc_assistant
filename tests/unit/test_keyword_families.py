@@ -8,28 +8,28 @@ from doc_assistant.knowledge.keyword_families import (
     FamilyProposal,
     _edit_distance,
     _edit_similarity,
-    _stem_candidates,
     detect_family_proposals,
+    stem_candidates,
 )
 
 # --- Tier 1: morphology ---------------------------------------------------------------------- #
 
 
 def test_stem_strips_simple_plural() -> None:
-    assert "llm" in _stem_candidates("llms")
-    assert "connectome" in _stem_candidates("connectomes")
+    assert "llm" in stem_candidates("llms")
+    assert "connectome" in stem_candidates("connectomes")
 
 
 def test_stem_leaves_short_words_and_ss_us_is_endings_alone() -> None:
-    assert _stem_candidates("bm25") == {"bm25"}
-    assert _stem_candidates("class") == {"class"}
-    assert _stem_candidates("bus") == {"bus"}
-    assert _stem_candidates("axis") == {"axis"}
+    assert stem_candidates("bm25") == {"bm25"}
+    assert stem_candidates("class") == {"class"}
+    assert stem_candidates("bus") == {"bus"}
+    assert stem_candidates("axis") == {"axis"}
 
 
 def test_stem_handles_ies_and_sibilant_es() -> None:
-    assert "taxonomy" in _stem_candidates("taxonomies")
-    assert "box" in _stem_candidates("boxes")
+    assert "taxonomy" in stem_candidates("taxonomies")
+    assert "box" in stem_candidates("boxes")
 
 
 def test_tier1_groups_llm_and_llms() -> None:
@@ -171,7 +171,7 @@ def test_edit_distance_and_similarity() -> None:
     ],
 )
 def test_singular_and_plural_share_a_stem_candidate(singular: str, plural: str) -> None:
-    assert _stem_candidates(singular) & _stem_candidates(plural), (
+    assert stem_candidates(singular) & stem_candidates(plural), (
         f"{singular!r} and {plural!r} must group structurally"
     )
 
@@ -196,4 +196,4 @@ def test_short_and_ss_us_is_words_keep_only_themselves(word: str) -> None:
     """The conservatism guard: no candidate may be produced that a *shorter* real word could
     collide with. `notes`->{notes,note} must never reach `not`; `cases`->{cases,cas,case} is the
     accepted residual risk (it needs a real keyword equal to an over-stripped stem)."""
-    assert _stem_candidates(word) == {word}
+    assert stem_candidates(word) == {word}

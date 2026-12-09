@@ -27,7 +27,7 @@ import json
 import re
 import statistics
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -35,6 +35,7 @@ from typing import Any
 import structlog
 
 from doc_assistant.chroma_read import get_all
+from doc_assistant.knowledge.keyword_families import stem_candidates
 
 log = structlog.get_logger(__name__)
 
@@ -265,6 +266,46 @@ def tidy_spelling(spelling: str) -> str:
     return " ".join(joined.split())
 
 
+# ADR-059 layer (a): the plural and the possessive of a form's last word. An apostrophe is U+0027
+# or U+2019, by code point as in _DASHES; neither needs escaping inside a character class.
+_APOSTROPHES = "'" + chr(0x2019)
+_POSSESSIVE = f"(?:[{_APOSTROPHES}]s|[{_APOSTROPHES}])?"
+
+
+def _inflection_parts(form: str) -> tuple[str, str] | None:
+    """The regex sources ``(base, tail)`` that find ``form`` with its last word inflected, or
+    ``None`` when that word does not end in a letter (``bm25``, ``gpt-4``) or is one letter.
+
+    The tail is wide on purpose (``querys``, ``classs``): it only proposes, and
+    :func:`_inflects` decides by the keyword-family detector's stem rule. A last word in ``y``
+    leaves the ``y`` to the tail, so ``queries`` and ``keys`` are reached."""
+    last = _form_words(form)[-1]
+    if len(last) < 2 or not last[-1].isalpha():
+        return None
+    source = form_source(form)
+    if last.endswith("y"):
+        return source[:-1], f"(?:y(?:es|s)?|ies){_POSSESSIVE}"
+    return source, f"(?:es|s)?{_POSSESSIVE}"
+
+
+def _inflects(last: str, word: str) -> bool:
+    """Whether the casefolded ``word`` is ``last`` itself, its plural or a possessive of either.
+
+    The possessive mark goes first (``neuron's``, ``neurons'``); what is left must be ``last`` or
+    carry it among :func:`keyword_families.stem_candidates`, the rule that groups keyword families,
+    so the finder and the family detector agree on what a plural is. That rule keeps its limits:
+    no irregular plural (``analyses``, ``corpora``), and a word of three letters or fewer is never
+    stripped (``scs`` is not ``sc``)."""
+    for mark in _APOSTROPHES:
+        if word.endswith(mark + "s"):
+            word = word[:-2]
+            break
+        if word.endswith(mark):
+            word = word[:-1]
+            break
+    return word == last or last in stem_candidates(word)
+
+
 _WORD_INITIAL = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]")
 
 
@@ -296,46 +337,125 @@ class FormMatcher:
     :func:`spelling_key`: a match counts only if its own key equals that one — ``CRE`` is not
     ``Cre``, ``Din`` is not ``dIN``. A structural rule about spellings, not a threshold tuned on a
     corpus. One optional pair rather than two optional fields, so the pattern and its key cannot be
-    set apart."""
+    set apart.
+
+    ``inflect_last`` is set (to the form's casefolded last word) when the matcher also finds that
+    word's plural and possessive (ADR-059 layer (a), :func:`form_matcher`'s ``inflect``). Its
+    patterns then carry the groups ``base`` and ``tail``; a match counts only if :func:`_inflects`
+    accepts the inflected word, and the case key is compared on ``base`` alone."""
 
     form: str
     folded: re.Pattern[str]
     cased: tuple[re.Pattern[str], str] | None = None
+    inflect_last: str | None = None
     probe: str = field(init=False)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "probe", form_probe(self.form))
+        form = self.form
+        if self.inflect_last is not None and self.inflect_last.endswith("y"):
+            form = form[:-1]  # `queries` does not hold `query`; it holds `quer`
+        object.__setattr__(self, "probe", form_probe(form))
+
+    def _accepts(self, match: re.Match[str]) -> bool:
+        if self.inflect_last is None:
+            return True
+        word = _ANY_JOINER_RE.split(match["base"].casefold())[-1] + match["tail"].casefold()
+        return _inflects(self.inflect_last, word)
+
+    def finditer(self, text: str, low: str) -> Iterator[re.Match[str]]:
+        """Every match counted, in ``low`` when the matcher is case-folded (``cased is None``),
+        else in ``text``: the spans a caller that needs offsets reads."""
+        if self.probe not in low:
+            return
+        if self.cased is None:
+            yield from (m for m in self.folded.finditer(low) if self._accepts(m))
+            return
+        anycase, key = self.cased
+        for m in anycase.finditer(text):
+            written = m["base"] if self.inflect_last is not None else m[0]
+            if spelling_key(written) == key and self._accepts(m):
+                yield m
 
     def count(self, text: str, low: str) -> int:
         """Whole-word occurrences in ``text`` (``low`` is ``text.casefold()``, precomputed)."""
-        if self.probe not in low:
-            return 0
-        if self.cased is None:
-            return len(self.folded.findall(low))
-        anycase, key = self.cased
-        return sum(1 for m in anycase.finditer(text) if spelling_key(m[0]) == key)
+        return sum(1 for _ in self.finditer(text, low))
 
     def search(self, text: str, low: str) -> bool:
         """Whether ``text`` mentions the form at all."""
-        if self.probe not in low:
-            return False
-        if self.cased is None:
-            return self.folded.search(low) is not None
-        anycase, key = self.cased
-        return any(spelling_key(m[0]) == key for m in anycase.finditer(text))
+        return next(self.finditer(text, low), None) is not None
+
+    def finds_whole(self, spelling: str) -> bool:
+        """Whether the matcher finds all of ``spelling`` as one mention, case aside: how
+        :func:`concept_matchers` tells that ``neurons`` is already found by ``neuron``."""
+        low = spelling.casefold()
+        m = self.folded.fullmatch(low)
+        return m is not None and self._accepts(m)
 
 
-def form_matcher(form: str, written: str | None = None) -> FormMatcher:
+def form_matcher(form: str, written: str | None = None, *, inflect: bool = False) -> FormMatcher:
     """The matcher every caller builds for a casefolded ``form`` and its written spelling.
 
     A written spelling that is not a spelling of ``form`` (stale data: the label changed since the
     last build) is ignored, so the fallback is always the case-folded match. One that differs
-    only in how its words are joined (``SSp-bfd`` for `ssp bfd`) is a spelling of it."""
-    folded = compile_boundary_pattern(form)
-    if written is None or not same_form(written, form) or not is_cased(written):
-        return FormMatcher(form=form, folded=folded)
-    anycase = re.compile(rf"(?<![A-Za-z0-9]){form_source(form)}(?![A-Za-z0-9])", re.IGNORECASE)
-    return FormMatcher(form=form, folded=folded, cased=(anycase, spelling_key(written)))
+    only in how its words are joined (``SSp-bfd`` for `ssp bfd`) is a spelling of it.
+
+    ``inflect`` (ADR-059 layer (a), off by default until presence switches over on the owner's
+    yes) also finds the plural and the possessive of the form's last word: ``neurons``,
+    ``neuron's``, ``language models``, ``queries``, ``Cre's`` for a form written ``Cre``. A form
+    whose last word cannot inflect (:func:`_inflection_parts`) matches as without it."""
+    cased_ok = written is not None and same_form(written, form) and is_cased(written)
+    parts = _inflection_parts(form) if inflect else None
+    if parts is None:
+        folded = compile_boundary_pattern(form)
+        if not cased_ok or written is None:
+            return FormMatcher(form=form, folded=folded)
+        anycase = re.compile(rf"(?<![A-Za-z0-9]){form_source(form)}(?![A-Za-z0-9])", re.IGNORECASE)
+        return FormMatcher(form=form, folded=folded, cased=(anycase, spelling_key(written)))
+    base, tail = parts
+    last = _form_words(form)[-1]
+    folded = re.compile(f"(?<![a-z0-9])(?P<base>{base})(?P<tail>{tail})(?![a-z0-9])")
+    if not cased_ok or written is None:
+        return FormMatcher(form=form, folded=folded, inflect_last=last)
+    anycase = re.compile(
+        f"(?<![A-Za-z0-9])(?P<base>{base})(?P<tail>{tail})(?![A-Za-z0-9])", re.IGNORECASE
+    )
+    written_base = written[:-1] if last.endswith("y") else written
+    return FormMatcher(
+        form=form, folded=folded, cased=(anycase, spelling_key(written_base)), inflect_last=last
+    )
+
+
+def concept_matchers(
+    concept_id: str,
+    forms: Sequence[str],
+    written: Mapping[tuple[str, str], str],
+    *,
+    inflect: bool = False,
+) -> list[FormMatcher]:
+    """The matchers presence counts one concept with, for its ``forms`` (:func:`surface_forms`).
+
+    Two forms that differ only in how their words are joined (`cross-encoder` and
+    `cross encoder`) are one form since KI-63, and would count each mention twice: the first, the
+    label's before an alias's, stands for both. With ``inflect``, a form another form's matcher
+    already finds whole (`neurons` beside `neuron`) goes the same way; when two find each other,
+    the first stays."""
+    matchers: list[FormMatcher] = []
+    keys: set[str] = set()
+    for form in forms:
+        if form_key(form) not in keys:
+            keys.add(form_key(form))
+            matchers.append(form_matcher(form, written.get((concept_id, form)), inflect=inflect))
+    if not inflect:
+        return matchers
+    kept: list[FormMatcher] = []
+    for i, m in enumerate(matchers):
+        covered = any(
+            j != i and other.finds_whole(m.form) and not (j > i and m.finds_whole(other.form))
+            for j, other in enumerate(matchers)
+        )
+        if not covered:
+            kept.append(m)
+    return kept
 
 
 def match_presence(
@@ -345,6 +465,7 @@ def match_presence(
     *,
     mode: str = PRESENCE_BOUNDARY,
     written: Mapping[tuple[str, str], str] | None = None,
+    inflect: bool = False,
 ) -> list[ConceptPresence]:
     """Deterministic presence — whole-word surface-form match of curated concepts.
 
@@ -369,6 +490,10 @@ def match_presence(
     run, and ignores ``written``. Recall is bounded by alias coverage (the curation burden,
     RG-009).
 
+    ``inflect`` (ADR-059 layer (a)) also counts the plural and possessive of each form's last word
+    (:func:`form_matcher`). Off by default: no caller passes it until the owner switches presence
+    over with its before/after. Ignored in ``"substring"`` mode.
+
     Known accepted looseness (reporting-only today): overlapping alias spans double-count
     ``n_mentions`` — e.g. both ``passage retrieval`` and ``dense passage retrieval`` firing on
     one span. Longest-match span consumption is the upgrade if ``n_mentions`` ever gates.
@@ -390,15 +515,7 @@ def match_presence(
                 if count:
                     hits[(concept_id, doc_id)][chunk_key] += count
             continue
-        # Two forms that differ only in how their words are joined (`cross-encoder` and
-        # `cross encoder`) are one form since KI-63, and would count each mention twice: the first,
-        # the label's before an alias's, stands for both.
-        matchers = []
-        keys: set[str] = set()
-        for form in forms:
-            if form_key(form) not in keys:
-                keys.add(form_key(form))
-                matchers.append(form_matcher(form, spellings.get((concept_id, form))))
+        matchers = concept_matchers(concept_id, forms, spellings, inflect=inflect)
         for chunk_key, doc_id, text, low in prepared:
             count = sum(m.count(text, low) for m in matchers)
             if count:

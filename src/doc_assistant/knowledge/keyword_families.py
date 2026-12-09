@@ -28,7 +28,7 @@ _MIN_STEM_LEN = 3
 DEFAULT_EMBEDDING_THRESHOLD = 0.86
 
 
-def _stem_candidates(word: str) -> frozenset[str]:
+def stem_candidates(word: str) -> frozenset[str]:
     """Every plausible conservative stem of ``word`` — two keywords group when these **intersect**.
 
     A set rather than one stem because the ``-es`` plural is structurally ambiguous and no rule can
@@ -115,7 +115,7 @@ def _canonical_and_members(names: list[str]) -> tuple[str, tuple[str, ...]]:
 def _tier1_morphological(names: list[str]) -> list[FamilyProposal]:
     """Group keywords whose conservative stem matches. Deterministic; confidence is always 1.0 (a
     structural match, not a probabilistic score)."""
-    # Union-find, because a name can now carry several candidate stems (`_stem_candidates`) and
+    # Union-find, because a name can now carry several candidate stems (`stem_candidates`) and
     # therefore bridge buckets: `databases` shares `database` with the singular and `databas` with
     # nothing else. A plain dict-of-lists would emit two overlapping proposals for one family.
     # The partition is order-independent, so this stays deterministic.
@@ -134,7 +134,7 @@ def _tier1_morphological(names: list[str]) -> list[FamilyProposal]:
 
     first_seen: dict[str, int] = {}
     for i, n in enumerate(names):
-        for stem in sorted(_stem_candidates(n)):
+        for stem in sorted(stem_candidates(n)):
             if stem in first_seen:
                 union(first_seen[stem], i)
             else:

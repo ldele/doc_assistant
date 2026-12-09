@@ -948,7 +948,13 @@ def _read_index(
     labels: Sequence[str], *, index_file: Path | None, top_docs: int | None, with_figures: bool
 ) -> MentioningParents | None:
     """The keyword-index read under :func:`chunks_mentioning` and :func:`parents_mentioning`.
-    ``with_figures`` lets a figure block choose a document and keeps the figure parents."""
+    ``with_figures`` lets a figure block choose a document and keeps the figure parents.
+
+    **Only documents the library holds are counted, ranked or read (KI-82).** The index file can
+    hold documents the library no longer has: KI-78 forgets a deleted document in memory only, the
+    pipeline leaves the old file on disk at 0 documents, and a ``text`` re-run changes a hash. So
+    the library's own documents are read first, and a hash it does not hold neither counts in
+    ``documents_matched`` nor takes a ``top_docs`` slot. At 0 documents nothing matches."""
     import sqlite3
 
     from doc_assistant.db.session import session_scope
@@ -963,42 +969,30 @@ def _read_index(
     phrases = [phrase for label in labels for phrase in _index_phrases(label)]
     if not phrases:
         return MentioningParents(prose=[], figures=[], documents_read=0, documents_matched=0)
+    with session_scope() as session:
+        ids = {
+            str(doc_hash): str(doc_id)
+            for doc_id, doc_hash in session.execute(select(Document.id, Document.doc_hash)).all()
+        }
     prose_only = (
         "" if with_figures else "AND json_extract(c.meta, '$.chunk_type') IS NOT 'figure' "
     )
     try:
         con = sqlite3.connect(str(index_file))
         try:
-            if top_docs is None:
-                rows = con.execute(
-                    "SELECT DISTINCT c.doc_hash FROM chunks_fts "  # nosec B608
-                    "JOIN chunks c ON c.rowid = chunks_fts.rowid WHERE chunks_fts MATCH ? "
-                    f"{prose_only}",
-                    (" OR ".join(phrases),),
-                )
-                hashes = sorted({str(row[0]) for row in rows})
-                matched = len(hashes)
-            else:
-                rows = con.execute(
-                    "SELECT c.doc_hash FROM chunks_fts "  # nosec B608
-                    "JOIN chunks c ON c.rowid = chunks_fts.rowid WHERE chunks_fts MATCH ? "
-                    f"{prose_only}"
-                    "GROUP BY c.doc_hash ORDER BY count(*) DESC, c.doc_hash LIMIT ?",
-                    (" OR ".join(phrases), top_docs),
-                )
-                hashes = sorted({str(row[0]) for row in rows})
-                matched = (
-                    int(
-                        con.execute(
-                            "SELECT count(DISTINCT c.doc_hash) FROM chunks_fts "  # nosec B608
-                            "JOIN chunks c ON c.rowid = chunks_fts.rowid "
-                            f"WHERE chunks_fts MATCH ? {prose_only}",
-                            (" OR ".join(phrases),),
-                        ).fetchone()[0]
-                    )
-                    if len(hashes) >= top_docs
-                    else len(hashes)
-                )
+            # Every matching document with its count of matching blocks; at most one row per
+            # document the index holds, so the read grows with the documents that use the word.
+            rows = con.execute(
+                "SELECT c.doc_hash, count(*) FROM chunks_fts "  # nosec B608
+                "JOIN chunks c ON c.rowid = chunks_fts.rowid WHERE chunks_fts MATCH ? "
+                f"{prose_only}GROUP BY c.doc_hash",
+                (" OR ".join(phrases),),
+            ).fetchall()
+            counts = {str(doc_hash): int(n) for doc_hash, n in rows if str(doc_hash) in ids}
+            matched = len(counts)
+            # Most matching blocks first, ties by hash: the order the SQL ranking used before.
+            ranked = sorted(counts, key=lambda h: (-counts[h], h))
+            hashes = sorted(ranked if top_docs is None else ranked[:top_docs])
             placeholders = ",".join("?" * len(hashes))
             parents = (
                 con.execute(
@@ -1032,13 +1026,6 @@ def _read_index(
         return None
     if not parents:
         return MentioningParents(prose=[], figures=[], documents_read=0, documents_matched=matched)
-    with session_scope() as session:
-        ids = {
-            str(doc_hash): str(doc_id)
-            for doc_id, doc_hash in session.execute(
-                select(Document.id, Document.doc_hash).where(Document.doc_hash.in_(hashes))
-            ).all()
-        }
     prose: list[tuple[str, str, str]] = []
     figure_parents: list[tuple[str, str, str]] = []
     for doc_hash, index, text in parents:

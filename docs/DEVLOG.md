@@ -48,6 +48,26 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-09 (3) — The concept panel counts only documents the library holds (KI-82)
+
+**What.** `definitions._read_index`, under `chunks_mentioning` and `parents_mentioning`, reads the
+library's documents first and counts, ranks and reads only the index hashes the library holds. One
+query now returns each matching document with its count of matching blocks; the ranking (most
+blocks, then hash) and `top_docs` are applied after the library filter, in Python. Two tests: a
+leftover index at 0 documents matches nothing; a deleted document neither counts in
+`documents_matched` nor takes a `top_docs` slot. Both fail on the old code.
+
+**Why.** KI-82: the index file outlives deletes (KI-78 forgets in memory only, the pipeline leaves
+the file at 0 documents, a `text` re-run changes a hash), so the panel said *"Read in the 0
+documents that mention it most, of N"* and deleted documents took the usage examples' slots.
+ADR-059 choice 5 puts the fix inside the finder, which reads through this function.
+
+**Rejected.** Reading through the open `SparseIndex` instead: the panel's path runs without the
+pipeline loaded, and the library table is the truth about what exists either way. Passing the
+library's hashes into the SQL: a 10,000-document library would pass 10,000 parameters.
+
+**Opens.** Documents shown a page at a time (ADR-059 choice 5), next in session 1.
+
 ## 2026-12-09 (2) — The concept finder can read extraction damage, behind a switch (ADR-059 layer b)
 
 **What.** `form_matcher(..., damage=True)` (and `concept_matchers`, `match_presence`) also finds a

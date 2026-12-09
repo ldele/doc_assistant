@@ -753,6 +753,52 @@ def test_the_index_can_return_only_the_documents_that_use_a_label_most(temp_db, 
     assert chunks is not None and sorted({doc for _, doc, _ in chunks}) == ["d1", "d3"]
 
 
+def test_a_leftover_index_at_zero_documents_matches_nothing(temp_db, tmp_path):
+    """KI-82: at 0 documents the pipeline leaves the old index file on disk. The panel must not
+    count, rank or read the documents it still names."""
+    from doc_assistant.knowledge.definitions import parents_mentioning
+
+    index = _mini_index(tmp_path, {"h1": ["The actor moves."], "h2": ["An actor acts."]})
+    read = parents_mentioning(["actor"], index_file=index)
+    assert read is not None
+    assert (read.documents_matched, read.documents_read, read.prose) == (0, 0, [])
+    capped = parents_mentioning(["actor"], index_file=index, top_docs=1)
+    assert capped is not None and capped.documents_matched == 0
+
+
+def test_a_deleted_document_neither_counts_nor_takes_a_top_slot(temp_db, tmp_path):
+    """KI-82: a document deleted since the index was built (or re-run to a new hash) still sits in
+    the file. It used the most blocks, so it took a `top_docs` slot and the count said 3."""
+    from doc_assistant.db.session import session_scope
+    from doc_assistant.knowledge.definitions import parents_mentioning
+
+    with session_scope() as s:
+        for doc_id, doc_hash in (("d1", "h1"), ("d2", "h2")):
+            s.add(
+                Document(
+                    id=doc_id,
+                    filename=f"{doc_id}.pdf",
+                    source_original=doc_id,
+                    doc_hash=doc_hash,
+                    format="pdf",
+                )
+            )
+    index = _mini_index(
+        tmp_path,
+        {
+            "gone": ["The actor moves.", "The actor waits.", "The actor stops."],
+            "h1": ["One actor here.", "Another actor there."],
+            "h2": ["An actor acts."],
+        },
+    )
+    read = parents_mentioning(["actor"], index_file=index, top_docs=1)
+    assert read is not None
+    assert read.documents_matched == 2
+    assert {doc for _, doc, _ in read.prose} == {"d1"}
+    whole = parents_mentioning(["actor"], index_file=index)
+    assert whole is not None and whole.documents_matched == 2 and whole.documents_read == 2
+
+
 def test_usage_reads_a_few_documents_and_says_when_it_could_not(temp_db, tmp_path):
     from doc_assistant.db.session import session_scope
     from doc_assistant.knowledge.definitions import load_usage

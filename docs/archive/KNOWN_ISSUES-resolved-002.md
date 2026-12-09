@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-07 · class: disposable -->
+<!-- status: archived · updated: 2026-12-09 · class: disposable -->
 
 # KNOWN ISSUES — resolved (archive 002)
 
@@ -1108,3 +1108,22 @@ Measured against hand-checked truth notes on the 6 public ODT files of the per-f
 0.28 → 0.98, headings 0 → 0.89, notes 0.05 → 1.00, tables kept as grids 0 → 0.70 (most of the rest have
 a cell over 500 characters and stay text, as in DOCX). Guard tests: the ODT cases in
 `tests/unit/test_extractors_structure.py`. Committed in `55dd22c`.
+
+## KI-82 — after documents are deleted, the concept panel reads the old keyword index and gives a confident wrong count — **FIXED 2026-12-09** in `80a9b87` (filed 2026-11-02)
+
+**What happens.** `knowledge/definitions.py` `_read_index` checks only that the keyword-index file
+exists (`:960`) and opens it with `sqlite3` itself, past the index's freshness check and past
+KI-78's forgetting, which is held in memory (`sparse_index.py`). At 0 documents the pipeline does
+not build an index and leaves the old file on disk (`pipeline.py`, the `_corpus_empty` branch).
+So after every document is deleted, `documents_matched` counts deleted documents, their parents
+are then dropped, and the signals line reads *"Read in the 0 documents that mention it most, of N
+the keyword index found"* (`apps/desktop/src/lib/graph/signals.ts:113`). Deleted documents also
+take `top_docs` slots, so usage can show nothing while the library has uses. The same holds after
+deletes in a session, or a `text` re-run that changes a hash, until a relaunch. Found by reading
+(the 2026-11-02 review, G5); not driven. **Fix (not built):** read through the open index, or
+drop `doc_hash` values the library no longer holds before counting; a test with a leftover index
+at 0 documents.
+
+**Fixed 2026-12-09:** `_read_index` reads the library's documents first; a hash
+the library does not hold neither counts nor takes a `top_docs` slot (DEVLOG 2026-12-09 (3), two
+tests in `tests/unit/test_definitions.py`). Committed in `80a9b87`.

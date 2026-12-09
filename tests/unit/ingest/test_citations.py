@@ -259,6 +259,49 @@ def test_a_short_bracketed_list_with_no_heading_is_not_a_reference_list():
     assert detect_references_section(md) is None
 
 
+def test_a_heading_with_a_full_stop_or_a_colon_opens_the_list():
+    for heading in ("## References Cited.", "## References:", "## **Bibliography.**"):
+        md = f"Body.\n\n{heading} \n\n1. A. Alpha, A paper. J. One 1, 1 (2018).\n"
+        assert detect_references_section(md) is not None, heading
+
+
+# A list numbered with bare numbers and no heading, the reader setting a quote mark before some
+# entries and a bullet before others, with a page footer and marker between entries 3 and 4.
+_BARE_LIST = (
+    "## Acknowledgments\n\nWe thank the workshop.\n\n"
+    "> 1 A. B. Alpha, A first book (Press, City, 1994).\n\n"
+    "> 2 C. Beta, D. Gamma, A second paper. J. Two 10, 1-9 (2008).\n\n"
+    "> 3 E. Delta, A third paper. J. Three 118, e2102 (2021).\n\n"
+    "JOURNAL 3 of 4 https://doi.org/10.9999/journal.0001\n\n\n\n<!-- page:4 -->\n\n"
+    "- 4 F. Epsilon, G. Zeta, A fourth paper whose entry the page cuts in\n\n"
+    "<!-- page:5 -->\n\n"
+    "the middle. J. Four 41, 203-226 (1997).\n\n"
+    "- 5 H. Eta, A fifth paper. J. Five 5, 5 (2020).\n"
+)
+
+
+def test_a_bare_numbered_list_with_no_heading_is_read():
+    result = extract_from_markdown("d", _BARE_LIST)
+    assert result.references_section_found
+    assert result.numbered
+    assert result.count == 5
+    assert result.citations[0].raw_text.startswith("A. B. Alpha")
+
+
+def test_page_furniture_after_a_bare_entry_is_not_part_of_it():
+    third, fourth = extract_from_markdown("d", _BARE_LIST).citations[2:4]
+    assert third.doi is None
+    assert "JOURNAL" not in third.raw_text
+    assert fourth.raw_text.endswith("cuts in the middle. J. Four 41, 203-226 (1997).")
+
+
+def test_a_bare_numbered_list_without_years_is_not_a_reference_list():
+    md = "# Method\n\n1 Collect the samples.\n\n2 Weigh them.\n\n3 Record the weights.\n"
+    result = extract_from_markdown("d", md)
+    assert not result.references_section_found
+    assert result.count == 0
+
+
 # ============================================================
 # Field extraction
 # ============================================================

@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-08 · class: living -->
+<!-- status: archived · updated: 2026-12-09 · class: living -->
 
 # DEVLOG archive index
 
@@ -9,6 +9,17 @@ is off; docs_check rule 17 fails while any archived entry is missing here.
 
 ## DEVLOG-archive-012.md
 
+- **2026-12-08** (3) — Hyphens kept from the document's own words, built
+- **2026-12-08** (2) — ADR-068 amendment proposed: hyphens from the document's own words
+- **2026-12-08** (1) — cpc re-vendored, 1.26.1 to 1.28.0
+- **2026-12-07** (14) — Ingestion reports closed
+- **2026-12-07** (13) — PDF text and reading order measured
+- **2026-12-07** (12) — Passages measured from the repo
+- **2026-12-07** (11) — References, metadata and warnings measured from the repo
+- **2026-12-07** (10) — The High-level flow says what the SQLite store holds
+- **2026-12-07** (9) — PDF tables and figures measured from the repo
+- **2026-12-07** (8) — The High-level flow names the eight formats
+- **2026-12-07** (7) — The mermaid charts redrawn against the code
 - **2026-12-07** (6) — The evals split by kind; the text-format measure moves into the repo
 - **2026-12-07** (5) — Each piece of a table names its table and columns (ADR-072 amended)
 - **2026-12-07** (4) — A long table is cut into row groups (ADR-072)

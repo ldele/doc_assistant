@@ -48,6 +48,30 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-09 (4) — Two reference lists the parser missed: a heading with a full stop, bare numbers
+
+**What.** `ingest/citations.py`: a references heading may end in a full stop or a colon
+(`## References Cited.`, `## References:`), in a heading and in a table cell. A paper that prints
+no heading and numbers its entries bare (`1 A. B. Author, A book (Press, City, 1994).`, a quote
+mark or a bullet allowed before the number) is read by `_headless_bare_list`: the longest run
+counting up from 1 at line starts, at least three entries, more than half with a year, each
+entry under `ENTRY_MAX_CHARS` (the 1,500 characters `_entry_paragraph` already used, now named).
+An entry is its first paragraph, carried on only while it stops mid-sentence, so a page footer
+between two entries (and the paper's own DOI in it) stays out. Four tests from made text; three
+fail on the old parser, the fourth (a numbered list of steps is not a list) guards the year rule.
+
+**Why.** Plan 0.8.1 session 3: two of the re-read library's documents with no list found had
+one of these shapes, each read whole now (local review). On the 52 public papers nothing moves
+(48 of 50 within tolerance, 2,611 of 2,616 entries), and no document of the per-format, hostile
+and public scratch homes changes its list. The parser is not in the extraction fingerprint:
+an existing library gets these lists when References is re-run.
+
+**Rejected.** Teaching `_REF_START` bare numbers for every list: a line opening with a volume or
+a page number (`118, e2102...`) would start an entry inside a headed list.
+
+**Opens.** Initials-first author lists (`J. A. Author, C. Beta,`) parse their authors as the
+first initial; field parsing is not measured (`evals/ingestion/references.md`).
+
 ## 2026-12-09 (3) — The concept panel counts only documents the library holds (KI-82)
 
 **What.** `definitions._read_index`, under `chunks_mentioning` and `parents_mentioning`, reads the
@@ -277,236 +301,3 @@ lists go (Opticks prints none), nothing added.
 five blocks here, but *see Chapter 2 and Chapter 5* would go.
 
 **Opens.** A chapter's own section list, one link per paragraph (Pressbooks), is still read.
-
-## 2026-12-08 (3) — Hyphens kept from the document's own words, built
-
-**What.** ADR-068's amendment, accepted as recommended and built: `reading.document_words`, the
-`by` field on each kept hyphen (`spelled`/`words`), `READING_VERSION` 2, `hyphens_from_words` to
-the API and *What indexing found* ("12 hyphens kept (5 inferred)"), 7 tests. The first build
-showed two matching faults the probe had hidden by normalising: ligatures in the text layer and
-a soft hyphen after the drawn one; both fixed. Fresh homes before (`73a9e41`) and after: joined
-116 -> 47, recall 0.979 -> 0.983, no paper worse; passages measure unchanged.
-
-**Why.** 0.9.0's fast-track fixes; the PDF text report's first *Next step*.
-
-**Rejected.** Normalising ligatures in every use of the layer (the page read again keeps them):
-only the hyphen pass needs it. Matching a bare soft hyphen: it marks a typesetting break.
-
-**Opens.** A label for TeX-set papers (*frame-work*). Scratch homes `eval-r1-hyphens` (the first
-build) and `eval-r1b-hyphens` (this one) kept until the owner says.
-
-## 2026-12-08 (2) — ADR-068 amendment proposed: hyphens from the document's own words
-
-**What.** An amendment to ADR-068's point 1, proposed, not built: a line-end hyphen the page draws
-is also kept when both halves occur as words elsewhere in the document and the closed form never
-does. Measured on every line-end break of the 18 journal papers, labelled by their XML: real
-hyphens kept 140 -> 185 of 221, breaks hyphenated 0 of 552 either way. On the 34 arXiv papers
-(no labels) about 14 of its 86 additions are closed words TeX split (*frame-work*), read by eye.
-
-**Why.** The PDF text report's first *Next step*: most of its 116 joined words are hyphens point 1
-had no evidence for.
-
-**Rejected.** The closed form absent alone (114 wrong of 552). A veto from other documents'
-spelling: it cuts the arXiv slips but makes a reading depend on the library; kept as the seam.
-
-**Opens.** The owner's four points in the amendment; then the build, `READING_VERSION` 2, and the
-PDF text and passages measures before and after on a fresh scratch home.
-
-## 2026-12-08 (1) — cpc re-vendored, 1.26.1 to 1.28.0
-
-**What.** 2026-12-08 — re-vendored cpc 1.26.1 -> 1.28.0 (tools/conventions/cpc/, 89 modules), from a
-worktree of the `v1.28.0` tag, on Lucas's "update cpc"; nothing laid. `cpc-verdict-diff --base
-v1.26.1` shows +0 and -0. The cpc gates, `init_check`, `docs_check --strict` and
-`integrity_check` pass. CONTEXT.md and the `conventions.toml` header name 1.28.0.
-
-**Why.** Two releases behind. Neither migration note asks anything of this project: no
-`version_files` pattern, no rc tags, no test imports cpc, no `docs/wireframes/`.
-
-**Rejected.** The new opt-in pieces (`--add ui`, `[gates] slow`, `python -m cpc.workers`,
-`[release] migrations`): nothing here needs them yet. `docs/performance.md` already exists by hand.
-
-**Opens.** `cpc-drift` still names one heading, `## Resolved index` in `docs/KNOWN_ISSUES.md`
-(the deny rules open on 2026-11-26 are no longer reported); on Lucas's yes.
-
-## 2026-12-07 (14) — Ingestion reports closed
-
-**What.** The close of the ingestion-reports plan. Every relative link in `evals/`, the README
-and `docs/architecture.md` resolves (100 links, anchors included). The measure tests pass with an
-empty corpus folder, so a clone or CI without the documents runs them (29 tests). One stale path
-fixed: `test_extractors_structure.py` named the old local format scorer.
-
-**Where things stand.** Seven categories, each a report in `evals/ingestion/` with a re-run
-command: text formats, PDF tables and PDF figures run on the documents alone; references,
-metadata and warnings, passages and PDF text on a scratch home built by `index-home`.
-
-**Why.** Session 6 of the plan.
-
-**Rejected.** Adding `evals/` to CI's ruff step: the commit hook already lints it, and CI was to
-stay unchanged.
-
-**Opens.** No truth yet for the arXiv papers' text, for authors, or for markdown and plain text.
-
-## 2026-12-07 (13) — PDF text and reading order measured
-
-**What.**
-- `measure/pdf_text.py`, `pdf-text HOME`: the stored markdown of the 18 journal papers against
-  their publishers' XML (JATS). Body recall over 6-word runs, paragraphs out of the XML's order
-  (longest in-order sequence), and added words in the body's span sorted by rule (repeated,
-  joined, garbled, numbers, other), with those inside a paragraph counted apart.
-- The truth is the abstract and the body's own sections: Europe PMC keeps back matter (funding,
-  declarations, footnotes, even the reference list) inside `<body>` in its own order, and a
-  supplementary note inside the abstract, so those are left out by section type and title.
-- `pdf-text.md` written in seven sections; index tables; 3 tests.
-
-**Measured** at `73a9e41` (the passages home): body recall 0.979; 7 of 1,006 paragraphs out of
-place; 2.6% of the body's words added, most of them tables the finder did not frame (U08, V07),
-formulas and page-1 matter; 116 words joined where a line-end hyphen was dropped.
-
-**Why.** Session 5 of the ingestion-reports plan, which had planned hand truth per page on the
-quick subset; the publishers' XML is blind, already fetched and gives paragraph order directly.
-
-**Rejected.** Hand truth per page (running lines, body start and end) on the quick subset: slower,
-smaller, and mine. Sequence alignment over a whole paper (`difflib`): quadratic on 10,000-word
-papers, where runs score all 18 in a second.
-
-**Opens.** The 34 arXiv papers have no truth (their LaTeX sources would give it). Five
-out-of-place paragraphs not traced. The hyphen rule misses compounds a paper never writes inside
-a line.
-
-## 2026-12-07 (12) — Passages measured from the repo
-
-**What.**
-- `measure/passages.py`, `passages HOME`: each case through the app's own retrieval
-  (`RAGPipeline.retrieve`, top `TOP_K`, query expansion off, no answer model) in a child process
-  with `DOC_DATA_DIR=HOME`; scores value in the prompt, rank of the first passage holding it all,
-  source found, and the longest passage made and returned.
-- `truth/passages/long-tables.yaml`: the 9 ADR-072 long-table cases moved in; the 18 public
-  cases and the table case are the control.
-- `index-home --wide-docx` adds the NPOS and FAIR DOCX; `index-home` now puts the checkout's
-  `src` first on the path, so a worktree at another commit indexes with its own chunker.
-- `passages.md` rebuilt in seven sections; index tables; 3 tests.
-
-**Measured** on a fresh index at `73a9e41` (52 PDFs and 2 DOCX, about 19 minutes): long-table
-values in the prompt 7 of 9, 4 at rank 1; control 17 of 19, 12 at rank 1; longest passage
-returned 2,849. ADR-072's last row exactly. Its *longest passage* was the longest returned to a
-case; the longest made is 3,335, a FAIR row kept whole (point 2), and all 11 passages over 2,000
-are FAIR rows.
-
-**Why.** Session 4 of the ingestion-reports plan.
-
-**Rejected.** Running the probe in the runner's own process: `doc_assistant.config` fixes the data
-folder on first import, so a process that had imported it could search the repository's `data/`.
-A chunks-only rebuild to make an arm cheap: not built yet, listed as a next step.
-
-**Opens.** No cases about prose cuts; over-long table rows (FAIR) still run to 3,335 characters.
-
-## 2026-12-07 (11) — References, metadata and warnings measured from the repo
-
-**What.**
-- `measure/home.py`, `index-home HOME [--quick]`: copies the PDF set into a new scratch data home
-  and runs the app's own indexer there (`python -m doc_assistant.ingest`, `DOC_DATA_DIR=HOME`,
-  `LLM_PROVIDER=ollama`, the Anthropic key blanked). Refuses the repository's `data/` and any
-  non-ASCII path.
-- `measure/references.py`: the parser's entry counts on the home's cached markdown against
-  `truth/references/counts.yaml` (50 papers); `--citations FILE` for a before and after.
-- `measure/metadata_warnings.py`: the local `warnings_measure.py` moved in, scoring unchanged,
-  truth from `truth/metadata/titles-years.yaml` (OpenAlex, CC0), the reference counts, the table
-  truth and the publishers' XML.
-- `references.md` written; `metadata-and-warnings.md` rebuilt in seven sections; index tables.
-- Tests: 6 more (the home's guards, paper keys, the tolerance rule, title kinds, truth coverage).
-
-**Measured** on a fresh index at `ac1715f` (52 PDFs, about 14 minutes): references 48 of 50 within
-tolerance, 2,611 of 2,616 entries, the 2026-12-03 figures exactly; every warning row the same as
-the second 2026-12-05 run. New in the report: titles right on 48 of 52, years on 40 of 52, and 22
-papers stored with no authors.
-
-**Why.** Session 3 of the ingestion-reports plan.
-
-**Rejected.** Rebuilding the record outside indexing to skip the index run: the record is written
-with a database session inside indexing, so a copy of its passes would score something the app
-does not store. Running the parser through `cache.load_or_extract` as the old script did: without
-a home it writes a cache into the repository's `data/`.
-
-**Opens.** No author truth yet, and 22 papers without authors. The reference and title warnings
-stay untested here: the set has almost no faults for them.
-
-## 2026-12-07 (10) — The High-level flow says what the SQLite store holds
-
-**What.** `docs/architecture.md`, the plain-text High-level flow: "SQLite document store (Folder →
-Document → Part → Chunk)" becomes "SQLite library store (folders ↔ documents, figures,
-citations, records; no chunks)". Chunks live only in Chroma, `document_parts` is never filled,
-and a document can sit in several nested folders (`document_folders`).
-
-**Where it landed.** In `ac1715f` (*docs: add PDF table and figure reports*), not a commit of its
-own: two sessions share this checkout's index, and that commit took the staged line with it.
-Left there rather than rewriting a pushed commit.
-
-**Why.** The old line contradicted the parent-child section of the same document.
-
-## 2026-12-07 (9) — PDF tables and figures measured from the repo
-
-**What.**
-- `evals/ingestion/corpus/pdf-unseen.yaml`: the 24 unseen PDFs with DOI, licence (all CC BY),
-  SHA-256 and, for the 18 journal papers, the Europe PMC id and hash of their JATS XML.
-  `fetch pdf` takes these plus the 28 arXiv papers of `tests/eval/corpus_manifest.yaml`;
-  `fetch jats` the 18 XML files. The nine Springer Nature papers are listed to save by hand.
-- `measure/pdf_tables.py`: the finder as indexing runs it, scored for pieces (hand counts,
-  `truth/pdf-tables/unseen.yaml`), cells in the right column (the 15 grids of
-  `tests/fixtures/tables/grids.json`, the unit test's own definition) and cells against the
-  XML; `eval-pages.yaml` (not blind) apart. `measure/pdf_figures.py`: figure labels and caption
-  words against the XML, from `detect_figure_regions` directly (no data home, no model).
-  `measure/jats.py`: the XML reader both share. `--quick` subsets chosen by failure kind.
-- Reports `evals/ingestion/pdf-tables.md` and `pdf-figures.md`; index tables updated.
-- Tests: 8 more in `tests/unit/test_eval_ingestion_measure.py` (scorers on small inputs, the
-  fetch lists, truth names files of the manifest, licences).
-
-**Measured** at `5ef6ae4`: pieces 128 of 130, cells 387 of 391, XML tables 98 of 102 (cell recall
-0.92); figures 86 of 86 by label, 78 of 86 captions at word recall 0.9 or more. The figure port
-reproduces the 2026-12-03 figures exactly (mean recall 0.965, precision 0.991). 39 papers in
-about 30 s for tables, 18 in about 25 s for figures.
-
-**Why.** Session 2 of the ingestion-reports plan.
-
-**Rejected.** Keeping the grids in `unseen.yaml` too: they duplicate the committed fixture, so
-the measure reads the fixture. Scoring figures from an indexed data home, as the old script did:
-the rows are the finder's regions one for one, and a home costs an indexing run.
-
-**Opens.** The XML shows what the piece count hides: U09's Table 1 is boxed as its header rows
-only. The unseen sets are fitted now (fixes of 2026-11-30 to 12-04 read them); a blind number
-needs a third set. Long captions continued below their first block are cut (8 of 86).
-
-## 2026-12-07 (8) — The High-level flow names the eight formats
-
-**What.** `docs/architecture.md`, the plain-text High-level flow: PDF/EPUB/HTML/DOCX/MD becomes
-PDF/EPUB/HTML/DOCX/ODT/MD/TXT/RTF, the reader's own list (`extractors.SUPPORTED_EXTENSIONS`).
-
-**Why.** Closes what entry (7) left open.
-
-## 2026-12-07 (7) — The mermaid charts redrawn against the code
-
-**What.**
-- `README.md`: indexing, stores and answering as three bands. It now shows all eight formats,
-  the reading and table passes, row groups (ADR-072), the figure, reference and metadata passes
-  with the extraction record, and providers other than Claude and Ollama (ADR-060).
-- `docs/architecture.md`, full pipeline: the passes run after the loop on what the run added
-  (`_read_whole_documents`, `ingest/record.py`), the record lookups that need no model, the
-  rerank with running lines (ADR-069), the FTS5 keyword index as a store, and the runners as
-  optional. Parent-child chart: row groups, table pieces with the caption and header in front,
-  and a figure's parent carrying its citing prose. The paragraph beneath it no longer calls a
-  table "atomic" or "parent==child": the chunker cuts children from a table's parent too.
-- `docs/how-answers-work.md`: questions about the library itself are answered from its records.
-- `docs/knowledge-layer.md`: derived and curated groups; the wiki fed by document similarity.
-- One look everywhere: four `classDef` colours (steps, stores, model, checks) with their own
-  text colour, and dashed transparent frames, so a chart reads the same in GitHub's light and
-  dark themes.
-
-**Checked.** Every chart rendered with mermaid 11.17.2 in the `default` and `dark` themes
-(headless Chrome), re-extracted from the edited files; no parse errors.
-
-**Why.** The README chart still showed five formats and an ingest that stopped at embedding.
-
-**Rejected.** Subgraph frames on the parent-child chart: their centred titles sat under the
-edges, so each tier's sizes went into its node labels. Node-level edges across frames in the
-two pipeline charts: mermaid then ignores a frame's direction and stacks its chain.
-
-**Opens.** The plain-text "High-level flow" in `docs/architecture.md` still lists five formats.

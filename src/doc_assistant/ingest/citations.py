@@ -48,7 +48,7 @@ log = structlog.get_logger(__name__)
 _SECTION_HEADING = re.compile(
     r"^#{1,6}\s*\*{0,2}\s*"
     r"(references?(?:\s+cited)?|bibliography|works\s+cited|literature\s+cited)"
-    r"\s*\*{0,2}\s*$",
+    r"\s*[.:]?\s*\*{0,2}\s*[.:]?\s*$",
     re.IGNORECASE | re.MULTILINE,
 )
 
@@ -204,7 +204,7 @@ def detect_references_section(markdown: str) -> tuple[int, int] | None:
 #: A references heading as a table cell's whole text, emphasis allowed (KI-101).
 _HEADING_CELL = re.compile(
     r"^\*{0,2}\s*(references?(?:\s+cited)?|bibliography|works\s+cited|literature\s+cited)"
-    r"\s*\*{0,2}$",
+    r"\s*[.:]?\s*\*{0,2}\s*[.:]?$",
     re.IGNORECASE,
 )
 
@@ -306,12 +306,17 @@ def _list_set_after(markdown: str, pos: int, chunks: list[str]) -> list[str] | N
     return None
 
 
+#: The longest text read as one entry: a reference is a few lines, and a longer stretch is body
+#: text that happens to open like one. Structural, not fitted: about a page column.
+ENTRY_MAX_CHARS = 1500
+
+
 def _entry_paragraph(paragraph: str) -> str | None:
     """A paragraph as an author-year entry would read (its bullet and page furniture taken off), or
     None when it does not open like an author list with a year near its start."""
     p = _PAGE_NUMBER_LINE.sub("", _PAGE_MARKER.sub("", paragraph)).strip()
     p = re.sub(r"^[-*]\s+", "", p)
-    if p and len(p) < 1500 and _AUTHOR_OPENING.match(p) and _YEAR_LOOSE.search(p[:300]):
+    if p and len(p) < ENTRY_MAX_CHARS and _AUTHOR_OPENING.match(p) and _YEAR_LOOSE.search(p[:300]):
         return p
     return None
 
@@ -431,6 +436,65 @@ def _headless_numbered_list(markdown: str) -> tuple[int, int] | None:
     _, start, last = best
     heading = re.search(r"^#{1,6}\s+\S", markdown[last:], re.MULTILINE)
     return (start, last + heading.start() if heading else len(markdown))
+
+
+#: The capital a name opens with (`_NAME`'s first character class).
+_CAPITAL = _NAME[: _NAME.index("]") + 1]
+
+
+def _bare_entry(n: int) -> re.Pattern[str]:
+    """Entry ``n`` of a list numbered with bare numbers (`7 A. Author, ...`) at a line start; the
+    reader may set a quote mark or a bullet before the number (`> 1 A. B. ...`, `- 7 C. ...`)."""
+    return re.compile(rf"^[ \t]*(?:>[ \t]*)?(?:[-*][ \t]+)?{n}[ \t]+(?={_CAPITAL})", re.MULTILINE)
+
+
+def _bare_entry_text(text: str) -> str:
+    """One entry of a bare-numbered list: its first paragraph, carried into the next only while it
+    stops mid-sentence (an entry broken across a page). What follows a whole entry before the next
+    one is page furniture (`JOURNAL 3 of 4 https://doi.org/...`, a page marker)."""
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text)]
+    out = paragraphs[0]
+    for p in paragraphs[1:]:
+        p = _PAGE_NUMBER_LINE.sub("", _PAGE_MARKER.sub("", p)).strip()
+        if not p:
+            continue
+        if not out.endswith(_MID_SENTENCE_END):
+            break
+        out = out + " " + p
+    return out
+
+
+def _headless_bare_list(markdown: str) -> tuple[int, list[str]] | None:
+    """The reference list of a paper that prints no heading and numbers its entries bare (a style
+    some journals use: `1 A. B. Author, A book (Press, City, 1994).`).
+
+    The longest run counting up `1`, `2`, `3`... from a line start, each entry under
+    `ENTRY_MAX_CHARS`; at least three entries, as `_split_refs` asks of a numbered list, and more
+    than half of them with a year, so a numbered list in the body is not read as references. An
+    entry runs to the next one, the last to its paragraph's end. Returns the first entry's offset
+    and the entries without their marker (as `_parse_one` stores an entry); None when no run
+    qualifies.
+    """
+    best: list[int] = []
+    for first in _bare_entry(1).finditer(markdown):
+        starts = [first.start()]
+        while (nxt := _bare_entry(len(starts) + 1).search(markdown, starts[-1] + 1)) is not None:
+            if nxt.start() - starts[-1] > ENTRY_MAX_CHARS:
+                break
+            starts.append(nxt.start())
+        if len(starts) > len(best):
+            best = starts
+    if len(best) < 3:
+        return None
+    stop = re.compile(r"\n[ \t]*\n|\n#{1,6}\s").search(markdown, best[-1])
+    bounds = [*best, stop.start() if stop else len(markdown)]
+    entries = [
+        _bare_entry_text(_bare_entry(i + 1).sub("", markdown[bounds[i] : bounds[i + 1]], count=1))
+        for i in range(len(best))
+    ]
+    if 2 * sum(_extract_year(e) is not None for e in entries) <= len(entries):
+        return None
+    return best[0], entries
 
 
 # ============================================================
@@ -704,7 +768,14 @@ def extract_from_markdown(doc_id: str, markdown: str) -> ExtractionResult:
     markdown = _unroll_reference_table(reading.without_running_lines(markdown))
     section = detect_references_section(markdown)
     if section is None:
-        result.notes.append("no references heading detected")
+        bare = _headless_bare_list(markdown)
+        if bare is None:
+            result.notes.append("no references heading detected")
+            return result
+        result.references_section_found = True
+        result.section_char_offset, entries = bare
+        result.numbered = True
+        result.citations = [p for e in entries if (p := _parse_one(e)) is not None]
         return result
 
     start, end = section

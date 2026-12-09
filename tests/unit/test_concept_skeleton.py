@@ -814,3 +814,76 @@ def test_inflect_counts_a_mention_once_when_a_form_is_anothers_plural() -> None:
 def test_inflect_without_it_keeps_both_forms() -> None:
     matchers = concept_matchers("n", ["neuron", "neurons"], {})
     assert [m.form for m in matchers] == ["neuron", "neurons"]
+
+
+# ---- extraction damage: ADR-059 layer (b), behind a switch -------------------
+
+SOFT = chr(0x00AD)
+FI = chr(0xFB01)
+NL = chr(10)  # a line break, by code point
+
+
+def _damaged(form: str, text: str, written: str | None = None, **kw: bool) -> int:
+    return form_matcher(form, written, damage=True, **kw).count(text, text.casefold())
+
+
+@pytest.mark.parametrize(
+    ("form", "text"),
+    [
+        ("dense retrieval", "where dense retrie-" + NL + "val failed"),
+        ("dense retrieval", "the denseretrieval column"),
+        ("cross-encoder", "listed as a crossencoder in"),
+        ("cross-encoder", "a cross- encoder then"),
+        ("reranker", "a passage re-ranker"),
+        ("retrieval", "retrie" + SOFT + "val"),
+        ("classification", "the classication of"),
+        ("classification", "the classifcation of"),
+        ("classification", "Classi" + FI + "cation of"),
+        ("neuron", "his lecture on the N E U R O N and"),
+        ("dense retrieval", "D E N S E   R E T R I E V A L"),
+    ],
+)
+def test_damage_finds_the_form_as_extraction_leaves_it(form: str, text: str) -> None:
+    assert _damaged(form, text) == 1
+    assert form_matcher(form).count(text, text.casefold()) in (0, 1)
+
+
+def test_damage_is_off_by_default() -> None:
+    text = "the denseretrieval column, a re-ranker"
+    assert form_matcher("dense retrieval").count(text, text.casefold()) == 0
+    chunks = [("d1:p0", "d1", text)]
+    assert match_presence([("d", "dense retrieval")], {}, chunks) == []
+    on = match_presence([("d", "dense retrieval")], {}, chunks, damage=True)
+    assert on[0].n_mentions == 1
+
+
+@pytest.mark.parametrize(
+    ("form", "text"),
+    [
+        ("fine", "the ne print"),  # a short word is never read damaged: `ne` is another word
+        ("sc", "an S-C pair"),
+        ("cre", "C R E"),  # three letters are never read letter-spaced
+        ("neuron", "a b c neuronal"),
+        ("retrieval", "denseretrieval"),  # a word inside a longer run is not the word
+        ("dense retrieval", "dense" + NL + NL + "retrieval"),  # no join across a paragraph
+    ],
+)
+def test_damage_keeps_its_structural_guards(form: str, text: str) -> None:
+    assert _damaged(form, text) == 0
+
+
+def test_damage_with_inflection_finds_a_damaged_plural() -> None:
+    assert _damaged("reranker", "two re-rankers", inflect=True) == 1
+    assert _damaged("dense retrieval", "denseretrieval's limits", inflect=True) == 1
+    assert _damaged("query", "the que-" + NL + "ries", inflect=True) == 0  # `query` is short
+
+
+def test_damage_keeps_the_written_case() -> None:
+    assert _damaged("colbert", "ColBERT and Col-" + NL + "BERT", "ColBERT") == 2
+    assert _damaged("colbert", "the Colbert report", "ColBERT") == 0
+    assert _damaged("cre", "Cre lines", "Cre") == 1
+
+
+def test_damage_counts_a_mention_once_beside_a_damaged_alias() -> None:
+    matchers = concept_matchers("x", ["cross-encoder", "crossencoder"], {}, damage=True)
+    assert [m.form for m in matchers] == ["cross-encoder"]

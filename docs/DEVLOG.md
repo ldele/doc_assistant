@@ -48,6 +48,33 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-09 (2) — The concept finder can read extraction damage, behind a switch (ADR-059 layer b)
+
+**What.** `form_matcher(..., damage=True)` (and `concept_matchers`, `match_presence`) also finds a
+form as an extraction leaves it: a hyphen inside a word with at most one line break after it
+(`retrie-` over `val`, `re-ranker`, a soft hyphen); the joiner between words lost
+(`denseretrieval`); a ligature whole, as its character, as its first letter (KI-64) or dropped
+(`classication`); the form letter-spaced (`N E U R O N`). Guards, structural: damage inside a word
+only in words of six letters or more, letter-spacing only from four letters. A cased form keys with
+the damage taken out and must keep every letter. Combines with layer (a). Off by default; no caller
+passes it. 21 tests.
+
+**Measured.** Synthetic set: layer (b) alone recall 0.63 -> 0.71, precision 0.75 -> 0.77
+(`broken_text` 8 of 8, no new wrong hit); (a) + (b) 0.79 / 0.75. Gate still fails: 11 misses,
+mostly layer (c) short forms. On the 28 stored public papers it adds 8 mentions, all real by my
+reading, not the owner's labels (`local/probes/kl_damage_spans.py`). No substring prefilter is
+possible, so every text is scanned: 0.28 s against 0.07 s for 1.7 M characters and 13 concepts
+(`local/probes/kl_damage_perf.py`); ADR-059 runs it on request, on documents another form picked
+(not wired yet). Records: `local/knowledge-proving/baselines/synthetic-*damage.json`.
+
+**Why.** Session 1 of `docs/plans/PLAN_knowledge-layer-next.md` §5; ADR-059 choice 1.
+
+**Rejected.** Accents: no ADR-057 file and no synthetic case. Repairing the stored text: ADR-043
+keeps received content verbatim. A plain line break inside a word: it would join any two lines.
+
+**Opens.** KI-82 inside the finder, paging, and each mention naming its layer (ADR-059 choices 5
+and 1); then RG-009 with the owner's labels before presence switches over.
+
 ## 2026-12-09 — The concept finder can read plurals and possessives, behind a switch (ADR-059 layer a)
 
 **What.** `concept_skeleton.form_matcher(..., inflect=True)` also finds the plural and the

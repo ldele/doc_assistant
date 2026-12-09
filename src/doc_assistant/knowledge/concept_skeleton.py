@@ -26,6 +26,7 @@ import hashlib
 import json
 import re
 import statistics
+import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -272,20 +273,92 @@ _APOSTROPHES = "'" + chr(0x2019)
 _POSSESSIVE = f"(?:[{_APOSTROPHES}]s|[{_APOSTROPHES}])?"
 
 
-def _inflection_parts(form: str) -> tuple[str, str] | None:
-    """The regex sources ``(base, tail)`` that find ``form`` with its last word inflected, or
-    ``None`` when that word does not end in a letter (``bm25``, ``gpt-4``) or is one letter.
+def _can_inflect(last: str) -> bool:
+    """Whether a form's last word takes layer (a): two letters or more, ending in a letter
+    (``bm25``, ``gpt-4`` and a one-letter word do not)."""
+    return len(last) >= 2 and last[-1].isalpha()
 
-    The tail is wide on purpose (``querys``, ``classs``): it only proposes, and
+
+# ADR-059 layer (b): the damage an extraction leaves inside a form, read back as shapes. Each
+# ligature by code point; KI-64's tables dropped its second letter, other readers drop it whole.
+_LIGATURES = {
+    "ffi": chr(0xFB03),
+    "ffl": chr(0xFB04),
+    "ff": chr(0xFB00),
+    "fi": chr(0xFB01),
+    "fl": chr(0xFB02),
+}
+# A hyphen (a line-end one, or a soft hyphen) between two letters of one word, with at most one
+# line break after it: "retrie-" over "val".
+_IN_WORD_BREAK = f"(?:{_DASH}{_GAP})?"
+# Structural guards, not tuned on a corpus. Damage inside a word is read only in words of six
+# letters or more: a damaged reading of a shorter word is too likely another word (`fine` without
+# its ligature is `ne`). Letter-spacing is read only for four letters or more: `a b c` is a list.
+_MIN_DAMAGED_WORD = 6
+_MIN_SPACED_LETTERS = 4
+_DASH_GAP_RE = re.compile(f"{_DASH}{_GAP}")
+
+
+def _damaged_word_source(word: str) -> str:
+    """The regex source for one word of a form as extraction damage may leave it: a hyphen
+    between any two of its letters, and each ligature written whole, as its one character, as
+    its first letter or not at all."""
+    if len(word) < _MIN_DAMAGED_WORD:
+        return re.escape(word)
+    tokens: list[str] = []
+    i = 0
+    while i < len(word):
+        lig = next((lig for lig in _LIGATURES if word.startswith(lig, i)), None)
+        tokens.append(lig or word[i])
+        i += len(lig) if lig else 1
+    parts: list[str] = []
+    for n, token in enumerate(tokens):
+        if n and token[0].isalpha() and tokens[n - 1][-1].isalpha():
+            parts.append(_IN_WORD_BREAK)
+        parts.append(
+            f"(?:{token}|{_LIGATURES[token]}|f)?" if token in _LIGATURES else re.escape(token)
+        )
+    return "".join(parts)
+
+
+def _damaged_source(words: list[str]) -> str:
+    """The regex source for a form's ``words`` with layer (b)'s damage: each word as
+    :func:`_damaged_word_source` reads it, the joiner between words allowed to be lost
+    (``denseretrieval``, ``crossencoder``), or the whole form letter-spaced (``N E U R O N``,
+    words two spaces or more apart)."""
+    plain = f"(?:{_JOINER})?".join(_damaged_word_source(w) for w in words)
+    if not all(w.isalpha() for w in words) or len("".join(words)) < _MIN_SPACED_LETTERS:
+        return plain
+    spaced = "  +".join(" ".join(re.escape(c) for c in w) for w in words)
+    return f"(?:{plain}|{spaced})"
+
+
+def _undamaged_key(spelling: str) -> str:
+    """The case key of a spelling with layer (b)'s damage taken out, for a cased form: ligatures
+    spelled out, every dash with the gap after it removed, word-initial capitals lowered
+    (:func:`word_case_key`), then letters and digits only. ``Col-`` over ``BERT`` keys as
+    ``ColBERT`` does; a letter-spaced ``C R E`` as ``Cre``."""
+    flat = _DASH_GAP_RE.sub("", unicodedata.normalize("NFKC", spelling))
+    return "".join(ch for ch in word_case_key(flat) if ch.isalnum())
+
+
+def _form_parts(form: str, *, inflect: bool, damage: bool) -> tuple[str, str]:
+    """The regex sources ``(base, tail)`` for ``form`` under layers (a) and (b).
+
+    The tail (layer a) is wide on purpose (``querys``, ``classs``): it only proposes, and
     :func:`_inflects` decides by the keyword-family detector's stem rule. A last word in ``y``
-    leaves the ``y`` to the tail, so ``queries`` and ``keys`` are reached."""
-    last = _form_words(form)[-1]
-    if len(last) < 2 or not last[-1].isalpha():
-        return None
-    source = form_source(form)
-    if last.endswith("y"):
-        return source[:-1], f"(?:y(?:es|s)?|ies){_POSSESSIVE}"
-    return source, f"(?:es|s)?{_POSSESSIVE}"
+    leaves the ``y`` to the tail, so ``queries`` and ``keys`` are reached. The tail is empty
+    when the last word cannot inflect (:func:`_can_inflect`) or ``inflect`` is off."""
+    words = _form_words(form)
+    tail = ""
+    if inflect and _can_inflect(words[-1]):
+        if words[-1].endswith("y"):
+            words = [*words[:-1], words[-1][:-1]]
+            tail = f"(?:y(?:es|s)?|ies){_POSSESSIVE}"
+        else:
+            tail = f"(?:es|s)?{_POSSESSIVE}"
+    base = _damaged_source(words) if damage else _JOINER.join(re.escape(w) for w in words)
+    return base, tail
 
 
 def _inflects(last: str, word: str) -> bool:
@@ -342,25 +415,39 @@ class FormMatcher:
     ``inflect_last`` is set (to the form's casefolded last word) when the matcher also finds that
     word's plural and possessive (ADR-059 layer (a), :func:`form_matcher`'s ``inflect``). Its
     patterns then carry the groups ``base`` and ``tail``; a match counts only if :func:`_inflects`
-    accepts the inflected word, and the case key is compared on ``base`` alone."""
+    accepts the inflected word, and the case key is compared on ``base`` alone.
+
+    ``damage`` is set when the matcher also finds the form as extraction damage leaves it
+    (ADR-059 layer (b), :func:`form_matcher`'s ``damage``). Its patterns carry ``base`` and
+    ``tail`` too; a cased form's key is then :func:`_undamaged_key`, and there is no probe (a
+    damaged mention need not hold any word of the form whole), so every text is scanned."""
 
     form: str
     folded: re.Pattern[str]
     cased: tuple[re.Pattern[str], str] | None = None
     inflect_last: str | None = None
+    damage: bool = False
     probe: str = field(init=False)
 
     def __post_init__(self) -> None:
         form = self.form
         if self.inflect_last is not None and self.inflect_last.endswith("y"):
             form = form[:-1]  # `queries` does not hold `query`; it holds `quer`
-        object.__setattr__(self, "probe", form_probe(form))
+        object.__setattr__(self, "probe", "" if self.damage else form_probe(form))
 
     def _accepts(self, match: re.Match[str]) -> bool:
-        if self.inflect_last is None:
+        last = self.inflect_last
+        if last is None:
             return True
-        word = _ANY_JOINER_RE.split(match["base"].casefold())[-1] + match["tail"].casefold()
-        return _inflects(self.inflect_last, word)
+        # The base matched the form, damaged or not; what is judged is its last word with the
+        # tail the text gave it (the `y` of `query` lives in the tail).
+        stem = last[:-1] if last.endswith("y") else last
+        return _inflects(last, stem + match["tail"].casefold())
+
+    def _case_key(self, match: re.Match[str]) -> str:
+        if self.damage:
+            return _undamaged_key(match["base"])
+        return spelling_key(match["base"] if self.inflect_last is not None else match[0])
 
     def finditer(self, text: str, low: str) -> Iterator[re.Match[str]]:
         """Every match counted, in ``low`` when the matcher is case-folded (``cased is None``),
@@ -372,8 +459,7 @@ class FormMatcher:
             return
         anycase, key = self.cased
         for m in anycase.finditer(text):
-            written = m["base"] if self.inflect_last is not None else m[0]
-            if spelling_key(written) == key and self._accepts(m):
+            if self._case_key(m) == key and self._accepts(m):
                 yield m
 
     def count(self, text: str, low: str) -> int:
@@ -392,7 +478,9 @@ class FormMatcher:
         return m is not None and self._accepts(m)
 
 
-def form_matcher(form: str, written: str | None = None, *, inflect: bool = False) -> FormMatcher:
+def form_matcher(
+    form: str, written: str | None = None, *, inflect: bool = False, damage: bool = False
+) -> FormMatcher:
     """The matcher every caller builds for a casefolded ``form`` and its written spelling.
 
     A written spelling that is not a spelling of ``form`` (stale data: the label changed since the
@@ -402,26 +490,38 @@ def form_matcher(form: str, written: str | None = None, *, inflect: bool = False
     ``inflect`` (ADR-059 layer (a), off by default until presence switches over on the owner's
     yes) also finds the plural and the possessive of the form's last word: ``neurons``,
     ``neuron's``, ``language models``, ``queries``, ``Cre's`` for a form written ``Cre``. A form
-    whose last word cannot inflect (:func:`_inflection_parts`) matches as without it."""
+    whose last word cannot inflect (:func:`_can_inflect`) matches as without it.
+
+    ``damage`` (ADR-059 layer (b), off by default on the same terms) also finds the form as an
+    extraction leaves it (:func:`_damaged_source`): ``dense retrie-`` over ``val``,
+    ``denseretrieval``, ``crossencoder``, ``classication`` and ``classifcation`` (a lost
+    ligature), ``N E U R O N``. Damage inside a word is read only in words of six letters or more.
+    A cased form found damaged must keep every letter: its key leaves no room for a lost one."""
     cased_ok = written is not None and same_form(written, form) and is_cased(written)
-    parts = _inflection_parts(form) if inflect else None
-    if parts is None:
+    last = _form_words(form)[-1]
+    inflects = inflect and _can_inflect(last)
+    if not inflects and not damage:
         folded = compile_boundary_pattern(form)
         if not cased_ok or written is None:
             return FormMatcher(form=form, folded=folded)
         anycase = re.compile(rf"(?<![A-Za-z0-9]){form_source(form)}(?![A-Za-z0-9])", re.IGNORECASE)
         return FormMatcher(form=form, folded=folded, cased=(anycase, spelling_key(written)))
-    base, tail = parts
-    last = _form_words(form)[-1]
+    base, tail = _form_parts(form, inflect=inflect, damage=damage)
+    inflect_last = last if inflects else None
     folded = re.compile(f"(?<![a-z0-9])(?P<base>{base})(?P<tail>{tail})(?![a-z0-9])")
     if not cased_ok or written is None:
-        return FormMatcher(form=form, folded=folded, inflect_last=last)
+        return FormMatcher(form=form, folded=folded, inflect_last=inflect_last, damage=damage)
     anycase = re.compile(
         f"(?<![A-Za-z0-9])(?P<base>{base})(?P<tail>{tail})(?![A-Za-z0-9])", re.IGNORECASE
     )
-    written_base = written[:-1] if last.endswith("y") else written
+    written_base = written[:-1] if inflects and last.endswith("y") else written
+    key = _undamaged_key(written_base) if damage else spelling_key(written_base)
     return FormMatcher(
-        form=form, folded=folded, cased=(anycase, spelling_key(written_base)), inflect_last=last
+        form=form,
+        folded=folded,
+        cased=(anycase, key),
+        inflect_last=inflect_last,
+        damage=damage,
     )
 
 
@@ -431,21 +531,23 @@ def concept_matchers(
     written: Mapping[tuple[str, str], str],
     *,
     inflect: bool = False,
+    damage: bool = False,
 ) -> list[FormMatcher]:
     """The matchers presence counts one concept with, for its ``forms`` (:func:`surface_forms`).
 
     Two forms that differ only in how their words are joined (`cross-encoder` and
     `cross encoder`) are one form since KI-63, and would count each mention twice: the first, the
-    label's before an alias's, stands for both. With ``inflect``, a form another form's matcher
-    already finds whole (`neurons` beside `neuron`) goes the same way; when two find each other,
-    the first stays."""
+    label's before an alias's, stands for both. With ``inflect`` or ``damage``, a form another
+    form's matcher already finds whole (`neurons` beside `neuron`, `crossencoder` beside
+    `cross-encoder`) goes the same way; when two find each other, the first stays."""
     matchers: list[FormMatcher] = []
     keys: set[str] = set()
     for form in forms:
         if form_key(form) not in keys:
             keys.add(form_key(form))
-            matchers.append(form_matcher(form, written.get((concept_id, form)), inflect=inflect))
-    if not inflect:
+            spelling = written.get((concept_id, form))
+            matchers.append(form_matcher(form, spelling, inflect=inflect, damage=damage))
+    if not inflect and not damage:
         return matchers
     kept: list[FormMatcher] = []
     for i, m in enumerate(matchers):
@@ -466,6 +568,7 @@ def match_presence(
     mode: str = PRESENCE_BOUNDARY,
     written: Mapping[tuple[str, str], str] | None = None,
     inflect: bool = False,
+    damage: bool = False,
 ) -> list[ConceptPresence]:
     """Deterministic presence — whole-word surface-form match of curated concepts.
 
@@ -492,7 +595,8 @@ def match_presence(
 
     ``inflect`` (ADR-059 layer (a)) also counts the plural and possessive of each form's last word
     (:func:`form_matcher`). Off by default: no caller passes it until the owner switches presence
-    over with its before/after. Ignored in ``"substring"`` mode.
+    over with its before/after. ``damage`` (layer (b)) likewise finds the forms as extraction
+    damage leaves them. Both are ignored in ``"substring"`` mode.
 
     Known accepted looseness (reporting-only today): overlapping alias spans double-count
     ``n_mentions`` — e.g. both ``passage retrieval`` and ``dense passage retrieval`` firing on
@@ -515,7 +619,7 @@ def match_presence(
                 if count:
                     hits[(concept_id, doc_id)][chunk_key] += count
             continue
-        matchers = concept_matchers(concept_id, forms, spellings, inflect=inflect)
+        matchers = concept_matchers(concept_id, forms, spellings, inflect=inflect, damage=damage)
         for chunk_key, doc_id, text, low in prepared:
             count = sum(m.count(text, low) for m in matchers)
             if count:

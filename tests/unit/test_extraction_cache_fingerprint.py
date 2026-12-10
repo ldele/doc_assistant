@@ -244,8 +244,8 @@ def test_a_change_to_a_formats_entry_point_moves_only_that_format(monkeypatch):
     """
     from doc_assistant import extractors
 
-    # Formats sharing one entry function move together, and that is correct — `.txt` and `.md`
-    # are both `extract_text`. Grouped so "the others" means the ones that genuinely differ.
+    # Formats sharing one entry function move together, and that is correct — `.html` and `.htm`
+    # are both `extract_html`. Grouped so "the others" means the ones that genuinely differ.
     by_entry: dict[str, list[str]] = {}
     for suffix in _FORMATS:
         entry = extractors._EXTRACTORS.get(suffix)

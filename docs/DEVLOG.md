@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-09 · class: append-only -->
+<!-- status: active · updated: 2026-12-10 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -47,6 +47,29 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-10 (3) — A body line opening with `#` stays text
+
+**What.** `extractors._escape_body_hashes` escapes the `#` mark (`\#`) that opens a line of a
+document's own text, in every reader but Markdown's: HTML and EPUB (each text node, before the
+reader writes its headings), DOCX and ODT (each paragraph, and DOCX's non-grid table cells), RTF,
+and plain text, which now has its own entry `extract_plain_text` (`.md` keeps `extract_text`, so
+its cache fingerprint does not move). One test per reader; each fails with the escape off.
+
+**Why.** Plan 0.8.1 session 5, owner's decision 3 (option 1). The passage splitter cuts a section
+on any line opening with one to six `#` and a space; a reader that writes its own headings meets
+one only as text. `text-formats`: the genomics manuscript's heading precision 0.94 → 1.00 (four
+R comment lines) and *Wealth of Nations* 0.95 → 0.97 (a transcriber's `# PRICES OF WHEAT`); five
+false headings gone, every other column of every file unchanged.
+
+**Rejected.** The PDF reader: its page text is markdown already, so telling its own heading mark
+from a printed `#` needs a check against the page's raw text, a riskier change to the reader every
+PDF goes through: left for 0.9.0 by the owner. Escaping only the text nodes
+that open a line in HTML: a node comes to open one once inline tags are unwrapped, so every node
+is escaped; a stray mid-line backslash costs less than a false heading.
+
+**Opens.** The PDF case (0.9.0). RTF and plain text are covered by unit tests only: the set has
+no file of either format (`text-formats.md`, next step 5).
 
 ## 2026-12-10 (2) — A table is no longer cut at its header rule
 

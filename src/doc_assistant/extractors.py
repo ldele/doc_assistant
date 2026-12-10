@@ -12,6 +12,7 @@ from urllib.parse import unquote, urlsplit
 
 import structlog
 from bs4 import BeautifulSoup
+from bs4.element import NavigableString
 
 log = structlog.get_logger(__name__)
 
@@ -792,6 +793,20 @@ def _is_equation_layout(table: Any) -> bool:
     return 2 * sum(1 for c in cells if c.find("math")) > len(cells)
 
 
+#: A line that opens with one to six ``#`` and a space: a markdown heading, and the line the
+#: passage splitter cuts a section on (``chunking.HEADING_MARKER``). A reader that writes its own
+#: headings (every one but Markdown's and the PDF reader's, whose page text is markdown already)
+#: finds such a line in the document's text only as text: an R or shell comment in a script, a
+#: numbered tag. Escaped as ``\#`` so it stays text; the cost is the backslash in a passage shown
+#: plainly (0.8.1 ingestion plan, decision 3).
+_BODY_HASH_LINE = re.compile(r"^([ \t]*)(#{1,6})(?=\s)", re.MULTILINE)
+
+
+def _escape_body_hashes(text: str) -> str:
+    """``text`` with the ``#`` mark that opens any of its lines escaped (``_BODY_HASH_LINE``)."""
+    return _BODY_HASH_LINE.sub(r"\1\\\2", text)
+
+
 def _soup_to_markdown(
     soup: BeautifulSoup, fmt: str = "html", tables: list[int] | None = None
 ) -> str:
@@ -837,6 +852,14 @@ def _soup_to_markdown(
         caption = table.find("caption")
         lead = " ".join(caption.get_text(" ").split()) + "\n" if caption else ""
         table.replace_with(f"\n{lead}{_table_block(rows, counter[0], fmt)}\n")
+    # Before the headings are written, so their own marks are never escaped. Every text node is
+    # escaped, not only those that open a line: a node can come to open one once the inline tags
+    # around it are unwrapped, and a mid-line backslash costs less than a false heading.
+    for string in soup.find_all(string=True):
+        if type(string) is NavigableString:
+            escaped = _escape_body_hashes(str(string))
+            if escaped != string:
+                string.replace_with(escaped)
     for level in range(1, 7):
         for tag in soup.find_all(f"h{level}"):
             for br in tag.find_all("br"):
@@ -1274,7 +1297,7 @@ def extract_docx(docx_path: Path) -> str:
             " ".join(line.split())
             for line in _docx_text(item._p, notes, boxes, pending).split("\n")
         ]
-        text = "\n".join(line for line in lines if line)
+        text = _escape_body_hashes("\n".join(line for line in lines if line))
         if text:
             own = item._p.xpath("./w:pPr/w:outlineLvl/@w:val")
             level = (
@@ -1315,7 +1338,7 @@ def extract_docx(docx_path: Path) -> str:
                     tables += 1
                     _add_table(parts, _table_block(rows, tables, "docx"))
                 else:
-                    parts.extend(cell for row in rows for cell in row if cell)
+                    parts.extend(_escape_body_hashes(c) for row in rows for c in row if c)
             elif el.tag == _W + "sdt":
                 # A content control: a template's fields, a cover page, or the generated contents
                 # page (its gallery says so), which is skipped like a contents line.
@@ -1341,11 +1364,12 @@ def extract_docx(docx_path: Path) -> str:
 
 
 def extract_rtf(rtf_path: Path) -> str:
-    """Extract rtf to markdown."""
+    """Extract rtf to markdown: striprtf's plain text, a line's opening ``#`` escaped
+    (``_escape_body_hashes``)."""
     from striprtf.striprtf import rtf_to_text
 
     text = rtf_path.read_text(encoding="utf-8", errors="ignore")
-    return str(rtf_to_text(text))  # type: ignore[no-untyped-call]
+    return _escape_body_hashes(str(rtf_to_text(text)))  # type: ignore[no-untyped-call]
 
 
 _ODF_TEXT = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
@@ -1547,7 +1571,7 @@ class _OdtReader:
         notes: list[tuple[str, str]] = []
         boxes: list[Any] = []
         lines = [" ".join(line.split()) for line in self.inline(el, notes, boxes).split("\n")]
-        text = "\n".join(line for line in lines if line)
+        text = _escape_body_hashes("\n".join(line for line in lines if line))
         if text:
             if level is not None:
                 self.styled += 1
@@ -1657,8 +1681,14 @@ def extract_odt(odt_path: Path) -> str:
 
 
 def extract_text(path: Path) -> str:
-    """Plain text or markdown -- read as-is."""
+    """Markdown -- read as-is."""
     return path.read_text(encoding="utf-8", errors="ignore")
+
+
+def extract_plain_text(path: Path) -> str:
+    """Plain text, read as it is but for a line's opening ``#``, escaped: in a file that is not
+    markdown it is text, never a heading (``_escape_body_hashes``)."""
+    return _escape_body_hashes(path.read_text(encoding="utf-8", errors="ignore"))
 
 
 # Dispatch table (excludes PDF which is special-cased)
@@ -1670,7 +1700,7 @@ _EXTRACTORS: dict[str, Callable[[Path], str]] = {
     ".odt": extract_odt,
     ".rtf": extract_rtf,
     ".md": extract_text,
-    ".txt": extract_text,
+    ".txt": extract_plain_text,
 }
 
 # All supported extensions (including PDF)

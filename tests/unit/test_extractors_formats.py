@@ -539,3 +539,94 @@ def test_extractor_name_follows_the_dispatch_branch():
     assert extractor_name(Path("page.html")) == "bs4"
     assert extractor_name(Path("notes.md")) == "verbatim"
     assert extractor_name(Path("mystery.xyz")) == "unknown"
+
+
+# --- A body line that opens with `#` stays text (0.8.1 ingestion plan, decision 3) -----------
+#
+# The passage splitter cuts a section on any line that opens with one to six `#` and a space
+# (`chunking.HEADING_MARKER`). A reader that writes its own headings meets such a line in a
+# document only as text: the R script printed in a manuscript gave four false headings, and the
+# passages under them took an R comment as their section. Every reader but Markdown's escapes it.
+
+COMMENT = "# load the data"
+
+
+def _headings(md: str) -> list[str]:
+    from doc_assistant.ingest.chunking import HEADING_MARKER
+
+    return [m.group(2).strip() for m in HEADING_MARKER.finditer(md)]
+
+
+def _assert_comment_is_text(md: str, heading: str) -> None:
+    assert "\\" + COMMENT in md, "the comment line lost its text or its escape"
+    assert heading in _headings(md), "the document's own heading is no longer a heading"
+    assert not any("load the data" in h for h in _headings(md)), "the comment reads as a heading"
+
+
+def test_the_escape_touches_only_a_mark_that_opens_a_line() -> None:
+    from doc_assistant.extractors import _escape_body_hashes
+
+    text = "# a\n  ## b\nissue #3 and # c\n#tag\n####### seven\n#"
+    assert _escape_body_hashes(text) == "\\# a\n  \\## b\nissue #3 and # c\n#tag\n####### seven\n#"
+
+
+def test_html_keeps_a_script_comment_as_text(tmp_path: Path) -> None:
+    path = tmp_path / "a.html"
+    path.write_text(
+        f"<html><body><h1>Script</h1><pre>x &lt;- 1\n{COMMENT}\ny &lt;- 2</pre></body></html>",
+        encoding="utf-8",
+    )
+    _assert_comment_is_text(extract_to_markdown(path), "Script")
+
+
+def test_epub_keeps_a_script_comment_as_text(tmp_path: Path) -> None:
+    path = _epub_with_chapter_markup(
+        tmp_path / "a.epub", f"<h1>Methods</h1><p><span>{COMMENT}</span></p><p>x = 1</p>"
+    )
+    _assert_comment_is_text(extract_to_markdown(path), "Methods")
+
+
+def test_docx_keeps_a_script_comment_as_text(tmp_path: Path) -> None:
+    from docx import Document as DocxDocument
+
+    doc = DocxDocument()
+    doc.add_heading("Script", level=1)
+    doc.add_paragraph(COMMENT)
+    doc.add_paragraph("x <- read.csv(path)")
+    doc.save(str(tmp_path / "a.docx"))
+    _assert_comment_is_text(extract_to_markdown(tmp_path / "a.docx"), "Script")
+
+
+def test_odt_keeps_a_script_comment_as_text(tmp_path: Path) -> None:
+    from odf.opendocument import OpenDocumentText
+    from odf.text import H, P
+
+    doc = OpenDocumentText()
+    doc.text.addElement(H(outlinelevel=1, text="Script"))
+    doc.text.addElement(P(text=COMMENT))
+    doc.text.addElement(P(text="x <- read.csv(path)"))
+    doc.save(str(tmp_path / "a.odt"))
+    _assert_comment_is_text(extract_to_markdown(tmp_path / "a.odt"), "Script")
+
+
+def test_rtf_keeps_a_script_comment_as_text(tmp_path: Path) -> None:
+    path = tmp_path / "a.rtf"
+    path.write_text(r"{\rtf1\ansi\deff0 " + COMMENT + r"\par x <- 1\par}", encoding="utf-8")
+    md = extract_to_markdown(path)
+    assert "\\" + COMMENT in md
+    assert _headings(md) == []
+
+
+def test_plain_text_keeps_a_script_comment_as_text(tmp_path: Path) -> None:
+    path = tmp_path / "a.txt"
+    path.write_text(f"{COMMENT}\nx <- 1\n", encoding="utf-8")
+    md = extract_to_markdown(path)
+    assert "\\" + COMMENT in md
+    assert _headings(md) == []
+
+
+def test_markdown_keeps_its_headings(tmp_path: Path) -> None:
+    """The one reader whose `#` is the author's own heading mark: read as it is."""
+    path = tmp_path / "a.md"
+    path.write_text(f"{COMMENT}\n\nBody.\n", encoding="utf-8")
+    assert _headings(extract_to_markdown(path)) == ["load the data"]

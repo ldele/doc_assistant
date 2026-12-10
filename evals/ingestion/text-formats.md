@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-08 (DOCX italic subsections: headings 0.78 to 0.84); 2026-12-08 (EPUB contents pages left out: furniture 0.80 to 0.64); 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
+<!-- status: active · updated: 2026-12-10 (a body line opening with `#` stays text: five false headings gone); 2026-12-08 (DOCX italic subsections: headings 0.78 to 0.84); 2026-12-08 (EPUB contents pages left out: furniture 0.80 to 0.64); 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
 
 # Text formats — HTML, EPUB, DOCX, ODT
 
@@ -31,7 +31,14 @@ is never changed (ADR-043).
   (ADR-072, point 3).
 - **ODT** (odfpy). The body is walked in order with the same rules as DOCX: headings by outline
   level or style, every run, lists, tables, notes after their paragraph.
-- **Markdown and plain text** are read as they are. **RTF** goes through striprtf.
+- **Markdown** is read as it is. **Plain text** too, and **RTF** through striprtf, both with the
+  escape below.
+
+In every reader but Markdown's, a line of the document's text that opens with one to six `#` and
+a space is escaped (`\#`): the passage splitter would otherwise cut a section there, and a
+reader that writes its own headings meets such a line only as text, a script's comment or a
+transcriber's label (`extractors._escape_body_hashes`). The cost is the backslash in a passage
+shown as plain text. The PDF reader's page text is markdown already and is not escaped.
 
 ## How it is measured
 
@@ -94,6 +101,12 @@ took every italic short line also turned nine of the HardwareX template's italic
 into headings (its precision 0.96 → 0.69); requiring a plain paragraph after the line took them
 all back out and lost none of the manuscript's 46 subsections.
 
+**After the `#` escape, 2026-12-10**, all 32 files: two files moved, both on heading precision
+only, five false headings gone. The genomics manuscript **0.94 → 1.00** (the four comment lines
+of the R script it prints are text again) and Gutenberg's *Wealth of Nations* **0.95 → 0.97** (a paragraph the transcriber
+wrote as `# PRICES OF WHEAT`). Format means DOCX 0.906 → 0.912 and EPUB 0.972 → 0.975, both
+still 0.91 and 0.97 at two decimals; every other column of every file unchanged.
+
 **How it got here.** Before the 2026-12-07 reader work (`9d4b14b`) the same set scored, among
 others: ODT body 0.28 and headings 0.00 (KI-103: the reader kept only the text directly inside a
 paragraph), HTML and EPUB grids 0.00 (tables flattened a cell to a line), HTML furniture 0.46
@@ -124,9 +137,6 @@ before and after run so far it moved the same way as the full set on every colum
   rule only fires in a document with no heading style at all. Three files: a genomics manuscript
   (1 of 12 headings), the IPBES summary for policymakers (none of its front-matter labels and
   section heads) and the GOV.UK form (1 of 3).
-- **A body line that starts with `#` and a space reads as a heading.** The manuscript with no
-  heading style prints an R script whose comment lines start that way: four false headings, and
-  the passages under them get an R comment as their section. No reader escapes the mark today.
 - **A bold heading over 14 words is missed**: the same manuscript's Appendix 1 and 4 titles (16
   and 24 words).
 - **Grids in DOCX 0.89, ODT 0.70.** The tables not found as grids are two-column tables with a
@@ -165,7 +175,8 @@ In the order the scores rank them (the cleaning plan, local `docs/plans/`):
 2. ~~Italic subsections in a document with no heading style~~: done 2026-12-08, DOCX headings
    0.78 → 0.84, precision 0.89 → 0.91. The ODT reader has the bold-line rule but not this one
    (no ODT in the set needs it).
-3. A body line starting with `#`: keep it from reading as a heading (four false headings).
+3. ~~A body line starting with `#`~~: done 2026-12-10, escaped in every reader but Markdown's;
+   five false headings gone (the manuscript's four, one in *Wealth of Nations*).
 4. Bold-line headings in mixed documents, on the three files above, watching heading precision.
 5. The ten pending files, then re-run the full set; add a Markdown, a plain-text (non-UTF-8) and
    an RTF file to the set, with notes, so every supported format is measured.

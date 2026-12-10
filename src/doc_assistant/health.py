@@ -31,7 +31,8 @@ SCRAP_CHARS = 200
 #: fires on failure, not on sparseness.
 SPARSE_PAGE_CHARS = 500
 
-#: Formats whose extraction is a read, not a conversion (``extractors.extract_text``). There is no
+#: Formats whose extraction is a read, not a conversion (``extractors.extract_text`` and
+#: ``extract_plain_text``, which only escapes a line's opening ``#``). There is no
 #: container for text to be lost from, so a short file is short — never broken.
 VERBATIM_FORMATS = frozenset({"txt", "md"})
 

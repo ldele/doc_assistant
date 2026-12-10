@@ -9,6 +9,7 @@ image, and the same line drawn as text over it.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pymupdf
@@ -47,7 +48,7 @@ def _scan_with_text_layer(path: Path, *, layer: bool = True) -> Path:
 
 
 _needs_tesseract = pytest.mark.skipif(
-    pymupdf.get_tessdata() is None, reason="Tesseract is not installed: no OCR runs"
+    extractors.tesseract_data() is None, reason="Tesseract is not installed: no OCR runs"
 )
 
 
@@ -89,8 +90,36 @@ def test_drawn_text_is_legible_and_an_invisible_layer_is_replaced(tmp_path: Path
     assert len(legible) == 2 and not replaced
 
 
+def _no_tesseract() -> str:
+    """``pymupdf.get_tessdata`` without Tesseract: it raises, it never returns None."""
+    raise RuntimeError("No tessdata specified and Tesseract is not installed")
+
+
+@pytest.fixture
+def fresh_tesseract_lookup() -> Iterator[None]:
+    extractors.tesseract_data.cache_clear()
+    yield
+    extractors.tesseract_data.cache_clear()
+
+
+@pytest.mark.usefixtures("fresh_tesseract_lookup")
 def test_without_tesseract_no_ocr_function_is_passed(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(pymupdf, "get_tessdata", lambda: None)
+    monkeypatch.setattr(pymupdf, "get_tessdata", _no_tesseract)
     assert _ocr_options() == {}
+    extractors.tesseract_data.cache_clear()
     monkeypatch.setattr(pymupdf, "get_tessdata", lambda: "tessdata/")
     assert _ocr_options() == {"ocr_function": extractors._ocr_beside_text_layer}
+
+
+@pytest.mark.usefixtures("fresh_tesseract_lookup")
+def test_a_digital_pdf_is_read_on_a_machine_without_tesseract(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pymupdf, "get_tessdata", _no_tesseract)
+    doc = pymupdf.open()
+    page = doc.new_page()
+    for i, line in enumerate(LINES):
+        page.insert_text((72, 100 + 20 * i), line, fontsize=11)
+    doc.save(tmp_path / "digital.pdf")
+    text = extract_pdf_pymupdf(tmp_path / "digital.pdf")
+    assert all(line in text for line in LINES), text

@@ -1,5 +1,6 @@
 """Format-specific extractors. Each returns markdown text."""
 
+import functools
 import itertools
 import posixpath
 import re
@@ -199,13 +200,29 @@ def _ocr_beside_text_layer(
     page.show_pdf_page(page.rect, ocr, 0)
 
 
+@functools.cache
+def tesseract_data() -> str | None:
+    """Tesseract's language folder, or None when Tesseract is not installed. Looked up once per
+    process: each lookup starts two shell commands.
+
+    ``pymupdf.get_tessdata`` never returns None: without Tesseract it raises ``RuntimeError``.
+    Testing it for None failed every PDF on a machine without Tesseract (0.8.1's clean-machine run,
+    2026-12-10), and only there: the build box has Tesseract and the unit test faked the call.
+    """
+    import pymupdf
+
+    try:
+        found: str | None = pymupdf.get_tessdata()  # type: ignore[no-untyped-call]
+    except RuntimeError:
+        return None
+    return found or None
+
+
 def _ocr_options() -> dict[str, Any]:
     """The OCR arguments for ``pymupdf4llm.to_markdown``: :func:`_ocr_beside_text_layer` when
     Tesseract is installed; nothing otherwise, so a machine without it reads as before (no OCR,
     and PyMuPDF4LLM's other page handling unchanged)."""
-    import pymupdf
-
-    if pymupdf.get_tessdata() is None:  # type: ignore[no-untyped-call]
+    if tesseract_data() is None:
         return {}
     return {"ocr_function": _ocr_beside_text_layer}
 

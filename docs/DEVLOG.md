@@ -48,6 +48,29 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-10 (5) — Every PDF reads again on a machine without Tesseract
+
+**What.** `extractors.tesseract_data()` asks PyMuPDF for Tesseract's language folder once per
+process and treats its `RuntimeError` as "not installed"; `_ocr_options` and the OCR tests' skip
+condition use it. New test: a digital PDF read with the lookup raising, as it does without
+Tesseract.
+
+**Why.** `pymupdf.get_tessdata` never returns None: without Tesseract it raises. `f1340b9` tested
+it for None, so on a machine without Tesseract every PDF failed with "No tessdata specified and
+Tesseract is not installed". 0.8.1's second clean-machine run (the engine starting now) had all
+three seeded papers fail to index. This box has Tesseract and the unit test faked the call with
+`lambda: None`, so nothing local saw it. CI did: the skip condition raised while the file loaded,
+and CI has been red on that since `f1340b9`, three pushes, unread. With the fix, HEAD's reader
+fails on a public paper with the lookup faked absent and the fixed one reads it; the three RG-012
+papers read the same with and without Tesseract, except two image pages OCR fills when present.
+The cache drops two shell commands per PDF.
+
+**Rejected.** Calling the lookup per PDF, as before: installing Tesseract while the app runs
+would take effect without a restart, at two shell starts for every document of a large library.
+
+**Opens.** A rebuild and RG-012 again. Preflight does not read CI's state; a red CI reached the
+release build unnoticed.
+
 ## 2026-12-10 (4) — The frozen engine carries the VC++ runtime part torch 2.14 needs
 
 **What.** `scripts/doc_assistant_api.spec` bundles `vcruntime140_threads.dll` from System32 beside

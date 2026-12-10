@@ -18,6 +18,7 @@ Runbook: ``docs/desktop-packaging.md``.
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -78,6 +79,24 @@ def do_check() -> None:
     print("Run without --check to freeze (slow; needs PyInstaller + a CPU-synced venv).")
 
 
+def check_imports_resolve(backend: Path) -> None:
+    """Stop when a bundled binary imports a DLL that is neither bundled nor part of Windows: the
+    engine would start on this box and die on a clean one (0.8.1's RG-012, ``pe_imports``)."""
+    if sys.platform != "win32":
+        return
+    from scripts.pe_imports import unresolved_imports, windows_provides
+
+    system32 = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"
+    missing = unresolved_imports(backend, windows_provides(system32))
+    if missing:
+        lines = [f"  {dll} <- {', '.join(users[:3])}" for dll, users in sorted(missing.items())]
+        raise SystemExit(
+            "Bundled binaries import DLLs a clean Windows lacks; bundle them in the spec:\n"
+            + "\n".join(lines)
+        )
+    print("[OK] every bundled binary's imports resolve on a clean Windows")
+
+
 def do_build() -> None:
     target_triple()  # rustc must be present: tauri build needs it next
     check_cpu_torch()
@@ -92,6 +111,7 @@ def do_build() -> None:
         shutil.rmtree(BACKEND_DIR)
     shutil.copytree(produced, BACKEND_DIR)
     print(f"[OK] backend copied to {BACKEND_DIR}")
+    check_imports_resolve(BACKEND_DIR)
     print("Next: `npx tauri build` (in apps/desktop) ships it as a bundle resource.")
 
 

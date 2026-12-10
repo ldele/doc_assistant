@@ -48,6 +48,29 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-10 (4) — The frozen engine carries the VC++ runtime part torch 2.14 needs
+
+**What.** `scripts/doc_assistant_api.spec` bundles `vcruntime140_threads.dll` from System32 beside
+the rest of the Visual C++ runtime, and stops the freeze if the build box lacks it. A new
+`scripts/pe_imports.py` reads each bundled binary's import table and names any DLL neither bundled
+nor part of Windows (System32 without the VC++ runtime); `build_sidecar` runs it after the freeze
+and preflight's `backend_contents` fails on it. Six tests on PE files built in the test.
+
+**Why.** 0.8.1's RG-012 run (built from `45cc823`): installed in 55 s, then no `/api/health` in
+600 s. Started by hand in the sandbox, the engine died at import with `WinError 126` on
+`torch\lib\shm.dll`: torch 2.14.1's `torch_cpu.dll` imports `VCRUNTIME140_THREADS.dll`, which
+this box has from a redistributable and a clean Windows does not; torch 2.12 (0.8.0) did not
+import it. The same engine started in seconds on this box. A scan of all 406 binaries found that
+DLL and nothing else.
+
+**Rejected.** Torch back to 2.12: it was raised on 2026-11-28 to clear pip-audit advisories.
+Installing the VC++ redistributable from the installer: a second installer with its own prompts
+and admin rights, for one 38 KB file the runtime allows to be shipped beside the app.
+
+**Opens.** A rebuild from the fix's commit and RG-012 again. The scan approximates a clean
+Windows by this box's System32 minus the VC++ runtime; another vendor's DLL installed system-wide
+would still pass it.
+
 ## 2026-12-10 (3) — A body line opening with `#` stays text
 
 **What.** `extractors._escape_body_hashes` escapes the `#` mark (`\#`) that opens a line of a

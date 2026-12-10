@@ -368,9 +368,23 @@ def _tree_mib(folder: Path) -> float:
     return sum(f.stat().st_size for f in folder.rglob("*") if f.is_file()) / 1024 / 1024
 
 
+def _unresolved_backend_imports() -> dict[str, list[str]]:
+    """The backend's imported DLLs a clean Windows lacks (``scripts.pe_imports``); empty off
+    Windows, where there is no System32 to compare with."""
+    if sys.platform != "win32":
+        return {}
+    import os
+
+    from scripts.pe_imports import unresolved_imports, windows_provides
+
+    system32 = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"
+    return unresolved_imports(BACKEND, windows_provides(system32))
+
+
 def check_backend_contents() -> Check:
     """The frozen backend folder holds what extraction and retrieval read at run time (KI-34):
-    every ``BACKEND_REQUIRED`` path, YAML files in PyMuPDF's layout folder, and enough bytes."""
+    every ``BACKEND_REQUIRED`` path, YAML files in PyMuPDF's layout folder, every DLL its binaries
+    import (bundled or part of Windows), and enough bytes."""
     if not BACKEND_EXE.is_file():
         return Check("backend_contents", SKIP, "no backend")
     missing = [rel for rel in BACKEND_REQUIRED if not (BACKEND / rel).is_dir()]
@@ -383,6 +397,15 @@ def check_backend_contents() -> Check:
             FAIL,
             f"missing from the backend: {', '.join(missing)} — a bundle was dropped",
             ["KI-34: collect_all('fitz') without 'pymupdf' lost these files and broke every PDF"],
+        )
+    unresolved = _unresolved_backend_imports()
+    if unresolved:
+        return Check(
+            "backend_contents",
+            FAIL,
+            "bundled binaries import DLLs a clean Windows lacks: " + ", ".join(sorted(unresolved)),
+            [f"{dll} <- {', '.join(users[:3])}" for dll, users in sorted(unresolved.items())]
+            + ["0.8.1's RG-012: torch_cpu.dll needed VCRUNTIME140_THREADS.dll; the engine died"],
         )
     mib = _tree_mib(BACKEND)
     if mib < BACKEND_MIN_MIB:

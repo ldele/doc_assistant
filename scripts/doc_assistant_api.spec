@@ -56,6 +56,22 @@ for pkg in (
     binaries += pkg_binaries
     hiddenimports += pkg_hidden
 
+# The parts of the Visual C++ runtime PyInstaller does not take from System32 by itself, the way
+# it takes vcruntime140.dll and msvcp140.dll. torch 2.14's torch_cpu.dll imports
+# VCRUNTIME140_THREADS.dll, which a clean Windows does not have: the 0.8.1 clean-machine run's
+# engine died at import (WinError 126 on torch\lib\shm.dll). Bundled beside the rest of the
+# runtime; without it the freeze stops rather than ship an engine that cannot start.
+# `build_sidecar` then checks every bundled binary's imports (scripts/pe_imports.py).
+_SYSTEM32 = os.path.join(os.environ.get("SYSTEMROOT", "C:\\Windows"), "System32")
+for _dll in ("vcruntime140_threads.dll",):
+    _path = os.path.join(_SYSTEM32, _dll)
+    if not os.path.isfile(_path):
+        raise SystemExit(
+            f"{_dll} is not in {_SYSTEM32}: install the Visual C++ 2015-2022 redistributable "
+            "on the build box, then freeze again."
+        )
+    binaries.append((_path, "."))
+
 # Our own packages + uvicorn's string-loaded impls.
 hiddenimports += collect_submodules("doc_assistant")
 hiddenimports += collect_submodules("apps")

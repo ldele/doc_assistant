@@ -180,7 +180,7 @@ on the host: `python -m scripts.release_preflight` re-reads each `turn-N-result.
 watches the sandbox. `tests/unit/test_rg012_harness.py` pins the text contract between the two —
 the log lines and file names the script writes and the preflight reads — and the ASCII rule below.
 
-**Seven traps this harness exists to avoid — every one of them cost a run:**
+**Eight traps this harness exists to avoid — every one of them cost a run:**
 1. **ASCII only, in both the `.ps1` and the `.wsb`.** Windows PowerShell 5.1 reads a UTF-8-no-BOM
    file as ANSI, so one em-dash breaks parsing *before anything logs* — which is what the two
    historical "LogonCommand never fires" reports actually were. The test suite now byte-checks
@@ -214,6 +214,13 @@ the log lines and file names the script writes and the preflight reads — and t
    600 s health timeout (0.8.0's first run on 2026-11-26: 157 registered, 158 on disk). The harness
    now points the registry at the one version folder on disk before it installs, and logs
    `webview2: …`; a real machine updates both together.
+8. **The build box has DLLs a clean Windows lacks.** torch 2.14's `torch_cpu.dll` imports
+   `VCRUNTIME140_THREADS.dll`, which a Visual C++ redistributable puts in System32 and PyInstaller
+   does not collect the way it collects `vcruntime140.dll`. The build started here and its engine
+   died at import on the clean box (0.8.1's first run, 2026-12-10: no `/api/health` in 600 s,
+   `WinError 126` on `torch\lib\shm.dll`). The spec now bundles it, and `build_sidecar` and
+   preflight's `backend_contents` read every bundled binary's imports (`scripts/pe_imports.py`)
+   and fail on one that is neither bundled nor part of Windows.
 
 **Tier 2 needs an answer engine the sandbox can reach.** It uses the host's Ollama over the Default
 Switch address (`172.29.224.1` once, `172.27.48.1` on 2026-11-04: read it from

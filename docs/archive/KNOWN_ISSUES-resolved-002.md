@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-09 · class: disposable -->
+<!-- status: archived · updated: 2026-12-10 · class: disposable -->
 
 # KNOWN ISSUES — resolved (archive 002)
 
@@ -1127,3 +1127,33 @@ at 0 documents.
 **Fixed 2026-12-09:** `_read_index` reads the library's documents first; a hash
 the library does not hold neither counts nor takes a `top_docs` slot (DEVLOG 2026-12-09 (3), two
 tests in `tests/unit/test_definitions.py`). Committed in `80a9b87`.
+
+## KI-102 — a PDF whose text layer prints every line twice: its references heading is not found, and a re-run would drop its stored list — **FIXED 2026-12-10** in `f1340b9` (filed 2026-12-03)
+
+*Archived without the details of the owner's library (the document, its counts, its text).*
+
+**What happened.** One scanned book in the owner's library read every phrase twice in its cached
+markdown (`## References **References**`, each reference's opening repeated). The reference
+parser found no heading and read none; *Re-run… > References* replaces the stored rows wholesale,
+so a re-run would have left the document with no list.
+
+**Piece (2), built 2026-12-03 (`901fdf8`):** the re-run counts the rows it replaces and warns *N
+references found, where M were stored before*, on the record, the re-run's row and the Library
+summary.
+
+**Cause, found 2026-12-10:** not two layers in the file. The PDF holds one drawn text layer over a
+scanned page image; PyMuPDF4LLM judges the page a scan and runs Tesseract on a copy with the
+legible text removed, but the words are still in the image, so OCR added a second copy.
+
+**Fix (`f1340b9`, DEVLOG 2026-12-10, plan 0.8.1 session 3b):** our own OCR callback, the library's
+steps plus one: on a scan, the drawn text layer is painted white on the copy before OCR reads it.
+A page is a scan when at least 0.8 of its drawn text lies over images; measured on the library and
+the public PDFs, a scan's pages sit at 1.0 and a digital paper's at 0.61 at most. Ungated, the mask
+changed 57 digital pages and moved one public paper's paragraph into its figure, so every other
+page takes the library's own path and the public PDFs read as before. The reference heading also
+takes one stray OCR mark either side. The document reads once and its list is found again; it
+reaches a library at its next re-read (the PDF fingerprint changed).
+
+**What keeps it fixed:** the gate `_SCAN_TEXT_OVER_IMAGE_MIN` and the tests in
+`tests/unit/test_extractor_ocr_beside_text_layer.py` (a made scan reads each line once; one with
+no text layer is still OCR'd; a figure's label does not trigger the mask).

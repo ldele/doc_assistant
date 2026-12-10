@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (created: the table finder measured at 5ef6ae4 with the scorers and truth moved into the repository) · class: living -->
+<!-- status: active · updated: 2026-12-10 (a table is no longer cut at its header rule: U09 and U08 re-measured); 2026-12-07 (created: the table finder measured at 5ef6ae4 with the scorers and truth moved into the repository) · class: living -->
 
 # PDF tables
 
@@ -57,12 +57,12 @@ table) and read after it ran, so it is **not blind** and checks those pages only
 
 ## Results
 
-**At `5ef6ae4`, 2026-12-07**, one run (the finder is deterministic), 39 papers in about 30
-seconds:
+**At 2026-12-10**, after the header-rule fix (below), one run (the finder is deterministic), 39
+papers in about 10 seconds:
 
 | Set (papers) | Pieces | Boxed | Kept | Set aside | Extra boxes | False tables | Captions owning no table |
 |---|---|---|---|---|---|---|---|
-| First unseen set (12) | 86 | 85 | 85 | 0 | 1 | 0 | 9 |
+| First unseen set (12) | 86 | 85 | 85 | 0 | 3 | 0 | 7 |
 | Second unseen set (12) | 44 | 43 | 43 | 0 | 4 | 0 | 3 |
 | Eval pages, not blind (15) | 27 | 25 | 25 | 0 | 3 | – | 5 |
 
@@ -72,9 +72,18 @@ seconds:
 | Second unseen set (6 grids) | 133 | 137 |
 | All 15 grids (the unit test's floor is 374) | 387 | 391 |
 
-**Against the XML** (18 papers): 98 of 102 tables found; cell recall 0.92 (5,318 of 5,751),
-precision 0.94; shape equal on 79 of 86 tables found in one piece; no kept table shares no cell
+**Against the XML** (18 papers): 99 of 102 tables found; cell recall 0.95 (5,472 of 5,751),
+precision 0.95; shape equal on 79 of 85 tables found in one piece; no kept table shares no cell
 with an XML table.
+
+**The header-rule fix, 2026-12-10** (against `5ef6ae4`'s run, identical papers). Two changes:
+a single wide line among a table's rows, with rows as its neighbours, is the table's own label and
+no longer ends the table at its header rule; and rows of figures lined up with the heads, with no
+foot rule, end at the note set straight under them instead of being dropped. Only two papers
+moved: U09 from 221 to 305 of its 307 XML cells (its Table 1 whole), U08 from 518 to 588 of 638
+(the main parts of its Tables 7 and 9, which now come in two pieces each: 2 extra boxes). XML
+cell recall 0.92 to 0.95; boxed pieces, the 15 grids (387 of 391) and the quick subset unchanged;
+lonely captions 12 to 10.
 
 By table style, second set (12 papers):
 
@@ -89,8 +98,8 @@ By table style, second set (12 papers):
 papers (ADR-071): the third version boxed 34 of the first set's 86 pieces and placed 168 of 254
 cells; the fourth boxed 42 of the second set's 44 pieces and placed 115 of 137 cells. Version 5
 (built 2026-11-30) and the fixes of 2026-12-01 to 12-04 (continued tables, tables with no foot
-rule, a cell on two lines, a table's own foot rule, stacked values) were made after reading these
-papers, so **today's numbers on them are fitted**, not blind.
+rule, a cell on two lines, a table's own foot rule, stacked values) and of 2026-12-10 (the header
+rule) were made after reading these papers, so **today's numbers on them are fitted**, not blind.
 
 **The quick subset** (`--quick`, 8 papers, about 9 seconds): 68 of 69 pieces, 8 of 8 on the
 eval pages, 163 of 163 cells, 60 of 61 XML tables, cell recall 0.96.
@@ -99,15 +108,15 @@ eval pages, 163 of 163 cells, 60 of 61 XML tables, cell recall 0.96.
 
 **Of the finder**, by what the scores show:
 
-- **A table cut at its header rule.** U09's Table 1 is boxed as its four header rows; its 20 body
-  rows are lost (XML cell recall 0.01). The piece count calls it found; only the XML shows it.
-  U08's Tables 5, 7 and 9 lose part of their cells the same way or across a page (0.40 to 0.61).
+- **A table in two pieces on one page.** U08's Tables 7 and 9 are each a table and a sub-table
+  of detailed results, one table in the XML: the finder boxes both, as two tables. U08's Table 5
+  still loses most of its cells across a page (0.40).
 - **Missed pieces:** the table printed sideways (V08); a long table's middle page (U10 p. 108);
   on the eval pages, a table of example passages (DPR p. 13) and a table of image questions
   (relation networks p. 14), both with sentence-sized cells.
-- **Too many boxes** (5 extra): V05 pp. 8 and 9 hold two table pieces each and get four boxes
-  each; U07 p. 10 gets one box too many.
-- **Captions owning no table** (12): 7 are eLife's *Continued on next page* lines, whose table
+- **Too many boxes** (7 extra): V05 pp. 8 and 9 hold two table pieces each and get four boxes
+  each; U07 p. 10 gets one box too many; U08 pp. 9 and 10 (above).
+- **Captions owning no table** (10): 7 are eLife's *Continued on next page* lines, whose table
   piece is boxed, so record noise; the others sit on pages whose table was cut short or missed.
 - **Merged cells** land in one column; **unruled tables** and **scans** are not read at all, and
   the set holds too few of them to measure.
@@ -126,17 +135,16 @@ eval pages, 163 of 163 cells, 60 of 61 XML tables, cell recall 0.96.
 
 ## What could improve
 
-- **Carry on past a header rule** when the rows below line up with the header's columns, instead
-  of ending the table there (U09; U08 in part).
-- **Join two boxes under one caption** on one page when their columns line up (V05, U07).
+- **Join two boxes under one caption** on one page when their columns line up (V05, U07, U08).
+- **A long table whose cells wrap** on every line can leave no gap common to its rows, and is
+  read as one column and dropped (seen outside this set, 2026-12-10).
 - **Sideways tables:** read a page whose words run vertically as rotated.
 - **Unruled tables:** columns of aligned numbers under a caption, with no rule; the set needs
   examples first.
 
 ## Next steps
 
-1. The header-rule fix, measured on XML cell recall (U09 and U08 must rise; the 15 grids and the
-   unit test's floor must not fall).
+1. ~~The header-rule fix~~ (done 2026-12-10, above).
 2. A third unseen set, truthed and frozen before the finder runs, for a blind number again,
    picked by the same rule from new sources.
 3. A person checks a sample of the truth (a few pages per publisher) and records what changed.

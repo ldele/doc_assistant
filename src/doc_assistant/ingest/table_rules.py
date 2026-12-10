@@ -74,6 +74,8 @@ _TABLE_CAPTION = re.compile(TABLE_CAPTION_PATTERN)
 _CAPTION = re.compile(CAPTION_PATTERN)
 _NUMERIC = re.compile(NUMERIC_PATTERN)
 _PAGE_GATE = re.compile(PAGE_GATE_PATTERN)
+# A cell that opens with a figure: a number, signed or bounded (`< 0.001`, `-0.25`, `12.3 (4.1)`).
+_FIGURE = re.compile(r"^[<>~±" + _MINUS + _DASHES + r"]?\s?\d")
 
 #: A stroke thinner than this (points) is a rule, not a frame or a fill.
 RULE_THICKNESS = 3.0
@@ -337,6 +339,53 @@ def _prose_between(
     return False
 
 
+def _prose_ends_stretch(
+    between: Sequence[list[Word]],
+    x0: float,
+    x1: float,
+    down: Sequence[Rule],
+    cuts: Sequence[float] = (),
+) -> bool:
+    """Running text between two rules, so they are not one table's: as :func:`_prose_between`,
+    except that a single wide line whose neighbours are rows is a table's own long label
+    (`Alcohol consumption (standard drinks with 10 g ...)` among its body rows), not a page's
+    text. Without that, a table whose body holds such a label ended at its header rule and lost
+    every row below it. A row is a line of two cells or more
+    that is not itself running text. The neighbours are the nearest lines above and below that
+    are not a short one-cell fragment (`M(SD)`, a label's second line), and they lie between the
+    same two rules (``cuts`` are the page's rules inside the stretch): a paragraph's line has
+    another line of running text beside it, and a note under one table and the next table's rows
+    do not make a label."""
+    lines = [
+        inside
+        for ws in between
+        if (inside := [w for w in ws if x0 - 3 <= w[0] and w[2] <= x1 + 3])
+    ]
+    row = [
+        len(_split_cells(ws, down)) >= 2 and not _prose_between([ws], x0, x1, down) for ws in lines
+    ]
+    prose = [_prose_between([ws], x0, x1, down) for ws in lines]
+    part = [sum(c < (ws[0][1] + ws[0][3]) / 2 for c in cuts) for ws in lines]
+
+    def neighbour_is_row(i: int, step: int) -> bool:
+        j = i + step
+        while 0 <= j < len(lines) and part[j] == part[i]:
+            if row[j] or prose[j]:
+                return row[j]
+            j += step  # a one-cell fragment
+        return False
+
+    for i, ws in enumerate(lines):
+        if not prose[i]:
+            continue
+        label = (
+            len(_split_cells(ws, down)) == 1 and neighbour_is_row(i, -1) and neighbour_is_row(i, 1)
+        )
+        if not label:
+            return True
+    return False
+
+
 def _header_above(words: Sequence[Word], box: Box, down: Sequence[Rule]) -> list[Word]:
     """Lines just above the top rule that look like column heads: two cells or more, inside the
     table's width, close to what is below, and not a caption."""
@@ -362,6 +411,7 @@ def _open_foot(
     box: Box,
     rules: Sequence[Rule],
     down: Sequence[Rule],
+    across: Sequence[Rule] = (),
 ) -> Box:
     """A box whose last rule is not its foot, carried down over the rows below it: the lines
     inside the box's width that follow at the table's own line spacing, up to a wider gap, a
@@ -371,7 +421,13 @@ def _open_foot(
 
     Returned unchanged when fewer than two rows follow, or when the rows run straight into
     running text with no gap: a table stands off the text after it, a passage set in columns
-    does not."""
+    does not. Except when every row so far splits into as many cells as the line just above the
+    last rule (two or more) and holds a figure after its first cell (`1.39 (1.18-1.63)`): rows of
+    figures lined up with the table's heads are the table's, and the running text straight under
+    them is its note (`Detailed results: ...`), so the box ends at the last row, unless a rule
+    of ``across`` crosses the box's width among those rows, as an outer table's foot under an
+    inner box does. Rows of words are left out: a table of example passages starts the same way
+    and runs on as text."""
     x0, top, x1, bottom = box
     last = [
         ws
@@ -381,7 +437,8 @@ def _open_foot(
     ]
     if not last or len(last) > HEAD_LINES:
         return box
-    edge, rows = bottom, 0
+    heads = len(_split_cells([w for w in last[-1] if x0 - 4 <= w[0] and w[2] <= x1 + 4], down))
+    edge, rows, aligned = bottom, 0, heads >= 2
     for t, b, ws in lines:
         if (t + b) / 2 <= bottom:
             continue
@@ -394,10 +451,18 @@ def _open_foot(
         if t - edge > OPEN_FOOT_GAP * (b - t) or _CAPTION.match(" ".join(w[4] for w in inside)):
             break
         if _prose_between([inside], x0, x1, down):
+            crossed = any(
+                bottom < y < edge and a <= x0 + RULE_ALIGN and x1 - RULE_ALIGN <= b
+                for y, a, b in across
+            )
+            if rows >= 2 and aligned and not crossed:
+                break
             return box
-        if len(rules) > 2 and len(_split_cells(inside, down)) < 2:
+        cells = _split_cells(inside, down)
+        if len(rules) > 2 and len(cells) < 2:
             break
-        edge, rows = b, rows + 1
+        figure = any(_FIGURE.match(c[2]) for c in cells[1:])
+        edge, rows, aligned = b, rows + 1, aligned and len(cells) == heads and figure
     return (x0, top, x1, edge) if rows >= 2 else box
 
 
@@ -443,9 +508,10 @@ def _boxes(p: _Page) -> list[tuple[Box, list[Word], list[Rule]]]:
             gy, gx0, gx1 = g[-1]
             if abs(gx0 - x0) < RULE_ALIGN and abs(gx1 - x1) < RULE_ALIGN:
                 between = [ws for t, b, ws in lines if gy < (t + b) / 2 < y]
+                cuts = [c for c, _, _ in across if gy < c < y]
                 if (
                     not _caption_between(between, x0, x1)
-                    and not _prose_between(between, x0, x1, down)
+                    and not _prose_ends_stretch(between, x0, x1, down, cuts)
                     and y - gy < MAX_TABLE_SHARE * p.page.rect.height
                 ):
                     g.append((y, x0, x1))
@@ -459,7 +525,7 @@ def _boxes(p: _Page) -> list[tuple[Box, list[Word], list[Rule]]]:
         if len(g) < 2:
             continue
         box: Box = (min(s[1] for s in g), g[0][0], max(s[2] for s in g), g[-1][0])
-        box = _open_foot(lines, box, g, down)
+        box = _open_foot(lines, box, g, down, across)
         if _is_chart(ink, box):
             continue
         inside = [

@@ -485,3 +485,72 @@ def test_a_box_edge_is_compared_in_single_precision() -> None:
     ink = table_rules._Ink([], [], [(start, 0.5)] * table_rules.CHART_STROKES, [])
     assert not pymupdf.Rect(box).contains(pymupdf.Point(start, 0.5))
     assert not table_rules._is_chart(ink, box)
+
+
+# --- a table cut at its header rule (plan 0.8.1 session 4) ----------------------------------- #
+
+LABEL = "Alcohol consumption in standard drinks of ten grams a day, mean and range"
+
+
+def test_a_long_label_among_the_rows_does_not_end_the_table_at_its_header_rule(
+    page: pymupdf.Page,
+) -> None:
+    page.insert_text((X0, 100), "Table 1: Sample characteristics.", fontsize=9)
+    _rule(page, 110)
+    _row(page, 122, ["Variable", "Female", "Male"])
+    _rule(page, 126)
+    _row(page, 138, ["Age", "69.9", "71.4"])
+    _row(page, 150, ["BMI", "24.9", "26.3"])
+    page.insert_text((X0, 162), LABEL, fontsize=9)  # one wide line: a label, not page text
+    _row(page, 174, ["Baseline", "1.50", "1.73"])
+    _row(page, 186, ["Follow-up", "1.28", "1.28"])
+    _rule(page, 190)
+    found = table_rules.find_on_page(page)
+    assert len(found.tables) == 1
+    rows = found.tables[0].rows
+    assert rows[0] == ["Variable", "Female", "Male"]
+    assert rows[-1] == ["Follow-up", "1.28", "1.28"]
+
+
+def test_a_paragraph_with_gapped_lines_between_a_page_rule_and_a_table_is_not_taken_in(
+    page: pymupdf.Page,
+) -> None:
+    _rule(page, 60)  # the page's header rule, as wide as the table
+    gapped = ("where x is the input", "(1)")  # a line with a wide gap: two cells
+    page.insert_text((X0, 72), gapped[0], fontsize=9)
+    page.insert_text((380, 72), gapped[1], fontsize=9)
+    for i in range(3):
+        page.insert_text(
+            (X0, 84 + 12 * i),
+            "This is a line of the paper's running text, set across the page.",
+            fontsize=9,
+        )
+    page.insert_text((X0, 120), gapped[0], fontsize=9)
+    page.insert_text((380, 120), gapped[1], fontsize=9)
+    foot = _table(page, 140, ROWS)
+    page.insert_text((X0, foot + 14), "Table 1: Results.", fontsize=9)  # caption under it
+    found = table_rules.find_on_page(page)
+    assert len(found.tables) == 1
+    assert found.tables[0].rows == ROWS
+
+
+def test_rows_of_figures_running_into_a_note_end_the_table_at_the_last_row(
+    page: pymupdf.Page,
+) -> None:
+    page.insert_text((X0, 100), "Table 7: Hazard ratios.", fontsize=9)
+    _rule(page, 110)
+    _row(page, 122, ["Measure", "Ratio", "p-value"])
+    _rule(page, 126)  # no rule at the foot
+    _row(page, 138, ["BMI", "1.39 (1.18-1.63)", "< 0.0001"])
+    _row(page, 150, ["Waist", "1.46 (1.23-1.72)", "0.0269"])
+    _row(page, 162, ["SAD", "1.31 (1.12-1.54)", "0.0008"])
+    page.insert_text(  # the table's note, straight under its last row
+        (X0, 174),
+        "Detailed results: the adjustment was done by stratification of the sample.",
+        fontsize=9,
+    )
+    found = table_rules.find_on_page(page)
+    assert len(found.tables) == 1
+    rows = found.tables[0].rows
+    assert rows[-1] == ["SAD", "1.31 (1.12-1.54)", "0.0008"]
+    assert not any("stratification" in c for r in rows for c in r)

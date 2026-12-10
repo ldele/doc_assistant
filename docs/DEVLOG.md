@@ -48,6 +48,34 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-10 (2) — A table is no longer cut at its header rule
+
+**What.** Two changes in `ingest/table_rules.py`. (1) Two rules of one width stop being one table
+when running text lies between them; `_prose_ends_stretch` now forgives a single wide line whose
+nearest neighbours (past one-cell fragments, between the same two rules) are rows: a table's own
+long label among its body rows. (2) `_open_foot`, for a table with no foot rule whose rows run
+straight into running text, kept nothing; when every row so far splits into as many cells as the
+heads and holds a figure after its first cell (`_FIGURE`), the box now ends at the last row, unless
+a rule across the box lies among those rows. Three tests from made pages.
+
+**Why.** Plan 0.8.1 session 4, `pdf-tables.md` next step 1. U09's Table 1 was boxed as its header
+only: one long label among its rows ended the table at the header rule. U08's Tables 7 and 9 have
+no foot rule and a note straight under their rows. Against `5ef6ae4`'s run: U09 221 → 305 of 307
+XML cells, U08 518 → 588 of 638; XML cell recall 0.92 → 0.95, precision 0.94 → 0.95; pieces,
+the 15 grids (387 of 391) and the quick subset unchanged; 2 extra boxes (U08's two tables each
+come in two pieces). Checked on the owner's library too: one PDF's tables change.
+
+**Rejected.** A share of running-text lines (half or more ends the table): rules are grouped
+greedily, so a later rule sees a stretch running across other rules, and another table's rows
+outvoted a note (V05 and U08 merged). Any row above and any row below a wide line: a paragraph
+with one gapped line (an equation number) passed, losing a table under a page rule. Rows of
+words in the open foot: a table of example passages starts the same way and runs on as text.
+
+**Opens.** A long table whose cells wrap on every line can now be joined whole and then read as
+one column and dropped; its 4-row fragment was kept before (`pdf-tables.md`, What could improve).
+Joining the two pieces of U08's tables is the existing *join two boxes* item. Private eval not
+run: no case expects the one library document that changes.
+
 ## 2026-12-10 — A scan's drawn text layer is no longer read twice by OCR (KI-102)
 
 **What.** `extract_pdf_pymupdf` passes PyMuPDF4LLM its own OCR callback,

@@ -9,6 +9,17 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ## [Unreleased]
 
+## [0.8.1] — 2026-12-10
+
+Documents are read more faithfully, and the app says what it found in each one. Tables ruled only
+across, reference lists of more shapes, the names under a title, figures drawn in pieces, ODT
+files and DOCX notes now come through, and each document's page lists what was read, what was
+left out and why. After this update every document but a Markdown file is listed as *changed*
+once (see *Install*).
+
+*A patch number for additions, by choice:* this release adds features under 0.8.1, against the
+SemVer line above, to keep 0.9.0 for the in-depth reading that follows.
+
 ### Added
 
 - **Indexing says what it found in each document** (`docs/specs/ingestion-record.md`). Figures,
@@ -22,6 +33,8 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **Claude Haiku 5.5 is the default Anthropic model** for answers, the reviewer and figure
+  descriptions, where it was Haiku 4.5. A model you chose is kept.
 - **Authors are read from the whole block under the title**, where only one line near it was
   tried: names in bold rows with footnote marks, one author per line beside an affiliation and an
   e-mail, names in front of their university, capitals with the affiliation after them, a
@@ -57,7 +70,9 @@ The engineering record is finer-grained than this file: per-change entries live 
   them, is now read, and each table sits on its own page in the passages, after its caption. A
   table whose columns come out uncertain is left out and the document page says so. A cell
   whose text runs onto a second line stays one cell, where it used to become a row of its own,
-  and a link printed under a table is no longer read as its last row.
+  and a link printed under a table is no longer read as its last row. A table with a long label
+  among its rows, or whose rows run straight into a note, is read whole, where only its header
+  was kept.
 - **More references are read from each paper's list**: entries the page ran together are split by
   the list's own numbering, and a list with no heading is found. A list printed beside another
   column, broken by that column's headings, or set after the next section is read whole, and an
@@ -66,7 +81,8 @@ The engineering record is finer-grained than this file: per-change entries live 
   Lists that set the first author in bold, as eLife does, are read entry by entry, and a
   two-column author-year list that the page order breaks up (part above its heading, part past
   an appendix heading, entries run onto one line) is read whole. A page's running header no
-  longer shows up as a reference.
+  longer shows up as a reference. A heading that ends in a full stop (*References Cited.*) and a
+  list with no heading whose entries are numbered bare are read too.
   *Re-run… > References* reads a document's list again.
 - **A figure on a page that also holds a table is labelled a figure**, not a table, in the
   Figures view. *Re-run… > Figures* fixes a stored label.
@@ -89,11 +105,55 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **An EPUB is read in its reading order**, and its title is not repeated. A contents page the
   book prints as a chapter is no longer read as body text.
 
+### Fixed
+
+- **A scanned PDF is read once.** Where Tesseract is installed for OCR, a scan whose page image
+  also carries a text layer was read twice, once from the layer and once by OCR, so passages
+  repeated themselves.
+- **A line of a document that starts with `#` stays text** in a DOCX, ODT, EPUB, web page, RTF or
+  plain-text file, where it became a section heading (a script's comment lines, for instance). It
+  shows with a backslash before the mark in a passage.
+- **A concept's panel counts only documents the library holds.** A deleted document could still be
+  counted (*Read in the 0 documents that mention it most*) and take a usage example's place.
+- **The Library summary waits for the engine.** Opened at launch, it failed once and then waited
+  for *Count again*.
+- ***Check now* says when it could not check.** A check that never reached the engine kept its
+  last *up to date*.
+- **Ollama's state follows Ollama.** The status bar says *Ollama is not answering* with *Check now*,
+  and the window checks again when it gets focus.
+- **A claim that cites several passages opens all of them**, one card each, in its order.
+- **In the dark theme, a weakly supported claim and a marked passage are readable** against the
+  page.
+
 ### Install
 
-- **Every PDF, DOCX, ODT, EPUB and web page is listed as *changed* after this update**,
-  because changes above alter how they are read. Indexing the library again reads each one once, at the speed of a first
-  index; until then a document keeps its old passages.
+- **Every PDF, DOCX, ODT, EPUB, web page, RTF and plain-text file is listed as *changed* after
+  this update**, because changes above alter how they are read; Markdown files are not. Indexing
+  the library again reads each one once, at the speed of a first index; until then a document
+  keeps its old passages and stays searchable. *Only index new files* leaves them alone.
+
+### Known limits
+
+- **A long table whose cells wrap on every line can be left out**, and a table printed in two
+  blocks under one caption comes as two tables. A table whose columns come out uncertain is left
+  out, and the document's page says so.
+- **In a PDF, a code listing's comment line can still read as a section heading**; the fix above
+  covers the other formats.
+- **Authors from some layouts are not clean**: a word of the affiliation can stay after the last
+  name, names set in one row with spaces only stay one entry, and a capitals line keeps only the
+  names before the first affiliation. Edit the metadata to correct them.
+- **A year can be one early** when the first page prints both an earlier date and the publication
+  date.
+- **Some figure crops still cut off labels at an edge.**
+- **In the dark theme, the fill of a well-supported claim is faint.**
+- **Ollama's state is checked when the window gets focus (at most every 30 seconds) or on
+  *Check now***, not continuously; a question asked in between says Ollama is not answering.
+- **If the engine stops while the window is open, panels still say *Failed to fetch***, and the
+  status bar stays green until you restart the app.
+- **Everything under *Known limits* for 0.8.0 and earlier still applies**, except five lines of
+  0.8.0's: the PDFs listed as *changed* one last time (replaced by *Install* above), *Check now*
+  keeping its last verdict, a claim opening only its first passage, and the weak claim's amber in
+  the dark theme, all fixed; and Ollama's state, replaced by the line above.
 
 ## [0.8.0] — 2026-11-27
 

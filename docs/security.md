@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
+<!-- status: active · updated: 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
 
 # Security
 
@@ -16,7 +16,10 @@ purpose (§7), and what was fixed (§8).
 - **Current step:** none placed. S-15 landed on 2026-11-27 (CI installs uv 0.11.14, not
   `latest`, and the workflow token reads only); S-16 on 2026-11-23.
 - **Due:** the first periodic full check (§6). Its precondition, S-11, landed on 2026-11-23.
-- **Last looked at:** §2 re-checked for 0.7.3 on 2026-11-11; the MCP path and A6's lookups on
+- **Last looked at:** §2 re-checked for 0.8.1 on 2026-12-10 against the diff since v0.8.0: one
+  new route, `GET /api/library/documents/{id}/extraction-record` (read-only, from the engine's own
+  record, held by the GET rule below); no new `{@html}`, capability or runtime dependency (torch
+  2.12 → 2.14.1, pytest-xdist for development only). §2 re-checked for 0.7.3 on 2026-11-11; the MCP path and A6's lookups on
   2026-11-23 (a narrow review, logged in `.claude/REVIEWS.md` on the dev machine).
 
 **How this file is worked.** One security step per session (the owner, 2026-09-10); ROADMAP row 60

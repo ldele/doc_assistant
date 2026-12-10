@@ -48,6 +48,34 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-10 — A scan's drawn text layer is no longer read twice by OCR (KI-102)
+
+**What.** `extract_pdf_pymupdf` passes PyMuPDF4LLM its own OCR callback,
+`_ocr_beside_text_layer`, when Tesseract is installed (`_ocr_options`; without Tesseract the call
+is as before). The callback is the library's steps: take the legible text off a copy of the page,
+OCR the copy, lay the OCR text onto the page. It adds one: on a scan whose drawn text lies over
+the page image (`_SCAN_TEXT_OVER_IMAGE_MIN`, 0.8 of the page's drawn text), that text's line
+boxes are painted white on the copy first. The reference heading also takes one stray mark
+either side (`## \ **References** )`). Tests from made PDFs: a scan with a drawn layer reads each
+line once (twice on the old path), a scan with none is still OCR'd, a figure's label does not
+trigger the mask.
+
+**Why.** Plan 0.8.1 session 3b. PyMuPDF4LLM OCRs any page with a detailed image; on a scan the
+words removed from the copy are still in the image, so both copies reached the markdown. The
+gate comes from measuring: of 4,552 pages (the library and the 52 public PDFs), 336 carry drawn
+text over an image; a scan's sit at 1.0, a digital paper's at 0.61 at most. Masking those
+digital pages too changed 57 of them, mostly OCR noise for other noise, but one public paper had
+a paragraph read into its figure. Gated, only the one scan's pages are masked; every other page
+takes the library's own path, so the public PDFs read as before (pdf-text cannot move; references
+48 of 50, 2,611 of 2,616, unchanged). On the scan: repeated phrases 14.7 to 1.7 per 10,000
+characters, text 749k to 408k characters, its list found again.
+
+**Rejected.** No OCR on a page that prints text: a scan with only a stamped header would lose
+its OCR. Masking every span over an image (above).
+
+**Opens.** The PDF fingerprint changes, so a library re-reads its PDFs (0.8.1's already do). The
+contents pages of that scan still repeat entries across table cells (the table reader).
+
 ## 2026-12-09 (4) — Two reference lists the parser missed: a heading with a full stop, bare numbers
 
 **What.** `ingest/citations.py`: a references heading may end in a full stop or a colon

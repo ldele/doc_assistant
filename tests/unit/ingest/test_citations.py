@@ -260,7 +260,12 @@ def test_a_short_bracketed_list_with_no_heading_is_not_a_reference_list():
 
 
 def test_a_heading_with_a_full_stop_or_a_colon_opens_the_list():
-    for heading in ("## References Cited.", "## References:", "## **Bibliography.**"):
+    for heading in (
+        "## References Cited.",
+        "## References:",
+        "## **Bibliography.**",
+        "## \\ **References** )",  # one stray mark either side, as OCR leaves on a scan
+    ):
         md = f"Body.\n\n{heading} \n\n1. A. Alpha, A paper. J. One 1, 1 (2018).\n"
         assert detect_references_section(md) is not None, heading
 

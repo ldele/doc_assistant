@@ -45,10 +45,12 @@ log = structlog.get_logger(__name__)
 # Patterns
 # ============================================================
 
+# A heading line holding only the word, emphasis and a full stop or colon allowed; and one stray
+# mark before or after it, as OCR leaves around a scan's heading (`## \ **References** )`).
 _SECTION_HEADING = re.compile(
-    r"^#{1,6}\s*\*{0,2}\s*"
+    r"^#{1,6}\s*(?:[^\w\s#*]\s+)?\*{0,2}\s*"
     r"(references?(?:\s+cited)?|bibliography|works\s+cited|literature\s+cited)"
-    r"\s*[.:]?\s*\*{0,2}\s*[.:]?\s*$",
+    r"\s*[.:]?\s*\*{0,2}\s*(?:[^\w\s]\s*)?$",
     re.IGNORECASE | re.MULTILINE,
 )
 

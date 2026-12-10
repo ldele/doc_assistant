@@ -77,6 +77,138 @@ def _substantive_len(text: str) -> int:
     return len(_NON_CONTENT.sub("", _PAGE_MARKER.sub("", text)))
 
 
+def _ocr_regions(page: Any, keep_ocr_text: bool) -> tuple[list[Any], list[Any]]:
+    """The page's text spans split as PyMuPDF4LLM's OCR step splits them: ``legible`` (drawn,
+    no replacement characters) stays as it is; ``replaced`` (replacement characters, and an
+    invisible OCR layer unless it is kept) is taken off the page, the new OCR text standing in."""
+    import pymupdf
+
+    filled_or_stroked = 16 | 32  # FZ_STEXT_FILLED, FZ_STEXT_STROKED
+    legible: list[Any] = []
+    replaced: list[Any] = []
+    for block in page.get_text("dict", flags=pymupdf.TEXT_ACCURATE_BBOXES)["blocks"]:
+        for line in block.get("lines", ()):
+            for span in line["spans"]:
+                invisible = not span["char_flags"] & filled_or_stroked
+                if invisible and keep_ocr_text:
+                    legible.append(span["bbox"])
+                elif invisible or chr(0xFFFD) in span["text"]:
+                    replaced.append(span["bbox"])
+                else:
+                    legible.append(span["bbox"])
+    return legible, replaced
+
+
+#: A page whose drawn text lies over images for at least this share of its characters is a scan
+#: with its text layer drawn over the page image, and OCR must not read that text a second time.
+#:
+#: **Structural, not corpus-tuned.** Measured 2026-12-10 on the 336 pages (of 4,552, the library
+#: and the public PDF set) that carry any drawn text over an image: a scan's pages sit at 1.0 (163
+#: of 163), a digital paper's (figure labels, an icon by a name) at 0.61 at most and mostly under
+#: 0.1. 0.8 is the middle of that gap; a page between the two is a reason to re-measure. Below it
+#: the page is read exactly as PyMuPDF4LLM reads it: masking a figure's labels moved its layout
+#: (a paragraph read into the figure, characters doubled) for no gain.
+_SCAN_TEXT_OVER_IMAGE_MIN = 0.8
+
+
+def _scan_text_layer(page: Any) -> list[Any]:
+    """The line boxes of a scan's drawn text layer, to paint out before OCR reads the page image:
+    the boxes of drawn text over an image, when that text is at least
+    ``_SCAN_TEXT_OVER_IMAGE_MIN`` of the page's drawn text; none otherwise. Line boxes, not
+    glyph-tight ones, so no sliver of a letter is left for OCR to read."""
+    import pymupdf
+
+    mu: Any = pymupdf  # its type stubs leave `Rect` untyped
+    images = [mu.Rect(info["bbox"]) for info in page.get_image_info()]
+    if not images:
+        return []
+    boxes: list[Any] = []
+    over = total = 0
+    for block in page.get_text("dict")["blocks"]:
+        for line in block.get("lines", ()):
+            for span in line["spans"]:
+                drawn = span["char_flags"] & (16 | 32)  # FZ_STEXT_FILLED, FZ_STEXT_STROKED
+                chars = len(span["text"].strip())
+                if not drawn or not chars:
+                    continue
+                total += chars
+                box = mu.Rect(span["bbox"])
+                if any(box.intersects(image) for image in images):
+                    boxes.append(box)
+                    over += chars
+    if not total or over < _SCAN_TEXT_OVER_IMAGE_MIN * total:
+        return []
+    return boxes
+
+
+def _ocr_beside_text_layer(
+    page: Any,
+    dpi: int = 300,
+    pixmap: Any = None,
+    language: str = "eng",
+    keep_ocr_text: bool = False,
+) -> None:
+    """PyMuPDF4LLM's OCR callback, its own steps, except that OCR does not read a scan's drawn text
+    layer a second time (KI-102).
+
+    The library's step takes the legible text off a copy of the page and OCRs what is left. On a
+    scan whose text layer is drawn over the page image the words stay in the image, so OCR read
+    every one again and both copies reached the markdown (`This This chapter ...`). Here the copy
+    also has white painted over a scan's text layer (:func:`_scan_text_layer`). Any other page is
+    read exactly as the library reads it: the same copy, the same image, the same OCR. ``pixmap``
+    is part of the callback's signature and unused, as in the library's.
+    """
+    import pymupdf
+
+    mu: Any = pymupdf  # its type stubs do not list the redaction constants
+    legible, replaced = _ocr_regions(page, keep_ocr_text)
+    image = None
+    if legible:
+        scratch = pymupdf.open()  # type: ignore[no-untyped-call]
+        scratch.insert_pdf(page.parent, from_page=page.number, to_page=page.number)  # type: ignore[no-untyped-call]
+        copy = scratch[0]
+        for bbox in legible:
+            copy.add_redact_annot(bbox)
+        copy.apply_redactions(
+            images=mu.PDF_REDACT_IMAGE_NONE,
+            graphics=mu.PDF_REDACT_LINE_ART_NONE,
+            text=mu.PDF_REDACT_TEXT_REMOVE,
+        )
+        for box in _scan_text_layer(page):
+            copy.draw_rect(box, color=None, fill=(1, 1, 1), overlay=True)
+        image = copy.get_pixmap(dpi=dpi)
+    if image is None:
+        image = page.get_pixmap(dpi=dpi)
+    if replaced:
+        for bbox in replaced:
+            page.add_redact_annot(bbox)
+        page.apply_redactions(
+            images=mu.PDF_REDACT_IMAGE_NONE,
+            graphics=mu.PDF_REDACT_LINE_ART_NONE,
+            text=mu.PDF_REDACT_TEXT_REMOVE,
+        )
+    ocr = pymupdf.open("pdf", image.pdfocr_tobytes(language=language))  # type: ignore[no-untyped-call]
+    layer = ocr[0]
+    layer.add_redact_annot(layer.rect)
+    layer.apply_redactions(
+        images=mu.PDF_REDACT_IMAGE_REMOVE,
+        graphics=mu.PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED,
+        text=mu.PDF_REDACT_TEXT_NONE,
+    )
+    page.show_pdf_page(page.rect, ocr, 0)
+
+
+def _ocr_options() -> dict[str, Any]:
+    """The OCR arguments for ``pymupdf4llm.to_markdown``: :func:`_ocr_beside_text_layer` when
+    Tesseract is installed; nothing otherwise, so a machine without it reads as before (no OCR,
+    and PyMuPDF4LLM's other page handling unchanged)."""
+    import pymupdf
+
+    if pymupdf.get_tessdata() is None:  # type: ignore[no-untyped-call]
+        return {}
+    return {"ocr_function": _ocr_beside_text_layer}
+
+
 def extract_pdf_pymupdf(
     pdf_path: Path,
     keep_spaced: frozenset[str] = frozenset(),
@@ -116,10 +248,11 @@ def extract_pdf_pymupdf(
     doc = pymupdf.open(str(pdf_path))  # type: ignore[no-untyped-call]
     parts: list[str] = []
     found: list[dict[str, Any]] = []
+    ocr = _ocr_options()
     for page_num in range(len(doc)):
         # Mark the start of each page so chunks can be tagged
         parts.append(f"\n<!-- page:{page_num + 1} -->\n")
-        page_md = pymupdf4llm.to_markdown(str(pdf_path), pages=[page_num])
+        page_md = pymupdf4llm.to_markdown(str(pdf_path), pages=[page_num], **ocr)
         page_md = _recover_lost_page(doc, page_num, page_md)
         try:
             runs = letter_spacing_page_runs(doc[page_num])

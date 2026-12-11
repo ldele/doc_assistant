@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-10 · class: append-only -->
+<!-- status: active · updated: 2026-12-11 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -47,6 +47,27 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-11 (1) — 0.8.1's chat baseline and stage benchmark
+
+**What.** The release's two measured gates (`docs/RELEASE.md` §3), run from a fresh clone of
+`d0f58af` on local Ollama: `tests/eval/baselines/release_0.8.1_chat_2026-12-11.md`, paired per
+case against 0.8.0's, and § 0.8.1 appended to `stage_profile_public_2026-11-24.md`.
+`evals/retrieval-and-answers.md` § The chat benchmark now shows 0.8.1.
+
+**Why.** No chat score dropped beyond its interval in either column; two rose. One case moved on
+a check that counts every trial: llama answered `absent_rubisco_calvin_cycle` from its own
+knowledge in 2 of 3 trials, named in the record. No stage is over twice its reference; the
+rerank step rose 1.47x, where ADR-069 lengthened what the cross-encoder scores. The index digest
+moved with the same 28 files, because a document's hash is taken over its extracted text.
+
+**Rejected.** Re-running `run_eval` with `--paired-baseline` to get the comparison: the two
+releases' trials sit in two stores, so the groups were read from each and passed to
+`compare_groups` once, the same arithmetic without another hour of model calls.
+
+**Opens.** `--paired-baseline` cannot name runs in another store; each release so far has needed
+the comparison across two. The `absent` `no_invention` check counts a refusal that names the
+benchmark ("do not mention the GLUE benchmark") as an invention.
 
 ## 2026-12-10 (5) — Every PDF reads again on a machine without Tesseract
 

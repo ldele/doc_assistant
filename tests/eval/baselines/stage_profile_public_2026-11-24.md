@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-24 (the release benchmark's reference on the public home, H6) · class: append-only -->
+<!-- status: active · updated: 2026-12-11 (§ 0.8.1 appended); 2026-11-24 (the release benchmark's reference on the public home, H6) · class: append-only -->
 
 # Stage profile on the public home: the release benchmark's reference (2026-11-24)
 
@@ -33,3 +33,27 @@ size and the torch device change these numbers by an order of magnitude
 here is a finding to explain before the tag, not a blocker by itself; a different machine records
 its own reference first. Answer generation is not in this profile (the model's time dominates a
 turn and depends on the model, not on the app).
+
+## 0.8.1, read against this reference (2026-12-11)
+
+`d0f58af` from a fresh clone, the same run as `release_0.8.1_chat_2026-12-11.md`; the same
+machine and the same 28 papers, read by 0.8.1 into 6,844 passages; torch 2.14.1+cu130 (was
+2.12.0). Same command, with `uv run --no-sync`.
+
+| Stage | 0.8.0 | 0.8.1 | Ratio |
+|---|---:|---:|---:|
+| Cold launch, fresh process (`RAGPipeline()`) | 13.02 s | 14.03 s | 1.08 |
+| Embedder load, cold | 10.45 s | 11.52 s | 1.10 |
+| Read all chunks from Chroma | 255 ms | 259 ms | 1.02 |
+| Build the keyword index | 108 ms | 106 ms | 0.98 |
+| Embed the question | 5.2 ms | 7.6 ms | 1.46 |
+| Vector search (k=20) | 33.9 ms | 33.8 ms | 1.00 |
+| Keyword search (k=20) | 3.9 ms | 4.6 ms | 1.18 |
+| Both arms and fusion | 37.5 ms | 41.7 ms | 1.11 |
+| Retrieve, rerank and expand (10 sources) | 84.7 ms | 124.4 ms | 1.47 |
+
+No stage is over twice its reference. The largest rise, the rerank step (+40 ms a turn), is
+where 0.8.1 changed the work: the cross-encoder now scores each candidate with its document's
+running lines in front (ADR-069), a longer input, and reads those lines once per document from
+the library. That cause is the likely one, not a measured one: the profile does not time the two
+apart. The question embedding is milliseconds, on a new torch.

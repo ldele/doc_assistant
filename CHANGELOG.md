@@ -9,7 +9,7 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ## [Unreleased]
 
-## [0.8.1] — 2026-12-10
+## [0.8.1] — 2026-12-11
 
 Documents are read more faithfully, and the app says what it found in each one. Tables ruled only
 across, reference lists of more shapes, the names under a title, figures drawn in pieces, ODT

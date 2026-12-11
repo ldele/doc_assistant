@@ -6,9 +6,11 @@
   // another section shows.
   import type { UpdateStatus } from '../../lib/core/types'
   import { checkForUpdate, exportAllConversations, setAutoUpdateCheck } from '../../lib/core/api'
-  import { describeUpdate, unreachableStatus } from '../../lib/settings/updates'
+  import { describeUpdate, noStatusYet, unreachableStatus } from '../../lib/settings/updates'
+  import { shell } from '../../lib/shell/shell.svelte'
   import { getTheme, setTheme, applyTheme, type Theme } from '../../lib/core/theme'
   import { tooltip } from '../../lib/shell/tooltip'
+  import { appVersion, openReleasePage } from '../../lib/core/tauri'
 
   let {
     update = $bindable(),
@@ -26,6 +28,14 @@
   } = $props()
 
   let theme = $state<Theme>(getTheme())
+
+  // KI-106: the theme and the version need no engine; the rest of this page reads from it. While
+  // the engine starts, what waits says so instead of drawing a state it does not know. Only while
+  // it *starts*: an engine that went down after starting keeps *Check now* pressable, so a press
+  // replaces the last verdict with *Couldn't check* (KI-100).
+  const engineStarting = $derived(shell.status === 'connecting')
+  let version = $state<string | null>(null)
+  void appVersion().then((v) => (version = v))
 
   function onThemeChange(t: Theme): void {
     theme = t
@@ -61,6 +71,17 @@
       update = unreachableStatus(update)
     } finally {
       updateBusy = false
+    }
+  }
+
+  // KI-105: a link opens nothing in the window, so the shell opens the page. A failure says so
+  // and names the address, which can still be copied into a browser by hand.
+  async function openRelease(url: string): Promise<void> {
+    updateError = null
+    try {
+      await openReleasePage(url)
+    } catch (e) {
+      updateError = `Couldn't open the browser (${e instanceof Error ? e.message : String(e)}). The page is ${url}`
     }
   }
 
@@ -125,7 +146,13 @@
     Every conversation in one Markdown file, with no cap, unlike the sidebar list. Delete chats
     from the sidebar’s select mode (✓).
   </p>
-  <button class="btn below" onclick={exportHistory} disabled={exporting} type="button" use:tooltip={'Save every conversation to one file'}>
+  <button
+    class="btn below"
+    onclick={exportHistory}
+    disabled={exporting || engineStarting}
+    type="button"
+    use:tooltip={engineStarting ? 'Waits for the engine, which is still starting' : 'Save every conversation to one file'}
+  >
     {exporting ? 'Exporting…' : 'Export all conversations'}
   </button>
   {#if exportError}<p class="err">{exportError}</p>{/if}
@@ -145,11 +172,14 @@
     <input
       type="checkbox"
       checked={update?.auto_check_enabled ?? false}
-      disabled={updateBusy}
+      disabled={updateBusy || update === null}
       onchange={(e) => void applyAutoCheck((e.target as HTMLInputElement).checked)}
     />
     Check for updates automatically <span class="muted">(once a day)</span>
   </label>
+  {#if update === null}
+    <p class="hint">This setting is shown once the engine has started.</p>
+  {/if}
   <p class="hint">
     When on, Provenote asks GitHub for the latest release version once a day. Nothing about
     you or your documents is sent — no queries, no titles, no identifier.
@@ -158,24 +188,38 @@
   <div class="update-status" aria-live="polite">
     {#if update}
       {@const line = describeUpdate(update)}
+      {@const pageUrl = update.release_url}
       <p class:ok={line.tone === 'ok'} class:muted={line.tone === 'muted'}>
         <strong>{line.headline}</strong>
       </p>
       <p class="hint">{line.detail}</p>
       {#if line.showLink}
-        <a class="btn btn-primary below" href={update.release_url} target="_blank" rel="noreferrer noopener">
+        <button
+          class="btn btn-primary below"
+          type="button"
+          onclick={() => void openRelease(pageUrl)}
+          use:tooltip={'Open the release page in your browser'}
+        >
           Open the release page
-        </a>
+        </button>
       {/if}
     {:else}
-      <p class="muted">Provenote {'—'} version unknown until the first check.</p>
+      {@const line = noStatusYet(version, !engineStarting)}
+      <p class="muted"><strong>{line.headline}</strong></p>
+      <p class="hint">{line.detail}</p>
     {/if}
     {#if updateError}
       <p class="err" role="alert">{updateError}</p>
     {/if}
   </div>
 
-  <button class="btn below" onclick={runUpdateCheck} disabled={updateBusy} type="button" use:tooltip={'Look for a newer version now'}>
+  <button
+    class="btn below"
+    onclick={runUpdateCheck}
+    disabled={updateBusy || engineStarting}
+    type="button"
+    use:tooltip={engineStarting ? 'Waits for the engine, which is still starting' : 'Look for a newer version now'}
+  >
     {updateBusy ? 'Checking…' : 'Check now'}
   </button>
 </section>

@@ -7,7 +7,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { asOf, describeUpdate, shouldNotify, unreachableStatus } from './updates.ts'
+import { asOf, describeUpdate, noStatusYet, shouldNotify, unreachableStatus } from './updates.ts'
 import type { UpdateStatus } from '../core/types/updates.ts'
 
 function status(over: Partial<UpdateStatus> = {}): UpdateStatus {
@@ -104,4 +104,24 @@ test('a check that never reached the engine replaces the last verdict (KI-100)',
 test('a failed first check still has a sentence to show', () => {
   const s = describeUpdate(unreachableStatus(null))
   assert.match(s.detail, /engine did not answer/)
+})
+
+test('before any status, the window shows its own version and what the rest waits for (KI-106)', () => {
+  const s = noStatusYet('0.8.2', false)
+  assert.equal(s.headline, 'Provenote 0.8.2')
+  assert.match(s.detail, /once the engine has started/)
+  assert.equal(s.showLink, false)
+  assert.equal(s.tone, 'muted')
+})
+
+test('before any status, nothing reads as up to date', () => {
+  for (const [version, ready] of [['0.8.2', false], ['0.8.2', true], [null, false], [null, true]] as const) {
+    const s = noStatusYet(version, ready)
+    assert.doesNotMatch(`${s.headline} ${s.detail}`, /up to date|available/i)
+  }
+})
+
+test('with no version from the window, it says the version is unknown', () => {
+  assert.equal(noStatusYet(null, true).headline, 'Provenote: version unknown')
+  assert.match(noStatusYet(null, true).detail, /after the first check/)
 })

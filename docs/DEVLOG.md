@@ -48,6 +48,31 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-11 (2) — The release-page button opens the browser; General says what waits for the engine
+
+**What.** KI-105: *Open the release page* was a plain link, which opens nothing in the Tauri window.
+It is now a button calling the app's own command `open_release_page` (`src-tauri/src/lib.rs`),
+which opens the address only when it is one of this repository's release pages and the
+latest-release page otherwise (`release_page`, two Rust tests). KI-106: Settings › General shows
+the app's version from the shell before the engine answers (`appVersion`, `updates.ts`
+`noStatusYet`, three tests), draws the automatic-check switch disabled rather than off, and
+disables *Check now* and *Export all conversations* while the engine is starting, with hover text
+saying so.
+
+**Why.** Both found by the owner on the published 0.8.1. A switch drawn off while it may be on is
+the guessed state ADR-044 rules out; the link worked in the dev build, in a browser, so no check
+had seen it fail.
+
+**Rejected.** Tauri's opener plugin, planned in KI-105: it adds a crate and a window permission,
+where a command of the app's own adds neither (the `open` crate was already in the lock through the
+shell plugin) and holds the allowed address in Rust. Disabling the two buttons whenever the engine
+is not *ready*: an engine that died after starting would then keep the last "up to date" on screen
+with no way to replace it, the fault KI-100 closed; they wait only while it is *starting*.
+
+**Opens.** Pressing the button in an installed build (the 0.8.2 build and walk). The engine's own
+sentence for a home that has never checked, *Couldn't check for updates / not checked yet*, reads
+as a failure where nothing failed.
+
 ## 2026-12-11 (1) — 0.8.1's chat baseline and stage benchmark
 
 **What.** The release's two measured gates (`docs/RELEASE.md` §3), run from a fresh clone of

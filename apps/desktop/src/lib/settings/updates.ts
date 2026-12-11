@@ -95,3 +95,20 @@ export function unreachableStatus(previous: UpdateStatus | null): UpdateStatus {
     auto_check_enabled: previous?.auto_check_enabled ?? false,
   }
 }
+
+/** What Updates says before any status has been read (KI-106).
+ *
+ *  The window knows its own version without the engine, so it is shown; whether a newer one
+ *  exists is not known, and the sentence says what it waits for rather than guessing.
+ */
+export function noStatusYet(version: string | null, engineReady: boolean): UpdateSentence {
+  const waits = engineReady
+    ? 'Whether a newer version exists is known after the first check.'
+    : 'Whether a newer version exists is known once the engine has started.'
+  return {
+    headline: version ? `Provenote ${version}` : 'Provenote: version unknown',
+    detail: waits,
+    showLink: false,
+    tone: 'muted',
+  }
+}

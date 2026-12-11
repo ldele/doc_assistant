@@ -56,6 +56,33 @@ fn api_token(token: tauri::State<'_, LaunchToken>) -> String {
     token.0.clone()
 }
 
+/// This repository's releases on GitHub: the only addresses the window may open (ADR-044, KI-105).
+const RELEASES_PAGE: &str = "https://github.com/ldele/doc_assistant/releases";
+
+/// The address to open for `asked`: itself when it is one of this repository's release pages,
+/// otherwise the latest-release page. Nothing else is ever opened, whatever the window sends.
+fn release_page(asked: &str) -> String {
+    let under = asked
+        .strip_prefix(RELEASES_PAGE)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
+    let plain = asked
+        .chars()
+        .all(|c| c.is_ascii_graphic() && c != '"' && c != '\\');
+    if under && plain {
+        asked.to_string()
+    } else {
+        format!("{RELEASES_PAGE}/latest")
+    }
+}
+
+/// *Open the release page* (Settings > General > Updates) in the default browser. A link in the
+/// window opens nothing in Tauri, and the window holds no permission to open an address, on
+/// purpose (KI-73); this command opens one of the release pages and nothing else (KI-105).
+#[tauri::command]
+fn open_release_page(url: String) -> Result<(), String> {
+    open::that_detached(release_page(&url)).map_err(|e| e.to_string())
+}
+
 /// A fresh random token per launch (32 bytes from the OS, hex). A `DOC_API_TOKEN` already in the
 /// environment is used instead: the release check (`scripts/rg012/`) launches the installed app
 /// and drives its API from outside the window, so it has to know the token. Whoever can set this
@@ -232,7 +259,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             api_token,
             library_state,
-            open_library
+            open_library,
+            open_release_page
         ])
         .setup(|app| {
             let token = launch_token();
@@ -262,4 +290,35 @@ pub fn run() {
                 }
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::release_page;
+
+    const LATEST: &str = "https://github.com/ldele/doc_assistant/releases/latest";
+
+    #[test]
+    fn a_release_page_of_this_repository_opens_as_asked() {
+        let tag = "https://github.com/ldele/doc_assistant/releases/tag/v0.8.2";
+        assert_eq!(release_page(tag), tag);
+        assert_eq!(release_page(LATEST), LATEST);
+    }
+
+    #[test]
+    fn anything_else_opens_the_latest_release_page() {
+        for asked in [
+            "",
+            "https://example.com/",
+            "https://github.com/ldele/doc_assistant/releasesX",
+            "https://github.com/ldele/doc_assistant/issues",
+            "https://github.com/ldele/doc_assistant.evil.com/releases",
+            "http://github.com/ldele/doc_assistant/releases/latest",
+            "file:///C:/Windows/System32/calc.exe",
+            "https://github.com/ldele/doc_assistant/releases/tag/v1 & calc",
+            "https://github.com/ldele/doc_assistant/releases/\\host\\share",
+        ] {
+            assert_eq!(release_page(asked), LATEST, "{asked}");
+        }
+    }
 }

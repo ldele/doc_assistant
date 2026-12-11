@@ -49,7 +49,12 @@ interface TauriWindowApi {
   getCurrentWindow: () => TauriWindowHandle
 }
 
+interface TauriAppApi {
+  getVersion: () => Promise<string>
+}
+
 interface TauriGlobal {
+  app?: TauriAppApi
   core?: TauriCoreApi
   event?: TauriEventApi
   dialog?: TauriDialogApi
@@ -215,6 +220,35 @@ export async function openLibrary(dataHome: string | null): Promise<void> {
   const invoke = api()?.core?.invoke
   if (!invoke) throw new Error('Libraries can be switched in the installed app only.')
   await invoke<void>('open_library', { dataHome })
+}
+
+/**
+ * The installed app's version, read from the shell (`core:app:default` allows it), so Settings can
+ * show it before the engine answers (KI-106). Null in a browser or when the shell refuses.
+ */
+export async function appVersion(): Promise<string | null> {
+  const getVersion = api()?.app?.getVersion
+  if (!getVersion) return null
+  try {
+    return await getVersion()
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Open a release page in the default browser (Settings > General > Updates, KI-105). In the
+ * window a link opens nothing, so the shell opens it, and it opens this repository's release pages
+ * only: anything else becomes the latest-release page (`open_release_page`, lib.rs). In a browser
+ * (the dev loop) a new tab. Rejects with the shell's sentence when the browser cannot be started.
+ */
+export async function openReleasePage(url: string): Promise<void> {
+  const invoke = api()?.core?.invoke
+  if (!invoke) {
+    globalThis.open?.(url, '_blank', 'noopener,noreferrer')
+    return
+  }
+  await invoke<void>('open_release_page', { url })
 }
 
 const SWITCH_KEY = 'provenote-library-switch'

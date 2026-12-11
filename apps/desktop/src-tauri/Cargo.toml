@@ -22,5 +22,8 @@ tauri-plugin-dialog = "2"
 # Security S-6: the per-launch API token, read from the OS random source. 0.3 is already in
 # Cargo.lock through Tauri's own tree, so this adds no crate to the build.
 getrandom = "0.3"
+# KI-105: opens a release page in the default browser (`open_release_page`). Already in
+# Cargo.lock through tauri-plugin-shell, so this adds no crate to the build.
+open = "5"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

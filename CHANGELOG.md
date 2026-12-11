@@ -9,6 +9,14 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Open the release page** (Settings › General › Updates) opens the page in your browser; in the
+  installed app it did nothing.
+- **Settings › General while the engine starts** shows the app's version, leaves the
+  automatic-check switch blank instead of drawing it off, and says that *Check now* and *Export
+  all conversations* wait for the engine.
+
 ## [0.8.1] — 2026-12-11
 
 Documents are read more faithfully, and the app says what it found in each one. Tables ruled only

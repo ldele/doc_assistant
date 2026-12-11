@@ -77,3 +77,42 @@ string. Nothing in src/, apps/ or scripts/ compiles or runs a selector (extracto
 ingest/cache.py use find_all and get_text), and no input of the app reaches one. The fix (3.0.2) \
 needs Python 3.11.5 while the project floor is 3.10, so taking it forks the lock."""
 reverse_if = "Code runs a CSS selector, above all one built from user or document input; or requires-python moves to 3.11.5 or later (then upgrade)."
+
+[[ignore]]
+id = "PYSEC-2026-4403"  # CVE-2026-111182 · GHSA-8w9h-qcf8-jg86
+package = "orjson"
+reviewed = "2026-12-11"
+why = """Hash collisions in orjson.loads() let one JSON object key stand in for another, so an attacker's \
+JSON can hide or overwrite a field. It needs attacker JSON parsed by orjson.loads in this \
+process. orjson is not imported by src/, apps/ or scripts/. It arrives through chromadb (only \
+its HTTP client and server use it; Chroma runs embedded here, as for PYSEC-2026-311), \
+langgraph-sdk (a client for a LangGraph server; none is used) and langsmith (its tracing upload; \
+nothing here sets LANGSMITH_TRACING or LANGCHAIN_TRACING_V2, so langchain never builds a \
+tracer). The latest orjson (3.13.0) is affected: no fixed release exists."""
+reverse_if = "LangSmith tracing is turned on, a Chroma server or HttpClient or a LangGraph server client is used, or code here imports orjson; or a fixed orjson is released (then upgrade)."
+
+[[ignore]]
+id = "PYSEC-2026-4405"  # CVE-2026-111189 · GHSA-xx49-6mph-j9xm
+package = "orjson"
+reviewed = "2026-12-11"
+why = """Use-after-free when orjson.loads() is passed a released memoryview. It needs code that hands \
+orjson a memoryview it has already released. orjson is not imported by src/, apps/ or scripts/. \
+It arrives through chromadb (only its HTTP client and server use it; Chroma runs embedded here, \
+as for PYSEC-2026-311), langgraph-sdk (a client for a LangGraph server; none is used) and \
+langsmith (its tracing upload; nothing here sets LANGSMITH_TRACING or LANGCHAIN_TRACING_V2, so \
+langchain never builds a tracer). The latest orjson (3.13.0) is affected: no fixed release \
+exists."""
+reverse_if = "LangSmith tracing is turned on, a Chroma server or HttpClient or a LangGraph server client is used, or code here imports orjson; or a fixed orjson is released (then upgrade)."
+
+[[ignore]]
+id = "PYSEC-2026-4406"  # CVE-2026-120506 · GHSA-x24x-6cph-g679
+package = "orjson"
+reviewed = "2026-12-11"
+why = """Heap buffer overflow in orjson.dumps() closing nested arrays in the compact format. It needs \
+orjson.dumps to serialise nested arrays in this process (tracing would serialise prompts and \
+passages). orjson is not imported by src/, apps/ or scripts/. It arrives through chromadb (only \
+its HTTP client and server use it; Chroma runs embedded here, as for PYSEC-2026-311), \
+langgraph-sdk (a client for a LangGraph server; none is used) and langsmith (its tracing upload; \
+nothing here sets LANGSMITH_TRACING or LANGCHAIN_TRACING_V2, so langchain never builds a \
+tracer). The latest orjson (3.13.0) is affected: no fixed release exists."""
+reverse_if = "LangSmith tracing is turned on, a Chroma server or HttpClient or a LangGraph server client is used, or code here imports orjson; or a fixed orjson is released (then upgrade)."

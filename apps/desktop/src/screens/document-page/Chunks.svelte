@@ -139,8 +139,9 @@
     {:else if doc?.chunk_count != null}
       <!-- The registry's ingest-time count, labelled for what it is: the live index
            counts below are a different number, and one screen used to show both
-           unlabelled (L1 review finding, 2026-07-13). -->
-      {doc.chunk_count.toLocaleString()} recorded at ingest
+           unlabelled (L1 review finding, 2026-07-13). It is the document's passage
+           count (GLOSSARY U-010), so it says so. -->
+      {doc.chunk_count.toLocaleString()} passages recorded at ingest
     {/if}
   </span>
 </h3>

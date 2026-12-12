@@ -51,13 +51,13 @@ export function deleteFileDetail(doc: Pick<LibraryDocument, 'source_path'>): str
 /**
  * The sentence under "Remove from library" — what leaves, and what does not.
  *
- * States the chunk count only when there is one, because "removing its 0 chunks" reads as a
- * malfunction on a document that never indexed.
+ * States the passage count (GLOSSARY U-010) only when there is one, because "removing its 0
+ * passages" reads as a malfunction on a document that never indexed.
  */
 export function removeOnlyDetail(doc: Pick<LibraryDocument, 'chunk_count'>): string {
   const n = doc.chunk_count ?? 0
-  // The verb agrees too: "Its 1 chunk leave the search index" is the kind of sentence that makes a
+  // The verb agrees too: "Its 1 passage leave the search index" is the kind of sentence that makes a
   // confirm dialog look machine-generated at exactly the moment it is asking for trust.
-  const chunks = n > 0 ? ` Its ${n.toLocaleString()} ${n === 1 ? 'chunk leaves' : 'chunks leave'} the search index.` : ''
-  return `The file stays where it is.${chunks}`
+  const passages = n > 0 ? ` Its ${n.toLocaleString()} ${n === 1 ? 'passage leaves' : 'passages leave'} the search index.` : ''
+  return `The file stays where it is.${passages}`
 }

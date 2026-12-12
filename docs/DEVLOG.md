@@ -48,6 +48,20 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-12 (5) — The window says passages for a document's count everywhere
+
+**What.** The Library grid and list (`DocumentGrid.svelte`), the document page's block header
+(`Chunks.svelte`: *N passages recorded at ingest*) and the *Remove from library* sentence
+(`deletetarget.ts`) print a document's passage count as *passages*. The status bar, Settings'
+*Corpus* and the document page's block name keep *chunks*: they show what the index stores.
+
+**Why.** `GLOSSARY.md` U-010, added the same day; these three were the places KI-111 listed as
+still against it.
+
+**Rejected.** Renaming the document page's *Chunks* block: it lists blocks and chunks as stored.
+
+**Opens.** Nothing. Not seen in an installed build: the 0.8.2 walk.
+
 ## 2026-12-12 (4) — A title's displaced hyphen goes back; the glossary pins passage and chunk
 
 **What.** KI-110: `_restore_displaced_hyphen` (`metadata_extractor.py`) puts a title's hyphen

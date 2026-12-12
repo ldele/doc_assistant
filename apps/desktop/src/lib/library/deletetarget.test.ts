@@ -41,17 +41,17 @@ test('with no path recorded there is no sentence — so the caller must not offe
   assert.equal(deleteFileDetail({ source_path: '   ' }), null)
 })
 
-test('the safe option says the file stays, and counts chunks only when there are some', () => {
+test('the safe option says the file stays, and counts passages only when there are some', () => {
   assert.equal(
     removeOnlyDetail({ chunk_count: 12 }),
-    'The file stays where it is. Its 12 chunks leave the search index.',
+    'The file stays where it is. Its 12 passages leave the search index.',
   )
   assert.equal(
     removeOnlyDetail({ chunk_count: 1 }),
-    'The file stays where it is. Its 1 chunk leaves the search index.',
+    'The file stays where it is. Its 1 passage leaves the search index.',
     'the verb has to agree, or the dialog looks machine-generated while asking for trust',
   )
-  // "removing its 0 chunks" reads as a malfunction on a document that never indexed.
+  // "removing its 0 passages" reads as a malfunction on a document that never indexed.
   assert.equal(removeOnlyDetail({ chunk_count: 0 }), 'The file stays where it is.')
   assert.equal(removeOnlyDetail({ chunk_count: null }), 'The file stays where it is.')
 })

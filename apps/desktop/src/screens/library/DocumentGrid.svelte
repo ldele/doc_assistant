@@ -159,7 +159,7 @@
           <span class="byline">{byline(d)}</span>
           <span class="meta">
             {#if d.page_count != null}<span>{d.page_count} pages</span>{/if}
-            {#if d.chunk_count != null}<span>{d.chunk_count.toLocaleString()} chunks</span>{/if}
+            {#if d.chunk_count != null}<span>{d.chunk_count.toLocaleString()} passages</span>{/if}
             {#if addedShort(d.added_at)}<span>Added {addedShort(d.added_at)}</span>{/if}
           </span>
           <!-- Keyword row: always reserves two lines (below), so tiles are a uniform height even
@@ -222,7 +222,7 @@
             <span
               >{d.format}{#if d.year != null} · {d.year}{/if}{#if d.page_count != null}
                 · {d.page_count} pages{/if}{#if d.chunk_count != null}
-                · {d.chunk_count.toLocaleString()} chunks{/if}{#if addedShort(d.added_at)}
+                · {d.chunk_count.toLocaleString()} passages{/if}{#if addedShort(d.added_at)}
                 · Added {addedShort(d.added_at)}{/if}</span
             >
           </span>

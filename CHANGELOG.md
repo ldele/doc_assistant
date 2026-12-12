@@ -16,6 +16,12 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **Settings › General while the engine starts** shows the app's version, leaves the
   automatic-check switch blank instead of drawing it off, and says that *Check now* and *Export
   all conversations* wait for the engine.
+- **A finished index counts each file once.** A scan that gave no text was counted as new and as
+  failed, so the status bar could read *8 new · 3 failed* for nine files; it now reads as the
+  list does.
+- **A failed file's reason shows its path as you would type it**, not with every backslash twice.
+- **Answers from the library's records say *passages*** for the count the Library summary calls
+  passages, where they said *chunks* beside a status bar counting something else.
 
 ## [0.8.1] — 2026-12-11
 

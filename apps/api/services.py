@@ -281,8 +281,11 @@ def _ingest_status_dict(app: FastAPI) -> dict[str, Any]:
     if queue.state == "error":
         message = queue.error
     elif queue.state in ("done", "stopped"):
+        # The files as the list shows them, not the tally: the tally counts a document with no
+        # passages as added, and its row reads failed, so the two named one file twice (KI-107).
         message = (
-            f"indexed {tally['added']} new, {tally['skipped']} unchanged, {tally['error']} errors"
+            f"indexed {counts['added']} new, {counts['unchanged']} unchanged, "
+            f"{counts['failed']} failed"
         )
     return {
         "state": queue.state,

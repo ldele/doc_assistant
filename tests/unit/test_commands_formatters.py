@@ -135,7 +135,7 @@ def _edge(
 def test_summary_reports_totals_with_a_thousands_separator() -> None:
     out = format_summary_message(_summary(documents=97, chunks=36717), [], None)
     assert "**97 documents**" in out
-    assert "36,717 chunks" in out
+    assert "36,717 passages" in out
 
 
 def test_summary_groups_documents_worst_health_first() -> None:

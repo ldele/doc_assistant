@@ -44,7 +44,7 @@ def format_summary_message(
         f"{health_badge(h)} {n}" for h, n in sorted(summary.by_health.items())
     )
     format_strs = ", ".join(f"{fmt.upper()} ({n})" for fmt, n in sorted(summary.by_format.items()))
-    lines.append(f"**{summary.total_documents} documents**, {summary.total_chunks:,} chunks")
+    lines.append(f"**{summary.total_documents} documents**, {summary.total_chunks:,} passages")
     lines.append(f"Health: {health_strs}")
     lines.append(f"Formats: {format_strs}")
     lines.append("")

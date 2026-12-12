@@ -89,6 +89,24 @@ test('a finished run that added nothing does not read as a failure', () => {
   )
 })
 
+test('a scan with no text is counted once, as failed (KI-107)', () => {
+  // The 0.8.1 walk, 2026-12-12: nine files, six added, three failed, two of them scans that gave
+  // no text. The run's tally counts those two as added (their rows exist), so the bar read
+  // "8 new · 3 failed" over a list of six and three.
+  const nine = counts({ added: 6, failed: 3, total: 9 })
+  assert.equal(
+    ingestLabel(status({ state: 'done', added: 8, errors: 1, total: 9, done: 9, counts: nine })),
+    'Indexing done · 6 new · 3 failed',
+  )
+  // A retry that held only such files added nothing.
+  assert.equal(
+    ingestLabel(
+      status({ state: 'done', added: 2, total: 3, done: 3, counts: counts({ failed: 3, total: 3 }) }),
+    ),
+    'Indexing done · 3 failed',
+  )
+})
+
 test('a finished run with failed files says so instead of "nothing new"', () => {
   // The sandbox walkthrough, 2026-11-04: two unreadable files failed and the bar read
   // "Indexing done · nothing new", which hid them once the screen was closed.

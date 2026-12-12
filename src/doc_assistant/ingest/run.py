@@ -21,6 +21,7 @@ the next run skips it through the ordinary dedup gate. Nothing is lost by stoppi
 from __future__ import annotations
 
 import itertools
+import re
 import threading
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -134,9 +135,29 @@ def outcome_of(path: str, name: str, done: DocumentResult) -> FileOutcome:
     return FileOutcome(path, name, "added", f"{done.passages} {unit}")
 
 
+#: A quoted stretch of an error message, as a library prints a path it formats with ``repr``.
+_QUOTED = re.compile(r"""(['"])(.*?)\1""")
+_BACKSLASHES = re.compile(r"\\+")
+
+
+def _as_typed(match: re.Match[str]) -> str:
+    """A quoted stretch with its doubled backslashes single, when every run of them is doubled.
+
+    ``repr`` doubles each backslash of a Windows path, so the row showed a path nobody could
+    paste (KI-108). A stretch holding a run of odd length was not doubled and is left as it is.
+    """
+    quote, inner = match.group(1), match.group(2)
+    runs = _BACKSLASHES.findall(inner)
+    if not runs or any(len(run) % 2 for run in runs):
+        return match.group(0)
+    halved = _BACKSLASHES.sub(lambda m: m.group(0)[: len(m.group(0)) // 2], inner)
+    return f"{quote}{halved}{quote}"
+
+
 def short_reason(error: BaseException) -> str:
     """One line of an exception, short enough for a row, never empty."""
     text = str(error).strip().splitlines()[0].strip() if str(error).strip() else ""
+    text = _QUOTED.sub(_as_typed, text)
     text = text or type(error).__name__
     if len(text) > REASON_MAX_CHARS:
         text = text[: REASON_MAX_CHARS - 1].rstrip() + "…"

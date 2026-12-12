@@ -172,3 +172,18 @@ def test_pause_after_stop_does_nothing() -> None:
     run.stop()
     run.pause()
     assert run.checkpoint() is True  # returns at once: a stopped run never waits
+
+
+def test_a_quoted_path_reads_as_it_is_typed() -> None:
+    """KI-108: a reader's error prints the path through ``repr``, each backslash twice."""
+    one, two = chr(92), chr(92) * 2
+    doubled = f"Failed to open file 'C:{two}Users{two}me{two}sources{two}broken.pdf'."
+    single = f"Failed to open file 'C:{one}Users{one}me{one}sources{one}broken.pdf'."
+    assert short_reason(RuntimeError(doubled)) == single
+    # Already as typed, a share's leading pair included: nothing to undo.
+    share = f"cannot read '{two}server{one}papers{one}a.pdf'"
+    assert short_reason(RuntimeError(share)) == share
+    assert short_reason(RuntimeError(single)) == single
+    # Outside quotes nothing changes.
+    bare = f"bad escape {two}d in pattern"
+    assert short_reason(RuntimeError(bare)) == bare

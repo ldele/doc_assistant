@@ -32,7 +32,7 @@ _LIBRARY_PATTERNS = [
     re.compile(p, re.IGNORECASE)
     for p in [
         r"(latest|newest|recent|last)\s+(document|file|paper|pdf)",
-        r"how many\s+(document|file|paper|pdf|chunk)",
+        r"how many\s+(document|file|paper|pdf|chunk|passage)",
         r"(list|show|display)\s+(all\s+)?(my\s+)?(?:documents?|files?|papers?|pdfs?)\b"
         + _NOT_TOPICAL,
         r"what('s| is) in (?:my |the )?(?:library|database|collection)\b" + _NOT_TOPICAL,
@@ -109,7 +109,7 @@ def library_lookup(text: str) -> LibraryLookup:
             return LibraryLookup(
                 f"**Most recently added:** `{latest.filename}` "
                 f"({latest.format.upper()}, "
-                f"{latest.chunk_count or 0} chunks, "
+                f"{latest.chunk_count or 0} passages, "
                 f"{health_badge(latest.health)})\n\n"
                 f"Added: {date_str}\n\n"
                 f"Use `/document {latest.id[:8]}` for full details.",
@@ -142,13 +142,13 @@ def library_lookup(text: str) -> LibraryLookup:
     if re.search(r"(how many|count|total|number)", lower):
         if summary.total_documents == 0:
             return LibraryLookup(
-                "**0 documents**, 0 chunks: the library holds no documents yet.",
+                "**0 documents**, 0 passages: the library holds no documents yet.",
                 "library_summary",
             )
         health_str = " · ".join(f"{h}: {n}" for h, n in sorted(summary.by_health.items()))
         return LibraryLookup(
             f"**{summary.total_documents} documents**, "
-            f"{summary.total_chunks:,} chunks.\n\n"
+            f"{summary.total_chunks:,} passages.\n\n"
             f"Health: {health_str}\n\n"
             f"Use `/library` for the full list.",
             "library_summary",
@@ -158,7 +158,7 @@ def library_lookup(text: str) -> LibraryLookup:
     # Generic library overview
     return LibraryLookup(
         f"**Library:** {summary.total_documents} documents, "
-        f"{summary.total_chunks:,} chunks.\n\n"
+        f"{summary.total_chunks:,} passages.\n\n"
         f"Use `/library` to browse, `/document <id>` for details, "
         f"or `/help` for all commands.",
         "library_summary",

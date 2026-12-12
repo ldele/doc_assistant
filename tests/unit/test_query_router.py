@@ -193,7 +193,8 @@ def test_latest_document_reports_name_size_and_health(library) -> None:
     )
     answer = answer_library_query("what is my latest document?")
     assert "newest.pdf" in answer
-    assert "42 chunks" in answer
+    # KI-111: the sum of the documents' passage counts, the word the Library summary uses.
+    assert "42 passages" in answer
     assert "2026-08-01" in answer
 
 
@@ -254,7 +255,7 @@ def test_how_many_reports_totals_and_the_health_breakdown(library) -> None:
     library([_doc("a")], _summary(documents=97, chunks=36717))
     answer = answer_library_query("how many documents do I have")
     assert "97 documents" in answer
-    assert "36,717 chunks" in answer, "thousands separator keeps large corpora readable"
+    assert "36,717 passages" in answer, "thousands separator keeps large corpora readable"
     assert "healthy" in answer
 
 

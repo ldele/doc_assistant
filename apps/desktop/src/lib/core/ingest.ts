@@ -58,6 +58,16 @@ export function staysUntilDismissed(s: IngestStatus): boolean {
   return s.state === 'done' && failedCount(s) > 0
 }
 
+/**
+ * How many files of the run were added: the per-file count once the run has one, else the run's
+ * own tally. The tally counts a document with no passages as added, because its row exists, while
+ * its file shows as failed; read beside `failedCount`, the tally named such a file twice (KI-107).
+ */
+export function addedCount(s: IngestStatus | null): number {
+  if (!s) return 0
+  return s.counts?.added ?? s.added ?? 0
+}
+
 export function ingestLabel(s: IngestStatus | null): string {
   if (!s) return 'Indexing…'
   const doneOf = `${s.done}/${s.total} done`
@@ -77,12 +87,13 @@ export function ingestLabel(s: IngestStatus | null): string {
       // A run that walked a whole corpus and found everything already indexed added nothing —
       // saying "0 new" is true but reads as a failure, so name the outcome instead. When files did
       // fail, the failures are the outcome, and "nothing new" would hide them.
+      const added = addedCount(s)
       if (failed > 0) {
-        return s.added === 0
+        return added === 0
           ? `Indexing done · ${failed} failed`
-          : `Indexing done · ${s.added} new${failedTail}`
+          : `Indexing done · ${added} new${failedTail}`
       }
-      return s.added === 0 ? 'Indexing done · nothing new' : `Indexing done · ${s.added} new`
+      return added === 0 ? 'Indexing done · nothing new' : `Indexing done · ${added} new`
     default:
       return 'Idle'
   }

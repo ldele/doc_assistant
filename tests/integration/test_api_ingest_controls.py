@@ -181,3 +181,22 @@ def test_retry_takes_the_failed_files_and_refuses_when_there_are_none() -> None:
 def test_the_page_size_is_bounded(limit: int) -> None:
     with _client(FakeIngest()) as c:
         assert c.get("/api/ingest/files", params={"limit": limit}).status_code == 422
+
+
+def test_a_document_with_no_passages_is_counted_once_as_failed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """KI-107: the tally counts a scan with no text as added and its row reads failed; the
+    message read from the tally, so a run of four said "3 new" over two added and two failed."""
+    outcomes = dict(OUTCOMES)
+    outcomes["d.pdf"] = DocumentResult("added", passages=0)
+    monkeypatch.setitem(globals(), "OUTCOMES", outcomes)
+    fake = FakeIngest()
+    for _ in range(4):
+        fake.step.release()
+    with _client(fake) as c:
+        c.post("/api/ingest")
+        body = _until(c, lambda b: b["state"] != "running")
+    assert body["counts"]["added"] == 1
+    assert body["counts"]["failed"] == 2
+    assert body["message"] == "indexed 1 new, 1 unchanged, 2 failed"

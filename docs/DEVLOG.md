@@ -48,6 +48,26 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-12 (2) — A run counts each file once; a failed file's path as typed; records answers say passages
+
+**What.** KI-107: the status bar's finished line takes its *new* count from the run's per-file
+counts, as it already did for *failed* (`addedCount`, `apps/desktop/src/lib/core/ingest.ts`), and
+the run's message is built from the same counts (`apps/api/services.py`). KI-108: `short_reason`
+(`ingest/run.py`) halves the backslashes of a quoted stretch when every run of them is doubled.
+KI-111: the records answers and `/library` say *passages* for the sum of the documents' passage
+counts (`query_router.py`, `commands.py`), and *how many passages* is recognised. One test per
+fix; the engine test fails without the change.
+
+**Why.** Found by the 0.8.1 walk on 2026-12-12; the owner asked for the three in 0.8.2.
+
+**Rejected.** Changing the run's tally so a document with no passages is an error: its row
+exists, the tally is what the CLI prints, and `outcome_of` documents the split. Undoubling every
+backslash pair in a reason: a share's path as typed starts with a pair.
+
+**Opens.** KI-109 is not touched: the *0.0 s per document* estimate reads the tally and the
+run's time, so a retry of scans still gives it. KI-110 (a title's lost hyphen) waits for a count.
+Not seen in an installed build: the 0.8.2 walk.
+
 ## 2026-12-12 (1) — cpc re-vendored at 1.29.1
 
 **What.** `tools/conventions/` now holds cpc 1.29.1, re-vendored from a worktree of the `v1.29.1`

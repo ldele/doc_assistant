@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-11 · class: append-only -->
+<!-- status: active · updated: 2026-12-12 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -47,6 +47,23 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-12 (1) — cpc re-vendored at 1.29.1
+
+**What.** `tools/conventions/` now holds cpc 1.29.1, re-vendored from a worktree of the `v1.29.1`
+tag with `cpc-init --root .` and no `--profile` (1.28.0 before, 2026-12-08). Nothing was laid.
+`docs_check --strict`, `integrity_check` and `init_check --profile standard` exit 0 before and
+after; `cpc-verdict-diff --base v1.28.0` shows +0 and -0, and one new NOTE (the largest module
+`CLAUDE.md`, `apps/desktop/CLAUDE.md`, about 896 tokens). `.claude/DIGEST.md` was already current.
+
+**Why.** 1.29.0 and 1.29.1 were released on 2026-12-10; the owner asked for the update.
+
+**Rejected.** Taking the template changes (`docs/BACKLOG.md`, `## Tracks` in the roadmap, a
+`readme` row in the review ledger): a laid file never updates, and each is the owner's choice.
+
+**Opens.** The 1.29.0 migration's one step for this project: `cpc-drift` lists 12 documents with
+no `template:` stamp, each to be stamped with the oldest release its template surely follows.
+Not done here, because a stamp later than the truth hides template changes.
 
 ## 2026-12-11 (2) — The release-page button opens the browser; General says what waits for the engine
 

@@ -9,6 +9,11 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ## [Unreleased]
 
+## [0.8.2] — 2026-12-12
+
+Fixes for what a walk through the installed 0.8.1 found: a button that did nothing, counts that
+disagreed with each other, and a title that lost its hyphen. Nothing is added.
+
 ### Fixed
 
 - **Open the release page** (Settings › General › Updates) opens the page in your browser; in the
@@ -29,6 +34,20 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **A title keeps its hyphen** when the PDF draws it apart from the words (*PASSAGE RE-RANKING
   WITH BERT* was stored as *PASSAGE RE RANKING WITH BERT*). A title already stored is kept:
   correct it in *Edit metadata*.
+
+### Install
+
+- **No document is listed as *changed* by this update**: how documents are read is the same as
+  in 0.8.1. Coming from 0.8.0 or earlier, 0.8.1's *Install* note applies.
+
+### Known limits
+
+- **The status bar and Settings count *chunks*, the Library and the answers count *passages***,
+  and the first number is larger for the same library: the search index stores more entries
+  than a document has passages.
+- **An indexing estimate of *0.0 s per document* stored by 0.8.1 stays** until the next run that
+  reads a document.
+- **Everything under *Known limits* for 0.8.1 and earlier still applies.**
 
 ## [0.8.1] — 2026-12-11
 

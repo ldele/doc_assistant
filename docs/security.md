@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
+<!-- status: active · updated: 2026-12-12 (0.8.2 refresh: §2 re-read against the diff since v0.8.1, one new window command, `open_release_page`, limited to the release pages; no new route, window sink or capability); 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
 
 # Security
 
@@ -87,8 +87,10 @@ Each line is a control as it stands, with the test that pins it where one exists
   and four title-bar commands (drag, minimise, maximise, close; ADR-065): no file system, network,
   shell, remote IPC or updater (ADR-044). The engine is started from Rust by path, so the window
   runs nothing (KI-73). The app's own commands are `api_token` (the launch token, which the window
-  needs), `library_state` (reads its setting) and `open_library` (only a folder holding
-  `library.db`, ADR-061). Pinned by `test_desktop_security_config.py`.
+  needs), `library_state` (reads its setting), `open_library` (only a folder holding
+  `library.db`, ADR-061) and `open_release_page` (0.8.2, KI-105: opens this repository's release
+  pages in the browser and nothing else, whatever address the window sends; the `open` crate it
+  calls was already in the build). Pinned by `test_desktop_security_config.py`.
 
 **Documents and stored paths (T1, T3)**
 

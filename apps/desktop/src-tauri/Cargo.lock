@@ -689,7 +689,7 @@ dependencies = [
 
 [[package]]
 name = "doc-assistant-desktop"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "getrandom 0.3.4",
  "open",

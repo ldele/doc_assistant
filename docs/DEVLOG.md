@@ -48,6 +48,20 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-12 (6) — Version 0.8.2
+
+**What.** The nine version strings read 0.8.2 (three of them re-locked by uv, npm and cargo).
+`CHANGELOG.md` gets a dated `[0.8.2]` section with a lead, an *Install* note and *Known limits*.
+`docs/security.md` §2 names the window's new command, `open_release_page` (KI-105).
+
+**Why.** The owner asked to start 0.8.2 once the 0.8.1 walk's five findings were fixed.
+
+**Rejected.** An *Install* note about documents listed as *changed*: nothing under `extractors`
+or the cache changed since v0.8.1, so no stored document goes out of date.
+
+**Opens.** The build from this commit, the clean-machine gate, the upgrade from 0.8.1, and the
+runbook's chat-quality and stage records for the release.
+
 ## 2026-12-12 (5) — The window says passages for a document's count everywhere
 
 **What.** The Library grid and list (`DocumentGrid.svelte`), the document page's block header

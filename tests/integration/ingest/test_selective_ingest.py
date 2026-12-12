@@ -352,6 +352,19 @@ def test_a_run_that_indexed_nothing_keeps_the_last_measurement(speed_settings: N
     assert estimate.measured_speed() == (3.0, 4)
 
 
+def test_a_document_with_no_passages_is_not_a_speed_measurement(speed_settings: None) -> None:
+    """KI-109: a retry that held two scans with no text recorded 0.0 s per document."""
+    from doc_assistant.ingest import estimate
+
+    assert estimate.measures_speed("added", 12)
+    assert not estimate.measures_speed("added", 0)
+    assert not estimate.measures_speed("skipped", 12)
+    assert not estimate.measures_speed("error", 0)
+    estimate.record_speed(12.0, 4)
+    estimate.record_speed(0.01, 0)  # the run's two scans measured nothing
+    assert estimate.measured_speed() == (3.0, 4)
+
+
 def test_the_plan_route_and_only_new_files(sources_env: Path, speed_settings: None) -> None:
     src = sources_env
     for name in ("fresh.pdf", "same.pdf", "edited.pdf"):

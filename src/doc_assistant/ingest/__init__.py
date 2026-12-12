@@ -60,7 +60,7 @@ from .cleanup import (
     cleanup_orphans_sqlite,
     hashes_with_no_figure_rows,
 )
-from .estimate import record_speed
+from .estimate import measures_speed, record_speed
 from .figures import figure_parent_text, find_figure_context
 from .run import NO_TEXT, DocumentResult, IngestRun, RunSink, short_reason
 from .store import (
@@ -755,6 +755,7 @@ def main(
     # the loop with `current=None` so a watcher sees the run reach its own total.
     total = len(to_process)
     finished = 0
+    measured = 0  # documents read into passages: what the speed is measured over (KI-109)
     for done, path in enumerate(tqdm(to_process, desc="Processing")):
         # Between two documents, never inside one: a document half-written to the stores is the
         # partial write the dedup gate exists to repair. A stop leaves the loop, so everything
@@ -767,8 +768,9 @@ def main(
             run.reading(done)
         started = time.perf_counter()
         outcome = process_document(path, db, pc_db, splitter, indexed, path_index)
-        if outcome.result == "added":
+        if measures_speed(outcome.result, outcome.passages):
             work_seconds += time.perf_counter() - started
+            measured += 1
         stats[outcome.result] += 1
         if run is not None:
             run.record(done, outcome)
@@ -778,7 +780,7 @@ def main(
     _report(on_progress, finished, total, None)
     if run is not None:
         run.end()
-    record_speed(work_seconds, stats["added"])
+    record_speed(work_seconds, measured)
 
     _assign_demo_folder(get_document_row_hashes() - rows_before)
     _apply_imported_metadata()

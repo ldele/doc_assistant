@@ -48,6 +48,24 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-12 (3) — The speed estimate counts documents read into passages; 0.8.2 checklist rows
+
+**What.** KI-109: the ingest loop times and counts a document toward the run's seconds per
+document only when it was read into passages (`measures_speed`, `ingest/estimate.py`; the loop
+in `ingest/__init__.py`), so a run of scans with no text records nothing and the last
+measurement stays. `docs/release-ux-checklist.md` gains the 0.8.2 rows: a run counts each file
+once (KI-107 to KI-109), records answers say *passages* (KI-111), the release-page button and
+General while the engine starts (KI-105, KI-106).
+
+**Why.** The owner asked for both on 2026-12-12. The release preflight fails on a checklist with
+no commit since the last tag.
+
+**Rejected.** Rounding a tiny figure up in the window: it would dress a figure that measured
+nothing. Counting the scan's own time: it reads from the cache in milliseconds.
+
+**Opens.** The test covers the rule and the record, not the loop's call of it. A figure of 0.0 s
+stored by 0.8.1 stays until the next run that reads a document.
+
 ## 2026-12-12 (2) — A run counts each file once; a failed file's path as typed; records answers say passages
 
 **What.** KI-107: the status bar's finished line takes its *new* count from the run's per-file

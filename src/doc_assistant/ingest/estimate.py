@@ -130,6 +130,16 @@ def measured_speed() -> tuple[float | None, int]:
     return float(seconds), documents
 
 
+def measures_speed(result: str, passages: int) -> bool:
+    """Whether a finished document counts toward the run's seconds per document.
+
+    Only a document that was read into passages. A scan that gave no text is recorded as added
+    (its row exists) in next to no time, so a retry holding only such files measured *0.0 s per
+    document* and the next estimate said so (KI-109).
+    """
+    return result == "added" and passages > 0
+
+
 def record_speed(seconds: float, documents: int) -> None:
     """Keep this run's seconds per document for the next estimate. Never fails a run.
 

@@ -22,6 +22,9 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **A failed file's reason shows its path as you would type it**, not with every backslash twice.
 - **Answers from the library's records say *passages*** for the count the Library summary calls
   passages, where they said *chunks* beside a status bar counting something else.
+- **The indexing estimate is measured on documents that were read.** After a run holding only
+  scans with no text, *Re-index* said *0.0 s per document*; such a run now leaves the last
+  measurement as it was.
 
 ## [0.8.1] — 2026-12-11
 

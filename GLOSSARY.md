@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -336,6 +336,25 @@ indexing read these parts.
 **Forbidden:** `ingestion report` (the record is not a report; `extraction_report` is the
 read-only diagnostic runner of session 2) · `none` for a part never looked for
 **Authoritative in:** `src/doc_assistant/ingest/record.py` + `docs/specs/ingestion-record.md`
+
+## U-010 — passage, and the block and chunk it is not
+
+**Canonical:** `passage` (a stretch of a document's text as a person reads it and an answer cites
+it) · `block` and `chunk` (the units the search index stores: a block of text and the smaller
+chunks cut from it)
+**Definition:** A document's passage count is recorded when it is indexed and belongs to the
+document: the indexing window, the Library summary and an answer from the library's records give
+it, and their totals add up across documents. The chunk count is the size of the search index in
+use, which stores more entries than there are passages: the status bar and Settings' *Corpus*
+give it. The two numbers differ for the same library and neither is wrong. A sentence for a person
+about how much text a document or the library holds says *passages*; *chunks* is for the index
+and for the document page's *Chunks* block, which lists what was stored.
+**Forbidden:** none as a bare word: both words are in use. What is ruled out is the chunk word
+for a document's or the library's passage count (KI-111), and one count shown under both words
+on one screen.
+**Authoritative in:** `src/doc_assistant/ingest/run.py` (`DocumentResult.passages`) +
+`src/doc_assistant/pipeline.py` (`chunk_count`). In code the stored column keeps its name,
+`Document.chunk_count`.
 
 ## D-001 — Provenote vs doc_assistant
 

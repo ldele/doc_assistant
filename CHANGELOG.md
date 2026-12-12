@@ -25,6 +25,9 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **The indexing estimate is measured on documents that were read.** After a run holding only
   scans with no text, *Re-index* said *0.0 s per document*; such a run now leaves the last
   measurement as it was.
+- **A title keeps its hyphen** when the PDF draws it apart from the words (*PASSAGE RE-RANKING
+  WITH BERT* was stored as *PASSAGE RE RANKING WITH BERT*). A title already stored is kept:
+  correct it in *Edit metadata*.
 
 ## [0.8.1] — 2026-12-11
 

@@ -421,6 +421,46 @@ def _title_candidates(head: str) -> list[str]:
     return candidates
 
 
+#: A heading that opens with a dash: the hyphen of a word pair, moved to the front by the PDF.
+_LEADING_DASH = re.compile(r"^[#\s*_~]*[-\u2010-\u2015]\s*\S")
+
+
+def _restore_displaced_hyphen(title: str, head: str, text: str) -> str:
+    """``title`` with its hyphen back between the two words the document itself hyphenates.
+
+    A PDF can draw a title's hyphen apart from its words, and the heading then reads
+    ``## - PASSAGE RE RANKING WITH BERT``: :func:`_clean_markdown` drops the dash, and the stored
+    title lost it (KI-110; 1 of the 52 public papers, 2 documents of the owner's library). The
+    document says where it goes: the body spells the pair hyphenated (*re-ranking*). Restored only
+    when the title's own heading opened with a dash, the title holds no hyphen, and exactly one
+    pair of neighbouring words is hyphenated in the text; anything less certain is left as read.
+    """
+    if "-" in title:
+        return title
+    opened_with_dash = any(
+        _LEADING_DASH.match(line) and _clean_markdown(line.lstrip("# ")) == title
+        for line in head.split("\n")
+    )
+    if not opened_with_dash:
+        return title
+    words = title.split(" ")
+    lowered = text.lower()
+    joins = [
+        i
+        for i in range(len(words) - 1)
+        if words[i].isalpha()
+        and words[i + 1].isalpha()
+        and re.search(
+            rf"(?<![\w-]){re.escape(words[i].lower())}-{re.escape(words[i + 1].lower())}(?![\w-])",
+            lowered,
+        )
+    ]
+    if len(joins) != 1:
+        return title
+    i = joins[0]
+    return " ".join([*words[:i], f"{words[i]}-{words[i + 1]}", *words[i + 2 :]])
+
+
 def _extract_title(head: str) -> str | None:
     """The first non-skippable title candidate, else a publisher CITATION block."""
     candidates = _title_candidates(head)
@@ -837,4 +877,6 @@ def extract_metadata(markdown: str, *, filename: str | None = None) -> DocMetada
         if from_filename is not None:
             year = from_filename
     authors = _extract_authors(head, title)
+    if title is not None:
+        title = _restore_displaced_hyphen(title, head, markdown)
     return DocMetadata(title=title, authors=authors, year=year, doi=doi)

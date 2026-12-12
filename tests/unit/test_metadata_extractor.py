@@ -652,3 +652,22 @@ def test_a_sentence_about_other_work_is_not_a_stated_year():
 def test_a_year_the_head_states_is_not_overridden_by_the_text():
     md = f"# **A Paper**\n\nPublished: 3 March 2020\n\n{_FILLER}\n\n{_COPY} 2024 Reprint House\n"
     assert extract_metadata(md).year == 2020
+
+
+def test_a_hyphen_moved_to_the_front_of_the_title_goes_back() -> None:
+    """KI-110: `reranking_bert_nogueira_2019.pdf` reads `## - PASSAGE RE RANKING WITH BERT`."""
+    from doc_assistant.metadata_extractor import extract_metadata
+
+    body = "We use BERT for passage re-ranking. Re-ranking is the second stage.\n"
+    md = "## - PASSAGE RE RANKING WITH BERT \n\n## **Rodrigo Nogueira**\n\n" + body
+    assert extract_metadata(md).title == "PASSAGE RE-RANKING WITH BERT"
+    # No dash opened the heading: the title is as the page prints it.
+    plain = "## PASSAGE RE RANKING WITH BERT\n\n" + body
+    assert extract_metadata(plain).title == "PASSAGE RE RANKING WITH BERT"
+    # The text hyphenates no pair of the title, or two of them: left as read.
+    none = "## - PASSAGE RE RANKING WITH BERT\n\nWe rank passages again with a model.\n"
+    assert extract_metadata(none).title == "PASSAGE RE RANKING WITH BERT"
+    two = "## - POST HOC CONCEPT BOTTLENECK MODELS\n\nA post-hoc method. A concept-bottleneck.\n"
+    assert extract_metadata(two).title == "POST HOC CONCEPT BOTTLENECK MODELS"
+    one = "## - POST HOC STOCHASTIC CONCEPT MODELS\n\nPost-hoc methods need no retraining.\n"
+    assert extract_metadata(one).title == "POST-HOC STOCHASTIC CONCEPT MODELS"

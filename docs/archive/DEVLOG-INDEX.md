@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-09 · class: living -->
+<!-- status: archived · updated: 2026-12-12 · class: living -->
 
 # DEVLOG archive index
 
@@ -9,6 +9,17 @@ is off; docs_check rule 17 fails while any archived entry is missing here.
 
 ## DEVLOG-archive-012.md
 
+- **2026-12-10** — A scan's drawn text layer is no longer read twice by OCR (KI-102)
+- **2026-12-09** (4) — Two reference lists the parser missed: a heading with a full stop, bare numbers
+- **2026-12-09** (3) — The concept panel counts only documents the library holds (KI-82)
+- **2026-12-09** (2) — The concept finder can read extraction damage, behind a switch (ADR-059 layer b)
+- **2026-12-09** — The concept finder can read plurals and possessives, behind a switch (ADR-059 layer a)
+- **2026-12-08** (9) — Haiku 5.5 by default for figures, chat and the reviewer
+- **2026-12-08** (8) — LLM tokens per document, by route, in the cost record
+- **2026-12-08** (7) — Authors read from the block under the title; years stated past the head
+- **2026-12-08** (6) — Mermaid charts that survive GitHub's renderer
+- **2026-12-08** (5) — DOCX italic subsections under bold sections
+- **2026-12-08** (4) — EPUB contents pages are not body text
 - **2026-12-08** (3) — Hyphens kept from the document's own words, built
 - **2026-12-08** (2) — ADR-068 amendment proposed: hyphens from the document's own words
 - **2026-12-08** (1) — cpc re-vendored, 1.26.1 to 1.28.0

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-11 (§ 0.8.1 appended); 2026-11-24 (the release benchmark's reference on the public home, H6) · class: append-only -->
+<!-- status: active · updated: 2026-12-12 (§ 0.8.2 appended); 2026-12-11 (§ 0.8.1 appended); 2026-11-24 (the release benchmark's reference on the public home, H6) · class: append-only -->
 
 # Stage profile on the public home: the release benchmark's reference (2026-11-24)
 
@@ -57,3 +57,26 @@ where 0.8.1 changed the work: the cross-encoder now scores each candidate with i
 running lines in front (ADR-069), a longer input, and reads those lines once per document from
 the library. That cause is the likely one, not a measured one: the profile does not time the two
 apart. The question embedding is milliseconds, on a new torch.
+
+## 0.8.2, read against this reference (2026-12-12)
+
+`4bc6074` from a fresh clone, the same run as `release_0.8.2_chat_2026-12-12.md`; the same
+machine, the same 28 papers and the same 6,844 passages as 0.8.1; torch 2.14.1+cu130. Same
+command, with `uv run --no-sync`.
+
+| Stage | 0.8.0 | 0.8.1 | 0.8.2 | Ratio to 0.8.0 |
+|---|---:|---:|---:|---:|
+| Cold launch, fresh process (`RAGPipeline()`) | 13.02 s | 14.03 s | 13.56 s | 1.04 |
+| Embedder load, cold | 10.45 s | 11.52 s | 13.77 s | 1.32 |
+| Read all chunks from Chroma | 255 ms | 259 ms | 267 ms | 1.05 |
+| Build the keyword index | 108 ms | 106 ms | 106 ms | 0.98 |
+| Embed the question | 5.2 ms | 7.6 ms | 5.9 ms | 1.13 |
+| Vector search (k=20) | 33.9 ms | 33.8 ms | 33.9 ms | 1.00 |
+| Keyword search (k=20) | 3.9 ms | 4.6 ms | 4.3 ms | 1.10 |
+| Both arms and fusion | 37.5 ms | 41.7 ms | 37.4 ms | 1.00 |
+| Retrieve, rerank and expand (10 sources) | 84.7 ms | 124.4 ms | 124.7 ms | 1.47 |
+
+No stage is over twice its reference, and the turn stages are where 0.8.1 left them: 0.8.2
+changes nothing on the launch or the turn. The embedder's first load is a single timing, not a
+median, taken first in a process that has just read the model files from disk; the fresh-process
+launch beside it, which holds the same load, is under 0.8.1's.

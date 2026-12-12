@@ -48,6 +48,25 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-12 (7) — 0.8.2's chat and stage records
+
+**What.** `tests/eval/baselines/release_0.8.2_chat_2026-12-12.md`: the five chat families, two
+local models, three trials, from a fresh clone of `4bc6074`, paired per case against 0.8.1's
+runs in one store. A `## 0.8.2` section in `stage_profile_public_2026-11-24.md`.
+`evals/retrieval-and-answers.md` § The chat benchmark carries the new figures.
+
+**Why.** The runbook records both for every release, so the next one has a point to measure
+against. 0.8.2 changes nothing on the answer path and builds the same index (same digest), so
+the run also shows how far two runs of the same code differ.
+
+**Rejected.** Carrying 0.8.1's figures over as "unchanged by construction": cheaper, but the
+runbook asks for a run, and a carried figure would hide a packaging or lock-file effect.
+Leaving out the one *measured drop* (qwen's citation coverage on conversations, interval ending
+at -0.001) because no code change explains it: it is reported as the rule words it.
+
+**Opens.** Whether that drop stays at the next release's pairing. The papers were copied from
+an earlier public home and checked against the manifest, not downloaded again.
+
 ## 2026-12-12 (6) — Version 0.8.2
 
 **What.** The nine version strings read 0.8.2 (three of them re-locked by uv, npm and cargo).

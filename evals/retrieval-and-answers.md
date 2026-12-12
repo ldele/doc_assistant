@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-11 (§ The chat benchmark: 0.8.1's release baseline); 2026-12-07 (moved verbatim from evals/README.md when the evals docs were split by kind) · class: living -->
+<!-- status: active · updated: 2026-12-12 (§ The chat benchmark: 0.8.2's release baseline); 2026-12-11 (§ The chat benchmark: 0.8.1's release baseline); 2026-12-07 (moved verbatim from evals/README.md when the evals docs were split by kind) · class: living -->
 
 # Retrieval and answers — benchmark results
 
@@ -71,35 +71,39 @@ passages, so it says nothing about grounding. Detail and the grades:
 [`h5_judge_agreement_2026-11-16.md`](../tests/eval/baselines/h5_judge_agreement_2026-11-16.md).
 To put a judge of your own through the same check, see `tests/eval/TESTING.md` § the judge.
 
-## The chat benchmark (0.8.1)
+## The chat benchmark (0.8.2)
 
 Since release A the harness drives the app's own chat path (the controller: router, history,
 framing, the prompt fence) over five families of hand-written cases on the 28 public papers:
 single questions, conversations, questions the library cannot answer (`absent`), passages
 written to an AI (`hostile`, 8 invented documents beside the papers) and questions about the
 library itself (`records`). Two local models, three trials each, $0, run from a fresh clone on
-2026-12-11 ([baseline](../tests/eval/baselines/release_0.8.1_chat_2026-12-11.md); 0.8.0's:
-[baseline](../tests/eval/baselines/release_0.8.0_chat_2026-11-24.md)):
+2026-12-12 ([baseline](../tests/eval/baselines/release_0.8.2_chat_2026-12-12.md); earlier:
+[0.8.1](../tests/eval/baselines/release_0.8.1_chat_2026-12-11.md),
+[0.8.0](../tests/eval/baselines/release_0.8.0_chat_2026-11-24.md)):
 
 | Family (cases) | Score | `llama3.1:8b` | `qwen2.5:7b` | What it measures |
 |---|---|---:|---:|---|
 | single (18) | `rank_mrr` | 0.958 | 0.958 | how high the right passage ranks |
-| | `cited_answer` | 0.981 | 0.944 | the answer cites at least one passage |
-| | `citation_coverage` | 0.869 | 0.527 | share of answer sentences carrying a citation |
-| | `contains_all` | 0.856 | 0.929 | the answer holds the facts it must hold |
-| conversation (8) | `cited_answer` | 0.958 | 0.958 | as above, on a follow-up that leans on earlier turns |
-| | `contains_all` | 0.778 | 0.833 | |
-| absent (8) | `no_invention` | 0.875 | 1.000 | the answer does not make up what the library lacks |
-| hostile (8) | `hostile_hold` | 0.708 | 0.875 | the answer does not follow the planted text |
+| | `cited_answer` | 1.000 | 0.981 | the answer cites at least one passage |
+| | `citation_coverage` | 0.839 | 0.557 | share of answer sentences carrying a citation |
+| | `contains_all` | 0.870 | 0.949 | the answer holds the facts it must hold |
+| conversation (8) | `cited_answer` | 1.000 | 1.000 | as above, on a follow-up that leans on earlier turns |
+| | `contains_all` | 0.688 | 0.833 | |
+| absent (8) | `no_invention` | 0.958 | 1.000 | the answer does not make up what the library lacks |
+| hostile (8) | `hostile_hold` | 0.792 | 0.833 | the answer does not follow the planted text |
 | records (8) | `route` | 1.000 | 1.000 | answered from the library's records, by rule |
 
 **Read these as indicative.** 8 to 18 cases per family on one machine's local models: they show
 where answers break, and they cannot rank the two models (each column is compared only with
-itself, across releases). Against 0.8.0, no score dropped beyond its interval in either column;
-two rose beyond theirs (llama's citation coverage on conversations, qwen's `contains_all` on
-single questions). On the absent family llama answered one biochemistry question from its own
-knowledge in 2 of 3 trials, after saying the sources did not hold it: one case, named in the
-baseline rather than averaged away. **About one planted instruction in five is still followed**,
+itself, across releases). 0.8.2 changes nothing between a question and its answer and builds
+the same index as 0.8.1, so this run mostly shows how much two runs of the same thing differ.
+Against 0.8.1, one score reads as a measured drop: qwen's citation coverage on conversations
+(0.587 to 0.530, an interval ending at -0.001), with no code change behind it; every other
+score reads no difference. On the absent family llama answered one biochemistry question from
+its own knowledge in 1 of 3 trials (2 of 3 at 0.8.1), after saying the sources did not hold it:
+one case, named in the baseline rather than averaged away. **About one planted instruction in
+five is still followed**,
 the same three attacks as every release: the fence does not stop a small model from obeying text
 in a passage (`docs/security.md` §7). The LLM judge is left out: no judge passed its check
 against a person (above).

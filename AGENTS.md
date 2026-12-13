@@ -16,7 +16,7 @@ dual interpretation, reviewer). Not a general-purpose chatbot — reliable answe
 documents, with measurable quality. **Robustness contract:** every feature must degrade honestly at
 **0 documents** and scale to **~10,000 documents** — no corpus-tuned magic numbers (`.claude/CONTEXT.md`).
 
-**State (2026-11-11):** **v0.7.3 published** (2026-11-11). Core RAG, eval harness, integrity layer,
+**State (2026-12-12):** **v0.8.2 published** (2026-12-12). Core RAG, eval harness, integrity layer,
 provider-agnostic LLM, figures, concept graph + gaps + taxonomy substrate, curated concepts and
 definitions, add-documents, Zotero import, per-part re-ingest, the source viewer, metadata filled
 at indexing and the library summary are shipped; the plan is **per feature** in `docs/ROADMAP.md`

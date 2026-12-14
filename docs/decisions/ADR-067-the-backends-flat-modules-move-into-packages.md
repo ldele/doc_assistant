@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-29 (still proposed; release codes replaced by versions, placed in 0.9.0's plan, choice 5's reason revised); 2026-11-20 (proposed; nothing moved) · class: append-only -->
+<!-- status: active · updated: 2026-12-14 (still proposed; recounted against the tree after 0.8.2, two modules unplaced); 2026-11-29 (still proposed; release codes replaced by versions, placed in 0.9.0's plan, choice 5's reason revised); 2026-11-20 (proposed; nothing moved) · class: append-only -->
 
 # ADR-067 — The backend's flat modules move into the packages the import graph draws, and the tests follow them
 
@@ -9,6 +9,8 @@
 - **Placed 2026-11-29** (owner): in 0.9.0's plan, between session 5 and session 6. Releases are
   named by their version since this ADR was written: *release A* is 0.8.0 and *release B* is
   0.9.0, and the text below uses the versions.
+- **Recounted 2026-12-14**, after 0.8.2: the figures below are those of 2026-11-20; today's are
+  in *Recounted 2026-12-14*, near the end. Two modules added since have no place in the table.
 - **Date:** 2026-11-20
 - **Deciders:** user + Claude Code
 - **Amends** [ADR-023](ADR-023-knowledge-subpackage.md). ADR-023 kept "the whole RAG answer path"
@@ -265,6 +267,48 @@ Both in `tests/unit/repo/`, first commit of the session:
   simulation above.
 - **Not verified:** the per-test map of steps 11–12, which the build generates and reviews.
   Until then, the counts for `api/` (about 27 files) and `repo/` (about 15) are from file names.
+
+## Recounted 2026-12-14
+
+Counted again on the tree after 0.8.2 (`3ba515b`), with the AST, `scripts/archive/` left out.
+Nothing above is changed; where a figure differs, this section is the current one. The status
+stays proposed.
+
+| Figure | 2026-11-20 | 2026-12-14 |
+|---|---|---|
+| Top-level modules | 44 | 46 |
+| Subpackages | 8 | 8, the same |
+| Modules to move | 40 | 42, two of them unplaced |
+| Files to rewrite | 174 | 191 |
+| of which tests / `src/` / scripts / `apps/` | 81 / 50 / 28 / 15 | 92 / 54 / 29 / 16 |
+| Import statements | about 414 | 434 |
+| String patch targets in the tests | 72 in 23 files | 85 in 30 files |
+| naming a moved module | 41 in 12 files | 48 in 15 files |
+| naming `config`, which stays | 15 | 19 |
+| naming a module already in a package | 16 | 18 |
+| Test files at the top of `tests/unit` | 129 | 143 |
+| Test files at the top of `tests/integration` | 62 | 68 |
+| Duplicate test file names | 2 | 2, the same |
+
+- **The table still fits.** Its 40 modules are all at the top, and so are the four that stay.
+  Every test folder that holds a test has its `__init__.py`.
+- **Two modules have no place: `chat_setup` and `turn_details`**, added with 0.8.0's chat work.
+  `turn_details` imports only `db/`, and `chat_controller/`, `conversations` and `apps/api`
+  import it. `chat_setup` imports `app_settings`, `chat_modes`, `retrieval_scope` and `db/`, and
+  `conversations` and `apps/api` import it. `services/` (beside `conversations`) and `answer/`
+  are the candidates. To decide with choice 1.
+- **The patch strings, per moved module:** `pipeline` 35 (was 30), `llm` 6 (was 4),
+  `sparse_index` 2, `query_router` 2, `metadata_enrich`, `fsutil` and `sources_manifest` 1 each.
+  Per group: `answer/` 39, `providers/` 6, `ingest/` 3.
+- **Files that import a group's modules** (the moved files themselves not counted, so these
+  give the order, not a difference from *Order*'s figures): `read_surface/` 2, `library/` 19,
+  `checks/` 21, `integrity/` 25, `services/` 27, `ingest/` 47, `answer/` 56, `providers/` 60.
+  Smallest first still ends on `providers/` and `answer/`; `answer/` carries the most patch
+  strings and stays last.
+- **`ingest/` holds 19 modules** before it takes its seven: the table finder (ADR-071) landed
+  ahead of this move.
+- **Not run again:** the fingerprint simulation of choice 5 (2 of 10 digests). 0.8.1 changed how
+  documents are read, so it is run again before step 2 of *Order*.
 
 ## Links
 

@@ -344,6 +344,38 @@ def test_the_fingerprint_does_not_embed_a_memory_address():
     assert _stable_repr(extractors._EXTRACTORS) == rendered, "must be stable within a run too"
 
 
+def test_a_set_constant_is_hashed_in_sorted_order():
+    """A set of strings iterates in a different order in every process (hash randomisation), so
+    its plain `repr()` is not an identity. Sorted, it is; a set inside a tuple is sorted too."""
+    from doc_assistant.ingest.cache import _stable_repr
+
+    assert _stable_repr(frozenset({"b", "c", "a"})) == "frozenset(['a', 'b', 'c'])"
+    assert _stable_repr({"b", "a"}) == "set(['a', 'b'])"
+    assert _stable_repr(("x", frozenset({"b", "a"}), 3)) == "('x', frozenset(['a', 'b']), 3)"
+    # Everything without a set keeps the text it had, so no stored fingerprint moves.
+    assert _stable_repr(("x", 3)) == repr(("x", 3))
+    assert _stable_repr(("x",)) == repr(("x",))
+    assert _stable_repr([1, "a"]) == repr([1, "a"])
+
+
+def test_two_equal_sets_in_different_orders_hash_alike():
+    """KI-112: `_DOCX_SKIP`, `_ODT_SKIP` and `_NOTE_ROLES` are frozensets of strings, and their
+    `repr()` went into the hash, so `.docx`, `.epub`, `.htm`, `.html` and `.odt` got a new
+    fingerprint in every process and their caches never read fresh.
+
+    Two processes are slow to start here (the `ingest` import), so the order is forced in one:
+    0 and 8 fall in the same slot of a small set, and whichever is inserted first iterates
+    first. Measured across two interpreters on 2026-12-14: five formats moved before the fix,
+    none after."""
+    from doc_assistant.ingest.cache import _stable_repr
+
+    one, other = frozenset([0, 8]), frozenset([8, 0])
+    assert one == other
+    assert list(one) != list(other), "the two orders this test needs are no longer produced"
+    assert _stable_repr(one) == _stable_repr(other)
+    assert _stable_repr(("k", one)) == _stable_repr(("k", other))
+
+
 def test_a_regex_constant_is_hashed_by_its_pattern():
     """The pattern is the part that changes behaviour; `re.compile` objects repr stably anyway,
     but pinning it means a flags-only change is still visible."""

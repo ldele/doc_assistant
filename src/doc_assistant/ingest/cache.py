@@ -228,6 +228,12 @@ def _stable_repr(obj: object) -> str:
     A compiled regex reprs its pattern, which is the part that changes behaviour. A mapping is
     reduced to its sorted keys because that is its structural contribution — any *function* it
     holds is already hashed on its own by the closure walk.
+
+    **A set is the second trap (KI-112).** A set of strings iterates in a different order in
+    every process (hash randomisation), so its `repr()` did too: `_DOCX_SKIP`, `_ODT_SKIP` and
+    `_NOTE_ROLES` gave five formats a new fingerprint at every launch. A set is written with its
+    elements sorted, also inside a tuple or a list. A value that holds no set keeps the text it
+    always had, so no fingerprint stored before this moves but those five.
     """
     if isinstance(obj, re.Pattern):
         return f"re({obj.pattern!r},{obj.flags})"
@@ -236,7 +242,34 @@ def _stable_repr(obj: object) -> str:
     text = repr(obj)
     if " at 0x" in text or " object at " in text:
         return f"<unstable {type(obj).__name__}>"
+    if _holds_a_set(obj):
+        return _ordered_repr(obj)
     return text
+
+
+def _holds_a_set(obj: object) -> bool:
+    """Whether a set sits in ``obj`` or in a tuple or list inside it."""
+    if isinstance(obj, set | frozenset):
+        return True
+    if isinstance(obj, tuple | list):
+        return any(_holds_a_set(item) for item in obj)
+    return False
+
+
+def _ordered_repr(obj: object) -> str:
+    """``repr(obj)`` with every set's elements sorted by their own text.
+
+    A tuple or a list is written as `repr()` writes it, so only the sets differ from the plain
+    text. Sorted by text rather than by value: a set may mix types that do not compare.
+    """
+    if isinstance(obj, set | frozenset):
+        return f"{type(obj).__name__}([{', '.join(sorted(_ordered_repr(item) for item in obj))}])"
+    if isinstance(obj, tuple):
+        inner = ", ".join(_ordered_repr(item) for item in obj)
+        return f"({inner},)" if len(obj) == 1 else f"({inner})"
+    if isinstance(obj, list):
+        return f"[{', '.join(_ordered_repr(item) for item in obj)}]"
+    return repr(obj)
 
 
 def _module_version(name: str) -> str:

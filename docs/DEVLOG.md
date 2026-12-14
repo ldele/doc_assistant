@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-12 · class: append-only -->
+<!-- status: active · updated: 2026-12-14 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -47,6 +47,29 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-14 — A set constant no longer moves a format's fingerprint (KI-112)
+
+**What.** `ingest/cache.py` `_stable_repr` writes a set with its elements sorted, also inside a
+tuple or a list (`_holds_a_set`, `_ordered_repr`). Two tests in
+`tests/unit/test_extraction_cache_fingerprint.py`, both failing without it.
+
+**Why.** Rerunning ADR-067's fingerprint simulation, two unchanged processes disagreed on
+`.docx`, `.epub`, `.htm`, `.html` and `.odt`. Three frozensets of strings added with 0.8.1
+(`_DOCX_SKIP`, `_ODT_SKIP`, `_NOTE_ROLES`) were hashed by their `repr()`, whose order follows
+the process's hash seed, so those formats' caches read stale at every start. After the fix, all
+ten digests are equal under hash seeds 0, 1 and 2, and the five that were stable are unchanged.
+The simulation itself still gives the ADR's result: the move changes `.pdf` and the whole-module
+digest, 2 of 10.
+
+**Rejected.** Sorting inside every `repr()` the fingerprint takes: it would rewrite values that
+are stable today and re-read every PDF once for nothing. A two-process test in the suite: 17 s a
+process for the `ingest` import; the order is forced in one process instead (0 and 8 share a
+slot in a small set). Turning the three constants into tuples: the next set would bring it back.
+
+**Opens.** The five formats are read once more after this. Not verified: whether the installed
+build randomises hashes, so whether 0.8.1 and 0.8.2 users saw it. A constant of another
+unordered type would need its own branch.
 
 ## 2026-12-12 (7) — 0.8.2's chat and stage records
 

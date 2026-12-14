@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-14 (still proposed; recounted against the tree after 0.8.2, two modules unplaced); 2026-11-29 (still proposed; release codes replaced by versions, placed in 0.9.0's plan, choice 5's reason revised); 2026-11-20 (proposed; nothing moved) · class: append-only -->
+<!-- status: active · updated: 2026-12-14 (still proposed; recounted against the tree after 0.8.2, two modules unplaced; choice 5's simulation run again, 2 of 10 as before); 2026-11-29 (still proposed; release codes replaced by versions, placed in 0.9.0's plan, choice 5's reason revised); 2026-11-20 (proposed; nothing moved) · class: append-only -->
 
 # ADR-067 — The backend's flat modules move into the packages the import graph draws, and the tests follow them
 
@@ -309,6 +309,13 @@ stays proposed.
   ahead of this move.
 - **Not run again:** the fingerprint simulation of choice 5 (2 of 10 digests). 0.8.1 changed how
   documents are read, so it is run again before step 2 of *Order*.
+- **Run again, later the same day** (this replaces the line above). With the hash seed fixed,
+  the move changes **2 of 10 digests, `.pdf` and the whole-module one**, as measured on
+  2026-11-20; the ten now include `.odt`. The cause is the same: the module's `__name__` and its
+  logger, hashed in those two scopes only. Choice 5's fix applies as written. Without a fixed
+  seed, five formats' digests differed between two unchanged processes, which is not the move's
+  doing: KI-112, fixed the same day in `ingest/cache.py` `_stable_repr`. "The same ten digests
+  in two processes" (*In practice*) holds again with that fix.
 
 ## Links
 

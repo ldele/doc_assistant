@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-16 (When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -49,7 +49,7 @@ boundary is load-bearing.
 the `Concept` table with the graph and is **deliberately unfiltered** by `graph_include`, so a
 concept and a term (ADR-054) are both families.
 ("tag family" is the historical spec name — do not reintroduce it in new code or UI.)
-**Forbidden:** `tag family`, `tag`
+**Forbidden:** `tag family`, `tag` (one sense: a label that groups documents for filtering)
 **Authoritative in:** `src/doc_assistant/knowledge/keyword_families.py` + `library.list_keyword_families`
 
 ## C-004 — concept skeleton (the graph artifact)

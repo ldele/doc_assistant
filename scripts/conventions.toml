@@ -9,6 +9,11 @@
 # The init profile this project was laid at (read by cpc-init-check, the completeness gate).
 profile = "standard"
 
+[paths]
+# The review ledger is local-only in .claude/, not cpc's default docs/REVIEWS.md; without this
+# cpc-review-age finds no ledger (cpc T-139, migrations/2026-12-15-release-2.0.0.md).
+reviews = ".claude/REVIEWS.md"
+
 [budgets]
 entry_max_lines        = 600   # docs_check: root entry file (AGENTS.md) + .claude/CONTEXT.md combined
 module_claude_max_lines = 40   # docs_check: each <module>/CLAUDE.md

@@ -13,5 +13,6 @@
 docs/DEVLOG.md merge=union
 .claude/SESSION.md merge=union
 
-# cpc-template: 2.0.0 -- `* text=auto eol=lf` left out on purpose: this checkout keeps
-# `* text=auto` with core.autocrlf=true (the owner's correction of an eol=lf proposal).
+# cpc-template: 2.0.0
+# cpc-keep: `* text=auto eol=lf` this checkout keeps `* text=auto` with core.autocrlf=true
+# (the owner's correction of an eol=lf proposal).

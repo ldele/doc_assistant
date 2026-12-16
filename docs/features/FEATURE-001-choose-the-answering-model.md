@@ -1,6 +1,6 @@
-<!-- status: active · updated: 2026-12-15 · class: living · tags: providers · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-16 · class: living · tags: f10-platform · template: 2.0.0 -->
 
-# FEATURE-001 — Choose the answer engine
+# FEATURE-001 — Choose the model that writes the answers
 
 - **State:** shipped
 - **Since:** 2026-07-11 (switch), 2026-07-28 (key in the app), 2026-11-02 (compatible servers)

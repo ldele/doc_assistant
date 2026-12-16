@@ -1,6 +1,6 @@
-<!-- status: active · updated: 2026-12-15 · class: living · tags: library · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
 
-# FEATURE-002 — See a cited passage in its document
+# FEATURE-002 — Open a cited passage in its document
 
 - **State:** shipped
 - **Since:** 2026-09-01

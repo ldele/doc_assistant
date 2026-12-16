@@ -1,0 +1,31 @@
+<!-- status: active · updated: 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
+
+# FEATURE-017 — Read a document's page: connections, figures, references
+
+- **State:** shipped
+- **Since:** 2026-08
+
+## What it does
+
+Opening a document shows its page: metadata, its passages, the documents it is related to or
+cites, its figures with their descriptions, and its reference list. A missing part says why it is
+missing.
+
+## Surface
+
+| Behaviour | State | Verified by |
+|-----------|-------|-------------|
+| Connections list related and cited documents, and are empty, not an error, for a bare document | shipped | `tests/integration/test_api_library.py::test_document_connections_route_returns_bundle`, `::test_document_connections_route_empty_bundle_for_bare_doc`; `apps/desktop/src/lib/library/connections.test.ts` |
+| Related documents come from the embedding model in use | shipped | `tests/unit/test_library.py::test_document_connections_related_scoped_to_embedding_model` |
+| The references block lists the whole bibliography | shipped | `tests/integration/test_api_library.py::test_document_references_route_lists_the_whole_bibliography` |
+| Figures come in page order, each described or saying why not | shipped | `tests/unit/test_library_figures.py::test_figures_come_back_in_page_order`, `::test_known_skip_reasons_are_translated_for_a_user`, `::test_not_yet_described_says_so` |
+| A described figure can be retrieved in an answer | shipped | `tests/unit/test_library_figures.py::test_a_described_figure_is_retrievable` |
+| Figure descriptions in an installed library | **uncertain** | — only the `scripts/` runner makes them (roadmap row 109) |
+| A citation resolves to the right paper | **uncertain** | `tests/unit/test_citation_precision.py::test_one_substituted_word_makes_it_a_different_paper`; frozen at extraction (KI-45, fixed) |
+
+## Links
+
+- **Decided by:** [ADR-070](../decisions/ADR-070-one-figure-per-caption.md) — a figure in pieces is one figure; [ADR-072](../decisions/ADR-072-a-long-table-is-cut-into-row-groups.md) — a long table
+- **Built to:** [feature-4b-figure-detection](../specs/feature-4b-figure-detection.md); [table-figure-future-work](../specs/table-figure-future-work.md)
+- **Roadmap:** row 27 (tables), row 109 (derived layers in the installed app), row 32
+- **Known issues:** KI-59 — the bibliography cut; KI-44 — a sidecar and retrieval

@@ -1,0 +1,33 @@
+<!-- status: active · updated: 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
+
+# FEATURE-015 — Browse, sort into folders, correct and delete documents
+
+- **State:** shipped
+- **Since:** 2026-07 (browser, metadata edits, delete), 2026-08 (folders)
+
+## What it does
+
+The Library tab shows every document as a grid or a list, filtered by folder or keyword. The user
+puts documents into folders (one document can sit in several), corrects a title, authors or year
+by hand, opens the file in File Explorer, and deletes a document from the library, its file too
+if they choose.
+
+## Surface
+
+| Behaviour | State | Verified by |
+|-----------|-------|-------------|
+| Folders are created, renamed and deleted; deleting a folder never deletes its documents | shipped | `tests/integration/test_library_folders.py::test_routes_create_list_rename_delete`, `::test_deleting_a_folder_never_deletes_documents` |
+| A document can live in two folders | shipped | `tests/integration/test_library_folders.py::test_a_document_can_live_in_two_folders` |
+| A hand edit is stored only where it differs, and a blank field reverts | shipped | `tests/integration/test_document_meta.py::test_set_meta_stores_override_only_when_it_differs`, `::test_blank_string_reverts_a_field` |
+| Delete removes the library's copy only by default; deleting the file sends it to the Recycle Bin first | shipped | `tests/integration/test_document_delete.py::test_delete_defaults_to_library_only_and_leaves_the_file`, `::test_delete_aborts_when_trash_fails` |
+| A deleted document leaves the keyword index at once | shipped | `tests/integration/test_document_delete.py::test_delete_tells_the_running_keyword_index` |
+| *Show in File Explorer* runs Explorer by its full path, with no shell | shipped | `tests/unit/test_reveal_in_file_manager.py::test_reveal_runs_that_path_and_no_shell` |
+| The grid, list and select bar | shipped | `apps/desktop/src/lib/library/library.test.ts`, `apps/desktop/src/lib/library/deletetarget.test.ts` |
+| The title picker prefers the paper's title to a journal name | **uncertain** | — KI-54 open; two stored titles wait for *Edit metadata* |
+
+## Links
+
+- **Decided by:** [ADR-013](../decisions/ADR-013-document-metadata-editing.md) — a hand edit is a sidecar that survives re-reading; [ADR-014](../decisions/ADR-014-document-safe-delete.md) — delete is trash first; [ADR-025](../decisions/ADR-025-corpus-folders-retrieval-scope.md) — folders; [ADR-046](../decisions/ADR-046-added-documents-copy-or-reference.md) — what delete does to a referenced file
+- **Built to:** [feature-library-browser](../specs/feature-library-browser.md); [feature-library-redesign](../specs/feature-library-redesign.md); [feature-corpus-folders](../specs/feature-corpus-folders.md)
+- **Roadmap:** row 105 (Library UX pass)
+- **Known issues:** KI-54 — journal name as title; KI-89 — body text stored as authors; KI-46 — a zero-chunk duplicate row

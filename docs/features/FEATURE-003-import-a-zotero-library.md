@@ -1,6 +1,6 @@
-<!-- status: active · updated: 2026-12-15 · class: living · tags: ingestion · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-16 · class: living · tags: f1-ingestion · template: 2.0.0 -->
 
-# FEATURE-003 — Bring in a Zotero library
+# FEATURE-003 — Import a Zotero library
 
 - **State:** shipped
 - **Since:** 2026-08-31

@@ -48,6 +48,29 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-16 — cpc re-vendored at `a697f61`; a feature file for every screen
+
+**What.** `tools/conventions/` holds cpc `1.30.0+14.ga697f61`, re-vendored with `python -B` from
+cpc's checkout (`c0fef3b` before). `.gitattributes` gains the two `merge=union` lines and
+`.claude/.gitignore` `worktrees/`, which `cpc-drift` named; `* text=auto eol=lf` stays out, its
+reason beside the stamp. The feature files' and the glossary's `updated:` dates moved to the day
+they were committed (rule 12). FEATURE-004 to 026 written, one per user-facing capability the
+concept map and the screens table list; each test they cite was checked to exist. Gates exit 0
+after; `cpc-verdict-diff --base c0fef3b` +0/−0.
+
+**Why.** cpc's second round: check four fixes from the first trial, and cover the app with
+feature files.
+
+**Rejected.** A file for what only a `scripts/` runner reaches (wiki, BibTeX, the demo corpus,
+the gap and `is_a` proposers) or no person uses in the app (the eval harness, the CLI). Figures
+measured on the private library, left out of these public files.
+
+Then, at the owner's ask: files renamed verb-first (`FEATURE-NNN-<verb>-<object>`), tagged by
+roadmap area, indexed in `docs/features/README.md` with the naming rule and the selection steps;
+`[features] linked_from` names the index, so rule 24b holds it complete.
+
+**Opens.** 31 Surface rows are uncertain and 25 name no test.
+
 ## 2026-12-15 — cpc re-vendored at master `c0fef3b`, before the 2.0.0 tag; three feature files
 
 **What.** `tools/conventions/` holds cpc `1.30.0+8.gc0fef3b` (1.29.1 before), from a worktree of

@@ -1,7 +1,7 @@
 # Config for the vendored cpc gates (docs_check, sprint_check, keypoint, …). Tune per project;
 # do not silently raise to pass. Laid by cpc-init (standard profile); key set refreshed by hand on
 # 2026-07-19 (ADR-021, cpc 1.2.3) with this project's tuned values preserved. The vendored gates are
-# whatever tools/conventions/cpc/_VERSION says (cpc master c0fef3b, pre-2.0.0, since 2026-12-15) — do not
+# whatever tools/conventions/cpc/_VERSION says (cpc master a697f61, pre-2.0.0, since 2026-12-16) — do not
 # restate a version here; the 1.2.3 line above stood unnoticed for 25 days. The settings audit
 # (`settings_doc --check-config`) reported no unknown or removed keys on 2026-09-16.
 
@@ -123,8 +123,9 @@ write_index = true
 
 [features]
 # docs_check rule 24 (cpc ADR-138): each docs/features/FEATURE-*.md keeps `## Surface` and
-# `## Links`, with markdown links under Links. On by the owner, 2026-12-15. `linked_from` stays
-# empty: with docs/architecture.md named, rule 24b warns until that file links every feature.
+# `## Links`, with markdown links under Links. On by the owner, 2026-12-15. `linked_from`
+# names docs/features/README.md, the index by roadmap area (owner, 2026-12-16): rule 24b warns
+# when a feature is missing from it.
 check = true
-linked_from = []
+linked_from = ["docs/features/README.md"]
 # cpc-template: 2.0.0

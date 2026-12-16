@@ -143,3 +143,4 @@ lint:
 # Boundary ritual (cpc ADR-020): plan-start | session-start | sprint-start | sprint-close | session-close.
 keypoint NAME:
     uv run --no-sync python tools/conventions/rungate.py keypoint {{NAME}}
+# cpc-template: 2.0.0

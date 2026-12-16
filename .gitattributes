@@ -5,3 +5,4 @@
 # gets line-ending normalisation is an unreadable file. Stated explicitly rather than trusted
 # to detection (tests/unit/test_extraction_fixtures.py asserts the container still starts PK).
 *.epub binary
+# cpc-template: 2.0.0

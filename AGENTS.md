@@ -92,9 +92,9 @@ module, read that module's file and stay inside its boundary:
   that reads the repository has the same default: the secret scanner runs under `python -X utf8`
   (it skipped 47 files without it). Full text +
   the failures each rule comes from: `.claude/CONTEXT.md` §9, `docs/setup.md` § Windows: text encoding.
-- Engineering preferences (design principles + working protocol) live in cpc **CONVENTIONS**
-  §12/§13 — read there, don't restate. The cpc gates run **locally only** from the vendored,
-  gitignored `tools/conventions/` — never in CI (cpc is private, this repo is public;
+- Engineering preferences (design + working protocol) live in
+  `tools/conventions/standard/CONVENTIONS.md` §12/§13 (never edit the copy). The cpc gates run
+  **locally only** from the vendored, gitignored `tools/conventions/` — never in CI (cpc is private, this repo is public;
   ADR-001/ADR-007). Wiring + commands: `.claude/CONTEXT.md`.
 
 ## Work split (by agent role)

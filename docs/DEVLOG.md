@@ -48,7 +48,25 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
-## 2026-12-14 — A set constant no longer moves a format's fingerprint (KI-112)
+## 2026-12-15 — cpc re-vendored at master `c0fef3b`, before the 2.0.0 tag; three feature files
+
+**What.** `tools/conventions/` holds cpc `1.30.0+8.gc0fef3b` (1.29.1 before), from a worktree of
+cpc master, `cpc-init --root .`; nothing laid. A trial the owner approved; re-vendor from the
+`v2.0.0` tag once cut. Done per the migration notes: digest regenerated; `## When it applies` in
+`GLOSSARY.md` and the north star; `AGENTS.md` names `tools/conventions/standard/CONVENTIONS.md`
+(in an existing line: the note's sentence put the entry context over its 9,000-token cap);
+`cpc-template: 2.0.0` stamps in five laid files. `--add feature` laid the template; FEATURE-001
+to 003 written from it. Gates exit 0 before and after; `cpc-verdict-diff --base v1.29.1` +0/−0.
+
+**Why.** cpc asked for one real project on the new drop before cutting 2.0.0.
+
+`[features] check` is on (the owner, same day), `linked_from` empty.
+
+**Rejected.** Merging template differences before stamping, the 14 laid settings, the pre-push
+hook: the owner's choices.
+
+**Opens.** The stamps hide the five files' differences from `cpc-drift` until a template moves.
+
 
 **What.** `ingest/cache.py` `_stable_repr` writes a set with its elements sorted, also inside a
 tuple or a list (`_holds_a_set`, `_ordered_repr`). Two tests in

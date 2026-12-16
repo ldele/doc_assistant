@@ -11,6 +11,11 @@ GLOSSARY.md`.
 
 **Owner:** Lucas
 
+## When it applies
+
+Before naming anything: a file, a setting, a command, a term in a document or in the app. For one
+word, `cpc-glossary --find <word>` prints its entry.
+
 ---
 
 ## C-001 — concept (a meaning the user has taken on)

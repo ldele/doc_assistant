@@ -27,5 +27,6 @@ into the library or referenced where it is, and an add can be undone.
 
 - **Decided by:** [ADR-046](../decisions/ADR-046-added-documents-copy-or-reference.md) — copy in or reference in place; [ADR-047](../decisions/ADR-047-document-identity-survives-re-extraction.md) — identity is the source file
 - **Built to:** [feature-add-documents](../specs/feature-add-documents.md); [feature-selective-ingestion](../specs/feature-selective-ingestion.md)
+- **Drawn in:** [add-documents](../wireframes/add-documents.png) — the drawing only; it has no reading file
 - **Roadmap:** F1 Ingestion
 - **Known issues:** KI-46 — a zero-chunk document leaves a duplicate row; KI-47 — scans depend on Tesseract on PATH

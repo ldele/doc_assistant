@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-14 · class: append-only -->
+<!-- status: active · updated: 2026-12-17 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -47,6 +47,27 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-17 — U01's DOI rejoined across its line break; DOIs scored
+
+**What.** `metadata_extractor._extract_doi` takes the whole text and, when a DOI ends at a dot
+followed by a break read as a space (`10.1371/journal. pone.0359542`), joins the two halves if
+the document prints the joined DOI unbroken elsewhere. Three unit tests from U01's real shape: the
+join, a cut DOI with no whole copy left cut, a whole DOI followed by a sentence left alone. The
+`metadata-and-warnings` measure gains a DOI tally against `evals/ingestion/truth/metadata/dois.yaml`
+(OpenAlex's DOI for the 52 public papers, from the cached records; colbert's printed SIGIR DOI as
+its other version). A fresh index at `4c02272` plus this change: 13 of 13 read DOIs right (was
+12 and U01 cut), 39 blank; titles, authors, years and warnings unchanged.
+
+**Why.** The 0.9.0 plan's *The DOI cut short (small)*: U01 stored `10.1371/journal`.
+
+**Rejected.** Joining whatever follows the dot: `10.1038/nrn3901. The authors` would become
+`nrn3901.The`. Widening the pattern to take spaces: the same fault, everywhere.
+
+**Opens.** A DOI that wraps and is printed nowhere else stays cut. 39 papers print no DOI in the
+first 3,000 characters; reading one further in is not this change. The reference-list reader
+(`ingest/citations.py`) has its own DOI pattern; whether its entries wrap the same way was not
+checked. The new tests fail on `HEAD`'s reader (U01's shape gives `10.1371/journal`).
 
 ## 2026-12-16 — cpc re-vendored at `a697f61`; a feature file for every screen
 

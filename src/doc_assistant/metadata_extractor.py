@@ -469,14 +469,34 @@ def _extract_title(head: str) -> str | None:
     return _citation_block_title(head)
 
 
-def _extract_doi(head: str) -> str | None:
+def _extract_doi(head: str, text: str = "") -> str | None:
     m = _DOI_URL.search(head)
     if m is not None:
-        return m.group(1).rstrip(".,;)]")
+        return _rejoin_broken_doi(m.group(1).rstrip(".,;)]"), head, m.end(1), text)
     m = _DOI.search(head)
     if m is not None:
-        return m.group(0).rstrip(".,;)]")
+        return _rejoin_broken_doi(m.group(0).rstrip(".,;)]"), head, m.end(0), text)
     return None
+
+
+# What follows a DOI cut at a line break: the dot, the break read as a space, then the rest.
+_DOI_CONTINUATION = re.compile(r"\.\s+([-._;()/:A-Z0-9]+)", re.IGNORECASE)
+
+
+def _rejoin_broken_doi(doi: str, head: str, end: int, text: str) -> str:
+    """The DOI whole when a line break cut it after a dot, else as found.
+
+    A PDF that wraps ``10.1371/journal.`` / ``pone.0359542`` reads as ``journal. pone.0359542``,
+    and the pattern stops at the space (U01, the 0.9.0 plan). Joining whatever follows would take
+    the next sentence's first word, so the joined form is kept only when the document prints it
+    unbroken somewhere (PLOS repeats it in each page's footer); otherwise the cut DOI stands.
+    """
+    start = end - 1 if head[end - 1 : end] == "." else end  # the pattern takes the dot along
+    m = _DOI_CONTINUATION.match(head, start)
+    if not text or m is None:
+        return doi
+    whole = f"{doi}.{m.group(1).rstrip('.,;)]')}"
+    return whole if re.search(re.escape(whole) + r"(?![-._;()/:A-Z0-9])", text, re.I) else doi
 
 
 def _front_matter(head: str) -> str:
@@ -862,7 +882,7 @@ def extract_metadata(markdown: str, *, filename: str | None = None) -> DocMetada
     """
     head = markdown[:_HEAD_CHARS]
     title = _extract_title(head)
-    doi = _extract_doi(head)
+    doi = _extract_doi(head, markdown)
     year_from_head = _extract_year(head, doi=doi, text=markdown)
     arxiv_year = _arxiv_year_from_filename(filename)
     # Prefer arXiv year over loose head-year because head can pick up

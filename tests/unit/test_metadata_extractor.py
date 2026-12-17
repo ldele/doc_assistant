@@ -58,6 +58,30 @@ def test_doi_none():
     assert _extract_doi("no doi here") is None
 
 
+# U01 (PLOS One), as indexed: the head's DOI wraps after a dot; each page's footer prints it whole.
+_U01_HEAD = (
+    "PLoS One 21(10): e0359542. https://doi.org/10.1371/journal. pone.0359542 \n\n"
+    "**Editor:** Prem Chandra Pandey"
+)
+_U01_FOOTER = "PLOS One | https://doi.org/10.1371/journal.pone.0359542 October 1, 2026"
+
+
+def test_a_doi_cut_by_a_line_break_is_rejoined_when_the_document_prints_it_whole():
+    assert _extract_doi(_U01_HEAD, _U01_HEAD + _U01_FOOTER) == "10.1371/journal.pone.0359542"
+
+
+def test_a_cut_doi_stays_cut_when_the_whole_form_is_printed_nowhere():
+    # Joining blindly would take the next sentence's first word: `nrn3901.The`.
+    head = "DOI: 10.1038/nrn3901. The authors declare"
+    assert _extract_doi(head, head) == "10.1038/nrn3901"
+    assert _extract_doi(_U01_HEAD, _U01_HEAD) == "10.1371/journal"
+
+
+def test_a_whole_doi_followed_by_a_sentence_is_unchanged():
+    head = "https://doi.org/10.1038/nrn3901. Pone results follow"
+    assert _extract_doi(head, head + " 10.1038/nrn3901 again") == "10.1038/nrn3901"
+
+
 # ============================================================
 # Year
 # ============================================================

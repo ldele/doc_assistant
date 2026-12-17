@@ -1,0 +1,61 @@
+# DOI truth: each paper's DOI as OpenAlex records it (the records fetched 2026-12-03 to 12-05 for
+# titles-years.yaml; OpenAlex data is CC0), lower-cased, without the https://doi.org/ prefix.
+# `printed` is the DOI the PDF prints where it is another version of the same paper (read
+# 2026-12-17): colbert's first page prints the SIGIR DOI, OpenAlex records the arXiv preprint.
+# Most papers print no DOI in their first 3,000 characters, where the reader looks: a blank
+# stored DOI is scored apart from a wrong one.
+openalex:
+  U01: 10.1371/journal.pone.0359542
+  U02: 10.1371/journal.pone.0359565
+  U03: 10.1371/journal.pone.0357768
+  U04: 10.7554/elife.109426.3
+  U05: 10.7554/elife.105146.5
+  U06: 10.7554/elife.108588.4
+  U07: 10.1186/s12889-026-29675-1
+  U08: 10.1186/s12889-026-29630-0
+  U09: 10.1186/s12889-026-29728-5
+  U10: 10.48550/arxiv.2609.38503
+  U11: 10.48550/arxiv.2609.40156
+  U12: 10.2139/ssrn.7369014
+  V01: 10.1038/s41598-026-75061-7
+  V02: 10.1038/s41598-026-76813-1
+  V03: 10.1038/s41598-026-72569-w
+  V04: 10.3389/fpsyg.2026.2008072
+  V05: 10.3389/fpsyg.2026.1890841
+  V06: 10.3389/fpsyg.2026.1910559
+  V07: 10.1038/s41467-026-78281-7
+  V08: 10.1038/s41467-026-77835-z
+  V09: 10.1038/s41467-026-78393-0
+  V10: 10.48550/arxiv.2610.39629
+  V11: 10.48550/arxiv.2610.40685
+  V12: 10.48550/arxiv.2610.40766
+  ai_usage_cards_2023: 10.48550/arxiv.2303.03886
+  bge_cpack_xiao_2023: 10.1145/3626772.3657878
+  coffee_automaton_aaronson_2014: 10.48550/arxiv.1405.6903
+  colbert_khattab_2020: 10.48550/arxiv.2004.12832
+  deep_speech2_amodei_2015: 10.48550/arxiv.1512.02595
+  dilated_conv_yu_2015: 10.48550/arxiv.1511.07122
+  dpr_karpukhin_2020: 10.18653/v1/2020.emnlp-main.550
+  gpipe_huang_2018: 10.48550/arxiv.1811.06965
+  hyde_gao_2022: 10.18653/v1/2023.acl-long.99
+  identity_mappings_he_2016: 10.1007/978-3-319-46493-0_38
+  llm_judge_zheng_2023: 10.52202/075280-2020
+  mdl_tutorial_grunwald_2004: 10.48550/arxiv.math/0406077
+  mpnn_gilmer_2017: 10.48550/arxiv.1704.01212
+  nmt_attention_bahdanau_2014: 10.48550/arxiv.1409.0473
+  ntm_graves_2014: 10.48550/arxiv.1410.5401
+  order_matters_vinyals_2015: 10.48550/arxiv.1511.06391
+  pointer_networks_vinyals_2015: 10.48550/arxiv.1506.03134
+  rag_lewis_2020: 10.48550/arxiv.2005.11401
+  relation_networks_santoro_2017: 10.48550/arxiv.1706.01427
+  relational_rnn_santoro_2018: 10.48550/arxiv.1806.01822
+  reranking_bert_nogueira_2019: 10.48550/arxiv.1901.04085
+  resnet_he_2015: 10.48550/arxiv.1512.03385
+  rnn_regularization_zaremba_2014: 10.48550/arxiv.1409.2329
+  sbert_reimers_2019: 10.48550/arxiv.1908.10084
+  scaling_laws_kaplan_2020: 10.48550/arxiv.2001.08361
+  specter2_scirepeval_singh_2022: 10.18653/v1/2023.emnlp-main.338
+  transformer_vaswani_2017: 10.48550/arxiv.1706.03762
+  vlae_chen_2016: 10.48550/arxiv.1611.02731
+printed:
+  colbert_khattab_2020: 10.1145/3397271.3401075

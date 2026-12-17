@@ -11,6 +11,9 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Fixed
 
+- **A DOI broken across two lines of a PDF is stored whole.** A paper that wraps its DOI after a
+  dot was stored with the DOI cut there, when the paper prints it whole elsewhere, as PLOS does
+  on each page. **On updating:** re-run the metadata of such a document to store it whole.
 - **A DOCX, EPUB, ODT or web page stays indexed from one start of the app to the next** (KI-112).
   How such a file is read was identified by a value that could differ each time the engine
   started, so the file could be listed as *changed* and read again with nothing changed.

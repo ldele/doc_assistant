@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-08 (authors read from the block under the title, author truth from OpenAlex; re-run on a fresh home); 2026-12-07 (rebuilt in seven sections; the scorer and truth moved into the repository, re-run at ac1715f on a fresh scratch home); 2026-12-07 (created: the section moved verbatim from evals/README.md) · class: living -->
+<!-- status: active · updated: 2026-12-17 (DOIs scored against OpenAlex; U01's cut DOI rejoined); 2026-12-08 (authors read from the block under the title, author truth from OpenAlex; re-run on a fresh home); 2026-12-07 (rebuilt in seven sections; the scorer and truth moved into the repository, re-run at ac1715f on a fresh scratch home); 2026-12-07 (created: the section moved verbatim from evals/README.md) · class: living -->
 
 # Metadata and warnings
 
@@ -48,6 +48,10 @@ a warning, is there a fault? Measured on the 52 public papers of the PDF set.
   OpenAlex's record of each paper, and for the 28 arXiv papers the eval manifest's title and year
   too (the manifest's title wins; both years count as right). Two printed titles take precedence
   where the paper was retitled.
+- **DOIs:** [`truth/metadata/dois.yaml`](truth/metadata/dois.yaml), each paper's DOI in the same
+  OpenAlex records, and the one the PDF prints where it is another version of the paper (colbert:
+  the SIGIR DOI, where OpenAlex records the arXiv preprint). A stored DOI is *right*, *cut* (a
+  start of it), *wrong*, or *blank*; most papers print none in the head, so blank is no fault.
 - **Tables:** the hand counts of [pdf-tables.md](pdf-tables.md), complete per page on the 24
   unseen papers, chosen pages only on the eval papers.
 - **Figures:** the publishers' XML of the 18 journal papers.
@@ -62,6 +66,18 @@ it), *cut* (a start of it), *wrong* or *blank*. The title warnings claim to catc
 Intervals are Wilson 95% on the counts.
 
 ## Results
+
+**At `4c02272` with the rejoined DOI (2026-12-17)**, one fresh index of the 52 PDFs against the
+`01a802b` index below, scored with the DOI truth added. One run each.
+
+| Field | Right before | Right now | Not right now |
+|---|---|---|---|
+| DOI | 12 of 52 (1 cut: U01) | **13 of 52** | 39 blank: no DOI in the first 3,000 characters |
+
+U01's head wraps its DOI after a dot (`journal.` / `pone.0359542`); the reader now joins the two
+halves when the document prints the whole DOI elsewhere, here each page's footer. Titles, authors,
+years and every warning are unchanged, but for 2 fewer `captions_without_table` false alarms (U08
+pp. 9 and 10) from the table work between the two commits.
 
 **At `01a802b` with the author block reader (2026-12-08)**, one fresh index of the 52 PDFs, against
 the 2026-12-07 index at `ac1715f` scored with the same truth. One run each.
@@ -140,7 +156,8 @@ from the repository's scorer and truth on a third fresh index, reproduced it row
 
 **Of the measure:**
 
-- **Authors are scored by the first author only**, and no truth for DOIs.
+- **Authors are scored by the first author only.** DOIs are scored only where one was read: a
+  DOI printed past the head is blank here and not counted as missed.
 - **Fitted, for authors too.** The author block reader was written on this set and on the text of
   a larger library; its 50 of 52 here is not blind.
 - **Small faults, small counts.** With 2 to 5 faults per warning, recall intervals are wide

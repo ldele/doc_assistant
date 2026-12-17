@@ -7,8 +7,8 @@ document's newest record is read through the app's own `ingest.record.as_dict`, 
 comes from the predicate the app shows (`ingest.record.WARNINGS`), never a copy. Writes
 `<corpus>/outputs/metadata-and-warnings-<label>.json` and prints one table. Moved from the local
 EDA script `warnings_measure.py` (2026-12-05); the scoring is unchanged, the truth now read from
-`truth/references/counts.yaml`, `truth/metadata/titles-years.yaml`, `truth/pdf-tables/` and the
-publishers' XML.
+`truth/references/counts.yaml`, `truth/metadata/titles-years.yaml`, `truth/metadata/dois.yaml`,
+`truth/pdf-tables/` and the publishers' XML.
 
 What a warning is scored against (a *hit* is a warning that names a real fault):
 
@@ -68,6 +68,7 @@ CATEGORY = "metadata-and-warnings"
 TITLE_RIGHT = 0.9
 META_TRUTH = TRUTH / "metadata" / "titles-years.yaml"
 AUTHOR_TRUTH = TRUTH / "metadata" / "authors.yaml"
+DOI_TRUTH = TRUTH / "metadata" / "dois.yaml"
 EVAL_MANIFEST = REPO / "tests" / "eval" / "corpus_manifest.yaml"
 
 REF_TRUTH = {k: (v["count"], v["kind"]) for k, v in reference_truth().items()}
@@ -170,6 +171,7 @@ def read_home(home: Path) -> list[dict]:
                 "key": key_of(d["filename"]),
                 "title": d["title"],
                 "authors": d["authors"],
+                "doi": d["doi"],
                 "year": d["year"],
                 "record": record,
                 "warnings": {w["id"] for w in record["warnings"]},
@@ -279,6 +281,28 @@ def score(docs: list[dict], jats_dir: Path) -> tuple[list[dict], dict]:
             else "late"
         ] += 1
     extra["years_by_kind"] = dict(sorted(years_kind.items()))
+
+    # --- DOIs, as stored: right (OpenAlex's, or the version the PDF prints), cut (a start of it),
+    # blank (none read: most papers print none where the reader looks), wrong.
+    doi_truth = yaml.safe_load(DOI_TRUTH.read_text(encoding="utf-8"))
+    dois_kind: dict[str, list[str]] = {}
+    for d in docs:
+        if d["key"] not in doi_truth["openalex"]:
+            continue
+        true = {doi_truth["openalex"][d["key"]], doi_truth["printed"].get(d["key"])} - {None}
+        got = (d["doi"] or "").lower()
+        kind = (
+            "blank"
+            if not got
+            else "right"
+            if got in true
+            else "cut"
+            if any(t.startswith(got) for t in true)
+            else "wrong"
+        )
+        dois_kind.setdefault(kind, []).append(d["key"])
+    extra["dois_by_kind"] = {k: len(v) for k, v in sorted(dois_kind.items())}
+    extra["dois_not_right"] = {k: v for k, v in sorted(dois_kind.items()) if k in ("cut", "wrong")}
 
     # --- year
     # The warning can only see a year earlier than the paper's: a later stored year (on the arXiv
@@ -463,6 +487,8 @@ def main(argv: list[str]) -> int:
         "authors_by_kind",
         "authors_not_right",
         "years_by_kind",
+        "dois_by_kind",
+        "dois_not_right",
         "references_long",
         "years_later",
         "years_too_early_newest_refs",

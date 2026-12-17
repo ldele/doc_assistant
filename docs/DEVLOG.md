@@ -48,6 +48,20 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-17 (2) — Vite 6.4.6, for a critical advisory that turned CI red
+
+**What.** `apps/desktop/package-lock.json` moves `vite` from 6.4.5 to 6.4.6 (`npm audit fix`,
+inside `package.json`'s `^6.0.0`; no other package moved). GHSA-p4f5-76q4-ffq7, critical: a
+development server exposed to the network permits remote code execution, in 4.0.0 to 6.4.5.
+
+**Why.** CI's `npm audit --audit-level=high` failed on `fc35505`, whose own change is Python only:
+the advisory was published after `4c02272`'s green run.
+
+**Rejected.** Vite 7: a major version for a fix the 6 line carries.
+
+**Opens.** None in the app: the installed build serves built files, never Vite's server, so only
+a machine running `npm run dev` with the server exposed was open.
+
 ## 2026-12-17 — U01's DOI rejoined across its line break; DOIs scored
 
 **What.** `metadata_extractor._extract_doi` takes the whole text and, when a DOI ends at a dot

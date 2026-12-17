@@ -18,6 +18,8 @@ The engineering record is finer-grained than this file: per-change entries live 
   How such a file is read was identified by a value that could differ each time the engine
   started, so the file could be listed as *changed* and read again with nothing changed.
   **On updating:** each such document is listed as *changed* once more.
+- A critical advisory in a build-time dependency (Vite's development server). It never affected
+  the installed app, only a machine running the development server.
 
 ## [0.8.2] — 2026-12-12
 

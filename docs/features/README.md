@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-16 (index by page; coverage of the screens table) · class: living · tags: features -->
+<!-- status: active · updated: 2026-12-17 (a section for what the app does with no page); 2026-12-16 (index by page; coverage of the screens table) · class: living · tags: features -->
 
 # Features — index by page
 
@@ -62,6 +62,10 @@ names them (GLOSSARY U-004).
 - [FEATURE-025 — Open another library, and repair one that will not open](FEATURE-025-open-or-repair-a-library.md) · shipped
 - [FEATURE-026 — Read the library's size and rebuild its keyword index](FEATURE-026-see-library-size-and-reindex.md) · shipped
 
+## No page: what indexing reads
+
+- [FEATURE-027 — Get a document's title, authors, year and DOI from its file](FEATURE-027-get-a-documents-metadata-from-its-file.md) · shipped
+
 ## Coverage: every region of every page
 
 One row per row of the screens table. A region is *claimed* when a feature file's Surface
@@ -123,18 +127,21 @@ a rename keeps the number.
 
 ## Choosing what gets a file
 
-1. **Pages and regions.** Walk the screens table in `docs/architecture.md`: each bold row is a
+1. **What the app does with no page.** Work a person relies on but never opens a screen for,
+   such as what indexing reads from a file, is a feature too, listed under *No page* above.
+   A file says what the app does; fixes, commits and judgments stay in the DEVLOG and CHANGELOG.
+2. **Pages and regions.** Walk the screens table in `docs/architecture.md`: each bold row is a
    page, each row under it a region. Add the API route groups no page reaches (none today: the
    MCP endpoint's door is *AI programs* in Settings).
-2. **Goals.** Group the regions by the goal a person has there; one goal is one feature, when
+3. **Goals.** Group the regions by the goal a person has there; one goal is one feature, when
    *What it does* fits in two sentences around one verb. A goal may cross pages: list it under
    the page its main door is on.
-3. **Size.** 3 to 8 Surface rows. More, split it; fewer, fold it into a neighbour.
-4. **Coverage, twice.** Every region in the table above is claimed or left out; and every module
+4. **Size.** 3 to 8 Surface rows. More, split it; fewer, fold it into a neighbour.
+5. **Coverage, twice.** Every region in the table above is claimed or left out; and every module
    a user-facing concept of the concept map owns is reached by a feature, or is internal (say so).
-5. **Drawings.** A page or region with a wireframe in `docs/wireframes/` is linked from the
+6. **Drawings.** A page or region with a wireframe in `docs/wireframes/` is linked from the
    feature's Links as *Drawn in*.
-6. Record what is left out, and why, below.
+7. Record what is left out, and why, below.
 
 ## Left out
 

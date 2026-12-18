@@ -133,4 +133,9 @@ write_index = true
 # when a feature is missing from it.
 check = true
 linked_from = ["docs/features/README.md"]
+[push]
+# cpc-push-guard (BL-17): an agent's push is refused whatever this says. The owner's per-push
+# CPC_PUSH_OK is off here; approved: Lucas 2026-12-17, "Off in both projects".
+require_ok = false
+
 # cpc-template: 2.0.0

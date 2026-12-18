@@ -48,6 +48,26 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-18 (3) — CI runs the jobs a push's paths need, and everything weekly
+
+**What.** `.github/workflows/ci.yml` gains a `changes` job that reads the paths a push changed
+(plain `git diff` against the previous commit) and gates the four jobs on them: Python on `src/`,
+`apps/api/`, `tests/`, `scripts/`, `evals/` and the lock files; frontend on `apps/desktop/`; the
+Rust audit on `src-tauri/`; Docker on what the image copies. A change under `.github/` runs all.
+A push the Python job skips runs a new `docs` job instead: the two doc tests and the secret scan,
+with only pytest and detect-secrets at `uv.lock`'s versions. A weekly run (Mondays) and a manual
+one run everything, as do a new branch and a force push.
+
+**Why.** Every push ran all four jobs, 4–6 minutes, a one-line doc change included (the owner:
+"having CI running for all this is a bit weird"). The weekly run keeps what the always-on audits
+gave: the Vite advisory was found by a Python-only commit's run.
+
+**Rejected.** A workflow-wide `paths-ignore` for docs: it skips the doc tests and the secret scan,
+which a document change can fail. A third-party path-filter action: one more thing to trust.
+
+**Opens.** No branch rule requires a job by name today; one added later must name jobs that always
+run (`changes`), or a skipped job blocks it.
+
 ## 2026-12-18 (2) — KNOWN_ISSUES's size cap reads the file where it is
 
 **What.** `tests/unit/test_doc_sizes.py` caps `docs/KNOWN_ISSUES.md` at 1,800 lines; it named

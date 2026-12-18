@@ -5,6 +5,11 @@ on:
     branches: ["**"]
   pull_request:
     branches: [main]
+  # Every job, every week: an advisory published between pushes still turns CI red in a week of
+  # docs-only pushes. That is how the Vite advisory was found, on a Python-only commit (2026-12-17).
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays 06:17 UTC
+  workflow_dispatch:
 
 # Every action is pinned to a commit SHA, its release beside it (docs/security.md S-12, 2026-10-18).
 # A tag such as `v4` can be moved to point at other code; a SHA cannot. When pinned, each SHA was
@@ -17,8 +22,73 @@ permissions:
   contents: read
 
 jobs:
+  # Which jobs a push needs, from the paths it changed (2026-12-18). Every push ran all four jobs,
+  # 4-6 minutes, a one-line doc change included. A job runs when its paths changed; a change under
+  # .github/ runs all of them; a docs-only push runs the `docs` job alone. Scheduled and manual runs,
+  # a new branch and a force push (whose previous commit is not here) run everything. Plain git, so
+  # no third-party action is trusted. No branch rule requires a job by name, so a skipped one blocks
+  # nothing.
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    outputs:
+      python: ${{ steps.paths.outputs.python }}
+      frontend: ${{ steps.paths.outputs.frontend }}
+      rust: ${{ steps.paths.outputs.rust }}
+      docker: ${{ steps.paths.outputs.docker }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - id: paths
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          all() { for k in python frontend rust docker; do echo "$k=true" >> "$GITHUB_OUTPUT"; done; }
+          case "$EVENT" in schedule|workflow_dispatch) echo "every job: $EVENT"; all; exit 0;; esac
+          if [ "$EVENT" = pull_request ]; then from="$BASE"; else from="$BEFORE"; fi
+          if [ -z "$from" ] || [ "$from" = 0000000000000000000000000000000000000000 ] \
+             || ! git cat-file -e "$from^{commit}" 2>/dev/null; then
+            echo "every job: no previous commit to compare"; all; exit 0
+          fi
+          files=$(git diff --name-only "$from" "$SHA")
+          printf 'changed:\n%s\n' "$files"
+          has() { if printf '%s\n' "$files" | grep -qE "$1"; then echo true; else echo false; fi; }
+          gh='^\.github/'
+          echo "python=$(has "$gh|^(src|apps/api|tests|scripts|evals)/|^(pyproject\.toml|uv\.lock|\.python-version|pip-audit-ignore\.toml|\.secrets\.baseline)$")" >> "$GITHUB_OUTPUT"
+          echo "frontend=$(has "$gh|^apps/desktop/")" >> "$GITHUB_OUTPUT"
+          echo "rust=$(has "$gh|^apps/desktop/src-tauri/|^cargo-audit-ignore\.toml$|^scripts/cargo_audit_gate\.py$")" >> "$GITHUB_OUTPUT"
+          echo "docker=$(has "$gh|^(src|apps|scripts)/|^(Dockerfile|\.dockerignore|pyproject\.toml|uv\.lock|\.python-version)$")" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+  # A push the Python job skips still gets the checks a document change can fail: the two doc
+  # tests (encoding, sizes) and the secret scan, since a key can land in a Markdown file. Seconds,
+  # not minutes: only pytest and detect-secrets, at uv.lock's versions; the shared conftest imports
+  # the app, so it is left out (--noconftest), which these tests do not need.
+  docs:
+    name: Docs — Encoding / Sizes / Secrets
+    needs: changes
+    if: needs.changes.outputs.python != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install uv
+        uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3.2.4
+        with:
+          version: "0.11.14"
+      - name: Doc tests
+        run: uv run --no-project --python 3.12 --with pytest==9.0.3 python -m pytest --noconftest -p no:cacheprovider tests/unit/test_docs_encoding.py tests/unit/test_doc_sizes.py
+      - name: secret scan (blocking — recorded findings in .secrets.baseline)
+        run: uv run --no-project --python 3.12 --with detect-secrets==1.5.0 python -m scripts.secret_scan_gate  # pragma: allowlist secret
+
   ci:
     name: Lint / Type / Test / Security
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
 
     env:
@@ -95,6 +165,8 @@ jobs:
   # frontend must not be reported as a green build.
   frontend:
     name: Frontend — Types / Tests
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
 
     defaults:
@@ -135,6 +207,8 @@ jobs:
   # lockfile, so no third-party install action is trusted. The gate is standard library only.
   rust-audit:
     name: Rust — cargo audit
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -153,6 +227,8 @@ jobs:
   # somebody actually needed the container — which is where it was found (DEVLOG 2026-09-04).
   docker:
     name: Docker — Headless API image
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
 
     steps:

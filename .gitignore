@@ -65,6 +65,9 @@ docs/archive/local/
 # Local-only convention gates that depend on a private tooling repo — never shared (see ADR-001).
 .pre-commit-config.cpc.yaml
 tools/conventions/
+# cpc's settings: read only by cpc, and they name its tickets, migrations and the owner's approvals
+# (ADR-073). Untracked in place until cpc reads them from tools/conventions/.
+scripts/conventions.toml
 
 # Measurement material kept beside the code and never published (2026-12-05): the public test
 # corpus with its truth files and scorers (local/public-corpus/), scratch data homes from

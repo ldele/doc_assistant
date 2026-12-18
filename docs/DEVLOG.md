@@ -48,6 +48,23 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-18 — cpc's settings file is local-only (ADR-073)
+
+**What.** `scripts/conventions.toml` is untracked and gitignored in place. ADR-073 (proposed;
+points 1 and 2 accepted by the owner) sets the rule behind it: a file git ignores lives under a
+folder git ignores whole. `test_doc_sizes.py` skips its comparison with the file when the file is
+absent; `docs/local-only.md` and `scripts/CLAUDE.md` say where it went.
+
+**Why.** The file is read only by cpc, which is private, and it named cpc's tickets, migrations
+and the owner's dated approvals; the push owner check's lines of 2026-12-17 put one more on
+GitHub. Every other cpc file was already ignored.
+
+**Rejected.** Moving it into `tools/conventions/` today: cpc reads it only from `scripts/` (asked
+of cpc on 2026-12-18). Rewriting history to remove the old versions.
+
+**Opens.** ADR-073 points 3 to 5: the file's final place, the private working docs inside `docs/`,
+the private eval set inside `tests/eval/`.
+
 ## 2026-12-17 (2) — Vite 6.4.6, for a critical advisory that turned CI red
 
 **What.** `apps/desktop/package-lock.json` moves `vite` from 6.4.5 to 6.4.6 (`npm audit fix`,

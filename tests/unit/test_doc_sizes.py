@@ -96,7 +96,12 @@ def test_devlog_keeps_at_most_twenty_entries() -> None:
 
 
 def test_devlog_entry_cap_matches_the_cpc_budget() -> None:
-    """Two numbers for one rule drift; pin them to each other."""
-    toml = (REPO_ROOT / "scripts/conventions.toml").read_text(encoding="utf-8")
+    """Two numbers for one rule drift; pin them to each other.
+
+    cpc's settings are local-only since ADR-073, so a clone or CI has no file to compare: skip."""
+    path = REPO_ROOT / "scripts/conventions.toml"
+    if not path.exists():
+        pytest.skip("cpc's settings are local-only (ADR-073); nothing to compare on a clone")
+    toml = path.read_text(encoding="utf-8")
     m = re.search(r"^devlog_max_entries\s*=\s*(\d+)", toml, re.M)
     assert m and int(m.group(1)) == DEVLOG_MAX_ENTRIES, "conventions.toml and this test disagree"

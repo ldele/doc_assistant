@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-12 · class: living -->
+<!-- status: archived · updated: 2026-12-18 · class: living -->
 
 # DEVLOG archive index
 
@@ -9,6 +9,17 @@ is off; docs_check rule 17 fails while any archived entry is missing here.
 
 ## DEVLOG-archive-012.md
 
+- **2026-12-12** (5) — The window says passages for a document's count everywhere
+- **2026-12-12** (4) — A title's displaced hyphen goes back; the glossary pins passage and chunk
+- **2026-12-12** (3) — The speed estimate counts documents read into passages; 0.8.2 checklist rows
+- **2026-12-12** (2) — A run counts each file once; a failed file's path as typed; records answers say passages
+- **2026-12-12** (1) — cpc re-vendored at 1.29.1
+- **2026-12-11** (2) — The release-page button opens the browser; General says what waits for the engine
+- **2026-12-11** (1) — 0.8.1's chat baseline and stage benchmark
+- **2026-12-10** (5) — Every PDF reads again on a machine without Tesseract
+- **2026-12-10** (4) — The frozen engine carries the VC++ runtime part torch 2.14 needs
+- **2026-12-10** (3) — A body line opening with `#` stays text
+- **2026-12-10** (2) — A table is no longer cut at its header rule
 - **2026-12-10** — A scan's drawn text layer is no longer read twice by OCR (KI-102)
 - **2026-12-09** (4) — Two reference lists the parser missed: a heading with a full stop, bare numbers
 - **2026-12-09** (3) — The concept panel counts only documents the library holds (KI-82)

@@ -34,8 +34,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 CAPS: dict[str, int] = {
     # Rotated 2026-08-15 at 2,550 lines (8,244 -> archive-002). Busiest days add ~250 lines.
     "docs/DEVLOG.md": 4000,
-    # Local-only (ADR-029). Rotates resolved issues to docs/archive/KNOWN_ISSUES-resolved-NNN.md.
-    ".claude/KNOWN_ISSUES.md": 1800,
+    # Local-only (ADR-029), in docs/ since cpc 1.22 (gitignored by name). Rotates resolved issues
+    # to docs/archive/KNOWN_ISSUES-resolved-NNN.md.
+    "docs/KNOWN_ISSUES.md": 1800,
     # Local-only. No archive yet; closed RG entries are the ones to move when this trips.
     ".claude/RIGOR_TODO.md": 1500,
 }
@@ -49,7 +50,7 @@ CAPS: dict[str, int] = {
 def test_append_only_doc_stays_under_its_cap(rel: str, cap: int) -> None:
     path = REPO_ROOT / rel
     if not path.exists():
-        # `.claude/` is gitignored working state — absent in a fresh clone and in CI.
+        # Local-only working state (ADR-029) — absent in a fresh clone and in CI.
         pytest.skip(f"{rel} not present (local-only working state)")
 
     lines = len(path.read_text(encoding="utf-8").splitlines())

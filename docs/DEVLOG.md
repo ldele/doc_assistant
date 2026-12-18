@@ -48,6 +48,18 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-18 (2) — KNOWN_ISSUES's size cap reads the file where it is
+
+**What.** `tests/unit/test_doc_sizes.py` caps `docs/KNOWN_ISSUES.md` at 1,800 lines; it named
+`.claude/KNOWN_ISSUES.md`, where the file was before cpc 1.22 moved it.
+
+**Why.** The old path made the cap skip as "not present" on the dev machine too, so it had not run
+since the move. It passes today at 1,786 lines: the next resolved batch should rotate.
+
+**Rejected.** Raising the cap for headroom.
+
+**Opens.** None.
+
 ## 2026-12-18 — cpc's settings file is local-only (ADR-073)
 
 **What.** `scripts/conventions.toml` is untracked and gitignored in place. ADR-073 (proposed;

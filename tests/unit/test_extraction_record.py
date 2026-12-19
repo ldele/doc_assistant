@@ -19,11 +19,11 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
-from doc_assistant import reingest
 from doc_assistant.db.models import Base, Document, ExtractionRecord
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest import cache, record
 from doc_assistant.ingest.tables import ExtractedTable, splice_tables
+from doc_assistant.library import reingest
 
 
 @pytest.fixture

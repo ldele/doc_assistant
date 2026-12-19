@@ -31,10 +31,11 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
-from doc_assistant import config, reingest
+from doc_assistant import config
 from doc_assistant.db.models import Base, Document, Figure
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest import figures as figures_mod
+from doc_assistant.library import reingest
 
 DOC_HASH = "crophash0001"
 DESCRIPTION = "A red square, rendered as a test fixture."

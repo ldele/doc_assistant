@@ -34,7 +34,7 @@ def _quiet(done: int, total: int, current: str | None) -> None:
 
 #: ``ingest_fn(files=… | scope=…, run=…, on_progress=…) -> {"added", "skipped", "error"}``.
 IngestFn = Callable[..., dict[str, int]]
-#: ``rerun_fn(document_ids, parts) -> ReingestResult`` (`doc_assistant.reingest.rerun`).
+#: ``rerun_fn(document_ids, parts) -> ReingestResult`` (`doc_assistant.library.reingest.rerun`).
 RerunFn = Callable[[list[str], list[str]], Any]
 #: ``on_drained(superseded_hashes, text_changed)``, once per run, after its last item.
 DrainFn = Callable[[list[str], bool], None]

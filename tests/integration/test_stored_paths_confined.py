@@ -22,11 +22,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
-from doc_assistant import app_settings, config, reingest
+from doc_assistant import app_settings, config
 from doc_assistant.db.models import Base, Document
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest import figures as figures_mod
 from doc_assistant.ingest.cache import spacing_record_path
+from doc_assistant.library import reingest
 
 ORIGINAL_TEXT = "the original library's file"
 

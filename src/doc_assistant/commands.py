@@ -339,7 +339,7 @@ def execute_command(cmd: str, arg: str) -> str:
         )
 
     if cmd == "bibtex":
-        from doc_assistant.bibtex import export_bibtex
+        from doc_assistant.library.bibtex import export_bibtex
 
         text = export_bibtex()
         entry_count = text.count("\n@")

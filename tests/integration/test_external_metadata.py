@@ -28,7 +28,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
-from doc_assistant import config, ingest, reingest
+from doc_assistant import config, ingest
 from doc_assistant.adapters.catalogue import (
     ExternalDocument,
     apply_external_metadata,
@@ -38,6 +38,7 @@ from doc_assistant.adapters.catalogue import (
 from doc_assistant.db.models import Base, DocumentMeta
 from doc_assistant.db.models import Document as DBDocument
 from doc_assistant.db.session import session_scope
+from doc_assistant.library import reingest
 
 _BODY = """# A misleading first page
 

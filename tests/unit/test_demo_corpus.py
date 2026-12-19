@@ -1,7 +1,7 @@
 """Unit tests for the demo-corpus pin layer (ADR-025 F3).
 
-The pure half of ``doc_assistant.demo_corpus``: which manifest entries become pins, and what
-counts as "this file is a demo file". No database, no network, no model load.
+The pure half of ``doc_assistant.library.demo_corpus``: which manifest entries become pins, and
+what counts as "this file is a demo file". No database, no network, no model load.
 
 Contract: ``docs/specs/feature-corpus-folders-demo.md`` (M4, M10).
 """
@@ -13,8 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant import demo_corpus
-from doc_assistant.library import SourcePin
+from doc_assistant.library import SourcePin, demo_corpus
 
 _MANIFEST = textwrap.dedent(
     """\

@@ -224,7 +224,7 @@ class ReingestPartPayload(BaseModel):
 
     Served rather than hardcoded in the client on purpose: `cost` is the thing that makes the
     control honest, and a copy of it in the UI would drift from `docs/performance.md` silently.
-    Mirrors ``doc_assistant.reingest.ReingestPart``.
+    Mirrors ``doc_assistant.library.reingest.ReingestPart``.
     """
 
     id: str

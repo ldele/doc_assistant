@@ -404,7 +404,7 @@ def _default_reingest(
 ) -> Any:
     """Lazy wrapper over ``reingest.rerun`` — same reason as ``_default_ingest``: importing this
     module must not pull the ingest -> torch chain, and only the `text` part ever needs it."""
-    from doc_assistant.reingest import rerun
+    from doc_assistant.library.reingest import rerun
 
     return rerun(document_ids, parts, on_progress=on_progress)
 

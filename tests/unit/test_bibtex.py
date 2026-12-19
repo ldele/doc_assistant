@@ -6,7 +6,8 @@ session, no fixture, no migrations.
 
 from __future__ import annotations
 
-from doc_assistant.bibtex import (
+from doc_assistant.db.models import Document
+from doc_assistant.library.bibtex import (
     BibEntry,
     _build_entry,
     _citation_key,
@@ -16,7 +17,6 @@ from doc_assistant.bibtex import (
     escape_bibtex,
     render,
 )
-from doc_assistant.db.models import Document
 
 
 def _doc(**kwargs: object) -> Document:

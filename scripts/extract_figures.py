@@ -256,7 +256,7 @@ def _repair_crops(docs: list[tuple], *, apply: bool) -> int:
     halves of that (no re-detect, no row write) are guarded in
     ``tests/integration/test_reingest_figure_crops.py``.
     """
-    from doc_assistant import reingest
+    from doc_assistant.library import reingest
 
     by_id = {str(d[0]): str(d[2]) for d in docs}
     missing = _missing_crops(list(by_id))

@@ -1,8 +1,8 @@
 """One-time backfill: put already-ingested demo-corpus papers into the demo folder (ADR-025 F3).
 
 From now on, ingest assigns demo files automatically as they arrive
-(``doc_assistant.demo_corpus.assign_new_documents``). This runner covers the documents that were
-already in the library **before** that hook existed — it scans the sources dir for files whose
+(``doc_assistant.library.demo_corpus.assign_new_documents``). This runner covers the documents that
+were already in the library **before** that hook existed — it scans the sources dir for files whose
 exact bytes match a ``collection: demo`` pin in ``tests/eval/corpus_manifest.yaml`` (the same
 content-hash scan ``download_corpus --remove-demo`` uses, so it finds the same files even if they
 were renamed) and adds their library rows to the folder.
@@ -27,8 +27,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from doc_assistant import app_settings, demo_corpus
-from doc_assistant.library import folder_document_ids
+from doc_assistant import app_settings
+from doc_assistant.library import demo_corpus, folder_document_ids
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

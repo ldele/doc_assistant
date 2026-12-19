@@ -91,7 +91,7 @@ def _closed(text: str) -> bool:
 
 def test_a_keep_spaced_rule_holds_through_every_re_ingest(library: Path) -> None:
     from doc_assistant.library import spacing
-    from doc_assistant.reingest import rerun
+    from doc_assistant.library.reingest import rerun
 
     pdf = _spaced_pdf(library / "neurons.pdf")
     assert not ingest.main(files=[pdf]).get("error")

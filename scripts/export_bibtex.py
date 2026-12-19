@@ -4,7 +4,7 @@ Writes to ``docs/library.bib`` by default, or to stdout with
 ``--stdout``. The output is regenerated wholesale on each run; do not
 hand-edit ``docs/library.bib``.
 
-Entry-type classification is heuristic; see ``doc_assistant.bibtex``
+Entry-type classification is heuristic; see ``doc_assistant.library.bibtex``
 for the rules.
 
 Usage::
@@ -20,8 +20,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from doc_assistant.bibtex import export_bibtex
 from doc_assistant.config import PROJECT_ROOT
+from doc_assistant.library.bibtex import export_bibtex
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

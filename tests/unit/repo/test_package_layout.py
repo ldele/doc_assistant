@@ -26,7 +26,6 @@ PACKAGES = {
 
 #: The modules ADR-067 moves that have not moved yet; empty once the move is done.
 UNPLACED = {
-    "bibtex",
     "chat_modes",
     "chat_setup",
     "commands",
@@ -37,7 +36,6 @@ UNPLACED = {
     "conversations",
     "corpus_stats",
     "credentials",
-    "demo_corpus",
     "doc_vectors",
     "document_checks",
     "embeddings",
@@ -56,7 +54,6 @@ UNPLACED = {
     "query_router",
     "readiness",
     "record_lookups",
-    "reingest",
     "retrieval_scope",
     "reviewer",
     "reviewer_aggregate",

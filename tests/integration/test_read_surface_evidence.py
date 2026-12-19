@@ -315,7 +315,7 @@ def test_a_past_answer_still_names_its_document_after_a_re_ingest(library: _Libr
     # A per-part text re-run that changes the text: the id is kept (ADR-047), the excerpt is the
     # record's own copy, and the page it can no longer place is said to be unknown.
     library.write("bm25.md", _V2)
-    from doc_assistant.reingest import rerun
+    from doc_assistant.library.reingest import rerun
 
     rerun([doc_id], ["text"])
     assert library.document_id("bm25.md") == doc_id

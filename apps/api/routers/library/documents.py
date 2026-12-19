@@ -311,7 +311,7 @@ def reingest_options() -> ReingestOptionsPayload:
     Also names the passes that have **no** per-document form, because a user who cannot find a
     button deserves to be told there is no button (ADR-048).
     """
-    from doc_assistant.reingest import CORPUS_WIDE_PASSES, PARTS
+    from doc_assistant.library.reingest import CORPUS_WIDE_PASSES, PARTS
 
     return ReingestOptionsPayload(
         parts=[
@@ -342,7 +342,7 @@ def reingest_start(request: Request, body: ReingestRequest) -> dict[str, object]
     from apps.api.services import ingest_queue
     from doc_assistant.db.models import Document
     from doc_assistant.db.session import session_scope
-    from doc_assistant.reingest import PART_IDS, PARTS
+    from doc_assistant.library.reingest import PART_IDS, PARTS
 
     unknown = sorted(set(body.parts) - PART_IDS)
     if unknown:

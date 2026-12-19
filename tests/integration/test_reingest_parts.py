@@ -23,9 +23,10 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
-from doc_assistant import config, ingest, reingest
+from doc_assistant import config, ingest
 from doc_assistant.db.models import Base, Citation
 from doc_assistant.db.models import Document as DBDocument
+from doc_assistant.library import reingest
 
 _BODY = """# A short paper
 

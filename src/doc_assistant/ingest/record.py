@@ -621,7 +621,7 @@ def run_index_passes(
     document's source path, its one-line summary and its first warning, for the indexing screen's
     row. Returns the records written.
     """
-    from doc_assistant import reingest
+    from doc_assistant.library import reingest
 
     written = 0
     for doc in reingest._load_docs(list(document_ids)):

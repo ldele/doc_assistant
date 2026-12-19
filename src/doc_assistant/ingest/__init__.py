@@ -985,7 +985,7 @@ def _assign_demo_folder(new_hashes: set[str]) -> None:
     if not new_hashes:
         return
     try:
-        from doc_assistant import demo_corpus
+        from doc_assistant.library import demo_corpus
 
         demo_corpus.assign_new_documents(new_hashes)
     except Exception as e:  # inform, never block an ingest that otherwise succeeded

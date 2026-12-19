@@ -1,9 +1,9 @@
 """Integration tests for demo-corpus auto-assign (ADR-025 F3).
 
-The database half of ``doc_assistant.demo_corpus`` plus the backfill runner: which documents land
-in the folder, which ones never come back once removed (the ADR-013 user-wins guarantee), and the
-run-once guard on the backfill. Temp file-backed SQLite + a temp manifest + a temp settings file —
-no LLM, no model load, no network, no writes to the real data home.
+The database half of ``doc_assistant.library.demo_corpus`` plus the backfill runner: which
+documents land in the folder, which ones never come back once removed (the ADR-013 user-wins
+guarantee), and the run-once guard on the backfill. Temp file-backed SQLite + a temp manifest + a
+temp settings file — no LLM, no model load, no network, no writes to the real data home.
 
 Contract: ``docs/specs/feature-corpus-folders-demo.md`` (M1, M2, M5, M6, M7, M8).
 """
@@ -20,12 +20,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
-from doc_assistant import app_settings, demo_corpus
+from doc_assistant import app_settings
 from doc_assistant.db.models import Base, Document
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest.store import get_document_row_hashes
 from doc_assistant.library import (
     delete_folder,
+    demo_corpus,
     folder_document_ids,
     remove_documents_from_folder,
     rename_folder,

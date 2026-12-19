@@ -56,7 +56,7 @@ from pathlib import Path
 
 import tomllib
 
-from doc_assistant.synthesis import audit_citations
+from doc_assistant.integrity.synthesis import audit_citations
 
 ROOT = Path(__file__).resolve().parent.parent
 

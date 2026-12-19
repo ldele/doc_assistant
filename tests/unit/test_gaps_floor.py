@@ -5,8 +5,8 @@ over a fixed toy claim set — no DB, no LLM.
 
 from __future__ import annotations
 
+from doc_assistant.integrity.synthesis import MARKER_OK, MARKER_UNSUPPORTED
 from doc_assistant.knowledge.gaps import ClaimForGap, detect_unsourced_claims
-from doc_assistant.synthesis import MARKER_OK, MARKER_UNSUPPORTED
 
 _CONCEPTS = [("rag", "RAG"), ("bm25", "BM25")]
 _ALIASES: dict[str, list[str]] = {}

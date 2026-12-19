@@ -7,7 +7,7 @@
     "them would render a correctly-cited answer as uncited. That tolerance is a CONTRACT, and it",
     "is implemented twice - once per side of the wire:",
     "",
-    "  * backend   src/doc_assistant/synthesis.py       _CITATION_TOKEN_RE / cited_source_numbers",
+    "  * backend   src/doc_assistant/integrity/synthesis.py       _CITATION_TOKEN_RE / cited_source_numbers",
     "  * frontend  apps/desktop/src/lib/chat/citations.ts  CITE_BODY / citationNumbers",
     "",
     "Both test suites read THIS file, so the two cannot drift silently: a change on one side that",

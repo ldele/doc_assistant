@@ -59,6 +59,17 @@ from doc_assistant.config import (
 )
 from doc_assistant.embeddings import get_active_model_name
 from doc_assistant.ingest.figures import load_figure_image_paths
+from doc_assistant.integrity.provenance import (
+    AnswerProvenance,
+    RetrievedChunk,
+    adjudicate_claim,
+    compute_confidence_signals,
+    prompt_version_hash,
+    record_answer,
+    template_hash,
+)
+from doc_assistant.integrity.reviewer import ReviewResult, persist_review, review_answer
+from doc_assistant.integrity.synthesis import audit_citations, render_evidence_markdown
 from doc_assistant.knowledge.epistemics import (
     ChunkEval,
     current_graph_version,
@@ -73,15 +84,6 @@ from doc_assistant.pipeline import (
     format_docs_for_prompt,
 )
 from doc_assistant.prompts import REWRITE_PROMPT
-from doc_assistant.provenance import (
-    AnswerProvenance,
-    RetrievedChunk,
-    adjudicate_claim,
-    compute_confidence_signals,
-    prompt_version_hash,
-    record_answer,
-    template_hash,
-)
 from doc_assistant.record_lookups import (
     RecordAnswer,
     ScopedQuestion,
@@ -89,10 +91,8 @@ from doc_assistant.record_lookups import (
     answer_record_question,
     scoped_question,
 )
-from doc_assistant.reviewer import ReviewResult, persist_review, review_answer
 from doc_assistant.services import chat_setup, conversations, corpus_stats, export
 from doc_assistant.services.turn_details import TurnClaim, describe_records
-from doc_assistant.synthesis import audit_citations, render_evidence_markdown
 from doc_assistant.tracking import TokenCounter
 
 log = structlog.get_logger(__name__)

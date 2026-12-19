@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant.reviewer_aggregate import (
+from doc_assistant.integrity.reviewer_aggregate import (
     FailureTagStat,
     ReviewTagRow,
     aggregate_tags,
@@ -211,8 +211,8 @@ def temp_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 def test_load_review_tags_joins_prompt_version_and_excludes_errors(temp_db: Path):
-    from doc_assistant.provenance import record_answer
-    from doc_assistant.reviewer import ReviewResult, persist_review
+    from doc_assistant.integrity.provenance import record_answer
+    from doc_assistant.integrity.reviewer import ReviewResult, persist_review
 
     a1 = record_answer(query="q1", answer="a", retrieved_chunks=[], prompt_version="v1")
     a2 = record_answer(query="q2", answer="a", retrieved_chunks=[], prompt_version="v2")

@@ -17,14 +17,14 @@ from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
 from doc_assistant.db.models import Base
-from doc_assistant.provenance import (
+from doc_assistant.integrity.provenance import (
     RetrievedChunk,
     adjudicate_claim,
     get_claims,
     record_answer,
     record_claims,
 )
-from doc_assistant.synthesis import segment_claims
+from doc_assistant.integrity.synthesis import segment_claims
 
 
 @pytest.fixture

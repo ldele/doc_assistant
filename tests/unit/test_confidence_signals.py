@@ -10,7 +10,7 @@ Thresholds match the constants in provenance.py:
 
 from __future__ import annotations
 
-from doc_assistant.provenance import (
+from doc_assistant.integrity.provenance import (
     AnswerProvenance,
     RetrievedChunk,
     compute_confidence_signals,

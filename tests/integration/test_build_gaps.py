@@ -24,9 +24,9 @@ from sqlalchemy.orm import sessionmaker
 import doc_assistant.db.session as session_mod
 from doc_assistant.db.models import AnswerClaim, AnswerRecord, Base, Concept, ConceptAlias, GapRow
 from doc_assistant.db.session import session_scope
+from doc_assistant.integrity.synthesis import MARKER_OK, MARKER_UNSUPPORTED
 from doc_assistant.knowledge import concept_skeleton as cs
 from doc_assistant.knowledge.gaps import build_gaps
-from doc_assistant.synthesis import MARKER_OK, MARKER_UNSUPPORTED
 
 
 @pytest.fixture

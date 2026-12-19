@@ -354,7 +354,7 @@ def execute_command(cmd: str, arg: str) -> str:
     if cmd in ("export-record", "export_record"):
         import json as _json
 
-        from doc_assistant.provenance import find_record_by_short_id, get_record
+        from doc_assistant.integrity.provenance import find_record_by_short_id, get_record
 
         if not arg:
             return (
@@ -372,7 +372,7 @@ def execute_command(cmd: str, arg: str) -> str:
         )
 
     if cmd == "records":
-        from doc_assistant.provenance import list_recent_records
+        from doc_assistant.integrity.provenance import list_recent_records
 
         records = list_recent_records(limit=20)
         if not records:
@@ -386,13 +386,13 @@ def execute_command(cmd: str, arg: str) -> str:
 
     if cmd == "review":
         from doc_assistant.config import REVIEWER_MODEL, REVIEWER_PROVIDER
-        from doc_assistant.llm import get_reviewer_client, reviewer_available
-        from doc_assistant.provenance import (
+        from doc_assistant.integrity.provenance import (
             find_record_by_short_id,
             get_record,
             list_recent_records,
         )
-        from doc_assistant.reviewer import persist_review, review_answer
+        from doc_assistant.integrity.reviewer import persist_review, review_answer
+        from doc_assistant.llm import get_reviewer_client, reviewer_available
 
         if not reviewer_available():
             return (

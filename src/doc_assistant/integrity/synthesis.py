@@ -18,7 +18,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from doc_assistant.provenance import WEAK_RETRIEVAL_THRESHOLD, ConfidenceSignals, RetrievedChunk
+from doc_assistant.integrity.provenance import (
+    WEAK_RETRIEVAL_THRESHOLD,
+    ConfidenceSignals,
+    RetrievedChunk,
+)
 
 # Inline citation marker produced by ANSWER_PROMPT ("Cite sources inline
 # using [1], [2], ..."). Source N maps to the Nth retrieved chunk (1-based).

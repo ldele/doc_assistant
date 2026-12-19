@@ -38,7 +38,7 @@ from doc_assistant.chat_controller import (
     Token,
 )
 from doc_assistant.ingest.figures import load_figure_image_paths
-from doc_assistant.provenance import get_record
+from doc_assistant.integrity.provenance import get_record
 
 router = APIRouter()
 log = structlog.get_logger(__name__)

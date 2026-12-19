@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from doc_assistant.provenance import ConfidenceSignals, RetrievedChunk
-from doc_assistant.synthesis import (
+from doc_assistant.integrity.provenance import ConfidenceSignals, RetrievedChunk
+from doc_assistant.integrity.synthesis import (
     MARKER_OK,
     MARKER_UNSUPPORTED,
     MARKER_WEAK,
@@ -146,25 +146,25 @@ def test_marker_uncited_is_unsupported() -> None:
 
 def test_marker_hallucinated_citation_only_is_unsupported() -> None:
     # cites source 5 but only 1 source retrieved -> no real source
-    from doc_assistant.synthesis import ClaimCitation
+    from doc_assistant.integrity.synthesis import ClaimCitation
 
     assert claim_marker([ClaimCitation(source_number=5)], [_src(0.9)]) == MARKER_UNSUPPORTED
 
 
 def test_marker_cited_strong_is_ok() -> None:
-    from doc_assistant.synthesis import ClaimCitation
+    from doc_assistant.integrity.synthesis import ClaimCitation
 
     assert claim_marker([ClaimCitation(source_number=1)], [_src(0.8)]) == MARKER_OK
 
 
 def test_marker_cited_weak_score_is_weak() -> None:
-    from doc_assistant.synthesis import ClaimCitation
+    from doc_assistant.integrity.synthesis import ClaimCitation
 
     assert claim_marker([ClaimCitation(source_number=1)], [_src(0.1)]) == MARKER_WEAK
 
 
 def test_marker_cited_real_but_no_score_is_weak() -> None:
-    from doc_assistant.synthesis import ClaimCitation
+    from doc_assistant.integrity.synthesis import ClaimCitation
 
     assert claim_marker([ClaimCitation(source_number=1)], [_src(None)]) == MARKER_WEAK
 
@@ -231,7 +231,7 @@ def test_format_banner_fires_with_reasons() -> None:
 
 
 def test_list_lead_ins_headings_and_sources_blocks_are_not_claim_units():
-    from doc_assistant.synthesis import is_claim_unit
+    from doc_assistant.integrity.synthesis import is_claim_unit
 
     for piece in (
         "4.",
@@ -246,7 +246,7 @@ def test_list_lead_ins_headings_and_sources_blocks_are_not_claim_units():
 
 
 def test_ordinary_sentences_stay_claim_units_even_with_numbers_or_colons_inside():
-    from doc_assistant.synthesis import is_claim_unit
+    from doc_assistant.integrity.synthesis import is_claim_unit
 
     for piece in (
         "RAG reduces hallucination [1].",
@@ -260,7 +260,7 @@ def test_ordinary_sentences_stay_claim_units_even_with_numbers_or_colons_inside(
 
 def test_the_filter_does_not_touch_segmentation():
     """Claim indexes and markers of new answers must not move — the release gate reads them."""
-    from doc_assistant.synthesis import split_sentences
+    from doc_assistant.integrity.synthesis import split_sentences
 
     assert split_sentences("Parts are:\n\n1. Retrieval. 2. Generation.") == [
         "Parts are:\n\n1.",

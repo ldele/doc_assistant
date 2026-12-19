@@ -33,8 +33,8 @@ from sqlalchemy import select
 
 from doc_assistant.db.models import AnswerReview
 from doc_assistant.db.session import session_scope
+from doc_assistant.integrity.provenance import AnswerProvenance, RetrievedChunk
 from doc_assistant.llm import LLMClient, Message
-from doc_assistant.provenance import AnswerProvenance, RetrievedChunk
 
 log = structlog.get_logger(__name__)
 

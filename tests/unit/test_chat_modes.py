@@ -32,9 +32,9 @@ from doc_assistant.chat_modes import (
 from doc_assistant.commands import help_message
 from doc_assistant.db.models import AnswerRecord, ConversationMeta
 from doc_assistant.db.session import session_scope
+from doc_assistant.integrity.synthesis import _CITATION_RE, audit_citations
 from doc_assistant.pipeline import fence_passage
 from doc_assistant.prompts import ANSWER_PROMPT, ANSWER_PROMPT_FROZEN
-from doc_assistant.synthesis import _CITATION_RE, audit_citations
 
 # Today's answer prompt, as it read on 24572b4 (before A7), copied here so the default mode is
 # pinned to it byte for byte: a change to either side fails this file.
@@ -391,8 +391,8 @@ def test_the_hash_changes_with_the_mode_and_each_record_names_its_own(temp_db: P
 
 def test_the_default_mode_hash_is_todays(temp_db: Path) -> None:
     from doc_assistant.chat_controller.controller import turn_template_hash
+    from doc_assistant.integrity.provenance import template_hash
     from doc_assistant.prompts import REWRITE_PROMPT
-    from doc_assistant.provenance import template_hash
 
     expected = template_hash(str(ANSWER_PROMPT) + "\n" + str(REWRITE_PROMPT))
     assert turn_template_hash(RESEARCH_ASSISTANT.answer_prompt()) == expected
@@ -577,7 +577,7 @@ def test_the_mode_columns_are_added_to_an_old_database_and_read_back_empty(
         "_SessionLocal",
         sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True),
     )
-    from doc_assistant.provenance import get_record
+    from doc_assistant.integrity.provenance import get_record
     from doc_assistant.services.conversations import get_conversation
 
     record = get_record("old-1")

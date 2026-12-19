@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant.provenance import (
+from doc_assistant.integrity.provenance import (
     AnswerProvenance,
     RetrievedChunk,
     find_record_by_short_id,

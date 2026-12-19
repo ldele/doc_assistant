@@ -11,8 +11,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from doc_assistant.provenance import AnswerProvenance, RetrievedChunk
-from doc_assistant.reviewer import (
+from doc_assistant.integrity.provenance import AnswerProvenance, RetrievedChunk
+from doc_assistant.integrity.reviewer import (
     _REVIEWER_PROMPT,
     FAILURE_TAGS,
     ReviewResult,
@@ -359,7 +359,7 @@ def temp_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 def test_persist_and_read_review(temp_db: Path):
-    from doc_assistant.provenance import record_answer
+    from doc_assistant.integrity.provenance import record_answer
 
     answer_id = record_answer(query="q", answer="a", retrieved_chunks=[])
     result = ReviewResult(
@@ -386,7 +386,7 @@ def test_persist_and_read_review(temp_db: Path):
 def test_get_reviews_orders_most_recent_first(temp_db: Path):
     import time as _t
 
-    from doc_assistant.provenance import record_answer
+    from doc_assistant.integrity.provenance import record_answer
 
     answer_id = record_answer(query="q", answer="a", retrieved_chunks=[])
     for i in range(3):
@@ -407,7 +407,7 @@ def test_get_reviews_orders_most_recent_first(temp_db: Path):
 
 def test_persist_error_review(temp_db: Path):
     """Failed reviews (parse errors, API failures) should still persist."""
-    from doc_assistant.provenance import record_answer
+    from doc_assistant.integrity.provenance import record_answer
 
     answer_id = record_answer(query="q", answer="a", retrieved_chunks=[])
     persist_review(
@@ -426,7 +426,7 @@ def test_get_reviews_empty_for_unknown_answer(temp_db: Path):
 
 
 def test_failure_tag_round_trips(temp_db: Path):
-    from doc_assistant.provenance import record_answer
+    from doc_assistant.integrity.provenance import record_answer
 
     answer_id = record_answer(query="q", answer="a", retrieved_chunks=[])
     persist_review(

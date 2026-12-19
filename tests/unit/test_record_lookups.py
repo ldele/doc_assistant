@@ -333,7 +333,7 @@ def test_a_rule_answered_turn_writes_a_record_and_no_label(demo_library: dict[st
 
 
 def test_a_retrieval_turn_records_no_lookup(temp_db: Path) -> None:
-    from doc_assistant.provenance import record_answer
+    from doc_assistant.integrity.provenance import record_answer
 
     rid = record_answer(query="q", answer="a", retrieved_chunks=[])
     with session_scope() as s:

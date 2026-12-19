@@ -28,8 +28,8 @@ from doc_assistant.chat_controller import (
     _build_retrieved_chunks,
 )
 from doc_assistant.chat_controller.helpers import _turn_failure_sentence
+from doc_assistant.integrity.reviewer import ReviewResult
 from doc_assistant.knowledge.epistemics import MARKER_CONTESTED, MARKER_SUPERSEDED
-from doc_assistant.reviewer import ReviewResult
 
 # ============================================================
 # Fixtures / fakes
@@ -206,7 +206,7 @@ def test_chunk_key_is_not_persisted(temp_db, monkeypatch):
 
     from doc_assistant.db.models import AnswerRecord
     from doc_assistant.db.session import session_scope
-    from doc_assistant.provenance import record_answer
+    from doc_assistant.integrity.provenance import record_answer
 
     scored = [(_doc("x", document_id="doc1", chunk_index=3), 0.5)]
     rid = record_answer(query="q", answer="a", retrieved_chunks=_build_retrieved_chunks(scored))
@@ -498,7 +498,11 @@ def test_claim_citing_only_a_nonexistent_source_reads_unresolved_not_uncited(mon
 def _low_confidence_card(*, source_strip_rendered: bool) -> str:
     """Render the *expanded* provenance card (a fired signal) both ways."""
     from doc_assistant.chat_controller.helpers import _format_provenance_card
-    from doc_assistant.provenance import AnswerProvenance, ConfidenceSignals, RetrievedChunk
+    from doc_assistant.integrity.provenance import (
+        AnswerProvenance,
+        ConfidenceSignals,
+        RetrievedChunk,
+    )
 
     prov = AnswerProvenance(
         id="abcdef1234",

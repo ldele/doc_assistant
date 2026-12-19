@@ -37,7 +37,7 @@ from doc_assistant.db.session import session_scope
 from doc_assistant.retrieval_scope import read_scope, scope_dict
 
 if TYPE_CHECKING:
-    from doc_assistant.synthesis import Claim
+    from doc_assistant.integrity.synthesis import Claim
 
 
 @dataclass

@@ -25,13 +25,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, cast
 
+from doc_assistant.integrity.synthesis import MARKER_UNSUPPORTED, is_claim_unit
 from doc_assistant.knowledge.concept_skeleton import (
     PRESENCE_BOUNDARY,
     ConceptSkeleton,
     match_presence,
 )
 from doc_assistant.llm import LLMClient
-from doc_assistant.synthesis import MARKER_UNSUPPORTED, is_claim_unit
 
 GapTier = Literal["t1", "t2a", "t2b"]
 Determinism = Literal["deterministic", "stochastic"]

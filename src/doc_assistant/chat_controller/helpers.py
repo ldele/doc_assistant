@@ -28,20 +28,20 @@ from doc_assistant.config import (
     TOP_K,
     USE_MULTI_QUERY,
 )
-from doc_assistant.knowledge.epistemics import MARKER_CONTESTED, MARKER_SUPERSEDED
-from doc_assistant.library import folders_doc_hashes
-from doc_assistant.pipeline import format_citation
-from doc_assistant.provenance import (
+from doc_assistant.integrity.provenance import (
     AnswerProvenance,
     ConfidenceSignals,
     RetrievedChunk,
     record_claims,
 )
+from doc_assistant.integrity.reviewer import ReviewResult
+from doc_assistant.integrity.synthesis import MARKER_OK, MARKER_WEAK, Claim, segment_claims
+from doc_assistant.knowledge.epistemics import MARKER_CONTESTED, MARKER_SUPERSEDED
+from doc_assistant.library import folders_doc_hashes
+from doc_assistant.pipeline import format_citation
 from doc_assistant.retrieval_scope import scope_dict, scope_label, scope_summary
-from doc_assistant.reviewer import ReviewResult
 from doc_assistant.services import export
 from doc_assistant.services.turn_details import TurnClaim
-from doc_assistant.synthesis import MARKER_OK, MARKER_WEAK, Claim, segment_claims
 
 log = structlog.get_logger(__name__)
 

@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 def _audit_fields(answer: str, filenames: list[str | None]) -> dict[str, Any]:
     """The app's citation audit of ``answer`` against sources numbered 1..n, and the filenames
     of the sources it validly cited, as ``raw`` keys."""
-    from doc_assistant.synthesis import audit_citations
+    from doc_assistant.integrity.synthesis import audit_citations
 
     audit = audit_citations(answer, len(filenames))
     cited = [filenames[n - 1] for n in audit.valid if filenames[n - 1]]

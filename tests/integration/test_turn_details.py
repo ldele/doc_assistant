@@ -26,7 +26,7 @@ from doc_assistant.db import session as session_mod
 from doc_assistant.db.models import AnswerRecord, AnswerReview, Base, Folder
 from doc_assistant.db.models import Document as DocRow
 from doc_assistant.db.session import session_scope
-from doc_assistant.provenance import adjudicate_claim
+from doc_assistant.integrity.provenance import adjudicate_claim
 from doc_assistant.services import conversations, turn_details
 
 

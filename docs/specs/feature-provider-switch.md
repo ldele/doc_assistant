@@ -40,7 +40,7 @@ the switch re-sources the generation model + reviewer between turns. Full ration
 
 ## Contracts (build-time)
 
-### `src/doc_assistant/pipeline.py` — the generation-model swap seam
+### `src/doc_assistant/answer/pipeline.py` — the generation-model swap seam
 
 `build_chat_model(provider, model)` (`pipeline.py:78-100`) is already parameterized and makes **no** API
 call at construction. `RAGPipeline.__init__` sets `self.llm = self._build_llm()` →
@@ -72,7 +72,7 @@ Mirror the `source_dir` pattern (JSON keys `llm_provider` / `llm_model` in `sett
 - **Effective resolution** (a small helper, e.g. `effective_llm()`): the persisted selection if present,
   else `(config.LLM_PROVIDER, config.LLM_MODEL)`. This is the single source of "what provider is live."
 
-### `src/doc_assistant/llm.py` — reviewer follows the effective provider; a general availability check
+### `src/doc_assistant/providers/llm.py` — reviewer follows the effective provider; a general availability check
 
 - Add `provider_available(provider: str) -> bool` (generalizes `reviewer_available`, `:246-255`):
   `anthropic → bool(config.ANTHROPIC_API_KEY)`, `ollama → True`. Reused by the settings view (fork E) and
@@ -160,20 +160,20 @@ the RagOverrides path; only the Settings surface must be reconciled).
 
 ### Guard tests (written with the build; no paid LLM call — cpc §13)
 
-- `tests/unit/test_pipeline_retrieval.py` — `set_chat_model(provider, model)` swaps `self.llm` (assert the
+- `tests/unit/answer/test_pipeline_retrieval.py` — `set_chat_model(provider, model)` swaps `self.llm` (assert the
   new model via a fake `build_chat_model`, no API call); **in-flight capture:** a chain built before a swap
   still streams on the old model (bind `chain = ANSWER_PROMPT | self.llm`, swap, assert the pre-built chain
   is unaffected).
 - `tests/unit/test_app_settings.py` — `set/get_llm_selection` round-trips; `effective_llm()` =
   persisted-overrides-env; `set_llm_selection` **raises** for an unknown provider and for a keyless paid
   provider (monkeypatch `ANTHROPIC_API_KEY` absent).
-- `tests/unit/test_llm.py` — `provider_available` (anthropic needs a key, ollama always true);
+- `tests/unit/providers/test_llm.py` — `provider_available` (anthropic needs a key, ollama always true);
   `get_reviewer_client` **follows** the effective provider when not pinned, **respects the pin** when
   `REVIEWER_PROVIDER` is set, and reproduces today's behaviour with no args.
-- `tests/unit/test_chat_controller.py` — `reconfigure` calls `rag.set_chat_model` + persists (no global
+- `tests/unit/chat_controller/test_chat_controller.py` — `reconfigure` calls `rag.set_chat_model` + persists (no global
   mutation — assert `config.LLM_PROVIDER` unchanged); the reviewer resolves via the effective provider;
   `_is_local()` reflects the effective provider; a persisted selection is applied at construction.
-- `tests/unit/test_api_models.py` / API test — `POST /api/settings {llm_provider, llm_model}` reconfigures
+- `tests/unit/api/test_api_models.py` / API test — `POST /api/settings {llm_provider, llm_model}` reconfigures
   the injected controller; keyless/unknown → 400; `_settings_view` reports the **effective** provider +
   the `providers` list (availability + paid flags); `/api/health` reflects the switch; **absent `llm_*` →
   unchanged** (backward compat); `source_dir`-only still works.

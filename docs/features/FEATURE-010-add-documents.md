@@ -15,12 +15,12 @@ into the library or referenced where it is, and an add can be undone.
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| Inspecting a pick registers nothing and sorts the exceptions first | shipped | `tests/integration/test_api_documents_inspect.py::test_inspecting_registers_nothing`, `::test_exceptions_sort_above_clean_files` |
-| A file with the same bytes as one held is named as its duplicate | shipped | `tests/unit/test_library_add.py::test_identical_bytes_under_a_different_name_read_as_duplicate`, `tests/integration/test_api_documents_inspect.py::test_a_duplicate_is_named_against_the_file_it_matches` |
-| An unsupported, oversized or bomb-like file is refused by name | shipped | `tests/unit/test_library_add.py::test_an_unsupported_file_carries_get_format_status_verbatim`, `tests/unit/test_ingest_size_caps.py::test_a_zip_bomb_is_refused_by_name_in_the_review_sheet` |
-| A copied file is registered and the original left in place | shipped | `tests/integration/test_api_documents_inspect.py::test_add_copies_registers_and_leaves_the_original` |
-| An add is undone, down to the index | shipped | `tests/integration/test_api_documents_inspect.py::test_undo_removes_what_add_created`, `::test_undo_reaches_the_index_over_the_wire` |
-| A PDF with no text layer is added with a warning | shipped | `tests/unit/test_library_add.py::test_a_pdf_with_no_text_layer_is_added_with_a_warning` |
+| Inspecting a pick registers nothing and sorts the exceptions first | shipped | `tests/integration/api/test_api_documents_inspect.py::test_inspecting_registers_nothing`, `::test_exceptions_sort_above_clean_files` |
+| A file with the same bytes as one held is named as its duplicate | shipped | `tests/unit/library/test_library_add.py::test_identical_bytes_under_a_different_name_read_as_duplicate`, `tests/integration/api/test_api_documents_inspect.py::test_a_duplicate_is_named_against_the_file_it_matches` |
+| An unsupported, oversized or bomb-like file is refused by name | shipped | `tests/unit/library/test_library_add.py::test_an_unsupported_file_carries_get_format_status_verbatim`, `tests/unit/ingest/test_ingest_size_caps.py::test_a_zip_bomb_is_refused_by_name_in_the_review_sheet` |
+| A copied file is registered and the original left in place | shipped | `tests/integration/api/test_api_documents_inspect.py::test_add_copies_registers_and_leaves_the_original` |
+| An add is undone, down to the index | shipped | `tests/integration/api/test_api_documents_inspect.py::test_undo_removes_what_add_created`, `::test_undo_reaches_the_index_over_the_wire` |
+| A PDF with no text layer is added with a warning | shipped | `tests/unit/library/test_library_add.py::test_a_pdf_with_no_text_layer_is_added_with_a_warning` |
 | Adding while the engine is starting, or while a run is going | **uncertain** | — not possible today (T-007, T-011) |
 
 ## Links

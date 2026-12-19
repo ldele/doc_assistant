@@ -48,6 +48,32 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-19 (4) — The backend's modules live in packages (ADR-067)
+
+**What changed:** 44 modules left the top of `src/doc_assistant/` for a package: the new `answer/`,
+`integrity/`, `providers/`, `services/` and `checks/`, and the existing `ingest/`, `library/` and
+`read_surface/`. The top keeps `config`, `logging_config`, `app_settings` and `chroma_read`. No old
+path is kept alive. The tests follow in `tests/<tier>/<package>/`, with `api/` for the HTTP layer
+and `repo/` for checks on the repository. Two guards hold it: `test_package_layout.py` and
+`test_patch_targets.py`.
+
+**Why:** a new module had no obvious place, and the next ingestion work adds several. The owner
+accepted the ADR's eight choices today.
+
+**Proved as a move only:** with docstrings and import paths set aside, the syntax tree of 520 Python
+files is the same before and after, except the planned fingerprint fix and folder depths in tests.
+All ten extraction fingerprints are unchanged, so no library re-reads a document. The packaged engine,
+frozen from this tree, starts and indexes a PDF; the installer was not built.
+
+**What went wrong on the way:** the rewrite also rewrote the fingerprint's fixed name, which would
+have re-read every PDF, and it wrapped a string in a JSON fixture. The digest comparison and the
+suite caught them. The fingerprint test now pins the name in a form no rename can touch.
+
+**Rejected:** shims at the old paths, and exports from the new packages (ADR-067, choices 3 and 4).
+
+**Opens:** the document on the extraction passes, and splitting the large `ingest/` modules (the
+0.9.0 plan).
+
 ## 2026-12-19 (3) — A document's own statements fill its metadata, and check it
 
 **What changed:** `src/doc_assistant/self_statements.py` reads what a document prints about itself

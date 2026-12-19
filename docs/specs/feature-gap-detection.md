@@ -166,17 +166,17 @@ the curated-concept/wiki surfacing seam, tests as below.
 **Status:** blocked (design-locked) — on the Decision-C skeleton **and** the RG-001 edge-precision run.
 
 ### Guard tests (written with the build)
-- `tests/unit/test_gaps.py` — fixed toy skeleton: degree-0 concept → `isolated`; sole-source concept →
+- `tests/unit/knowledge/test_gaps.py` — fixed toy skeleton: degree-0 concept → `isolated`; sole-source concept →
   `single_source` with **flagged-not-penalized** coverage (the regression that matters — mirrors the 7d
   unique-source rule); cut edge → `thin_bridge`; degree-below-`min_degree` → `under_connected`. Pure, no
   DB/LLM.
-- `tests/unit/test_gaps_floor.py` — fixed `answer_claims` rows: claims with `marker=="unsupported"`
+- `tests/unit/knowledge/test_gaps_floor.py` — fixed `answer_claims` rows: claims with `marker=="unsupported"`
   aggregate to the right `unsourced_claim` gaps with the contributing ids in `evidence`; cited claims
   produce none. `Citation`-vs-ingested fixture → `citation_missing`. Pure.
-- `tests/unit/test_gap_suggest.py` — `ScriptedBackend` (no live LLM, no cost): a stochastic suggestion
+- `tests/unit/knowledge/test_gap_suggest.py` — `ScriptedBackend` (no live LLM, no cost): a stochastic suggestion
   carries `determinism=="stochastic"`, a `rating`, and the handed inputs in `evidence`; the detector
   **never** mutates the input graph (quarantine guard).
-- `tests/integration/test_build_gaps.py` — mocked skeleton + persisted rows → `scripts/build_gaps.py`
+- `tests/integration/knowledge/test_build_gaps.py` — mocked skeleton + persisted rows → `scripts/build_gaps.py`
   writes deterministic `gaps` rows; idempotent re-run is a no-op; `--suggest` off makes zero LLM calls;
   promoted stochastic rows survive a deterministic rebuild.
 

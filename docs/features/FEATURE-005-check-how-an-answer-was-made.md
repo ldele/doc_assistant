@@ -15,12 +15,12 @@ and the user can accept, reject or edit it; the decision is kept with the chat.
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| Every answer is recorded with its model, prompt version and sources, and can be found again | shipped | `tests/unit/test_provenance.py::test_record_answer_roundtrip`, `::test_prompt_version_hash_changes_with_each_field` |
-| A turn carries every claim with its marker and its sources | shipped | `tests/integration/test_turn_details.py::test_a_turn_carries_every_claim_with_its_marker_and_sources` |
-| Accept, reject or edit a claim, and find the decision when the chat reopens | shipped | `tests/integration/test_adjudication_persistence.py::test_accept_reject_edit_update_the_log`, `tests/integration/test_turn_details.py::test_a_reopened_chat_shows_its_claims_decisions_and_review` |
-| The reviewer judges from the evidence only, in a separate context | shipped | `tests/unit/test_reviewer.py::test_reviewer_prompt_instructs_no_prior_knowledge`, `tests/unit/test_reviewer_isolation.py` |
-| Weak, clustered or single-source retrieval is flagged | shipped | `tests/unit/test_confidence_signals.py::test_weak_retrieval_fires_when_max_below_threshold`, `::test_single_source_fires_at_two_unique_sources` |
-| The source-evaluation strip shows coverage and contested markers | **uncertain** | `tests/unit/test_epistemics.py::test_project_chunk_aggregates_coverage_and_marks_contested`; never seen on a live turn (roadmap row 73), and `contested` saturates (ADR-040) |
+| Every answer is recorded with its model, prompt version and sources, and can be found again | shipped | `tests/unit/integrity/test_provenance.py::test_record_answer_roundtrip`, `::test_prompt_version_hash_changes_with_each_field` |
+| A turn carries every claim with its marker and its sources | shipped | `tests/integration/services/test_turn_details.py::test_a_turn_carries_every_claim_with_its_marker_and_sources` |
+| Accept, reject or edit a claim, and find the decision when the chat reopens | shipped | `tests/integration/integrity/test_adjudication_persistence.py::test_accept_reject_edit_update_the_log`, `tests/integration/services/test_turn_details.py::test_a_reopened_chat_shows_its_claims_decisions_and_review` |
+| The reviewer judges from the evidence only, in a separate context | shipped | `tests/unit/integrity/test_reviewer.py::test_reviewer_prompt_instructs_no_prior_knowledge`, `tests/unit/integrity/test_reviewer_isolation.py` |
+| Weak, clustered or single-source retrieval is flagged | shipped | `tests/unit/integrity/test_confidence_signals.py::test_weak_retrieval_fires_when_max_below_threshold`, `::test_single_source_fires_at_two_unique_sources` |
+| The source-evaluation strip shows coverage and contested markers | **uncertain** | `tests/unit/knowledge/test_epistemics.py::test_project_chunk_aggregates_coverage_and_marks_contested`; never seen on a live turn (roadmap row 73), and `contested` saturates (ADR-040) |
 | A stance per source (Node B) | **uncertain** | — withheld until rebuilt on evidence (KI-33, ADR-041) |
 | A server that reports no token counts shows *0 tokens* | **uncertain** | — KI-85 |
 

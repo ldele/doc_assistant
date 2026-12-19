@@ -15,12 +15,12 @@ has no pages, the pane says so instead of failing.
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| A PDF page comes back as an image; a page outside the document is refused, naming the range | shipped | `tests/integration/test_api_source_viewer.py::test_a_page_comes_back_as_png_bytes`, `::test_a_page_outside_the_document_is_a_404_naming_the_range` |
-| A cited passage opens on the page its text starts on | shipped | `tests/unit/test_source_view.py::test_resolution_is_on_the_passage_start_not_its_end`, `tests/integration/test_api_source_viewer.py::test_a_located_chunk_returns_its_document_and_page` |
-| A cited figure opens on its stored page | shipped | `tests/integration/test_api_source_viewer.py::test_a_cited_figure_locates_by_its_stored_page` |
-| A moved file and a format without pages each get a sentence, not an error | shipped | `tests/integration/test_api_source_viewer.py::test_a_document_whose_file_moved_is_a_200_that_says_so`, `::test_a_format_without_pages_is_not_pageable`; `apps/desktop/src/lib/library/sourceviewer.test.ts` |
-| *In context*: the passage inside a window of its text, never cut mid-word | shipped | `tests/unit/test_chunk_context.py::test_the_window_never_opens_or_closes_mid_word`; `apps/desktop/src/lib/chat/chunkcontext.test.ts` |
-| A page that repeats the one before no longer makes the jump land one page early | **uncertain** | `tests/unit/test_reading.py::test_a_page_repeating_the_one_before_is_read_again_from_the_pdf`; a library indexed before 2026-11-28 keeps the old page until its documents are read again (KI-57) |
+| A PDF page comes back as an image; a page outside the document is refused, naming the range | shipped | `tests/integration/api/test_api_source_viewer.py::test_a_page_comes_back_as_png_bytes`, `::test_a_page_outside_the_document_is_a_404_naming_the_range` |
+| A cited passage opens on the page its text starts on | shipped | `tests/unit/library/test_source_view.py::test_resolution_is_on_the_passage_start_not_its_end`, `tests/integration/api/test_api_source_viewer.py::test_a_located_chunk_returns_its_document_and_page` |
+| A cited figure opens on its stored page | shipped | `tests/integration/api/test_api_source_viewer.py::test_a_cited_figure_locates_by_its_stored_page` |
+| A moved file and a format without pages each get a sentence, not an error | shipped | `tests/integration/api/test_api_source_viewer.py::test_a_document_whose_file_moved_is_a_200_that_says_so`, `::test_a_format_without_pages_is_not_pageable`; `apps/desktop/src/lib/library/sourceviewer.test.ts` |
+| *In context*: the passage inside a window of its text, never cut mid-word | shipped | `tests/unit/library/test_chunk_context.py::test_the_window_never_opens_or_closes_mid_word`; `apps/desktop/src/lib/chat/chunkcontext.test.ts` |
+| A page that repeats the one before no longer makes the jump land one page early | **uncertain** | `tests/unit/ingest/test_reading.py::test_a_page_repeating_the_one_before_is_read_again_from_the_pdf`; a library indexed before 2026-11-28 keeps the old page until its documents are read again (KI-57) |
 | The cited passage highlighted on the page image | planned | — roadmap row 24 |
 
 ## Links

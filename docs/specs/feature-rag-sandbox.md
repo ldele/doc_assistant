@@ -76,7 +76,7 @@ class RagOverrides:
   - The effective values already feed the provenance stamps (`chat_controller.py:640,656,671`); make
     them the **effective** values and add a "differs-from-default" flag for Decision 5.
 
-### `src/doc_assistant/pipeline.py` — request-scoped multi-query
+### `src/doc_assistant/answer/pipeline.py` — request-scoped multi-query
 
 - `retrieve_with_scores(query, *, top_k: int = TOP_K, use_multi_query: bool | None = None)` — new
   optional param. At `pipeline.py:178`, branch on
@@ -141,27 +141,27 @@ class ChatRequest(BaseModel):
 
 **Depends on:** the shipped ChatController (PR-M0), FastAPI/SSE boundary (PR-M2), Tauri frontend
 (PR-M3) — all present. No new model, no migration, no re-ingest, no pipeline rebuild.
-**Files owned:** `src/doc_assistant/chat_controller.py`, `src/doc_assistant/pipeline.py`,
+**Files owned:** `src/doc_assistant/chat_controller.py`, `src/doc_assistant/answer/pipeline.py`,
 `apps/api/models.py`, `apps/api/main.py`, `apps/desktop/src/lib/{types.ts,api.ts,Settings.svelte}`,
 `apps/desktop/src/App.svelte`, tests as below.
 **Status:** design-locked, ready to build (Phase 8).
 
 ### Guard tests (written with the build)
-- `tests/unit/test_chat_controller.py` —
+- `tests/unit/chat_controller/test_chat_controller.py` —
   - `top_k` override changes the `top_k` handed to `retrieve_with_scores` (assert via a fake pipeline
     capturing the arg); `synthesis_mode="human"` routes to `_human_result` even when the global default
     is `ai`; `overrides=None` (and all-`None` fields) reproduces today's effective values.
   - **Isolation guard (the ⚠):** a `handle` turn with `overrides` set, immediately followed by a
     `handle` turn with `overrides=None`, uses the locked defaults on the second turn — proving no state
     leaked (no module-global was mutated). No monkeypatch anywhere in the path.
-- `tests/unit/test_pipeline_retrieval.py` — `retrieve_with_scores(use_multi_query=False)` skips
+- `tests/unit/answer/test_pipeline_retrieval.py` — `retrieve_with_scores(use_multi_query=False)` skips
   expansion when the global is `True`; `use_multi_query=True` expands when the global is `False`;
   `None` follows the global. (No LLM: assert on `expand_query` call count via a fake.)
 - `tests/unit/test_api_chat.py` (or the existing API test module) — `POST /api/chat` with an `overrides`
   body reaches the controller with a matching `RagOverrides` (injected fake controller captures it);
   `top_k` out of range (`0`, `> candidate_k`) → 422; **absent `overrides` → controller receives `None`**
   (backward compat); `POST /api/settings` still accepts only `source_dir` (overrides are not writable).
-- `tests/unit/test_settings_view.py` — `_settings_view()["retrieval_weights"]` equals the value derived
+- `tests/unit/api/test_settings_view.py` — `_settings_view()["retrieval_weights"]` equals the value derived
   from `config.BM25_WEIGHT` (not a hardcoded literal); moving the env var moves the reported weight.
 - Frontend — `svelte-check` clean; the surface is exercised via the preview harness (drivable server on
   a free port; snapshots + synchronous evals per the box's known-good path).

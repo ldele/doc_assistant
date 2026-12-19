@@ -319,6 +319,28 @@ stays proposed.
   doing: KI-112, fixed the same day in `ingest/cache.py` `_stable_repr`. "The same ten digests
   in two processes" (*In practice*) holds again with that fix.
 
+## As built 2026-12-19
+
+- **Four modules are placed that the table does not name.** `chat_setup` and `turn_details` are in
+  `services/` (the user's choice). `compatible_chat` and `self_statements` were added the same week
+  and follow the table's own reasons: the first is the client `compatible` describes (`providers/`),
+  the second is read only while a document is indexed (`ingest/`). 44 modules moved, and the top
+  holds the four of choice 2.
+- **The digests.** Compared after every group: all ten equal to the ones before the move. The
+  first attempt was wrong, and the comparison caught it: the rewrite of old paths had also
+  rewritten the fixed identity of choice 5, so the PDF digest and the whole-module one changed. The
+  fingerprint test still passed then, because it compares two states of one run. It now also
+  pins the name, spelled so that no rename can rewrite it.
+- **The test map** was generated, read, and corrected by hand for 17 files whose imports point
+  elsewhere than what they test (`eval_hostile_corpus`, `config_env_precedence`, the HTTP tests
+  named for a library feature, and so on). `repo/` holds 22 files and `api/` 31.
+- **Comments and docstrings** that name an old path were rewritten with the imports, in each
+  group's own step, not in step 13.
+- **The packaged engine was frozen and started** from the moved tree, with CPU torch, on this
+  computer: it opened a new library in 25 to 32 s and indexed a web page and a public PDF (72
+  passages, its title, authors and year). The installer and the desktop window were not built or
+  driven, and nothing was asked of a model.
+
 ## Links
 
 - [ADR-023](ADR-023-knowledge-subpackage.md): the layout amended here, and the clean-break rule.

@@ -74,7 +74,7 @@ Mirror in `apps/desktop/src/lib/types.ts` (the wire contract) even though 2a shi
 7. Unit: `n_unassigned_concepts` counts only `kind="concept"` rows with no `in_field` edge.
 
 ## Gate
-`ruff` / `ruff format` / `mypy --strict src` / `bandit` / `pytest` (unit + `tests/integration/test_api_taxonomy.py`
+`ruff` / `ruff format` / `mypy --strict src` / `bandit` / `pytest` (unit + `tests/integration/api/test_api_taxonomy.py`
 via the `create_app(controller=…)` seam — no model load, no network); `docs_check`/`integrity_check` 0/0. Live
 `GET /api/taxonomy` against the seeded DB.
 

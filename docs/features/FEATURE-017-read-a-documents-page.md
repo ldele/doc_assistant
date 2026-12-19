@@ -15,13 +15,13 @@ missing.
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| Connections list related and cited documents, and are empty, not an error, for a bare document | shipped | `tests/integration/test_api_library.py::test_document_connections_route_returns_bundle`, `::test_document_connections_route_empty_bundle_for_bare_doc`; `apps/desktop/src/lib/library/connections.test.ts` |
-| Related documents come from the embedding model in use | shipped | `tests/unit/test_library.py::test_document_connections_related_scoped_to_embedding_model` |
-| The references block lists the whole bibliography | shipped | `tests/integration/test_api_library.py::test_document_references_route_lists_the_whole_bibliography` |
-| Figures come in page order, each described or saying why not | shipped | `tests/unit/test_library_figures.py::test_figures_come_back_in_page_order`, `::test_known_skip_reasons_are_translated_for_a_user`, `::test_not_yet_described_says_so` |
-| A described figure can be retrieved in an answer | shipped | `tests/unit/test_library_figures.py::test_a_described_figure_is_retrievable` |
+| Connections list related and cited documents, and are empty, not an error, for a bare document | shipped | `tests/integration/api/test_api_library.py::test_document_connections_route_returns_bundle`, `::test_document_connections_route_empty_bundle_for_bare_doc`; `apps/desktop/src/lib/library/connections.test.ts` |
+| Related documents come from the embedding model in use | shipped | `tests/unit/library/test_library.py::test_document_connections_related_scoped_to_embedding_model` |
+| The references block lists the whole bibliography | shipped | `tests/integration/api/test_api_library.py::test_document_references_route_lists_the_whole_bibliography` |
+| Figures come in page order, each described or saying why not | shipped | `tests/unit/library/test_library_figures.py::test_figures_come_back_in_page_order`, `::test_known_skip_reasons_are_translated_for_a_user`, `::test_not_yet_described_says_so` |
+| A described figure can be retrieved in an answer | shipped | `tests/unit/library/test_library_figures.py::test_a_described_figure_is_retrievable` |
 | Figure descriptions in an installed library | **uncertain** | — only the `scripts/` runner makes them (roadmap row 109) |
-| A citation resolves to the right paper | **uncertain** | `tests/unit/test_citation_precision.py::test_one_substituted_word_makes_it_a_different_paper`; frozen at extraction (KI-45, fixed) |
+| A citation resolves to the right paper | **uncertain** | `tests/unit/ingest/test_citation_precision.py::test_one_substituted_word_makes_it_a_different_paper`; frozen at extraction (KI-45, fixed) |
 
 ## Links
 

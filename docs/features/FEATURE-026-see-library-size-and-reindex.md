@@ -15,10 +15,10 @@ rebuilds the keyword index.
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| The weights shown are the ones in force | shipped | `tests/unit/test_settings_view.py::test_retrieval_weights_sourced_from_config`, `::test_retrieval_weights_moves_with_the_env_var` |
-| *Rebuild keyword index* rebuilds and returns the refreshed facts | shipped | `tests/integration/test_api_settings_ingest.py::test_reindex_keywords_rebuilds_and_returns_the_refreshed_settings`; `apps/desktop/src/lib/settings/reindex.test.ts` |
+| The weights shown are the ones in force | shipped | `tests/unit/api/test_settings_view.py::test_retrieval_weights_sourced_from_config`, `::test_retrieval_weights_moves_with_the_env_var` |
+| *Rebuild keyword index* rebuilds and returns the refreshed facts | shipped | `tests/integration/api/test_api_settings_ingest.py::test_reindex_keywords_rebuilds_and_returns_the_refreshed_settings`; `apps/desktop/src/lib/settings/reindex.test.ts` |
 | Sizes read in units, and an absent size as a dash | shipped | `apps/desktop/src/lib/settings/corpus.test.ts` |
-| A failed keyword index falls back to vector search and says so | shipped | `tests/unit/test_pipeline_sparse_arm.py` |
+| A failed keyword index falls back to vector search and says so | shipped | `tests/unit/answer/test_pipeline_sparse_arm.py` |
 
 ## Links
 

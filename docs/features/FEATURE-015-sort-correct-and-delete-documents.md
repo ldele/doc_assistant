@@ -16,12 +16,12 @@ if they choose.
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| Folders are created, renamed and deleted; deleting a folder never deletes its documents | shipped | `tests/integration/test_library_folders.py::test_routes_create_list_rename_delete`, `::test_deleting_a_folder_never_deletes_documents` |
-| A document can live in two folders | shipped | `tests/integration/test_library_folders.py::test_a_document_can_live_in_two_folders` |
-| A hand edit is stored only where it differs, and a blank field reverts | shipped | `tests/integration/test_document_meta.py::test_set_meta_stores_override_only_when_it_differs`, `::test_blank_string_reverts_a_field` |
-| Delete removes the library's copy only by default; deleting the file sends it to the Recycle Bin first | shipped | `tests/integration/test_document_delete.py::test_delete_defaults_to_library_only_and_leaves_the_file`, `::test_delete_aborts_when_trash_fails` |
-| A deleted document leaves the keyword index at once | shipped | `tests/integration/test_document_delete.py::test_delete_tells_the_running_keyword_index` |
-| *Show in File Explorer* runs Explorer by its full path, with no shell | shipped | `tests/unit/test_reveal_in_file_manager.py::test_reveal_runs_that_path_and_no_shell` |
+| Folders are created, renamed and deleted; deleting a folder never deletes its documents | shipped | `tests/integration/library/test_library_folders.py::test_routes_create_list_rename_delete`, `::test_deleting_a_folder_never_deletes_documents` |
+| A document can live in two folders | shipped | `tests/integration/library/test_library_folders.py::test_a_document_can_live_in_two_folders` |
+| A hand edit is stored only where it differs, and a blank field reverts | shipped | `tests/integration/library/test_document_meta.py::test_set_meta_stores_override_only_when_it_differs`, `::test_blank_string_reverts_a_field` |
+| Delete removes the library's copy only by default; deleting the file sends it to the Recycle Bin first | shipped | `tests/integration/library/test_document_delete.py::test_delete_defaults_to_library_only_and_leaves_the_file`, `::test_delete_aborts_when_trash_fails` |
+| A deleted document leaves the keyword index at once | shipped | `tests/integration/library/test_document_delete.py::test_delete_tells_the_running_keyword_index` |
+| *Show in File Explorer* runs Explorer by its full path, with no shell | shipped | `tests/unit/library/test_reveal_in_file_manager.py::test_reveal_runs_that_path_and_no_shell` |
 | The grid, list and select bar | shipped | `apps/desktop/src/lib/library/library.test.ts`, `apps/desktop/src/lib/library/deletetarget.test.ts` |
 | The title picker prefers the paper's title to a journal name | **uncertain** | — KI-54 open; two stored titles wait for *Edit metadata* |
 

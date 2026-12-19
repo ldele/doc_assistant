@@ -5,7 +5,7 @@
 > `knowledge/taxonomy.py` (T2), `scripts/seed_taxonomy.py` + `data/anzsrc_2020_for.json` (T3, the **full
 > 23 divisions + 213 groups** from the user-supplied official ANZSRC 2020 FoR SKOS/TTL), the `kind="concept"`
 > consumer guard (ADR-028 D4 — families/glossary/curation, so the seeded domains don't flood existing
-> surfaces), and 16 guard tests (`tests/unit/test_taxonomy.py`) — `ruff`/`mypy --strict src`/`bandit` clean,
+> surfaces), and 16 guard tests (`tests/unit/knowledge/test_taxonomy.py`) — `ruff`/`mypy --strict src`/`bandit` clean,
 > full suite **1238 passed**. **Seeded into the live DB** (236 domains + 213 `in_field` edges; families /
 > glossary / graph / presence verified still 26). Follow-ups: the About/Settings CC-BY attribution UI (T4)
 > before user-facing ship, and increments 2 (curation UI) / 3 (auto-propose). See the DEVLOG 2026-07-23.

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-06 (accepted; built: pass 1, pass 2a (eight files split), pass 2b (App's one-domain state in four rune modules)) · class: append-only -->
+<!-- status: active · updated: 2026-12-19 (Enforced by: the test moved to `repo/`, ADR-067); 2026-11-06 (accepted; built: pass 1, pass 2a (eight files split), pass 2b (App's one-domain state in four rune modules)) · class: append-only -->
 
 # ADR-064 — The frontend's folders follow the screens, and the domain spine stays underneath
 
@@ -385,3 +385,8 @@ resetting when its folder is deleted.
   names `src/layout.test.ts`, relative to the desktop app; the test was built and is at
   `apps/desktop/src/layout.test.ts`. Found by cpc's `[enforced-path]` check (cpc ADR-109). No
   decision moves.
+
+## Amendments
+
+- **2026-12-19** (ADR-067): `tests/unit/test_desktop_security_config.py` is now
+  `tests/unit/repo/test_desktop_security_config.py`.

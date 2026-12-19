@@ -36,7 +36,7 @@ The ADR line this implements, verbatim:
 
 ## Contract
 
-### New — `src/doc_assistant/demo_corpus.py`
+### New — `src/doc_assistant/library/demo_corpus.py`
 
 ```
 MANIFEST_PATH        = config.PROJECT_ROOT / "tests" / "eval" / "corpus_manifest.yaml"
@@ -82,13 +82,13 @@ touches the chunk store, never deletes anything, no LLM, no network — so no pr
 
 ## Tests
 
-- **Unit** (`tests/unit/test_demo_corpus.py`): the manifest loader selects **only** `collection: demo`
+- **Unit** (`tests/unit/library/test_demo_corpus.py`): the manifest loader selects **only** `collection: demo`
   (eval entries excluded) and returns `[]` for a missing/blank/malformed file (M10) · `pins_by_size`
   groups correctly · `file_matches_demo` is True on exact bytes, False on a size match with different
   bytes, False on an unknown size, and **True on a renamed file** (M4) · `apply_assignments([])`
   creates **no** folder (M7) · `apply_assignments` is idempotent and reports `already_member` ·
   `resolve_demo_folder` follows the stored id **through a rename** and re-creates after a delete (M5/M6).
-- **Integration** (`tests/integration/test_demo_auto_assign.py`): `assign_new_documents` assigns a
+- **Integration** (`tests/integration/library/test_demo_auto_assign.py`): `assign_new_documents` assigns a
   demo-matching row and skips a non-matching one · **the user-wins guard** — assign, remove by hand,
   assign the *same* hash again → the document stays out (M2) · a hash with no row is skipped · an
   empty hash set is a no-op that creates no folder · the backfill run-once flag blocks a second

@@ -118,12 +118,12 @@ way `ConversationSummaryPayload` tags naive DB datetimes (`_as_utc`).
 
 ## Tests
 
-**Unit (`tests/unit/test_library.py`, new):** `group_children` — multi-parent grouping; parent/child
+**Unit (`tests/unit/library/test_library.py`, new):** `group_children` — multi-parent grouping; parent/child
 ordering by `parent_index`/`child_index`; `parent_text` taken from each parent's first child; a row
 missing `parent_index`/`child_index` dropped (logged); empty input → `[]`; a `keep_for_retrieval=False`
 row → `retrievable=False`.
 
-**Integration (`tests/integration/test_api_library.py`, new; tmp SQLite + a fake/tiny Chroma or a
+**Integration (`tests/integration/api/test_api_library.py`, new; tmp SQLite + a fake/tiny Chroma or a
 monkeypatched handle — no corpus, no network, no model):** `GET /api/library/documents` lists seeded
 docs ordered by filename; `GET /api/library/documents/{id}` returns grouped parents/children; unknown id
 → 404; a doc with 0 chunks → detail with `parents=[]`, `child_count=0` (not a 404). **Guard:** the read

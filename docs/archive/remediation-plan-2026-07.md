@@ -56,7 +56,7 @@ keyword junk, and they invalidated part of the multi-domain run (11/13 "communit
 
 **Fix (two seams — extraction time AND existing caches):**
 1. New pure function `strip_image_placeholders(md: str) -> str` in `src/doc_assistant/extractors.py`,
-   applied inside `extract_to_markdown` ([extractors.py:130](../../src/doc_assistant/extractors.py)) so every
+   applied inside `extract_to_markdown` ([extractors.py:130](../../src/doc_assistant/ingest/extractors.py)) so every
    future extraction is clean. Anchor the regex to the `==> … <==` frame (whole line, tolerant of `**`
    emphasis and surrounding blank lines), not to the word "picture".
 2. **The cache is the source of truth and `--rebuild` does NOT re-extract** — `load_or_extract`
@@ -284,7 +284,7 @@ deterministic unit test) without moving final top-K; it is the prerequisite for 
 0.4/0.6 weight sweep. Baseline: `tests/eval/baselines/bm25_preprocess_2026-07-02.md`.
 
 **Why:** the BM25 arm is handicapped — `BM25Retriever.from_documents(...)`
-([pipeline.py:115](../../src/doc_assistant/pipeline.py)) uses LangChain's default `preprocess_func`, verified
+([pipeline.py:115](../../src/doc_assistant/answer/pipeline.py)) uses LangChain's default `preprocess_func`, verified
 to be a bare `text.split()`: case-sensitive, punctuation attached (`BM25?` never matches `bm25`). The 0.4
 ensemble weight is buying less than intended. This is the most likely free win in the answer path — and it
 must land **before** any 0.4/0.6 weight sweep, because fixing the tokenizer moves the weights' optimum.
@@ -295,14 +295,14 @@ must land **before** any 0.4/0.6 weight sweep, because fixing the tokenizer move
 **Fixes:**
 1. Pass `preprocess_func` (casefolded, tech-token-aware — reuse `keywords.tokenize`) to
    `BM25Retriever.from_documents`; LangChain applies the same function to queries at retrieval time.
-2. Candidate dedup key ([pipeline.py:156](../../src/doc_assistant/pipeline.py)) — `doc_hash + first 50 chars`
+2. Candidate dedup key ([pipeline.py:156](../../src/doc_assistant/answer/pipeline.py)) — `doc_hash + first 50 chars`
    silently collapses distinct chunks sharing a 50-char prefix (repeated headers; KI-14 placeholder-prefixed
    chunks pre-R1). Use a full-content hash.
-3. `expand_query` ([pipeline.py:253](../../src/doc_assistant/pipeline.py)) — when the LLM returns valid JSON
+3. `expand_query` ([pipeline.py:253](../../src/doc_assistant/answer/pipeline.py)) — when the LLM returns valid JSON
    that isn't a list, `variations = [query]` then line 262 prepends `query` again → the same query runs the
    ensemble twice. Set `[]` (matching the `except` branch) + regression test.
 4. Probe (may be a no-op): in parent-child mode only candidates carrying `parent_text` are returnable
-   ([pipeline.py:186](../../src/doc_assistant/pipeline.py)). Assert every PC-collection row carries
+   ([pipeline.py:186](../../src/doc_assistant/answer/pipeline.py)). Assert every PC-collection row carries
    `parent_text` (temp-ingest test), or document the intended retrieval path for any legitimate exceptions
    (figure/table chunks).
 

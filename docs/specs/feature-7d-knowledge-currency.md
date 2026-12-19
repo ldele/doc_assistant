@@ -61,11 +61,11 @@
 ## Build node
 
 **Depends on:** PR 16 (Feature 7 7a–7c: graph + Leiden + gap signals), PR 13 (Feature 6 wiki — for the global-query routing target), Chunk 2a (marker surface, shipped), Chunk 2b (reviewer, shipped). External-velocity sub-signal additionally depends on the Phase 7 DOI-lookup work.
-**Files owned:** `src/doc_assistant/concept_graph.py` (edge schema + node weights), `src/doc_assistant/knowledge/epistemics.py` (new), `scripts/compute_epistemics.py` (new), `src/doc_assistant/db/models.py` + `src/doc_assistant/db/migrations.py` (`chunk_epistemics`), `src/doc_assistant/pipeline.py`/`synthesis.py` (marker join), `src/doc_assistant/reviewer.py` (failure tag), `src/doc_assistant/query_router.py` (router seam, with Feature 6/7), tests as below.
+**Files owned:** `src/doc_assistant/concept_graph.py` (edge schema + node weights), `src/doc_assistant/knowledge/epistemics.py` (new), `scripts/compute_epistemics.py` (new), `src/doc_assistant/db/models.py` + `src/doc_assistant/db/migrations.py` (`chunk_epistemics`), `src/doc_assistant/answer/pipeline.py`/`synthesis.py` (marker join), `src/doc_assistant/integrity/reviewer.py` (failure tag), `src/doc_assistant/answer/query_router.py` (router seam, with Feature 6/7), tests as below.
 **Status:** blocked (design-locked).
 
 ### Guard tests (written with the build)
-- `tests/unit/test_epistemics.py` — fixed toy graph: corroborated node → `stable`; node with newer contradicting edges → `superseded_trend`; **unique-source node → neutral coverage, never down-weighted** (the regression that matters most); projection maps weights to the right chunk ids. Pure, no DB/LLM.
+- `tests/unit/knowledge/test_epistemics.py` — fixed toy graph: corroborated node → `stable`; node with newer contradicting edges → `superseded_trend`; **unique-source node → neutral coverage, never down-weighted** (the regression that matters most); projection maps weights to the right chunk ids. Pure, no DB/LLM.
 - `tests/integration/test_epistemics_markers.py` — mocked retrieval over chunks with known `chunk_epistemics` rows → evidence layer carries `contested`/`superseded_trend` markers; clean chunks stay quiet (quiet-on-clean, consistent with PR 5.1).
 
 ## Definition of done

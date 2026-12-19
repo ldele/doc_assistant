@@ -150,14 +150,14 @@ Nothing is said when nothing gave way. The source panel shows the record.
 
 ## As built (2026-11-17)
 
-**Code.** `src/doc_assistant/context.py` holds the estimate (moved from the wiki, which now imports
+**Code.** `src/doc_assistant/answer/context.py` holds the estimate (moved from the wiki, which now imports
 it), the window (`window_for`), the two fits (`fit_history`, `fit_passages`), the record
 (`ContextRecord`) and the note. The controller fits the rewrite call, then the answer call after
 retrieval (not in the human mode, which calls no model), trims the sources to the passages the
 model was given, writes the record to `AnswerRecord.context_json` (a new nullable column, migrated
 additively) and appends the note to the citation block as **Fitted to the window:**.
 `prompt_version` hashes `ANSWER_PROMPT` and `REWRITE_PROMPT` together. Guard tests:
-`tests/unit/test_context.py` (14). The property over the eval's cases was checked on the run's
+`tests/unit/answer/test_context.py` (14). The property over the eval's cases was checked on the run's
 records instead of in a test: see below.
 
 **The gate run** (eval home of the 28 public papers; panel `llama3.1:8b` and `qwen2.5:7b` through

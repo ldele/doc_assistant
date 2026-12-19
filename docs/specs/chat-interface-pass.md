@@ -229,7 +229,7 @@ Fixed without a question (stated during the grill, not objected to):
 Built to the A8a contract and open question 1; staged for the user's commit. A8b (claims in the
 answer, the records card, the carried card, a reopened chat's claims) is not started.
 
-**Backend.** `src/doc_assistant/chat_setup.py` holds the setup: `read_setup` (stored, else worked
+**Backend.** `src/doc_assistant/services/chat_setup.py` holds the setup: `read_setup` (stored, else worked
 out from the last record, else the default; reading writes nothing), `turn_setup` (a turn's setup,
 stored on the chat if it was not), `continue_chat` and `carried_exchanges` (carry-over),
 `carried_held` (the count each record keeps), `mode_command` (G2), `setups_for` (the rail's
@@ -295,7 +295,7 @@ assistant's. Corpus-agnostic, so the drawing's "receptor density" became a metho
 - **No PNG of the chat wireframe exists** (only the scene and its reading), so the driven check
   compared the running page with the reading's elements.
 
-**Gate.** Tests and a driven check, $0, no eval run: `tests/integration/test_chat_setup.py` (28),
+**Gate.** Tests and a driven check, $0, no eval run: `tests/integration/services/test_chat_setup.py` (28),
 A7's `/mode` and PATCH tests rewritten to G2, `test_retrieval_scope`'s S9 test rewritten to the
 addendum (the scope stays with its chat and does not leak into another), `lib/chat/setup.test.ts` (13). The turn-parity test
 passes unchanged. The driven check ran the dev build over a scratch data home of invented
@@ -306,7 +306,7 @@ DEVLOG entry.
 
 Built to the A8b contract; staged for the user's commit.
 
-**Backend.** `src/doc_assistant/turn_details.py` reads what a turn shows besides its answer, all from
+**Backend.** `src/doc_assistant/services/turn_details.py` reads what a turn shows besides its answer, all from
 what the answer path already records: `TurnClaim` (an `answer_claims` row: its text, cited passages,
 marker, recorded decision), `claims_for` and `reviews_for` (one query each for a chat's answers),
 `describe_records` (a records answer's `records_json`, its first five rows named as documents,
@@ -344,7 +344,7 @@ fold. The words are `lib/chat/turnDetails.ts` (tested).
 - **The citation pattern** is copied into `claims.ts` (a sibling import would need the `.ts`
   extension the type check refuses); `claims.test.ts` pins it equal to `citations.ts`'s.
 
-**Gate.** Tests and a driven check, $0, no eval run: `tests/integration/test_turn_details.py` (8),
+**Gate.** Tests and a driven check, $0, no eval run: `tests/integration/services/test_turn_details.py` (8),
 `lib/chat/claims.test.ts` (7), `lib/chat/turnDetails.test.ts` (4). The turn-parity test passes
 unchanged. Driven over the scratch data home with a seeded chat (claims with decisions, a review, a
 records lookup, fitting counts) and a mocked live turn: `[s1]`, `[s7]`, `[s8]`, `[s10]`, both

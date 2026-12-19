@@ -350,7 +350,7 @@ slow one gets skipped. Same device as above; counts are `tests/unit tests/integr
 **Where the time went.** A probe around `MetaData.create_all` counted **1,410 schema builds** a
 run, 36 tables at ~0.53 s each: three quarters of the suite. The suite now copies one built
 schema per process (`tests/conftest.py` `_create_all_from_template`, guarded by
-`tests/unit/test_suite_schema_template.py`); 238 real builds remain, 14 s in all. The slowest
+`tests/unit/repo/test_suite_schema_template.py`); 238 real builds remain, 14 s in all. The slowest
 single tests are the ingest integrations, 10–32 s each.
 
 **What to re-measure in a performance review:** serial and parallel wall time with the counts,

@@ -15,12 +15,12 @@ the library, or nothing relevant found, the app says so instead of answering fro
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| An answer streams in order: sources, text, then its record | shipped | `tests/integration/test_api_chat_sse.py::test_chat_streams_sse_events_in_order` |
-| A failed turn ends with a sentence, never a broken stream | shipped | `tests/integration/test_api_chat_sse.py::test_a_failed_turn_streams_its_sentence_as_an_error_event`, `::test_an_exception_that_escapes_the_controller_still_ends_with_a_sentence` |
-| An empty library or an empty question is answered honestly | shipped | `tests/integration/test_empty_input_honesty.py::test_empty_input_degrades_honestly` |
-| A claim with no citation, or citing a source that does not exist, is flagged | shipped | `tests/unit/test_chat_controller.py::test_uncited_claim_is_flagged`, `::test_claim_citing_only_a_nonexistent_source_reads_unresolved_not_uncited` |
-| Keyword and vector search are combined at the locked weights, then reranked | shipped | `tests/unit/test_pipeline_retrieval.py::test_resolve_ensemble_weights_default_is_the_locked_split` |
-| The desktop and the terminal show the same answer | shipped | `tests/integration/test_turn_parity.py::test_renderers_render_identical_content` |
+| An answer streams in order: sources, text, then its record | shipped | `tests/integration/api/test_api_chat_sse.py::test_chat_streams_sse_events_in_order` |
+| A failed turn ends with a sentence, never a broken stream | shipped | `tests/integration/api/test_api_chat_sse.py::test_a_failed_turn_streams_its_sentence_as_an_error_event`, `::test_an_exception_that_escapes_the_controller_still_ends_with_a_sentence` |
+| An empty library or an empty question is answered honestly | shipped | `tests/integration/knowledge/test_empty_input_honesty.py::test_empty_input_degrades_honestly` |
+| A claim with no citation, or citing a source that does not exist, is flagged | shipped | `tests/unit/chat_controller/test_chat_controller.py::test_uncited_claim_is_flagged`, `::test_claim_citing_only_a_nonexistent_source_reads_unresolved_not_uncited` |
+| Keyword and vector search are combined at the locked weights, then reranked | shipped | `tests/unit/answer/test_pipeline_retrieval.py::test_resolve_ensemble_weights_default_is_the_locked_split` |
+| The desktop and the terminal show the same answer | shipped | `tests/integration/chat_controller/test_turn_parity.py::test_renderers_render_identical_content` |
 | Retrieval quality on the public and private sets | **uncertain** | measured, not gated: `evals/README.md`; case-level noise between runs |
 | A local model answers an absent question with citation markers only | **uncertain** | — KI-96 |
 

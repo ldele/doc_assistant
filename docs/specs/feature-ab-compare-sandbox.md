@@ -103,12 +103,12 @@ time knobs (`CANDIDATE_K`/weights — read-only per ADR-010).
 
 ## Tests
 
-**Unit (`tests/unit/test_compare.py`, new):** `diff_sources` — identical lists → all `in_both`,
+**Unit (`tests/unit/answer/test_compare.py`, new):** `diff_sources` — identical lists → all `in_both`,
 `rank_delta=0`; a reorder → `in_both` with non-zero deltas; disjoint → all `only_*`; a superset (top_k
 depth) → shared `in_both` + tail `only_in_b`. `compare_note` — no retrieval-affecting override → no-op
 note; top_k-only delta → depth note; multi_query membership move → `""`.
 
-**Integration (`tests/integration/test_api_compare.py`, new; monkeypatched retriever, no corpus/model):**
+**Integration (`tests/integration/api/test_api_compare.py`, new; monkeypatched retriever, no corpus/model):**
 `POST /api/compare` returns both lists + diff + note; a body with `use_multi_query` flipped yields a
 membership diff; a body with only `synthesis_mode` set yields the no-op note. **Guard:** the compare path
 issues **no LLM call** (monkeypatch `self.rag.llm` / `stream_answer` to raise) and mutates **no module

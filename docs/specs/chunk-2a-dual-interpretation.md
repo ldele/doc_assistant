@@ -38,7 +38,7 @@
 
 ---
 
-## Contract — `src/doc_assistant/synthesis.py` (new)
+## Contract — `src/doc_assistant/integrity/synthesis.py` (new)
 
 Pure functions over already-retrieved data + the generated answer.
 
@@ -64,13 +64,13 @@ New `AnswerClaim` (`answer_claims`): `id · answer_record_id (FK answer_records 
 ## Build node
 
 **Depends on:** none structurally (reuses shipped provenance + pipeline). Independent of Feature 4a.
-**Files owned (as shipped):** `src/doc_assistant/synthesis.py` (new), `src/doc_assistant/db/models.py` (`AnswerClaim`), `src/doc_assistant/config.py`, `apps/chainlit_app.py` (mode branch + claim hand-off + `cl.action_callback` adjudication handlers + persistence via `provenance.record_claims`/`adjudicate_claim`/`get_claims`), `src/doc_assistant/commands.py` (**read-only `/synthesis` mode display only**), `tests/unit/test_synthesis.py` (new), `tests/integration/test_adjudication_persistence.py` (new), `.env.example`. (`pipeline.py` was **not** modified for 2a — the mode branch and claim hand-off live in `chainlit_app.py`; `db/migrations.py` only picks up the table via `create_all`.)
+**Files owned (as shipped):** `src/doc_assistant/integrity/synthesis.py` (new), `src/doc_assistant/db/models.py` (`AnswerClaim`), `src/doc_assistant/config.py`, `apps/chainlit_app.py` (mode branch + claim hand-off + `cl.action_callback` adjudication handlers + persistence via `provenance.record_claims`/`adjudicate_claim`/`get_claims`), `src/doc_assistant/answer/commands.py` (**read-only `/synthesis` mode display only**), `tests/unit/integrity/test_synthesis.py` (new), `tests/integration/integrity/test_adjudication_persistence.py` (new), `.env.example`. (`pipeline.py` was **not** modified for 2a — the mode branch and claim hand-off live in `chainlit_app.py`; `db/migrations.py` only picks up the table via `create_all`.)
 **Status:** ✅ shipped (Phase 6). `synthesis.py` (16 unit tests) + `SYNTHESIS_MODE` + `AnswerClaim`/`answer_claims` + Chainlit adjudication (5 integration tests) all landed.
 
-### Unit test — `tests/unit/test_synthesis.py`
+### Unit test — `tests/unit/integrity/test_synthesis.py`
 `segment_claims` on a fixed answer with `[1][2]` + an uncited sentence → correct claim count, source mapping, and markers (`unsupported` for the uncited span; `weak` when the cited chunk's reranker score is below threshold). `human`-vs-`ai` render branch. Pure, no DB/LLM.
 
-### Integration test — `tests/integration/test_adjudication_persistence.py`
+### Integration test — `tests/integration/integrity/test_adjudication_persistence.py`
 Produce an `ai` answer (mocked LLM) → assert `answer_claims` rows inserted `pending` (eager) → apply accept/reject/edit → assert the row's `decision`/`edited_text`/`decided_at` update. Temp SQLite.
 
 ## Definition of done

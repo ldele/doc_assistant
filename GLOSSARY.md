@@ -275,7 +275,7 @@ marks and changes nothing (ADR-043). A paper about AI that quotes such text is m
 asks the reader to look; it is not a verdict on the document.
 **Forbidden:** — (in the UI, not `prompt injection`, `malicious`, `hostile` or `unsafe`: those are
 verdicts the check cannot make; *hostile* stays the eval family's name)
-**Authoritative in:** `src/doc_assistant/source_checks.py` + `src/doc_assistant/document_checks.py`
+**Authoritative in:** `src/doc_assistant/checks/source_checks.py` + `src/doc_assistant/checks/document_checks.py`
 + `apps/desktop/src/screens/document-page/TextCheck.svelte` +
 `tests/eval/baselines/a2_prompt_fence_2026-11-16.md`
 
@@ -290,7 +290,7 @@ one, set with `/mode`, and each answer records it, with *evaluated* for a built-
 all: `human` returns the evidence only and calls no model, so no chat mode takes part.
 **Forbidden:** — (not `skill`: a skill would run steps, and ADR-066 parks it; not `mode` alone where
 the two could be confused)
-**Authoritative in:** `src/doc_assistant/chat_modes.py` + `docs/specs/chat-modes.md` +
+**Authoritative in:** `src/doc_assistant/answer/chat_modes.py` + `docs/specs/chat-modes.md` +
 `src/doc_assistant/config.py::SYNTHESIS_MODE`
 
 ## U-007 — a chat's setup, and the controls that choose it
@@ -312,7 +312,7 @@ it. Changing it means *Continue in a new chat*, which leaves the old chat as it 
 **Forbidden:** `scope picker` · `folder picker` (the composer's select, removed in A8a) · `New
 chat settings` (the defaults window is not Settings). In prose: an open chat never changes mode
 (G2), so no control offers to change it in place.
-**Authoritative in:** `src/doc_assistant/chat_setup.py` + `docs/specs/chat-interface-pass.md` +
+**Authoritative in:** `src/doc_assistant/services/chat_setup.py` + `docs/specs/chat-interface-pass.md` +
 `apps/desktop/src/screens/chat/StartScreen.svelte` + `apps/desktop/src/screens/chat/ChatLine.svelte`
 
 ## U-008 — what a turn shows besides its answer
@@ -329,7 +329,7 @@ the provenance card, the usage line and *What the answer carried*, all read from
 **Forbidden:** `Provenance & usage` (the fold's label until A8b) · `verified claim`, `supported
 claim` (no check the app runs says so)
 **Authoritative in:** `apps/desktop/src/lib/chat/claims.ts` + `apps/desktop/src/lib/chat/turnDetails.ts`
-+ `src/doc_assistant/turn_details.py` + `docs/specs/chat-interface-pass.md`
++ `src/doc_assistant/services/turn_details.py` + `docs/specs/chat-interface-pass.md`
 
 ## U-009 — the extraction record, and what indexing found
 
@@ -360,7 +360,7 @@ and for the document page's *Chunks* block, which lists what was stored.
 for a document's or the library's passage count (KI-111), and one count shown under both words
 on one screen.
 **Authoritative in:** `src/doc_assistant/ingest/run.py` (`DocumentResult.passages`) +
-`src/doc_assistant/pipeline.py` (`chunk_count`). In code the stored column keeps its name,
+`src/doc_assistant/answer/pipeline.py` (`chunk_count`). In code the stored column keeps its name,
 `Document.chunk_count`.
 
 ## D-001 — Provenote vs doc_assistant

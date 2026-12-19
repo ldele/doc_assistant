@@ -102,7 +102,7 @@ releases had shipped past it.
 | `CHANGELOG.md` | a dated `## [X.Y.Z]` section |
 
 `preflight` checks all nine version strings (the CHANGELOG has a check of its own), and
-`tests/unit/test_version.py` catches `__init__.py` drifting from
+`tests/unit/repo/test_version.py` catches `__init__.py` drifting from
 `pyproject.toml` at commit time rather than release time. **Why `__version__` matters:** it is what
 the update check compares against the newest published release. Stale, and the app compares itself
 to a lie — offering an "update" it already is, or staying quiet about one it is not.

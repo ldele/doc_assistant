@@ -15,11 +15,11 @@ opens the documents it counts.
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| An empty library reads zero, and still counts files not yet in it | shipped | `tests/unit/test_library_summary.py::test_empty_library_reads_zero`, `::test_empty_library_still_counts_files_not_in_it` |
-| Each count matches the filter it opens | shipped | `tests/unit/test_library_summary.py::test_each_count_matches_its_filter`, `tests/integration/test_api_library_summary.py::test_documents_issue_filter` |
-| A field the user set counts as present; metadata from a catalogue is counted | shipped | `tests/unit/test_library_summary.py::test_override_counts_as_present`, `::test_catalogue_metadata_is_counted` |
-| A folder's summary counts that folder | shipped | `tests/integration/test_api_library_summary.py::test_folder_scope_over_the_wire` |
-| The last run's failures come from that run | shipped | `tests/integration/test_api_library_summary.py::test_last_run_failures_come_from_the_session` |
+| An empty library reads zero, and still counts files not yet in it | shipped | `tests/unit/library/test_library_summary.py::test_empty_library_reads_zero`, `::test_empty_library_still_counts_files_not_in_it` |
+| Each count matches the filter it opens | shipped | `tests/unit/library/test_library_summary.py::test_each_count_matches_its_filter`, `tests/integration/api/test_api_library_summary.py::test_documents_issue_filter` |
+| A field the user set counts as present; metadata from a catalogue is counted | shipped | `tests/unit/library/test_library_summary.py::test_override_counts_as_present`, `::test_catalogue_metadata_is_counted` |
+| A folder's summary counts that folder | shipped | `tests/integration/api/test_api_library_summary.py::test_folder_scope_over_the_wire` |
+| The last run's failures come from that run | shipped | `tests/integration/api/test_api_library_summary.py::test_last_run_failures_come_from_the_session` |
 | The summary reads as a page of its own, per project | **uncertain** | — T-012 and T-013 open |
 
 ## Links

@@ -434,7 +434,7 @@ paid path in this project breaks on that upgrade, this one included.
 | 1 | Tests first (§13, part 1) | `tests/unit/test_keyword_scan.py`, `tests/integration/test_keyword_scan.py` | red, then green |
 | 2 | Input view, prompt, schema, validator, one-document run | `src/doc_assistant/knowledge/keyword_scan.py` | §3–§5; pure core without DB or LLM imports |
 | 3 | The two tables | `src/doc_assistant/db/models.py` | `create_all`; the migration test sees them |
-| 4 | `format` on the Ollama client | `src/doc_assistant/llm.py` | a schema reaches the server; `"json"` stays the default |
+| 4 | `format` on the Ollama client | `src/doc_assistant/providers/llm.py` | a schema reaches the server; `"json"` stays the default |
 | 5 | The runner | `scripts/scan_keywords.py` | §7; provider required; plan mode calls nothing |
 | 6 | The review API and section | `src/doc_assistant/library/`, `apps/api/routers/library/`, the document view | §8 part 1; "not scanned" at 0 |
 | 7 | G2, G3, then §9 | `.claude/probes/`, `tests/eval/baselines/keyword_scan_<date>.md` | P1–P6 reported against their registration |
@@ -462,9 +462,9 @@ paid path in this project breaks on that upgrade, this one included.
 | `test_chunk_store_untouched` | chunk rows, vector-store counts and cached markdown bytes identical before and after `--apply` | same |
 | `test_revalidate_needs_no_model` | `--revalidate` rebuilds items from `raw_output` with the client patched to fail if called | same |
 | `test_review_api` | kept and refused items with sentences; "not scanned" with none | `tests/integration/` (API) |
-| `test_auto_source_per_document` (part 2) | scanned document → links `origin=scan`, main first; unscanned → `tfidf` | `tests/integration/test_extract_keywords.py` |
+| `test_auto_source_per_document` (part 2) | scanned document → links `origin=scan`, main first; unscanned → `tfidf` | `tests/integration/knowledge/test_extract_keywords.py` |
 | `test_manual_keyword_kept` (part 2) | a manual keyword survives `--source auto --force` | same |
-| `test_origin_column_additive` (part 2) | old links read NULL | `tests/integration/test_migrations.py` |
+| `test_origin_column_additive` (part 2) | old links read NULL | `tests/integration/db/test_migrations.py` |
 
 ## 14 · Estimate
 

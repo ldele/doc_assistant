@@ -128,7 +128,7 @@ trap whose blast radius escapes the feature.
   `w[:-2]` ends in a sibilant, else `w[:-1]` (or try both stems). D5 → map `libraryKeywords` through the new
   canonical map after each family write.
 - **DoD:** the five repros above become **regression tests first** (they all pass today — that's the point);
-  `test_rename_family_canonical` (`tests/integration/test_keyword_families.py:~199`) extended to assert
+  `test_rename_family_canonical` (`tests/integration/knowledge/test_keyword_families.py:~199`) extended to assert
   `aliases` + `doc_count`, not just `canonical` (asserting only `canonical` is why D2 hid); stemmer tests gain
   the `-se`/`-ze`/`-che`/`-ie` class; first tests for `familyCanonicalMap`/`familyUnitsOf`/`facetFilter`
   composition (the grouping layer is currently **entirely unexercised**). Then the standard gates

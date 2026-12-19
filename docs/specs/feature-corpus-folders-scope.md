@@ -70,7 +70,7 @@ folder_doc_hashes(folder_id) -> list[str]   # non-archived members' Document.doc
 
 Mirrors `folder_document_ids` (F1) and inherits its archived-exclusion rule (F1 spec D5).
 
-### Backend — `src/doc_assistant/pipeline.py`
+### Backend — `src/doc_assistant/answer/pipeline.py`
 
 - Keep the BM25 corpus: `self._bm25_docs` (today's local `all_docs`, already
   `keep_for_retrieval`-filtered), plus `self._scoped: tuple[frozenset[str], EnsembleRetriever] | None`.
@@ -121,11 +121,11 @@ Mirrors `folder_document_ids` (F1) and inherits its archived-exclusion rule (F1 
 
 ## Tests
 
-- **Unit** (`tests/unit/test_pipeline_scope.py`, fake Chroma/BM25/reranker in the existing style):
+- **Unit** (`tests/unit/answer/test_pipeline_scope.py`, fake Chroma/BM25/reranker in the existing style):
   `scope=None` builds no filter and calls the prebuilt ensemble (**S4 byte-identical guard**);
   `scope=frozenset()` returns `[]` and touches no retriever (S3); a non-empty scope filters both
   arms; the S5 cache hits on a repeated scope and misses on a changed one.
-- **Integration** (`tests/integration/test_retrieval_scope.py`, fake controller):
+- **Integration** (`tests/integration/answer/test_retrieval_scope.py`, fake controller):
   `POST /api/chat` with `scope_folder_id` → the result payload carries the scope and the record
   persists `retrieval_scope_json`; unknown/deleted folder → empty scope, zero sources, chip still
   states the scope, **no fall back to unscoped** (S3); no `scope_folder_id` → `retrieval_scope_json`

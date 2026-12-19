@@ -177,7 +177,7 @@ ingests them, asks three questions, and writes everything to its own `out\run-<t
 log, and `turn-N-stream.txt` / `turn-N-result.json` per turn. The verdict that counts is computed
 on the host: `python -m scripts.release_preflight` re-reads each `turn-N-result.json` with
 `synthesis.audit_citations`, the app's own parser. The script's `(estimate)` lines are for whoever
-watches the sandbox. `tests/unit/test_rg012_harness.py` pins the text contract between the two —
+watches the sandbox. `tests/unit/repo/test_rg012_harness.py` pins the text contract between the two —
 the log lines and file names the script writes and the preflight reads — and the ASCII rule below.
 
 **Eight traps this harness exists to avoid — every one of them cost a run:**
@@ -244,14 +244,14 @@ shipped mojibake** — that is the KI-35 shape, a gate artifact mistaken for an 
 Confirm against the source bytes before believing any encoding defect this log appears to show.
 
 (This paragraph deliberately *names* the mojibake characters instead of printing them:
-`tests/unit/test_docs_encoding.py` scans tracked docs for that byte pair and cannot tell a quoted
+`tests/unit/repo/test_docs_encoding.py` scans tracked docs for that byte pair and cannot tell a quoted
 example from a leak, so writing it literally fails the guard — as it did when this note was drafted.)
 
 **A packaging gate must push a real document end to end (KI-34).** Booting the frozen binary proves
 nothing about whether its *data files* were bundled: the build that could not read a single PDF
 started, served `/api/health`, and reported a healthy chunk count. Only extraction failed.
 
-**Parity** is already guarded in CI (`tests/integration/test_turn_parity.py`) — the Tauri app
+**Parity** is already guarded in CI (`tests/integration/chat_controller/test_turn_parity.py`) — the Tauri app
 renders the same `TurnResult` as the CLI / Chainlit.
 
 Record results in `.claude/RIGOR_TODO.md` (RG-010/011/012 → `Status: done`); RG-011 + RG-012 keep

@@ -174,7 +174,7 @@ Fixed without a question (stated in the grill, not objected to):
 Built to the contract above; staged for the user's commit. What the build settled, and what the
 spec did not foresee:
 
-- **One module for the scope.** `src/doc_assistant/retrieval_scope.py` holds `ScopeView`,
+- **One module for the scope.** `src/doc_assistant/answer/retrieval_scope.py` holds `ScopeView`,
   `ScopeFolder`, `ScopeConcept`, `scope_dict`, `read_scope` and the words (`scope_summary`,
   `scope_label`, `GRAPH_STALE_NOTE`). `chat_controller/views.py` re-exports the three types. It
   imports nothing from the answer path, so `provenance`, `conversations` and the read surface

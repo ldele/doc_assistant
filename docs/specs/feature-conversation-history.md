@@ -48,7 +48,7 @@ inspector) that the Library space will reuse, so the IA is built once.
 |---|---|
 | 1 | **History is backend-backed by `AnswerRecord.session_id`** (Fork A), not a `localStorage` list. Durable across restart/reinstall; each chat ties to its own provenance/review records; no second source of truth. |
 | 2 | **Wire the write-path:** pass `session_id=session.session_id` into `record_answer(...)` at `chat_controller.py:798` (and `:967`). The one required backend mutation; everything else is reads. Pre-fix historical rows keep `session_id = NULL` and are excluded — history populates from the fix forward (no backfill). |
-| 3 | **Two read endpoints, logic in `src/`:** `GET /api/conversations` → list `{session_id, title, turn_count, started_at, last_at}`; `GET /api/conversations/{sid}` → ordered turns to rehydrate. `apps/api` stays a thin renderer over a new `src/doc_assistant/conversations.py` read module. |
+| 3 | **Two read endpoints, logic in `src/`:** `GET /api/conversations` → list `{session_id, title, turn_count, started_at, last_at}`; `GET /api/conversations/{sid}` → ordered turns to rehydrate. `apps/api` stays a thin renderer over a new `src/doc_assistant/services/conversations.py` read module. |
 | 4 | **Reopening a past chat is a READ-ONLY transcript** (Fork B) — question + answer markdown + citation links (re-linkified from `retrieved_chunks_json`) + a **degraded citation panel** (excerpt/filename/page). **Not reconstructed** (not persisted / out of scope): marker chips, figures, claim-review, the rich provenance card. An old chat is reviewed, not resumed. |
 | 5 | **The live chat is preserved** (H2) — the composer stays bound to exactly one *live* session (its turns render from in-memory state, fully interactive: claims etc.). Selecting a past chat opens it read-only in the main pane with a **"← Back to current chat"** bar in place of the composer; the live chat is never destroyed. The sidebar marks which row is *current*. |
 | 6 | **Title = the first user question, truncated** (Fork C); auto, no rename in v1. |
@@ -62,7 +62,7 @@ inspector) that the Library space will reuse, so the IA is built once.
 
 ## Contracts (build-time)
 
-### `src/doc_assistant/conversations.py` — NEW read module (logic lives here)
+### `src/doc_assistant/services/conversations.py` — NEW read module (logic lives here)
 - `list_conversations(limit: int = 100) -> list[ConversationSummary]` — group `AnswerRecord` by
   `session_id` (skip `NULL`), newest `last_at` first; title = earliest row's `original_query or query`
   (truncated); `turn_count`, `started_at`, `last_at`.

@@ -142,7 +142,7 @@ not a concept, ADR-054). A field that is not recorded is said to be not recorded
 
 ## As built (2026-11-19)
 
-**Code.** `src/doc_assistant/record_lookups.py` holds the rules, the lookups, their formatting
+**Code.** `src/doc_assistant/answer/record_lookups.py` holds the rules, the lookups, their formatting
 and the note. `answer_record_question(text)` returns a `RecordAnswer` (the text, the lookup's
 name, its arguments, the ids the answer names, the row count) or `None`, which sends the question
 to retrieval. The rules run in a fixed order: a folder's count, a folder's list, the folders,
@@ -183,4 +183,4 @@ route is `library`, and the turn joins the session's history.
 0.500 and 0.625). Absent, single and conversation: no drop beyond the interval on either column;
 absent's citation coverage on qwen-7b reads higher at this n. Two cases flipped once in three
 trials, each matched by another flipping back; none of those turns reached a rule. $0, 2,521 s,
-local Ollama, reviewer pinned to `llama3.1:8b`. Guard tests: `tests/unit/test_record_lookups.py`.
+local Ollama, reviewer pinned to `llama3.1:8b`. Guard tests: `tests/unit/answer/test_record_lookups.py`.

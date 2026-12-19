@@ -3,32 +3,32 @@
 **Owns:** every piece of business logic — RAG pipeline, document store, enrichment sidecars.
 `apps/` render it; `scripts/` drive it; neither owns logic (non-negotiable #3).
 
-**Layout (ADR-023)**
-- Top level — the RAG answer path: `pipeline.py` (hybrid retrieval + rerank), `sparse_index.py`
-  (the keyword arm, on disk and the only one since ADR-038), `llm.py`, `synthesis.py`,
-  `provenance.py`, `reviewer*.py`, `prompts.py`, `config.py`, `doc_vectors.py`, plus app services
-  (`conversations` · `chat_setup` · `turn_details` · `app_settings` · `credentials` · `readiness` · `compare` · `health` · `export`).
-- `chat_controller/` — turn orchestration. `read_surface/` — ADR-066's read-only tools (MCP, lookups).
+**Layout (ADR-067, over ADR-023)** — top level: only `config`, `logging_config`, `app_settings`,
+`chroma_read`. A new module goes in a package (`tests/unit/repo/test_package_layout.py` fails it).
+- `answer/` — what a turn retrieves and sends: `pipeline` (hybrid retrieval + rerank), `sparse_index`
+  (the keyword arm, ADR-038), `prompts`, modes, scope, commands. `chat_controller/` — runs the turn.
+- `integrity/` — provenance, synthesis, reviewer. `providers/` — LLM clients, keys, embeddings, `tracking`.
+- `services/` — chats, export, readiness, updates. `checks/` — `docs/security.md`'s checks (S5,
+  S-7). `read_surface/` — ADR-066's read-only tools (MCP, lookups).
 - `library/` — document-store API, sub-domains matching `apps/api/routers/library/`: `models` ·
   `documents` · `pins` · `folders` · `keywords` · `chunks` · `citations` · `similarity` ·
-  `source_view` (ADR-050) · `spacing` (ADR-056). Both re-export flat from `__init__`. `reingest.py` — per part (ADR-048).
+  `source_view` (ADR-050) · `spacing` (ADR-056); `reingest` per part (ADR-048). It and
+  `chat_controller/` re-export flat from `__init__`; ADR-067's new packages re-export nothing.
 - `db/` — SQLAlchemy models + session + **additive** migrations. `ingest/` — extract → markdown →
-  chunk → embed → store (locked) + registry/cache/figures/tables. `eval/` — the eval harness.
+  chunk → embed → store (locked) + `extractors`, registry, cache, figures, tables, metadata. `eval/` — the harness.
   `adapters/` — optional registry producers, never a dependency (ADR-049): `catalogue` neutral,
   `zotero` the one module allowed to know a vendor schema.
 - `knowledge/` — corpus-derived sidecars: keywords/families, concept skeleton (Node A/B) + curation,
-  wiki, gaps, epistemics. **Read `docs/knowledge-layer.md` first** — `contested` is NOT a measurement.
+  wiki, gaps, epistemics. **Read `docs/knowledge-layer.md` first**: `contested` is NOT a measurement.
 
 **Rules that bite here**
 - **Locked settings** live in `config.py` — change only via an eval-harness experiment
   (`.claude/CONTEXT.md` table). Sidecars stay additive, idempotent, off the chunk store.
-- `structlog` only, no `print()` (ADR-003); library code never configures logging.
 - **Never read `config.ANTHROPIC_API_KEY` at a call site** — resolve per construction via
   `credentials.resolve_key` (ADR-034), else an in-app key is silently missed. Never log key material.
 - **Robustness contract:** handle an empty corpus (0 docs) without crashing; no corpus-tuned
   constants — derive thresholds from data, or name them structural.
-- Type-check with **`uv run --no-sync mypy src apps`**, never `--strict` (`.claude/CONTEXT.md` §8);
-  exceptions chain (`raise X from e`).
+- Type-check: **`uv run --no-sync mypy src apps`**, never `--strict`. `structlog` only; library code never configures it.
 - **Monkeypatch the module that OWNS a name**, never a package that re-exports it — a re-export is a
   *separate binding*, so patching `library.<name>` silently misses (66 tests broke this way in the
   `chat_controller` split): use `library.documents._reveal_in_file_manager`,
@@ -36,5 +36,5 @@
   Setting an *attribute on a shared module object* (`app_settings.SETTINGS_PATH`) is fine through
   any binding; `sparse_index.fingerprint` imports the tokeniser per call for the same reason.
 
-**Tests:** `tests/unit/` + `tests/integration/` (mirror module names).
+**Tests:** `tests/<unit|integration>/<package>/test_<module>.py`; `api/` tests `apps/api`, `repo/` the repository.
 <!-- Keep <=40 lines. Local only. If you're restating a project-wide rule, delete it and cite the code. -->

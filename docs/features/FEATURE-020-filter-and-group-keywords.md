@@ -15,10 +15,10 @@ takes a word on as a concept or keeps it a term, and reviews families the app pr
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| Mining writes each document's keywords with score and rank, and a second run changes nothing | shipped | `tests/integration/test_extract_keywords.py::test_apply_stores_each_links_score_and_rank`, `::test_apply_is_idempotent` |
-| A family counts the documents of all its members, and a keyword belongs to one family | shipped | `tests/integration/test_keyword_families.py::test_doc_count_is_union_over_all_members`, `::test_add_member_moves_keyword_off_other_family` |
-| Proposals group plurals and close spellings, and leave out keywords already in a family | shipped | `tests/unit/test_keyword_families.py::test_tier1_groups_llm_and_llms`, `tests/integration/test_keyword_families.py::test_detect_route_proposes_both_tiers_and_excludes_familied` |
-| A merge of two concepts can be undone exactly | shipped | `tests/integration/test_concept_merges.py::test_undo_splits_the_merge_back_exactly` |
+| Mining writes each document's keywords with score and rank, and a second run changes nothing | shipped | `tests/integration/knowledge/test_extract_keywords.py::test_apply_stores_each_links_score_and_rank`, `::test_apply_is_idempotent` |
+| A family counts the documents of all its members, and a keyword belongs to one family | shipped | `tests/integration/knowledge/test_keyword_families.py::test_doc_count_is_union_over_all_members`, `::test_add_member_moves_keyword_off_other_family` |
+| Proposals group plurals and close spellings, and leave out keywords already in a family | shipped | `tests/unit/knowledge/test_keyword_families.py::test_tier1_groups_llm_and_llms`, `tests/integration/knowledge/test_keyword_families.py::test_detect_route_proposes_both_tiers_and_excludes_familied` |
+| A merge of two concepts can be undone exactly | shipped | `tests/integration/knowledge/test_concept_merges.py::test_undo_splits_the_merge_back_exactly` |
 | A document's main keywords are right and stable as the library grows | **uncertain** | — KI-104: they move as documents are added, and a third to a half are wrong |
 | Keywords in a library the installer built | **uncertain** | — only the `scripts/` runner mines them (roadmap row 109) |
 

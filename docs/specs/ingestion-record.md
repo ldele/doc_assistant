@@ -14,7 +14,7 @@
 - **Built:** the splice in `cache.load_or_extract` with `_table_fingerprint`; `ingest/record.py`
   (states, warnings, write, prune, reads); the index run's `_read_whole_documents`; `reingest.rerun`
   writes a `rerun` record; `GET …/extraction-record` with its TypeScript type and client. Tests:
-  `tests/unit/test_extraction_record.py` (16), `tests/integration/test_api_extraction_record.py` (3).
+  `tests/unit/ingest/test_extraction_record.py` (16), `tests/integration/api/test_api_extraction_record.py` (3).
 - **The screens, built the same day** after the owner approved the wireframe as drawn:
   `FileOutcome.warning` and the run's `found` (the indexing window's row: the record's line after
   the passage count, the first warning tinted with its icon); `library.summary.RecordCounts` and

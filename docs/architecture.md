@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 (the Settings window and its nine pages; opening the library); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (High-level flow: what the SQLite store holds; chunks live only in Chroma); 2026-12-07 (High-level flow: the eight formats the reader takes); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
+<!-- status: active · updated: 2026-12-19 (the backend's modules in packages, ADR-067); 2026-12-19 (the Settings window and its nine pages; opening the library); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (High-level flow: what the SQLite store holds; chunks live only in Chroma); 2026-12-07 (High-level flow: the eight formats the reader takes); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
 
 # Architecture
 
@@ -97,15 +97,15 @@ flowchart LR
 | Module | Role | Public contract |
 |---|---|---|
 | `doc_assistant.config` | Paths, env vars, feature flags | Read-only after init; no side effects |
-| `doc_assistant.extractors` | Convert any supported format → markdown | Returns `str`; raises `ExtractionError` on failure |
+| `doc_assistant.ingest.extractors` | Convert any supported format → markdown | Returns `str`; raises `ExtractionError` on failure |
 | `doc_assistant.ingest` (package — pipeline: `cache` · `chunking` · `store` · `cleanup` · `registry` (S1 `SourceFile` source registry + selection-scoped ingest) + `__init__` orchestration / `__main__` CLI; document-feature extraction: `citations` · `tables` · `tables_marker` · `figures` · `regions`) | Extract, chunk, embed, store; orphan cleanup + partial-write self-heal; source scan/select (`--files`/`--dry-run`, exclude flags); table/figure/citation extraction (sidecar) | Idempotent per content hash; per-document failures isolated; selection never bypasses the locked six-stage ingest |
-| `doc_assistant.pipeline` | RAG runtime: retrieve, rerank, generate | Returns `Answer` with citations; raises `PipelineError` |
+| `doc_assistant.answer.pipeline` | RAG runtime: retrieve, rerank, generate | Returns `Answer` with citations; raises `PipelineError` |
 | `doc_assistant.chat_controller` (package — `session` · `views` · `events` · `helpers` · `controller`; direction is strictly session/views → events/helpers → controller) | UI-agnostic turn orchestration | Yields `TurnEvent`s → `TurnResult`; no UI-framework import (PR-M0) |
-| `doc_assistant.health` | Document health scoring and classification | Pure function; no I/O; returns `HealthResult` |
+| `doc_assistant.ingest.health` | Document health scoring and classification | Pure function; no I/O; returns `HealthResult` |
 | `doc_assistant.library` (package — `models` · `documents` · `pins` · `folders` · `keywords` · `chunks` · `citations` · `similarity` · `source_view` · `spacing`; sub-domain names match `apps/api/routers/library/`) | Document store queries (browse, filter, tag) + the Library's write paths: `DocumentMeta` overrides (ADR-013) and `delete_document` (ADR-014 — trash-first source-file recycle, then row/meta/chunks/figures/cache) | Queries + two explicit, ADR-recorded write paths; UI-framework-agnostic |
 | `doc_assistant.knowledge` (package — `keywords` · `keyword_families` · `concept_skeleton` (Node A) · `concept_skeleton_enrich` (Node B) · `concept_curation` · `concept_semantics` · `concept_graph_view` · `wiki` · `gaps` · `gap_suggest` · `epistemics`) | The Phase-7 knowledge layer: mined vocabulary, curated concept skeleton, wiki notes, gap detection, chunk epistemics — all derived *from* the corpus (ADR-023) | Enrichment-Layer Pattern throughout: additive sidecars, idempotent `scripts/` runners, never writes the chunk store; the answer path reads it but never depends on it |
-| `doc_assistant.prompts` | Prompt templates | Pure string interpolation; no I/O |
-| `doc_assistant.tracking` | Token usage tracking and cost estimation | Append-only; never raises |
+| `doc_assistant.answer.prompts` | Prompt templates | Pure string interpolation; no I/O |
+| `doc_assistant.providers.tracking` | Token usage tracking and cost estimation | Append-only; never raises |
 | `apps/cli.py` | Terminal renderer | Renders `TurnResult`; no business logic |
 | `apps/api/` | Desktop HTTP renderer (PR-M2) | FastAPI over `127.0.0.1`; `TurnEvent` → SSE, requests → controller calls; no business logic |
 | `apps/desktop/` | Tauri desktop frontend (PR-M3) | Svelte 5 + Vite UI in a Tauri 2 shell; renders the API's `TurnResult`; no business logic |
@@ -117,28 +117,39 @@ This table is non-exhaustive — it covers the core ingest/runtime modules. The 
 
 ## Concept map
 <!-- organizing principle: by domain concept. Drafted 2026-11-10 from the import graph of
-     `src/doc_assistant/` (one row per group of its 44 top-level modules) for cpc's rule 19.
+     `src/doc_assistant/` (one row per group of its then 44 top-level modules) for cpc's rule 19.
+     The owned paths follow ADR-067's packages since 2026-12-19; the groups are still by concept,
+     so a package can be split between two rows.
      May-import records what each group imports TODAY, not a target: several edges run upward
      (storage imports ingest through `app_settings`; Retrieval and Knowledge import each other
      through `sparse_index`). The Renderers row is from the boundary rule above, not measured.
      Not linted: cpc-dod-lint is not wired in this project. Correct the grouping before wiring it. -->
 | Concept | Responsibility | Owned paths | May-import |
 |---------|----------------|-------------|------------|
-| Configuration and storage | settings, paths, credentials, the SQLite store and logging | `src/doc_assistant/config.py`, `src/doc_assistant/app_settings.py`, `src/doc_assistant/credentials.py`, `src/doc_assistant/db/`, `src/doc_assistant/logging_config.py`, `src/doc_assistant/fsutil.py`, `src/doc_assistant/stored_paths.py`, `src/doc_assistant/library_home.py`, `src/doc_assistant/update_check.py`, `src/doc_assistant/readiness.py` | Model access, Extraction and ingest |
-| Model access | the LLM and embedding providers, prompt templates and usage tracking | `src/doc_assistant/llm.py`, `src/doc_assistant/providers.py`, `src/doc_assistant/compatible.py`, `src/doc_assistant/compatible_chat.py`, `src/doc_assistant/embeddings.py`, `src/doc_assistant/prompts.py`, `src/doc_assistant/tracking.py` | — |
-| Extraction and ingest | any supported format to markdown, then chunks, vectors and the source registry | `src/doc_assistant/extractors.py`, `src/doc_assistant/adapters/`, `src/doc_assistant/ingest/`, `src/doc_assistant/reingest.py`, `src/doc_assistant/sources_manifest.py`, `src/doc_assistant/metadata_extractor.py`, `src/doc_assistant/self_statements.py`, `src/doc_assistant/metadata_enrich.py`, `src/doc_assistant/bibtex.py`, `src/doc_assistant/health.py`, `src/doc_assistant/demo_corpus.py` | Configuration and storage, Model access, Retrieval, Library, Knowledge |
-| Retrieval | the RAG runtime: retrieve, rerank, generate, and the indexes it reads | `src/doc_assistant/pipeline.py`, `src/doc_assistant/chroma_read.py`, `src/doc_assistant/sparse_index.py`, `src/doc_assistant/doc_vectors.py`, `src/doc_assistant/corpus_stats.py`, `src/doc_assistant/query_router.py` | Configuration and storage, Model access, Library, Knowledge |
-| Library | documents, folders, pins, citations, conversations and export | `src/doc_assistant/library/`, `src/doc_assistant/conversations.py`, `src/doc_assistant/export.py` | Configuration and storage, Extraction and ingest, Knowledge |
-| Knowledge | concepts, the concept graph, gaps, the wiki and synthesis | `src/doc_assistant/knowledge/`, `src/doc_assistant/synthesis.py`, `src/doc_assistant/compare.py` | Configuration and storage, Model access, Retrieval, Integrity |
-| Integrity | provenance per answer and the rubric reviewer | `src/doc_assistant/provenance.py`, `src/doc_assistant/reviewer.py`, `src/doc_assistant/reviewer_aggregate.py` | Configuration and storage, Model access, Knowledge |
-| Chat | UI-agnostic turn orchestration and its commands | `src/doc_assistant/chat_controller/`, `src/doc_assistant/commands.py` | Configuration and storage, Model access, Extraction and ingest, Retrieval, Library, Knowledge, Integrity |
+| Configuration and storage | settings, paths, credentials, the SQLite store and logging | `src/doc_assistant/config.py`, `src/doc_assistant/app_settings.py`, `src/doc_assistant/providers/credentials.py`, `src/doc_assistant/db/`, `src/doc_assistant/logging_config.py`, `src/doc_assistant/ingest/fsutil.py`, `src/doc_assistant/checks/stored_paths.py`, `src/doc_assistant/services/library_home.py`, `src/doc_assistant/services/update_check.py`, `src/doc_assistant/services/readiness.py` | Model access, Extraction and ingest |
+| Model access | the LLM and embedding providers, prompt templates and usage tracking | `src/doc_assistant/providers/llm.py`, `src/doc_assistant/providers/providers.py`, `src/doc_assistant/providers/compatible.py`, `src/doc_assistant/providers/compatible_chat.py`, `src/doc_assistant/providers/embeddings.py`, `src/doc_assistant/answer/prompts.py`, `src/doc_assistant/providers/tracking.py` | — |
+| Extraction and ingest | any supported format to markdown, then chunks, vectors and the source registry | `src/doc_assistant/ingest/extractors.py`, `src/doc_assistant/adapters/`, `src/doc_assistant/ingest/`, `src/doc_assistant/library/reingest.py`, `src/doc_assistant/ingest/sources_manifest.py`, `src/doc_assistant/ingest/metadata_extractor.py`, `src/doc_assistant/ingest/self_statements.py`, `src/doc_assistant/ingest/metadata_enrich.py`, `src/doc_assistant/library/bibtex.py`, `src/doc_assistant/ingest/health.py`, `src/doc_assistant/library/demo_corpus.py` | Configuration and storage, Model access, Retrieval, Library, Knowledge |
+| Retrieval | the RAG runtime: retrieve, rerank, generate, and the indexes it reads | `src/doc_assistant/answer/pipeline.py`, `src/doc_assistant/chroma_read.py`, `src/doc_assistant/answer/sparse_index.py`, `src/doc_assistant/ingest/doc_vectors.py`, `src/doc_assistant/services/corpus_stats.py`, `src/doc_assistant/answer/query_router.py` | Configuration and storage, Model access, Library, Knowledge |
+| Library | documents, folders, pins, citations, conversations and export | `src/doc_assistant/library/`, `src/doc_assistant/services/conversations.py`, `src/doc_assistant/services/export.py` | Configuration and storage, Extraction and ingest, Knowledge |
+| Knowledge | concepts, the concept graph, gaps, the wiki and synthesis | `src/doc_assistant/knowledge/`, `src/doc_assistant/integrity/synthesis.py`, `src/doc_assistant/answer/compare.py` | Configuration and storage, Model access, Retrieval, Integrity |
+| Integrity | provenance per answer and the rubric reviewer | `src/doc_assistant/integrity/provenance.py`, `src/doc_assistant/integrity/reviewer.py`, `src/doc_assistant/integrity/reviewer_aggregate.py` | Configuration and storage, Model access, Knowledge |
+| Chat | UI-agnostic turn orchestration and its commands | `src/doc_assistant/chat_controller/`, `src/doc_assistant/answer/commands.py` | Configuration and storage, Model access, Extraction and ingest, Retrieval, Library, Knowledge, Integrity |
 | Evaluation | the eval harness | `src/doc_assistant/eval/` | Model access, Retrieval |
 | Renderers | the terminal, the HTTP API and the desktop shell: no business logic | `apps/cli.py`, `apps/api/`, `apps/desktop/` | Chat, Library, Knowledge, Configuration and storage |
 
 ## Repository layout
 
 ```
-src/doc_assistant/    # core library — the RAG answer path lives at the top level
+src/doc_assistant/    # core library — its top holds only config, logging, settings and chroma_read (ADR-067)
+  answer/             #   what a turn retrieves and sends: pipeline, keyword index, prompts, modes, commands
+  chat_controller/    #   one chat turn, start to end
+  integrity/          #   provenance, synthesis mode and the reviewer
+  providers/          #   the models the app calls, their keys, token counts
+  services/           #   chats, exports, readiness, updates
+  checks/             #   the checks docs/security.md names
+  library/            #   documents, folders, citations and what acts on them
+  read_surface/       #   what another program may read (MCP)
+  adapters/           #   what reads another program's library
   db/                 #   SQLAlchemy models + additive migrations
   ingest/             #   extract → markdown → chunk → embed → store (+ tables/figures/citations)
   knowledge/          #   corpus-derived layer: keywords, concept skeleton, wiki, gaps, epistemics
@@ -501,10 +512,10 @@ Exception hierarchy rooted at `DocAssistantError`. Domain errors (ExtractionErro
 ```
 tests/
 ├── fixtures/             # shared fixtures (synthetic_corpus.py)
-├── unit/                 # fast, no I/O, no LLM
-│   └── test_<module>.py
+├── unit/                 # fast, no I/O, no LLM; one folder per package, plus api/ and repo/
+│   └── <package>/test_<module>.py
 ├── integration/          # cross-module, may use temp files, mocked LLM
-│   └── test_<flow>.py
+│   └── <package>/test_<flow>.py
 └── eval/                 # RAG evaluation harness (not part of standard CI run)
     ├── cases.yaml / cases.public.yaml   # consumed by scripts/run_eval.py
     ├── TESTING.md        # what each tier and scorer measures

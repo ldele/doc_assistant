@@ -15,9 +15,9 @@ and never writes to it.
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| A scan lists the files it found and says what it left out, and why | shipped | `tests/integration/test_api_catalogue_scan.py::test_a_scan_returns_paths_and_says_what_it_left_out`; `tests/unit/adapters/test_zotero.py::test_every_declined_entry_is_counted_under_a_readable_reason` |
-| A scan adds nothing by itself, and a second scan duplicates nothing | shipped | `tests/integration/test_api_catalogue_scan.py::test_a_scan_stages_nothing_and_registers_nothing`, `::test_scanning_twice_does_not_duplicate_the_records` |
-| An indexed paper takes Zotero's metadata, and a re-index never replaces it | shipped | `tests/integration/test_external_metadata.py::test_an_ingest_gives_the_document_the_catalogues_metadata`, `tests/integration/ingest/test_ingest_fills_metadata.py::test_a_re_index_never_replaces_a_catalogue_value` |
+| A scan lists the files it found and says what it left out, and why | shipped | `tests/integration/api/test_api_catalogue_scan.py::test_a_scan_returns_paths_and_says_what_it_left_out`; `tests/unit/adapters/test_zotero.py::test_every_declined_entry_is_counted_under_a_readable_reason` |
+| A scan adds nothing by itself, and a second scan duplicates nothing | shipped | `tests/integration/api/test_api_catalogue_scan.py::test_a_scan_stages_nothing_and_registers_nothing`, `::test_scanning_twice_does_not_duplicate_the_records` |
+| An indexed paper takes Zotero's metadata, and a re-index never replaces it | shipped | `tests/integration/adapters/test_external_metadata.py::test_an_ingest_gives_the_document_the_catalogues_metadata`, `tests/integration/ingest/test_ingest_fills_metadata.py::test_a_re_index_never_replaces_a_catalogue_value` |
 | Collections arrive as full folder paths | shipped | `tests/unit/adapters/test_zotero.py::test_collections_come_through_as_full_paths` |
 | Reading never writes to the user's Zotero library | shipped | `tests/unit/adapters/test_zotero.py::test_reading_never_writes_to_the_users_library` |
 | A real Zotero library, not a built fixture, imports as the tests expect | **uncertain** | — never run against one; the tests prove the mapping, not Zotero's schema (roadmap row 29) |

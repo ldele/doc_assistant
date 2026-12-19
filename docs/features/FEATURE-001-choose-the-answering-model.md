@@ -15,14 +15,14 @@ key is checked before it is stored and never shown again.
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| A fresh install shows both setup steps outstanding | shipped | `tests/integration/test_api_setup.py::test_setup_reports_both_steps_outstanding_on_a_fresh_install` |
-| A key is verified, stored and the model refreshed; a refused key stores nothing | shipped | `tests/integration/test_api_setup.py::test_post_key_verifies_stores_and_refreshes_the_model`, `::test_post_key_rejected_by_the_api_is_a_400_and_stores_nothing` |
-| No response carries key material | shipped | `tests/integration/test_api_setup.py::test_setup_never_leaks_key_material` |
-| A server is tested, saved and its models listed | shipped | `tests/integration/test_api_setup.py::test_test_connection_saves_a_server_and_lists_its_models` |
-| The server answering now cannot be removed | shipped | `tests/integration/test_api_setup.py::test_the_server_answering_now_cannot_be_removed` |
-| A compatible server gives a cited answer; a key is never sent to another address | shipped | `tests/integration/test_compatible_turn.py::test_a_cited_answer_through_a_server_of_your_own`, `::test_a_key_saved_for_another_address_is_not_sent` |
-| A switch during an answer does not relabel that answer | shipped | `tests/unit/test_chat_controller.py::test_mid_turn_switch_does_not_relabel_the_in_flight_turn` |
-| The reviewer follows a switch it was not pinned against | **uncertain** | `tests/unit/test_llm.py::test_get_reviewer_client_follows_unpinned_switch`; never driven on a live turn (roadmap row 73) |
+| A fresh install shows both setup steps outstanding | shipped | `tests/integration/api/test_api_setup.py::test_setup_reports_both_steps_outstanding_on_a_fresh_install` |
+| A key is verified, stored and the model refreshed; a refused key stores nothing | shipped | `tests/integration/api/test_api_setup.py::test_post_key_verifies_stores_and_refreshes_the_model`, `::test_post_key_rejected_by_the_api_is_a_400_and_stores_nothing` |
+| No response carries key material | shipped | `tests/integration/api/test_api_setup.py::test_setup_never_leaks_key_material` |
+| A server is tested, saved and its models listed | shipped | `tests/integration/api/test_api_setup.py::test_test_connection_saves_a_server_and_lists_its_models` |
+| The server answering now cannot be removed | shipped | `tests/integration/api/test_api_setup.py::test_the_server_answering_now_cannot_be_removed` |
+| A compatible server gives a cited answer; a key is never sent to another address | shipped | `tests/integration/chat_controller/test_compatible_turn.py::test_a_cited_answer_through_a_server_of_your_own`, `::test_a_key_saved_for_another_address_is_not_sent` |
+| A switch during an answer does not relabel that answer | shipped | `tests/unit/chat_controller/test_chat_controller.py::test_mid_turn_switch_does_not_relabel_the_in_flight_turn` |
+| The reviewer follows a switch it was not pinned against | **uncertain** | `tests/unit/providers/test_llm.py::test_get_reviewer_client_follows_unpinned_switch`; never driven on a live turn (roadmap row 73) |
 | A local Ollama reached as a compatible server answers with citations | **uncertain** | — KI-94: the prompt is cut and the answer cites nothing |
 
 ## Links

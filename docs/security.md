@@ -203,18 +203,18 @@ Each step is one session's security slot; its `Done when` is the test that lands
 | # | Check | Command | Since |
 |---|-------|---------|-------|
 | 1 | Gates cover the boundary (CI) | `ruff check src/ tests/ apps/ scripts/` · `mypy src/ apps/` · `bandit -r src/ apps/ -c pyproject.toml`; pre-commit runs mypy and bandit on `src/` only | 2026-09-10 |
-| 2 | The window's configuration | `pytest tests/unit/test_desktop_security_config.py` | 2026-09-10 |
+| 2 | The window's configuration | `pytest tests/unit/repo/test_desktop_security_config.py` | 2026-09-10 |
 | 3 | JavaScript tree audited | `npm audit --audit-level=high` (CI, after `npm ci`) | 2026-09-10 |
 | 4 | Secrets, blocking | `detect-secrets-hook` (pre-commit) · `python -m scripts.secret_scan_gate` (CI, `just secret-scan`) | 2026-10-01 |
 | 5 | Python tree audited, blocking | `python -m scripts.pip_audit_gate` (CI, `just audit`, the sprint-close keypoint) | 2026-09-30 |
-| 6 | Host guard | `pytest tests/integration/test_api_host_guard.py` | 2026-09-30 |
-| 7 | Stored paths confined | `pytest tests/integration/test_stored_paths_confined.py tests/unit/test_stored_paths.py tests/unit/test_chunk_context.py` | 2026-11-04 |
-| 8 | Fence present, planted text marked, unsourced links shown as text | `pytest tests/unit/test_pipeline_helpers.py tests/unit/test_source_checks.py` · `npm test` (`links.test.ts`) | 2026-11-16 |
+| 6 | Host guard | `pytest tests/integration/api/test_api_host_guard.py` | 2026-09-30 |
+| 7 | Stored paths confined | `pytest tests/integration/checks/test_stored_paths_confined.py tests/unit/checks/test_stored_paths.py tests/unit/library/test_chunk_context.py` | 2026-11-04 |
+| 8 | Fence present, planted text marked, unsourced links shown as text | `pytest tests/unit/answer/test_pipeline_helpers.py tests/unit/checks/test_source_checks.py` · `npm test` (`links.test.ts`) | 2026-11-16 |
 | 9 | Release: this file and the walkthrough touched since the last tag | `release_preflight` (`checklists`) | 2026-09-10 |
-| 10 | MCP: off until on, its own token, no web page, arguments checked | `pytest tests/integration/test_api_mcp.py` | 2026-11-17 |
-| 11 | Passages served are current, separate, honestly placed, gone once removed, stable | `pytest tests/integration/test_read_surface_evidence.py` | 2026-11-23 |
-| 12 | Each control logs its event | `pytest tests/unit/test_security_events.py` | 2026-11-23 |
-| 13 | No GET route writes or calls out | `pytest tests/integration/test_get_routes_have_no_side_effects.py` | 2026-11-23 |
+| 10 | MCP: off until on, its own token, no web page, arguments checked | `pytest tests/integration/api/test_api_mcp.py` | 2026-11-17 |
+| 11 | Passages served are current, separate, honestly placed, gone once removed, stable | `pytest tests/integration/read_surface/test_read_surface_evidence.py` | 2026-11-23 |
+| 12 | Each control logs its event | `pytest tests/unit/checks/test_security_events.py` | 2026-11-23 |
+| 13 | No GET route writes or calls out | `pytest tests/integration/api/test_get_routes_have_no_side_effects.py` | 2026-11-23 |
 | 14 | Rust tree audited, blocking, warnings included | `python -m scripts.cargo_audit_gate` (CI's `rust-audit` job, `just audit-rust`) | 2026-11-23 |
 
 The sprint-close keypoint (`scripts/conventions.toml`) names rows 1 to 5 as its checklist. cpc
@@ -235,7 +235,7 @@ answer down even when it is "clean":
 - **C · Where is untrusted text rendered as HTML?**
   `rg -n "@html|innerHTML" apps/desktop/src`: exactly the sanitised path.
 - **D · Tauri: CSP, capabilities, remote IPC, updater.**
-  `pytest tests/unit/test_desktop_security_config.py -q`; read `capabilities/*.json`.
+  `pytest tests/unit/repo/test_desktop_security_config.py -q`; read `capabilities/*.json`.
 - **E · Secrets: loaded, logged and echoed where?**
   `rg -n "ANTHROPIC_API_KEY|api_key|key_hint" src apps`; `git log --all -- .env` is empty.
 - **F · Any exec or deserialisation primitive?** Expect zero from
@@ -251,7 +251,7 @@ answer down even when it is "clean":
 - **K · Logging and personal data.** `rg -n "log\.(info|warning|error)\(" src`, looking for
   `path=`, `query=` and `text=`; the `security_*` events are present.
 - **L · What an outside program gets (T6).** Read `mcp_server.TOOL_SPECS` and each tool's result
-  shape; `pytest tests/integration/test_api_mcp.py tests/integration/test_read_surface_evidence.py`.
+  shape; `pytest tests/integration/api/test_api_mcp.py tests/integration/read_surface/test_read_surface_evidence.py`.
 
 **The log.** One dated entry in `.claude/REVIEWS.md` under row 7: **Covered** (the lenses, with the
 commands as run), **Found** (new §3 rows, or "none"), **NOT covered** (what was skipped, and why).

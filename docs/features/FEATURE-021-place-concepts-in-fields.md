@@ -15,11 +15,11 @@ field, links one concept under another, and reviews placements the app proposes.
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| An empty taxonomy is a zero state | shipped | `tests/integration/test_api_taxonomy.py::test_get_taxonomy_zero_state` |
-| A concept can sit under two parents; a cycle is refused | shipped | `tests/unit/test_taxonomy.py::test_polyhierarchy_two_parents_allowed`, `tests/integration/test_api_taxonomy.py::test_hierarchy_cycle_is_409` |
-| A placed concept rolls up to its field; a document is placed in a field | shipped | `tests/integration/test_api_taxonomy.py::test_attach_concept_rolls_up`, `::test_attach_document_field` |
-| Proposals are marked as proposals and leave the list as they are reviewed | shipped | `tests/integration/test_api_taxonomy.py::test_proposed_links_are_marked_on_the_wire`, `::test_proposals_list_carries_both_edge_types_and_empties_as_they_are_reviewed`; `apps/desktop/src/lib/library/taxonomy.test.ts` |
-| A graph rebuild keeps the hierarchy | shipped | `tests/unit/test_taxonomy.py::test_skeleton_rebuild_preserves_hierarchy` |
+| An empty taxonomy is a zero state | shipped | `tests/integration/api/test_api_taxonomy.py::test_get_taxonomy_zero_state` |
+| A concept can sit under two parents; a cycle is refused | shipped | `tests/unit/knowledge/test_taxonomy.py::test_polyhierarchy_two_parents_allowed`, `tests/integration/api/test_api_taxonomy.py::test_hierarchy_cycle_is_409` |
+| A placed concept rolls up to its field; a document is placed in a field | shipped | `tests/integration/api/test_api_taxonomy.py::test_attach_concept_rolls_up`, `::test_attach_document_field` |
+| Proposals are marked as proposals and leave the list as they are reviewed | shipped | `tests/integration/api/test_api_taxonomy.py::test_proposed_links_are_marked_on_the_wire`, `::test_proposals_list_carries_both_edge_types_and_empties_as_they_are_reviewed`; `apps/desktop/src/lib/library/taxonomy.test.ts` |
+| A graph rebuild keeps the hierarchy | shipped | `tests/unit/knowledge/test_taxonomy.py::test_skeleton_rebuild_preserves_hierarchy` |
 | Reviewing all proposals stays quick | **uncertain** | — KI-81: each click reloads everything |
 | `is_a` proposals | **uncertain** | — the proposals pane hides itself at zero (KI-69) |
 

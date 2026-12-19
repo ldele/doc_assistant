@@ -146,7 +146,7 @@ today with no passages.
 
 ## As built (2026-11-20)
 
-**Code.** `src/doc_assistant/chat_modes.py` holds the two built-in modes, a person's own (the new
+**Code.** `src/doc_assistant/answer/chat_modes.py` holds the two built-in modes, a person's own (the new
 `chat_modes` table in `library.db`), the check, the format rules, a conversation's mode and the
 `/mode` command. `prompts.py` splits the answer prompt into `ANSWER_FRAMING_DEFAULT` and
 `ANSWER_PROMPT_FROZEN`; `assemble_answer_template(framing)` writes a newline, the framing, one
@@ -199,8 +199,8 @@ evaluated)`. A mode that cannot be read falls back to the default and logs `chat
   case's conversation before its first turn, adds `[mode: NAME]` to each run's note and
   `chat_mode` to its config.
 
-**Tests.** `tests/unit/test_chat_modes.py` holds the spec's guard tests and the harness's;
-`tests/integration/test_api_modes.py` the routes.
+**Tests.** `tests/unit/answer/test_chat_modes.py` holds the spec's guard tests and the harness's;
+`tests/integration/api/test_api_modes.py` the routes.
 
 **The gate** (`tests/eval/baselines/a7_chat_modes_2026-11-20.md`). Critical reading, second
 wording, both columns, `--repeat 3`, local Ollama with the reviewer pinned: every gated score reads

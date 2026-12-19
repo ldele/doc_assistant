@@ -158,7 +158,7 @@ None beyond *To decide*.
   while the document has runs and no rule of the person's (nothing kept, not every run kept), or a
   change waits for a re-run; closed otherwise. A folded block with a waiting change says how many
   in its heading. The person's toggle holds until another document is shown.
-- **The rule through a re-ingest.** `tests/integration/test_spacing_rule_survives_reingest.py`: a
+- **The rule through a re-ingest.** `tests/integration/ingest/test_spacing_rule_survives_reingest.py`: a
   real PDF with a letter-spaced title is closed without a rule; *Keep every run spaced* then holds
   through a per-part text re-run, an index of the folder, a rebuild, and an extraction from scratch.
 - **S-17, as decided.** `GET /api/sources` lists the registry read-only (`registry.stored_sources`;

@@ -231,7 +231,7 @@ ledger #4)** — neutral, not accent-tinted.
 ## U3 — Citation side panel: click `[n]` → slide-over chunk detail, hidden by default
 
 **Context.** The LLM answer text already contains literal inline citation markers matching
-`_CITATION_RE = re.compile(r"\[(\d+)\]")` (`src/doc_assistant/synthesis.py:25`) — e.g. "...outperforms
+`_CITATION_RE = re.compile(r"\[(\d+)\]")` (`src/doc_assistant/integrity/synthesis.py:25`) — e.g. "...outperforms
 BM25 alone [2]." — which `Markdown.svelte` currently renders as **inert text** (`marked.parse` has no
 square-bracket-only syntax, so `[2]` passes through untouched). Separately, `Turn.svelte:48-54` always
 renders **every** source as a stacked `SourceCard` grid below the answer, regardless of whether the

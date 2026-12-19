@@ -221,7 +221,7 @@ its own row if it is ever needed.
 1. ~~Settle the wireframe's four choices with the user.~~ Done 2026-11-05: approved as drawn.
 2. Write the test cases below.
 3. Work items 1–6 in order; the tests of the code touched after each (`uv run --no-sync pytest
-   tests/unit/test_library_summary.py`, then the API test, then `npm test`).
+   tests/unit/library/test_library_summary.py`, then the API test, then `npm test`).
 4. Fast checks before the full gate: ruff, `uv run --no-sync mypy src`, `npm run check`, the docs
    gate. Then the live preview: light, dark, 375 px, 0 console errors, against a scratch copy of a
    library (`DOC_DATA_DIR`), never the library the installed app has open.
@@ -241,7 +241,7 @@ its own row if it is ever needed.
 
 | Name | Assertion | Path |
 |------|-----------|------|
-| `test_empty_library_reads_zero` | 0 documents: every count 0, `types` and `by_decade` empty, `oldest`/`newest`/`added` null, `need_attention == files_not_in_library`, no exception | `tests/unit/test_library_summary.py` |
+| `test_empty_library_reads_zero` | 0 documents: every count 0, `types` and `by_decade` empty, `oldest`/`newest`/`added` null, `need_attention == files_not_in_library`, no exception | `tests/unit/library/test_library_summary.py` |
 | `test_each_count_matches_its_filter` | for every issue id, the count equals `len(list_documents(issue=id))`, on a fixture with at least one document per issue and one with none | same |
 | `test_override_counts_as_present` | a null title with a `DocumentMeta` title override is not missing; a blank string is | same |
 | `test_no_text_is_not_also_flagged` | a zero-chunk `broken` document counts in `no_text` only | same |
@@ -252,7 +252,7 @@ its own row if it is ever needed.
 | `test_implausible_year_is_apart` | a year of 0 or of 3000 lands in `implausible_year`, in no decade | same |
 | `test_wire_size_does_not_grow` | 10 and 1,000 generated documents give responses within a few hundred bytes of each other | same |
 | `test_summary_writes_nothing` | the database file's bytes and the registry rows are unchanged after a summary | same |
-| `test_summary_route` | `200` at 0 documents; `404` for an unknown folder; `last_run_failed` null without a run and equal to a fake run's failures with one | `tests/integration/test_api_library_summary.py` |
+| `test_summary_route` | `200` at 0 documents; `404` for an unknown folder; `last_run_failed` null without a run and equal to a fake run's failures with one | `tests/integration/api/test_api_library_summary.py` |
 | `test_documents_issue_filter` | `?issue=missing_year` returns exactly those documents; no parameter returns today's list; an unknown issue is `400` | same |
 | `summary.test.ts` | a zero count reads as a sentence; no percentage is formed when `documents` is 0; decade labels; *Need attention* is the server's number, not re-summed | `apps/desktop/src/lib/library/summary.test.ts` |
 

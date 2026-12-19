@@ -33,6 +33,10 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Fixed
 
+- **A web page or text file saved in an older encoding keeps its accents.** Files not in UTF-8 lost
+  every accented letter, dash and curly quote without a word, and UTF-16 files came out unreadable.
+  **On updating:** web pages and Markdown, text and RTF files are listed as *changed* once, and
+  indexing them again repairs the text.
 - **An editor's name is no longer stored as the author** of a paper that prints its editor first.
 - **A DOI broken across two lines of a PDF is stored whole.** A paper that wraps its DOI after a
   dot was stored with the DOI cut there, when the paper prints it whole elsewhere, as PLOS does

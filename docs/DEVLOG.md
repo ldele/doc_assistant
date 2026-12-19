@@ -48,6 +48,26 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-19 (5) — A text file is read in the encoding it was saved in
+
+**What changed:** the HTML, Markdown, plain-text and RTF readers decode through
+`extractors._decode_text`: byte order mark, then valid UTF-8, then the declared encoding, then
+UTF-8 without stray bytes when most of it is valid, then Windows-1252. No new dependency.
+
+**Why:** all four read UTF-8 and dropped every byte that was not. A Windows-1252 page lost its
+accents, dashes and curly quotes with no warning, even when it declared its encoding; a UTF-16
+file came out as garbage. The cleaning plan named it on 2026-12-05 and it was never measured,
+because the 32 public files are all UTF-8.
+
+**Measured:** the 32 files and the fixtures read the same, byte for byte. Eleven made-up files (UTF-8 with and
+without a byte order mark, UTF-16, Windows-1252, Shift JIS) read right, where ten did not. The PDF, EPUB, DOCX and ODT fingerprints are unchanged.
+HTML, Markdown, text and RTF documents are read again at the next indexing, which repairs the ones
+already stored.
+
+**Rejected:** a detection library (statistical guesses on short files, and a dependency).
+
+**Opens:** a guessed encoding is not shown to the user; a warning in the extraction record would.
+
 ## 2026-12-19 (4) — The backend's modules live in packages (ADR-067)
 
 **What changed:** 44 modules left the top of `src/doc_assistant/` for a package: the new `answer/`,

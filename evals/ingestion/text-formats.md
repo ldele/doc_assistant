@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-10 (a body line opening with `#` stays text: five false headings gone); 2026-12-08 (DOCX italic subsections: headings 0.78 to 0.84); 2026-12-08 (EPUB contents pages left out: furniture 0.80 to 0.64); 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
+<!-- status: active · updated: 2026-12-19 (files not saved in UTF-8 keep their accents); 2026-12-10 (a body line opening with `#` stays text: five false headings gone); 2026-12-08 (DOCX italic subsections: headings 0.78 to 0.84); 2026-12-08 (EPUB contents pages left out: furniture 0.80 to 0.64); 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
 
 # Text formats — HTML, EPUB, DOCX, ODT
 
@@ -33,6 +33,14 @@ is never changed (ADR-043).
   level or style, every run, lists, tables, notes after their paragraph.
 - **Markdown** is read as it is. **Plain text** too, and **RTF** through striprtf, both with the
   escape below.
+
+HTML, Markdown, plain text and RTF are read in the encoding the file was saved in: a byte order
+mark, valid UTF-8, what the file declares, else Windows-1252 (`extractors._decode_text`). The last
+is a guess, so a file in another script that declares nothing comes out as wrong letters. Until
+2026-12-19 all four were read as UTF-8 with the rest dropped, and a Windows-1252 file lost every
+accent and curly quote. **The set cannot see this:** its 32 files are all UTF-8, and their text is
+the same, byte for byte, before and after. Made-up files in six encodings hold it
+(`tests/unit/ingest/test_extractors_formats.py`).
 
 In every reader but Markdown's, a line of the document's text that opens with one to six `#` and
 a space is escaped (`\#`): the passage splitter would otherwise cut a section there, and a

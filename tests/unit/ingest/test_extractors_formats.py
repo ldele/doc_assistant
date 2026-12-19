@@ -629,3 +629,61 @@ def test_markdown_keeps_its_headings(tmp_path: Path) -> None:
     path = tmp_path / "a.md"
     path.write_text(f"{COMMENT}\n\nBody.\n", encoding="utf-8")
     assert _headings(extract_to_markdown(path)) == ["load the data"]
+
+
+# --- The encoding a file was saved in ------------------------------------------------------------
+
+_LEGACY = "M\u00fcller\u2019s na\u00efve \u201ccaf\u00e9\u201d study \u2013 L\u00f3dz"
+
+
+def _page(head: str, text: str) -> str:
+    return f"<html><head>{head}</head><body><h1>T</h1><p>{text}</p></body></html>"
+
+
+@pytest.mark.parametrize(
+    ("head", "encoding"),
+    [
+        ('<meta charset="windows-1252">', "cp1252"),
+        ('<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">', "cp1252"),
+        ('<meta charset="no-such-charset">', "cp1252"),
+        ("", "cp1252"),
+        ("", "utf-16"),
+        ("", "utf-8-sig"),
+        ('<meta charset="iso-8859-1">', "utf-8"),  # a wrong declaration over valid UTF-8
+    ],
+)
+def test_html_keeps_its_accents_in_any_encoding(tmp_path: Path, head: str, encoding: str) -> None:
+    path = tmp_path / "page.html"
+    path.write_bytes(_page(head, _LEGACY).encode(encoding))
+    assert extract_to_markdown(path).split("\n\n") == ["# T", _LEGACY]
+
+
+def test_html_in_another_script_is_read_as_declared(tmp_path: Path) -> None:
+    text = "\u65e5\u672c\u8a9e\u306e\u8ad6\u6587"
+    path = tmp_path / "page.html"
+    path.write_bytes(_page('<meta charset="shift_jis">', text).encode("shift_jis"))
+    assert text in extract_to_markdown(path)
+
+
+@pytest.mark.parametrize("encoding", ["cp1252", "utf-16", "utf-8-sig", "utf-8"])
+@pytest.mark.parametrize("suffix", [".txt", ".md"])
+def test_text_keeps_its_accents_in_any_encoding(
+    tmp_path: Path, suffix: str, encoding: str
+) -> None:
+    path = tmp_path / f"note{suffix}"
+    path.write_bytes(f"{_LEGACY}\r\nsecond line".encode(encoding))
+    assert extract_to_markdown(path) == f"{_LEGACY}\nsecond line"
+
+
+def test_a_stray_byte_does_not_turn_a_utf8_file_into_another_encoding(tmp_path: Path) -> None:
+    path = tmp_path / "note.txt"
+    path.write_bytes(_LEGACY.encode("utf-8") + b" \xff end")
+    assert extract_to_markdown(path) == f"{_LEGACY}  end"
+
+
+def test_rtf_reads_raw_bytes_in_its_own_code_page(tmp_path: Path) -> None:
+    path = tmp_path / "note.rtf"
+    path.write_bytes(
+        b"{\\rtf1\\ansi\\ansicpg1250 " + "\u0141\u00f3d\u017a".encode("cp1250") + b"}"
+    )
+    assert "\u0141\u00f3d\u017a" in extract_to_markdown(path)

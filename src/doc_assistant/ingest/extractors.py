@@ -1,5 +1,6 @@
 """Format-specific extractors. Each returns markdown text."""
 
+import codecs
 import functools
 import itertools
 import posixpath
@@ -13,6 +14,7 @@ from urllib.parse import unquote, urlsplit
 
 import structlog
 from bs4 import BeautifulSoup
+from bs4.dammit import EncodingDetector
 from bs4.element import NavigableString
 
 log = structlog.get_logger(__name__)
@@ -1014,10 +1016,47 @@ def _html_main(soup: BeautifulSoup) -> BeautifulSoup:
     return page
 
 
+def _decode_text(data: bytes, declared: str | None = None) -> str:
+    """A text file's characters, with ``\\n`` line ends, whatever encoding it was saved in.
+
+    In order: a byte order mark; UTF-8, when every byte is valid (text in another encoding almost
+    never is); the encoding the file ``declared``; UTF-8 without its stray bytes, when more of its
+    non-ASCII characters are valid than not; else Windows-1252, what older Windows programs wrote.
+    The last is a guess: a file in another script that declares nothing comes out as wrong
+    letters. Read as UTF-8 only, these files lost every accent and curly quote without a word.
+    """
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        text = data.decode("utf-16", errors="replace")
+    else:
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = _decode_not_utf8(data, declared)
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _decode_not_utf8(data: bytes, declared: str | None) -> str:
+    """``_decode_text``, past its UTF-8 step."""
+    try:
+        name = codecs.lookup(declared).name if declared else ""
+        if name and not name.startswith("utf"):
+            # Browsers read both of these as Windows-1252, which adds the curly quotes and dashes.
+            return data.decode("cp1252" if name in ("ascii", "iso8859-1") else name, "replace")
+    except LookupError:
+        pass  # a misspelt or unknown name: as if nothing was declared
+    kept = data.decode("utf-8-sig", errors="ignore")
+    stray = data.decode("utf-8", errors="replace").count("\ufffd") - kept.count("\ufffd")
+    if sum(not c.isascii() for c in kept) > stray:
+        return kept
+    return data.decode("cp1252", errors="replace")
+
+
 def extract_html(html_path: Path) -> str:
     """Extract HTML to markdown-ish text: the page's own content (``_html_main``), through
     ``_soup_to_markdown``."""
-    soup = BeautifulSoup(html_path.read_text(encoding="utf-8", errors="ignore"), "lxml")
+    data = html_path.read_bytes()
+    declared = EncodingDetector.find_declared_encoding(data, is_html=True)
+    soup = BeautifulSoup(_decode_text(data, declared), "lxml")
     return _soup_to_markdown(_html_main(soup), "html")
 
 
@@ -1385,7 +1424,9 @@ def extract_rtf(rtf_path: Path) -> str:
     (``_escape_body_hashes``)."""
     from striprtf.striprtf import rtf_to_text
 
-    text = rtf_path.read_text(encoding="utf-8", errors="ignore")
+    data = rtf_path.read_bytes()
+    page = re.search(rb"\\ansicpg(\d+)", data)
+    text = _decode_text(data, f"cp{page[1].decode()}" if page else None)
     return _escape_body_hashes(str(rtf_to_text(text)))  # type: ignore[no-untyped-call]
 
 
@@ -1699,13 +1740,13 @@ def extract_odt(odt_path: Path) -> str:
 
 def extract_text(path: Path) -> str:
     """Markdown -- read as-is."""
-    return path.read_text(encoding="utf-8", errors="ignore")
+    return _decode_text(path.read_bytes())
 
 
 def extract_plain_text(path: Path) -> str:
     """Plain text, read as it is but for a line's opening ``#``, escaped: in a file that is not
     markdown it is text, never a heading (``_escape_body_hashes``)."""
-    return _escape_body_hashes(path.read_text(encoding="utf-8", errors="ignore"))
+    return _escape_body_hashes(_decode_text(path.read_bytes()))
 
 
 # Dispatch table (excludes PDF which is special-cased)

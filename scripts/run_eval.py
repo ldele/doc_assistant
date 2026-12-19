@@ -41,7 +41,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from doc_assistant import sparse_index
+from doc_assistant.answer import sparse_index
 from doc_assistant.config import (
     ANTHROPIC_API_KEY,
     DATA_PATH,
@@ -401,7 +401,7 @@ def main() -> int:
         if any(c.adapter != "controller" for c in app_columns):
             print("--mode needs the controller adapter: the pipeline adapter has no chat modes.")
             return 1
-        from doc_assistant.chat_modes import find_mode
+        from doc_assistant.answer.chat_modes import find_mode
 
         chat_mode = find_mode(args.mode)
         if chat_mode is None:
@@ -440,7 +440,7 @@ def main() -> int:
             )
 
     print("Loading RAG pipeline (this can take a minute)...")
-    from doc_assistant.pipeline import RAGPipeline
+    from doc_assistant.answer.pipeline import RAGPipeline
 
     pipeline = RAGPipeline(bm25_weight=args.bm25_weight)
     print(f"BM25 ensemble weight: {pipeline.bm25_weight} (vector {1.0 - pipeline.bm25_weight})")

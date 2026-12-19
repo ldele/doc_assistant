@@ -15,9 +15,10 @@ from pathlib import Path
 import pytest
 from langchain_core.documents import Document
 
-from doc_assistant import config, context
+from doc_assistant import config
+from doc_assistant.answer import context
+from doc_assistant.answer.pipeline import fence_passage
 from doc_assistant.chat_controller import ChatController, Result, Session, TurnResult
-from doc_assistant.pipeline import fence_passage
 
 # --- the estimate and the window -------------------------------------------------------------- #
 
@@ -290,8 +291,8 @@ def test_a_turn_that_fits_says_nothing_and_records_its_window(temp_db: Path) -> 
 def test_the_prompt_version_covers_the_rewrite_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
     from langchain_core.prompts import ChatPromptTemplate
 
+    from doc_assistant.answer.prompts import ANSWER_PROMPT
     from doc_assistant.chat_controller import controller as controller_mod
-    from doc_assistant.prompts import ANSWER_PROMPT
 
     before = controller_mod.turn_template_hash(ANSWER_PROMPT)
     changed = ChatPromptTemplate.from_template("Rewrite it differently. {history} {question}")

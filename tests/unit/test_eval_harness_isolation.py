@@ -18,7 +18,7 @@ from pathlib import Path
 _FORBIDDEN = (
     "doc_assistant.logging_config",
     "doc_assistant.config",
-    "doc_assistant.pipeline",
+    "doc_assistant.answer.pipeline",
     "doc_assistant.chat_controller",
     "fastapi",
 )

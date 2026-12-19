@@ -506,7 +506,7 @@ def test_add_concept_goes_through_the_candidates(temp_db):
 
 def _mini_index(tmp_path, docs):
     """A real on-disk keyword index over ``{doc_hash: [parent texts]}`` — one child per parent."""
-    from doc_assistant.sparse_index import SparseIndex
+    from doc_assistant.answer.sparse_index import SparseIndex
 
     pages = [
         (text, {"doc_hash": h, "parent_index": i, "parent_text": text})
@@ -601,9 +601,9 @@ def test_the_keyword_index_reads_prose_and_not_figure_blocks(temp_db, tmp_path):
     """The index is retrieval's, so it holds a block per described figure: a caption, a model's
     description and a copy of the citing passage. Such a block neither picks a document nor comes
     back as one of its parents (ROADMAP 97) — the same rule as the full read."""
+    from doc_assistant.answer.sparse_index import SparseIndex
     from doc_assistant.db.session import session_scope
     from doc_assistant.knowledge.definitions import chunks_mentioning
-    from doc_assistant.sparse_index import SparseIndex
 
     with session_scope() as s:
         for doc_id, doc_hash in (("d1", "h1"), ("d2", "h2")):
@@ -858,9 +858,9 @@ def test_the_figure_aware_read_keeps_figures_and_says_how_many_documents_matched
     """`parents_mentioning`: a document is chosen by a match in a figure's text as well, its
     figure parents come back beside the prose ones, and the count of matching documents is the
     index's, whatever `top_docs` keeps."""
+    from doc_assistant.answer.sparse_index import SparseIndex
     from doc_assistant.db.session import session_scope
     from doc_assistant.knowledge.definitions import parents_mentioning
-    from doc_assistant.sparse_index import SparseIndex
 
     with session_scope() as s:
         for doc_id, doc_hash in (("d1", "h1"), ("d2", "h2"), ("d3", "h3")):

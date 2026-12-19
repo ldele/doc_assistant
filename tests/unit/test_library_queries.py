@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
-from doc_assistant.query_router import is_library_query
+from doc_assistant.answer.query_router import is_library_query
 
 
 @pytest.fixture

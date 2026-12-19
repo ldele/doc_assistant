@@ -134,7 +134,7 @@ def measure_weight(
     """
     from langchain_classic.retrievers import EnsembleRetriever
 
-    from doc_assistant.pipeline import resolve_ensemble_weights
+    from doc_assistant.answer.pipeline import resolve_ensemble_weights
 
     retrievers = pipeline.ensemble.retrievers  # type: ignore[attr-defined]
     pipeline.ensemble = EnsembleRetriever(  # type: ignore[attr-defined]
@@ -216,7 +216,7 @@ def main() -> int:
         return 0
 
     print("Loading RAG pipeline (embedder + vector store + reranker + BM25 index)...")
-    from doc_assistant.pipeline import RAGPipeline
+    from doc_assistant.answer.pipeline import RAGPipeline
 
     pipeline = RAGPipeline()
     if len(pipeline.ensemble.retrievers) < 2:  # type: ignore[attr-defined]

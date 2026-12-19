@@ -18,8 +18,8 @@ import pytest
 from langchain_core.documents import Document
 from langchain_core.runnables import RunnableLambda
 
-from doc_assistant import sparse_index
-from doc_assistant.pipeline import RAGPipeline, SparseRetriever
+from doc_assistant.answer import sparse_index
+from doc_assistant.answer.pipeline import RAGPipeline, SparseRetriever
 
 _ROWS: list[tuple[str, dict[str, Any]]] = [
     (
@@ -64,8 +64,8 @@ class _FakeChroma:
 
 
 def _pipeline(tmp_path, monkeypatch, rows=None) -> RAGPipeline:
-    monkeypatch.setattr("doc_assistant.pipeline.USE_PARENT_CHILD", True)
-    monkeypatch.setattr("doc_assistant.pipeline.USE_MULTI_QUERY", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_PARENT_CHILD", True)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_MULTI_QUERY", False)
     rag = RAGPipeline.__new__(RAGPipeline)
     rag.db = _FakeChroma(_ROWS if rows is None else rows)
     chroma_path = str(tmp_path / "chroma_pc")
@@ -86,13 +86,15 @@ def _constructed(tmp_path, monkeypatch, rows=_ROWS) -> RAGPipeline:
     store = tmp_path / "chroma_pc"
     store.mkdir(parents=True, exist_ok=True)
     fake = _FakeChroma(rows)
-    monkeypatch.setattr("doc_assistant.pipeline.PC_CHROMA_PATH", str(store))
-    monkeypatch.setattr("doc_assistant.pipeline.USE_PARENT_CHILD", True)
-    monkeypatch.setattr("doc_assistant.pipeline.get_embeddings", lambda _m: object())
-    monkeypatch.setattr("doc_assistant.pipeline.get_active_model_name", lambda: "bge-base")
-    monkeypatch.setattr("doc_assistant.pipeline.get_collection_name", lambda _m: "langchain")
-    monkeypatch.setattr("doc_assistant.pipeline.Chroma", lambda **_kw: fake)
-    monkeypatch.setattr("doc_assistant.pipeline.build_chat_model", lambda _p, _m: object())
+    monkeypatch.setattr("doc_assistant.answer.pipeline.PC_CHROMA_PATH", str(store))
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_PARENT_CHILD", True)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.get_embeddings", lambda _m: object())
+    monkeypatch.setattr("doc_assistant.answer.pipeline.get_active_model_name", lambda: "bge-base")
+    monkeypatch.setattr(
+        "doc_assistant.answer.pipeline.get_collection_name", lambda _m: "langchain"
+    )
+    monkeypatch.setattr("doc_assistant.answer.pipeline.Chroma", lambda **_kw: fake)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.build_chat_model", lambda _p, _m: object())
     return RAGPipeline()
 
 

@@ -21,9 +21,9 @@ import pytest
 from langchain_core.documents import Document
 from langchain_core.runnables import RunnableLambda
 
-from doc_assistant import sparse_index
-from doc_assistant.pipeline import RAGPipeline
-from doc_assistant.sparse_index import SparseIndex
+from doc_assistant.answer import sparse_index
+from doc_assistant.answer.pipeline import RAGPipeline
+from doc_assistant.answer.sparse_index import SparseIndex
 
 
 class _FakeReranker:
@@ -64,8 +64,8 @@ def _docs() -> list[Document]:
 
 
 def _rig(monkeypatch: pytest.MonkeyPatch, tmp_path) -> RAGPipeline:
-    monkeypatch.setattr("doc_assistant.pipeline.USE_PARENT_CHILD", False)
-    monkeypatch.setattr("doc_assistant.pipeline.USE_MULTI_QUERY", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_PARENT_CHILD", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_MULTI_QUERY", False)
     rag = RAGPipeline.__new__(RAGPipeline)
     docs = _docs()
     # A **real** on-disk index over the same four documents. It used to be the legacy in-RAM arm
@@ -207,7 +207,7 @@ def test_lru_evicts_the_least_recently_used_scope_past_capacity(
 ) -> None:
     """The cache is bounded: once more than _SCOPED_ENSEMBLE_CACHE_SIZE distinct scopes are seen,
     the least-recently-used one is evicted and must be rebuilt when it returns."""
-    monkeypatch.setattr("doc_assistant.pipeline._SCOPED_ENSEMBLE_CACHE_SIZE", 2)
+    monkeypatch.setattr("doc_assistant.answer.pipeline._SCOPED_ENSEMBLE_CACHE_SIZE", 2)
     rag = _rig(monkeypatch, tmp_path)
     a, b, c = frozenset({"a"}), frozenset({"b"}), frozenset({"c"})
 

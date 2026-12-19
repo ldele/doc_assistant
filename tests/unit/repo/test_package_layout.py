@@ -15,6 +15,7 @@ TOP = {"app_settings", "chroma_read", "config", "logging_config"}
 #: Every package, with what it holds. A new one is added here on purpose or not at all.
 PACKAGES = {
     "adapters": "what reads another program's library",
+    "answer": "what a turn retrieves and sends",
     "chat_controller": "one chat turn, start to end",
     "checks": "the checks the security document names",
     "db": "the SQLite store",
@@ -28,25 +29,11 @@ PACKAGES = {
     "services": "what the app keeps or reports apart from an answer",
 }
 
-#: The modules ADR-067 moves that have not moved yet; empty once the move is done.
-UNPLACED = {
-    "chat_modes",
-    "commands",
-    "compare",
-    "context",
-    "pipeline",
-    "prompts",
-    "query_router",
-    "record_lookups",
-    "retrieval_scope",
-    "sparse_index",
-}
-
 
 def test_the_top_of_the_backend_holds_only_its_foundation() -> None:
     found = {p.stem for p in SOURCE.glob("*.py")} - {"__init__"}
     homes = ", ".join(f"{name}/ ({what})" for name, what in PACKAGES.items())
-    assert found - TOP - UNPLACED == set(), f"Put a new module in a package: {homes}. See {ADR}."
+    assert found - TOP == set(), f"Put a new module in a package: {homes}. See {ADR}."
     assert found >= TOP
 
 

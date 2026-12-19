@@ -32,9 +32,9 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
 
+from doc_assistant.answer.retrieval_scope import read_scope, scope_dict
 from doc_assistant.db.models import AnswerClaim, AnswerRecord
 from doc_assistant.db.session import session_scope
-from doc_assistant.retrieval_scope import read_scope, scope_dict
 
 if TYPE_CHECKING:
     from doc_assistant.integrity.synthesis import Claim

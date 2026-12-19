@@ -7,7 +7,7 @@ test with a monkeypatched retriever.
 
 from __future__ import annotations
 
-from doc_assistant.compare import CompareSource, build_result, compare_note, diff_sources
+from doc_assistant.answer.compare import CompareSource, build_result, compare_note, diff_sources
 
 
 def _src(rank: int, identity: str, score: float = 1.0) -> CompareSource:

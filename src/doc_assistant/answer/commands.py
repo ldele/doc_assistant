@@ -7,6 +7,7 @@ Returns markdown strings — the UI layer decides how to display them.
 No UI framework imports in this module.
 """
 
+from doc_assistant.answer.query_router import health_badge
 from doc_assistant.library import (
     CitationEdge,
     CitationGraph,
@@ -23,7 +24,6 @@ from doc_assistant.library import (
     list_documents,
     similar_docs,
 )
-from doc_assistant.query_router import health_badge
 
 # ============================================================
 # Formatters

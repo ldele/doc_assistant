@@ -32,7 +32,7 @@ import structlog
 from sqlalchemy import select
 
 from doc_assistant import app_settings
-from doc_assistant.chat_modes import (
+from doc_assistant.answer.chat_modes import (
     DEFAULT_MODE,
     ChatMode,
     find_mode,
@@ -40,9 +40,9 @@ from doc_assistant.chat_modes import (
     list_modes,
     set_conversation_mode,
 )
+from doc_assistant.answer.retrieval_scope import ScopeView, read_scope
 from doc_assistant.db.models import AnswerRecord, ConversationMeta
 from doc_assistant.db.session import session_scope
-from doc_assistant.retrieval_scope import ScopeView, read_scope
 
 log = structlog.get_logger(__name__)
 
@@ -626,7 +626,7 @@ def set_new_chat_defaults(mode_id: str | None, folder_ids: list[str] | None) -> 
     """Save the New chat defaults. Unknown folder ids are not saved; an unknown mode id is a
     :class:`chat_modes.ModeNotFound`. The folders' names are kept beside their ids, so a folder
     deleted later can still be named when it is dropped."""
-    from doc_assistant.chat_modes import ModeNotFound
+    from doc_assistant.answer.chat_modes import ModeNotFound
     from doc_assistant.library import folders_doc_hashes
 
     mode = DEFAULT_MODE

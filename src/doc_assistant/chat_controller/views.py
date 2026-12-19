@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 # ADR-025 F2 / A7b: the scope lives with its record shape and its reader, so the stores can read it
 # without importing the controller. Re-exported here: every turn view model is in this module.
-from doc_assistant.retrieval_scope import ScopeConcept, ScopeFolder, ScopeView
+from doc_assistant.answer.retrieval_scope import ScopeConcept, ScopeFolder, ScopeView
 from doc_assistant.services.turn_details import RecordsView, TurnClaim
 
 __all__ = [

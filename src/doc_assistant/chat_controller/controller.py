@@ -17,7 +17,23 @@ import structlog
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 
-from doc_assistant import app_settings, chat_modes, compare, context, library
+from doc_assistant import app_settings, library
+from doc_assistant.answer import chat_modes, compare, context
+from doc_assistant.answer.commands import execute_command, parse_command
+from doc_assistant.answer.pipeline import (
+    RAGPipeline,
+    fence_passage,
+    format_citation,
+    format_docs_for_prompt,
+)
+from doc_assistant.answer.prompts import REWRITE_PROMPT
+from doc_assistant.answer.record_lookups import (
+    RecordAnswer,
+    ScopedQuestion,
+    answer_command,
+    answer_record_question,
+    scoped_question,
+)
 from doc_assistant.chat_controller.events import Failure, Result, Step, Token, TurnEvent
 from doc_assistant.chat_controller.helpers import (
     _billing_chip,
@@ -49,7 +65,6 @@ from doc_assistant.chat_controller.views import (
     UsageView,
 )
 from doc_assistant.checks.source_checks import addressed_to_ai, sourced_links
-from doc_assistant.commands import execute_command, parse_command
 from doc_assistant.config import (
     EPISTEMICS_MARKERS_ENABLED,
     OLLAMA_HOST,
@@ -76,23 +91,9 @@ from doc_assistant.knowledge.epistemics import (
     load_source_evaluations,
 )
 from doc_assistant.library import document_years
-from doc_assistant.pipeline import (
-    RAGPipeline,
-    fence_passage,
-    format_citation,
-    format_docs_for_prompt,
-)
-from doc_assistant.prompts import REWRITE_PROMPT
 from doc_assistant.providers import providers
 from doc_assistant.providers.embeddings import get_active_model_name
 from doc_assistant.providers.tracking import TokenCounter
-from doc_assistant.record_lookups import (
-    RecordAnswer,
-    ScopedQuestion,
-    answer_command,
-    answer_record_question,
-    scoped_question,
-)
 from doc_assistant.services import chat_setup, conversations, corpus_stats, export
 from doc_assistant.services.turn_details import TurnClaim, describe_records
 

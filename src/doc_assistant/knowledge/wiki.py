@@ -36,6 +36,7 @@ from typing import Any
 
 import structlog
 
+from doc_assistant.answer.context import BYTES_PER_TOKEN, estimate_tokens
 from doc_assistant.config import (
     WIKI_CHUNK_SAMPLE,
     WIKI_CONTEXT_TOKENS,
@@ -44,7 +45,6 @@ from doc_assistant.config import (
     WIKI_MIN_SIMILARITY,
     WIKI_USE_CONCEPT_COMMUNITIES,
 )
-from doc_assistant.context import BYTES_PER_TOKEN, estimate_tokens
 
 log = structlog.get_logger(__name__)
 
@@ -484,8 +484,8 @@ Return JSON only, no prose, no markdown fence:
 # material is bounded: the answer and the prompt's fixed text are reserved, and the rest
 # is filled from a fixed sample of the topic's papers.
 
-# `BYTES_PER_TOKEN` and `estimate_tokens` moved to `doc_assistant.context` (A5) so the wiki and
-# the chat measure text the same way; imported below under their old names.
+# `BYTES_PER_TOKEN` and `estimate_tokens` moved to `doc_assistant.answer.context` (A5) so the wiki
+# and the chat measure text the same way; imported below under their old names.
 
 CHAT_FRAME_TOKENS = 32
 """Tokens a chat template wraps around one user message (role markers, BOS): about ten

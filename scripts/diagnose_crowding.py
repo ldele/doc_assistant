@@ -28,9 +28,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from doc_assistant.answer.pipeline import RAGPipeline
 from doc_assistant.config import PROJECT_ROOT, TOP_K
 from doc_assistant.eval import load_cases_yaml
-from doc_assistant.pipeline import RAGPipeline
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

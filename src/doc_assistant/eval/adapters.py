@@ -31,8 +31,8 @@ from doc_assistant.eval.results import EvalOutput
 from doc_assistant.providers.tracking import TokenCounter
 
 if TYPE_CHECKING:
+    from doc_assistant.answer.pipeline import RAGPipeline
     from doc_assistant.chat_controller import ChatController
-    from doc_assistant.pipeline import RAGPipeline
 
 
 def _audit_fields(answer: str, filenames: list[str | None]) -> dict[str, Any]:
@@ -138,7 +138,7 @@ def controller_adapter(
     def _call(case: EvalCase) -> EvalOutput:
         session = Session()
         if mode_id is not None:
-            from doc_assistant.chat_modes import set_conversation_mode
+            from doc_assistant.answer.chat_modes import set_conversation_mode
 
             set_conversation_mode(session.session_id, mode_id)
         for earlier in case.prior_turns:

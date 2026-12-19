@@ -70,10 +70,10 @@ def probe(home: Path, out: Path) -> None:
     """Retrieve every case on the home; write the per-case judgements and the longest passage."""
     import sqlite3
 
+    from doc_assistant.answer.pipeline import RAGPipeline
     from doc_assistant.config import DATA_PATH, TOP_K
     from doc_assistant.eval import load_cases_yaml
     from doc_assistant.ingest.chunking import build_parent_child_chunks
-    from doc_assistant.pipeline import RAGPipeline
 
     if DATA_PATH.resolve() != home.resolve():
         raise SystemExit(f"the probe reads {DATA_PATH}, not {home}: refusing")

@@ -159,7 +159,7 @@ def test_the_embedder_is_loaded_at_its_pinned_commit(monkeypatch: pytest.MonkeyP
 
 
 def test_the_reranker_is_loaded_at_its_pinned_commit(monkeypatch: pytest.MonkeyPatch) -> None:
-    from doc_assistant import pipeline
+    from doc_assistant.answer import pipeline
 
     seen: dict[str, object] = {}
 

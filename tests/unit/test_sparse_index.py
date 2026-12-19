@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant import sparse_index
-from doc_assistant.sparse_index import SparseIndex
+from doc_assistant.answer import sparse_index
+from doc_assistant.answer.sparse_index import SparseIndex
 
 # Two documents, three chunks each: enough for OR/AND, scope and ranking to be distinguishable.
 _CHUNKS: list[tuple[str, dict[str, object]]] = [

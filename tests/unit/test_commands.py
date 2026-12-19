@@ -1,6 +1,6 @@
 """Tests for the command parser and executor."""
 
-from doc_assistant.commands import execute_command, parse_command
+from doc_assistant.answer.commands import execute_command, parse_command
 
 
 class TestParseCommand:

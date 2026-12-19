@@ -105,7 +105,7 @@ def get_new_chat_defaults_route() -> NewChatDefaultsPayload:
 def put_new_chat_defaults_route(body: NewChatDefaultsUpdate) -> NewChatDefaultsPayload:
     """Save the New chat defaults (the *New chat defaults* window, *Make this my default*).
     An unknown mode id is a 404, changing nothing; an unknown folder id is not saved."""
-    from doc_assistant.chat_modes import ModeNotFound
+    from doc_assistant.answer.chat_modes import ModeNotFound
     from doc_assistant.services.chat_setup import set_new_chat_defaults
 
     try:

@@ -113,7 +113,7 @@ def _split_id(passage_id: str) -> tuple[str, str | None]:
 
 
 def _passage(n: int, chunk: Chunk, score: float, records: dict[str, Any]) -> Passage:
-    from doc_assistant.pipeline import fence_passage
+    from doc_assistant.answer.pipeline import fence_passage
 
     meta = chunk.metadata
     doc_id = meta.get("document_id")
@@ -195,8 +195,8 @@ def get_passage(
     (an unknown id, or a passage whose position was never recorded): the caller says so rather
     than guessing at a position (`library.chunks.get_chunk_context`). ``None`` too for an id of an
     older version of the document's text, which would otherwise name other text (module doc)."""
+    from doc_assistant.answer.pipeline import fence_passage
     from doc_assistant.library.chunks import get_chunk_context
-    from doc_assistant.pipeline import fence_passage
 
     key, version = _split_id(passage_id)
     ctx = get_chunk_context(key, store, window=max(0, min(around, MAX_AROUND)))

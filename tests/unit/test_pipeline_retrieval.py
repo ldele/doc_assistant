@@ -12,8 +12,8 @@ from langchain_community.retrievers import BM25Retriever
 from langchain_core.documents import Document
 from langchain_core.runnables import RunnableLambda
 
+from doc_assistant.answer.pipeline import RAGPipeline, resolve_ensemble_weights
 from doc_assistant.knowledge.keywords import tokenize
-from doc_assistant.pipeline import RAGPipeline, resolve_ensemble_weights
 
 # ---- fix 1: BM25 preprocess_func (casefold + tech-token) --------------------
 
@@ -52,8 +52,8 @@ def _bare_pipeline() -> RAGPipeline:
 def test_dedup_keeps_distinct_chunks_sharing_a_50char_prefix(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("doc_assistant.pipeline.USE_MULTI_QUERY", False)
-    monkeypatch.setattr("doc_assistant.pipeline.USE_PARENT_CHILD", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_MULTI_QUERY", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_PARENT_CHILD", False)
     prefix = "H" * 60  # shared > 50 chars → the old key collapsed these two into one
     d1 = Document(page_content=prefix + " ALPHA", metadata={"doc_hash": "h", "filename": "f"})
     d2 = Document(page_content=prefix + " BETA", metadata={"doc_hash": "h", "filename": "f"})
@@ -133,7 +133,7 @@ def test_resolve_ensemble_weights_out_of_range_raises(bad: float) -> None:
 def _retrieval_rig(monkeypatch: pytest.MonkeyPatch) -> tuple[RAGPipeline, list[str]]:
     """A bare pipeline with a fake ensemble/reranker and an ``expand_query`` spy, so a test
     can assert whether expansion ran without a real LLM call."""
-    monkeypatch.setattr("doc_assistant.pipeline.USE_PARENT_CHILD", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_PARENT_CHILD", False)
     calls: list[str] = []
     rag = _bare_pipeline()
     rag.expand_query = lambda q: (calls.append(q), [q, "a variation"])[1]  # type: ignore[method-assign]
@@ -150,25 +150,25 @@ def _retrieval_rig(monkeypatch: pytest.MonkeyPatch) -> tuple[RAGPipeline, list[s
 
 def test_use_multi_query_override_ignores_global(monkeypatch: pytest.MonkeyPatch) -> None:
     # override=False skips expansion even though the global default is True.
-    monkeypatch.setattr("doc_assistant.pipeline.USE_MULTI_QUERY", True)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_MULTI_QUERY", True)
     rag, calls = _retrieval_rig(monkeypatch)
     rag.retrieve_with_scores("q", top_k=5, use_multi_query=False)
     assert calls == []
 
     # override=True expands even though the global default is False.
-    monkeypatch.setattr("doc_assistant.pipeline.USE_MULTI_QUERY", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_MULTI_QUERY", False)
     rag2, calls2 = _retrieval_rig(monkeypatch)
     rag2.retrieve_with_scores("q", top_k=5, use_multi_query=True)
     assert calls2 == ["q"]
 
 
 def test_use_multi_query_none_follows_the_global(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("doc_assistant.pipeline.USE_MULTI_QUERY", True)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_MULTI_QUERY", True)
     rag, calls = _retrieval_rig(monkeypatch)
     rag.retrieve_with_scores("q", top_k=5, use_multi_query=None)
     assert calls == ["q"]  # None preserves today's (global-driven) behaviour
 
-    monkeypatch.setattr("doc_assistant.pipeline.USE_MULTI_QUERY", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_MULTI_QUERY", False)
     rag2, calls2 = _retrieval_rig(monkeypatch)
     rag2.retrieve_with_scores("q", top_k=5, use_multi_query=None)
     assert calls2 == []
@@ -205,8 +205,8 @@ def test_default_cap_never_truncates_the_single_query_path(
 
     assert RERANK_CANDIDATE_CAP >= 2 * CANDIDATE_K  # the guarantee, asserted directly
 
-    monkeypatch.setattr("doc_assistant.pipeline.USE_MULTI_QUERY", False)
-    monkeypatch.setattr("doc_assistant.pipeline.USE_PARENT_CHILD", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_MULTI_QUERY", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_PARENT_CHILD", False)
     rag = _bare_pipeline()
     docs = _docs_for("s", 2 * CANDIDATE_K)  # the single-query maximum (both arms, disjoint)
     rag.ensemble = RunnableLambda(lambda _q: docs)
@@ -224,8 +224,8 @@ def test_multi_query_union_is_capped_keeping_original_query_first(
     """Under multi-query the union of per-phrasing candidates is bounded to RERANK_CANDIDATE_CAP.
     Candidates accumulate original-query-first with first-seen dedup, so the survivors are the
     primary query's hits — the low-priority cross-variation tail is what gets dropped."""
-    monkeypatch.setattr("doc_assistant.pipeline.USE_PARENT_CHILD", False)
-    monkeypatch.setattr("doc_assistant.pipeline.RERANK_CANDIDATE_CAP", 3)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_PARENT_CHILD", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.RERANK_CANDIDATE_CAP", 3)
     rag = _bare_pipeline()
     rag.expand_query = lambda _q: ["q", "v"]  # type: ignore[method-assign]
     orig, var = _docs_for("orig", 3), _docs_for("var", 3)
@@ -255,7 +255,7 @@ def test_set_chat_model_swaps_llm(monkeypatch: pytest.MonkeyPatch) -> None:
         calls.append((provider, model))
         return f"{provider}:{model}"
 
-    monkeypatch.setattr("doc_assistant.pipeline.build_chat_model", fake_build)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.build_chat_model", fake_build)
     rag.set_chat_model("ollama", "llama3.1:8b")
 
     assert rag.llm == "ollama:llama3.1:8b"
@@ -277,7 +277,7 @@ def test_in_flight_chain_survives_a_swap(monkeypatch: pytest.MonkeyPatch) -> Non
     chain = prompt | rag.llm  # simulates a turn already in flight
 
     monkeypatch.setattr(
-        "doc_assistant.pipeline.build_chat_model",
+        "doc_assistant.answer.pipeline.build_chat_model",
         lambda _p, _m: RunnableLambda(lambda _x: "NEW_RESULT"),
     )
     rag.set_chat_model("ollama", "new-model")
@@ -303,7 +303,7 @@ def test_stream_answer_llm_pin_defeats_the_lazy_bind_race(
     unpinned = rag.stream_answer("q", [])  # neither started yet
 
     monkeypatch.setattr(
-        "doc_assistant.pipeline.build_chat_model",
+        "doc_assistant.answer.pipeline.build_chat_model",
         lambda _p, _m: RunnableLambda(lambda _x: _FakeMsg("NEW")),
     )
     rag.set_chat_model("ollama", "new-model")  # the swap lands before the first token
@@ -331,7 +331,7 @@ def test_reranker_is_not_loaded_until_it_is_used(monkeypatch: pytest.MonkeyPatch
         def predict(self, pairs: list) -> list[float]:
             return [1.0] * len(pairs)
 
-    monkeypatch.setattr("doc_assistant.pipeline.CrossEncoder", _CountingCrossEncoder)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.CrossEncoder", _CountingCrossEncoder)
     rag = _bare_pipeline()
     rag._reranker = None  # exactly what __init__ leaves behind
 
@@ -348,7 +348,7 @@ def test_assigning_a_reranker_bypasses_the_load(monkeypatch: pytest.MonkeyPatch)
     def _explode(*_a: object, **_k: object) -> None:
         raise AssertionError("a real CrossEncoder must never be built when one was injected")
 
-    monkeypatch.setattr("doc_assistant.pipeline.CrossEncoder", _explode)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.CrossEncoder", _explode)
     rag = _bare_pipeline()
 
     class _Fake:
@@ -366,8 +366,8 @@ def test_assigning_a_reranker_bypasses_the_load(monkeypatch: pytest.MonkeyPatch)
 def test_trace_records_the_fused_order_and_changes_nothing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("doc_assistant.pipeline.USE_MULTI_QUERY", False)
-    monkeypatch.setattr("doc_assistant.pipeline.USE_PARENT_CHILD", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_MULTI_QUERY", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_PARENT_CHILD", False)
     docs = [
         Document(page_content=f"c{i}", metadata={"doc_hash": f"h{i}", "filename": f"f{i}.pdf"})
         for i in range(3)

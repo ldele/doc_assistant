@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 
 if TYPE_CHECKING:
-    from doc_assistant.chat_modes import ChatMode, SavedMode
+    from doc_assistant.answer.chat_modes import ChatMode, SavedMode
 
 
 class ChatModePayload(BaseModel):

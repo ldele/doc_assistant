@@ -26,7 +26,7 @@ from typing import Any
 
 import structlog
 
-from doc_assistant import sparse_index
+from doc_assistant.answer import sparse_index
 from doc_assistant.config import CACHE_PATH, CHROMA_PATH, PC_CHROMA_PATH, SQLITE_PATH
 
 log = structlog.get_logger(__name__)

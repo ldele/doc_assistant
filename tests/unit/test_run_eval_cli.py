@@ -20,7 +20,7 @@ import pytest
 from scripts import run_eval
 from scripts.run_eval import index_composition, resolve_generator
 
-from doc_assistant import sparse_index
+from doc_assistant.answer import sparse_index
 
 
 class TestResolveGenerator:

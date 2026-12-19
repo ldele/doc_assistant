@@ -26,6 +26,16 @@ from sqlalchemy import create_engine, event, insert, select
 from sqlalchemy.orm import sessionmaker
 
 from doc_assistant import chat_controller
+from doc_assistant.answer.retrieval_scope import (
+    GRAPH_STALE_NOTE,
+    ScopeConcept,
+    ScopeFolder,
+    ScopeView,
+    read_scope,
+    scope_dict,
+    scope_label,
+    scope_summary,
+)
 from doc_assistant.chat_controller import ChatController, Result, Session
 from doc_assistant.chat_controller.helpers import _no_sources_answer, _resolve_scope, _scope_note
 from doc_assistant.db import session as session_mod
@@ -42,16 +52,6 @@ from doc_assistant.db.models import Document as DocRow
 from doc_assistant.db.session import session_scope
 from doc_assistant.knowledge import concept_graph_view
 from doc_assistant.knowledge.concept_graph_view import GraphStaleness
-from doc_assistant.retrieval_scope import (
-    GRAPH_STALE_NOTE,
-    ScopeConcept,
-    ScopeFolder,
-    ScopeView,
-    read_scope,
-    scope_dict,
-    scope_label,
-    scope_summary,
-)
 
 
 @pytest.fixture(autouse=True)

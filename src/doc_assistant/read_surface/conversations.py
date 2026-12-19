@@ -24,6 +24,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from doc_assistant.answer.retrieval_scope import read_scope
 from doc_assistant.checks.source_checks import addressed_to_ai
 from doc_assistant.db.models import (
     AnswerRecord,
@@ -44,7 +45,6 @@ from doc_assistant.read_surface.shapes import (
     Turn,
     TurnScope,
 )
-from doc_assistant.retrieval_scope import read_scope
 
 MAX_PAGE = 100
 DEFAULT_PAGE = 20

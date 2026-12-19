@@ -206,7 +206,7 @@ def profile_startup(repeat: int) -> tuple[list[Timing], Any]:
     #    (b) cold — in a fresh subprocess, which is what an actual app launch pays (both
     #        transformer loads + the store read + the BM25 build). The delta between them IS the
     #        model-load cost, measured rather than guessed at from a hardcoded model name.
-    from doc_assistant.pipeline import RAGPipeline
+    from doc_assistant.answer.pipeline import RAGPipeline
 
     samples, rag = _time(RAGPipeline, 1)
     out.append(
@@ -242,7 +242,7 @@ def _cold_pipeline_seconds() -> float | None:
     code = (
         "import time;"
         "t0=time.perf_counter();"
-        "from doc_assistant.pipeline import RAGPipeline;"
+        "from doc_assistant.answer.pipeline import RAGPipeline;"
         "RAGPipeline();"
         "print(time.perf_counter()-t0)"
     )

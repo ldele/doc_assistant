@@ -28,9 +28,9 @@ from langchain_core.prompts import ChatPromptTemplate
 from sqlalchemy import select
 from sqlalchemy.orm import Session as OrmSession
 
+from doc_assistant.answer.prompts import ANSWER_FRAMING_DEFAULT, build_answer_prompt
 from doc_assistant.db.models import ChatModeRow, ConversationMeta
 from doc_assistant.db.session import session_scope
-from doc_assistant.prompts import ANSWER_FRAMING_DEFAULT, build_answer_prompt
 
 log = structlog.get_logger(__name__)
 

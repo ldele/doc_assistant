@@ -16,7 +16,7 @@ Two things make this worth real tests rather than a smoke check:
   robustness contract in miniature, and they are exactly the branches a populated dev box never
   executes.
 
-The library reads are monkeypatched at `doc_assistant.query_router`, not at
+The library reads are monkeypatched at `doc_assistant.answer.query_router`, not at
 `doc_assistant.library`: `query_router` binds both names at import time, so patching the source
 module would leave this module's references untouched (the same trap `chat_controller/__init__.py`
 documents for `is_library_query`).
@@ -28,8 +28,8 @@ from datetime import datetime
 
 import pytest
 
+from doc_assistant.answer.query_router import answer_library_query, health_badge, is_library_query
 from doc_assistant.library.models import DocumentSummary, LibrarySummary
-from doc_assistant.query_router import answer_library_query, health_badge, is_library_query
 
 # ============================================================
 # Fixtures
@@ -73,13 +73,13 @@ def library(monkeypatch: pytest.MonkeyPatch):
 
     def configure(docs: list[DocumentSummary], summary: LibrarySummary | None = None) -> None:
         monkeypatch.setattr(
-            "doc_assistant.query_router.list_documents",
+            "doc_assistant.answer.query_router.list_documents",
             lambda health=None, **kw: (
                 [d for d in docs if d.health == health] if health else list(docs)
             ),
         )
         monkeypatch.setattr(
-            "doc_assistant.query_router.library_summary",
+            "doc_assistant.answer.query_router.library_summary",
             lambda: summary if summary is not None else _summary(documents=len(docs)),
         )
 

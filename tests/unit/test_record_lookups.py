@@ -15,9 +15,15 @@ from typing import Any
 import pytest
 import yaml
 
-from doc_assistant import chat_controller, record_lookups
+from doc_assistant import chat_controller
+from doc_assistant.answer import record_lookups
+from doc_assistant.answer.commands import help_message
+from doc_assistant.answer.record_lookups import (
+    RECORDS_NOTE,
+    answer_command,
+    answer_record_question,
+)
 from doc_assistant.chat_controller import ChatController, Result, Session
-from doc_assistant.commands import help_message
 from doc_assistant.db.models import (
     AnswerRecord,
     Concept,
@@ -28,7 +34,6 @@ from doc_assistant.db.models import (
 )
 from doc_assistant.db.session import session_scope
 from doc_assistant.read_surface import get_conversation
-from doc_assistant.record_lookups import RECORDS_NOTE, answer_command, answer_record_question
 
 EVAL = Path(__file__).resolve().parents[1] / "eval"
 

@@ -33,7 +33,7 @@ from anthropic.types import (
 from anthropic.types.raw_message_delta_event import Delta
 from langchain_core.documents import Document
 
-from doc_assistant.pipeline import RAGPipeline, build_chat_model
+from doc_assistant.answer.pipeline import RAGPipeline, build_chat_model
 from doc_assistant.providers import llm
 
 OLDER = [

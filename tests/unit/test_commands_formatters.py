@@ -21,7 +21,7 @@ from datetime import datetime
 
 import pytest
 
-from doc_assistant.commands import (
+from doc_assistant.answer.commands import (
     format_cited_by,
     format_cites_out,
     format_document_details,

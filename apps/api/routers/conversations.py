@@ -134,7 +134,7 @@ def continue_route(request: Request, session_id: str, body: ContinueRequest) -> 
     """*Continue in a new chat* (A8a): set up ``body.session_id`` as continued from this chat,
     with its own mode and folders, carrying this chat's exchanges into the new chat's memory
     when ``carry`` (G3). This chat is not changed. A mode id no mode has is a 404."""
-    from doc_assistant.chat_modes import get_mode
+    from doc_assistant.answer.chat_modes import get_mode
     from doc_assistant.services.chat_setup import continue_chat, describe_setup
     from doc_assistant.services.conversations import get_conversation
 
@@ -186,7 +186,7 @@ def update_conversation_route(session_id: str, body: ConversationMetaUpdate) -> 
     turn yet, its chat mode (A7; ``""`` is the default). Only the fields present in the body
     change; others are left as-is. Idempotent per field. An unknown mode id is a 404, and a mode
     for a chat that has turns a 409 (A8a, G2): both change nothing."""
-    from doc_assistant.chat_modes import ModeNotFound, get_mode, set_conversation_mode
+    from doc_assistant.answer.chat_modes import ModeNotFound, get_mode, set_conversation_mode
     from doc_assistant.services.chat_setup import chat_is_set
     from doc_assistant.services.conversations import set_conversation_meta
 

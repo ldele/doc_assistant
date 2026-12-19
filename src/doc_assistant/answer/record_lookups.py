@@ -22,7 +22,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
-from doc_assistant.query_router import _TOPIC_WORDS, is_library_query, library_lookup
+from doc_assistant.answer.query_router import _TOPIC_WORDS, is_library_query, library_lookup
 from doc_assistant.read_surface import records
 from doc_assistant.read_surface.shapes import DocumentItem, FolderItem, FolderList
 

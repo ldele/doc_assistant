@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from langchain_core.documents import Document
 
-from doc_assistant import pipeline
+from doc_assistant.answer import pipeline
 from doc_assistant.ingest import cache
 
 

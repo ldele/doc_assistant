@@ -679,7 +679,7 @@ def _just_recipes() -> set[str]:
 
 
 #: Backend modules whose strings are shown to the person in a chat reply (KI-83).
-CHAT_REPLY_MODULES = ("src/doc_assistant/commands.py",)
+CHAT_REPLY_MODULES = ("src/doc_assistant/answer/commands.py",)
 
 
 def _python_strings(path: Path) -> list[tuple[int, str]]:

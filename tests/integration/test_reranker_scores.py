@@ -21,7 +21,7 @@ pytest.importorskip("torch")
 def test_reranker_scores_are_sigmoid_bounded():
     from sentence_transformers import CrossEncoder
 
-    from doc_assistant.pipeline import _sigmoid_activation_kwarg
+    from doc_assistant.answer.pipeline import _sigmoid_activation_kwarg
 
     try:
         ce = CrossEncoder("BAAI/bge-reranker-base", **_sigmoid_activation_kwarg())

@@ -201,7 +201,7 @@ def main() -> int:
         print(e)
         return 1
 
-    from doc_assistant.pipeline import RAGPipeline, build_chat_model
+    from doc_assistant.answer.pipeline import RAGPipeline, build_chat_model
 
     print(
         f"Running {len(questions)} question(s): generate {args.provider}/{args.model}, "

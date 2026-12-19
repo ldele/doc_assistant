@@ -1,7 +1,8 @@
 """The chat-mode routes and the conversation routes' mode (A7, `docs/specs/chat-modes.md`).
 
-The API only carries the field: `doc_assistant.chat_modes` owns the logic. A save of flagged text
-is a 200 with warnings; a format error is a 400; a built-in mode is a 409; an unknown id a 404.
+The API only carries the field: `doc_assistant.answer.chat_modes` owns the logic. A save of flagged
+text is a 200 with warnings; a format error is a 400; a built-in mode is a 409; an unknown id a
+404.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import pytest
 from apps.api.main import create_app
 from fastapi.testclient import TestClient
 
-from doc_assistant import chat_modes
+from doc_assistant.answer import chat_modes
 from doc_assistant.db.models import AnswerRecord
 from doc_assistant.db.session import session_scope
 

@@ -19,8 +19,8 @@ import pytest
 from langchain_core.documents import Document
 
 from doc_assistant import app_settings, chat_controller
+from doc_assistant.answer.pipeline import RAGPipeline, build_chat_model
 from doc_assistant.chat_controller import ChatController, Result, Session, Token
-from doc_assistant.pipeline import RAGPipeline, build_chat_model
 from doc_assistant.providers import credentials, providers
 from tests.fixtures.compatible_server import FakeCompatibleServer
 

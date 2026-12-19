@@ -2,7 +2,7 @@
 
 from langchain_core.documents import Document
 
-from doc_assistant.pipeline import build_chat_model, format_citation, format_docs_for_prompt
+from doc_assistant.answer.pipeline import build_chat_model, format_citation, format_docs_for_prompt
 
 
 def test_build_chat_model_local_is_ollama_no_network():
@@ -122,7 +122,7 @@ def test_a_file_name_cannot_break_out_of_its_attribute():
 def test_the_answer_prompt_declares_the_fence():
     """The template names the fence and says what is inside it; prompt_version hashes this text,
     so a change to the fence moves it (S-9, security.md check 8)."""
-    from doc_assistant.prompts import ANSWER_PROMPT
+    from doc_assistant.answer.prompts import ANSWER_PROMPT
 
     text = ANSWER_PROMPT.messages[0].prompt.template
     assert "<source" in text and "</source>" in text

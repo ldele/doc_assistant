@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from apps.api.models.chat import RagOverrides
 
 if TYPE_CHECKING:
-    from doc_assistant.compare import CompareResult, CompareRow, CompareSource
+    from doc_assistant.answer.compare import CompareResult, CompareRow, CompareSource
 
 
 class CompareRequest(BaseModel):

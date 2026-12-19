@@ -41,7 +41,7 @@ def test_a_chat_reply_or_a_ts_string_naming_a_dev_command_fails(
     _fake_tree(
         tmp_path,
         {
-            "src/doc_assistant/commands.py": [
+            "src/doc_assistant/answer/commands.py": [
                 '"""Run `python -m scripts.x` to rebuild (for maintainers)."""',
                 "def reply() -> str:",
                 '    """A docstring may say `python -m scripts.y`."""',
@@ -60,7 +60,7 @@ def test_a_chat_reply_or_a_ts_string_naming_a_dev_command_fails(
     assert check.status == preflight.FAIL
     assert sorted(note.split("  ")[0] for note in check.notes) == [
         "apps/desktop/src/lib/x.ts:2",
-        "src/doc_assistant/commands.py:4",
+        "src/doc_assistant/answer/commands.py:4",
     ]
 
 
@@ -70,7 +70,7 @@ def test_a_script_path_in_a_reply_fails_too(
     _fake_tree(
         tmp_path,
         {
-            "src/doc_assistant/commands.py": [
+            "src/doc_assistant/answer/commands.py": [
                 "def reply() -> str:",
                 '    return "Once `scripts/extract_citations.py --apply` is run, ..."',
             ],
@@ -84,7 +84,7 @@ def test_clean_replies_and_strings_pass(tmp_path: Path, monkeypatch: pytest.Monk
     _fake_tree(
         tmp_path,
         {
-            "src/doc_assistant/commands.py": [
+            "src/doc_assistant/answer/commands.py": [
                 "def reply() -> str:",
                 '    return "In the Library, choose Re-run… → References."',
             ],

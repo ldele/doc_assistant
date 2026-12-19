@@ -17,8 +17,8 @@ def check_with(use_pc: bool):
         if "doc_assistant" in mod:
             del sys.modules[mod]
 
+    from doc_assistant.answer.pipeline import RAGPipeline
     from doc_assistant.config import CHROMA_PATH, PC_CHROMA_PATH, USE_PARENT_CHILD
-    from doc_assistant.pipeline import RAGPipeline
 
     assert use_pc == USE_PARENT_CHILD, f"Config didn't pick up env var: {USE_PARENT_CHILD}"
 

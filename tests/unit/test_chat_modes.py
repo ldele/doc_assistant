@@ -18,9 +18,9 @@ import pytest
 from langchain_core.documents import Document
 from sqlalchemy import select
 
-from doc_assistant import chat_controller, chat_modes
-from doc_assistant.chat_controller import ChatController, RagOverrides, Result, Session, TurnResult
-from doc_assistant.chat_modes import (
+from doc_assistant import chat_controller
+from doc_assistant.answer import chat_modes
+from doc_assistant.answer.chat_modes import (
     BUILT_IN,
     CRITICAL_READING,
     DEFAULT_MODE,
@@ -29,12 +29,13 @@ from doc_assistant.chat_modes import (
     ModeError,
     ModeNotFound,
 )
-from doc_assistant.commands import help_message
+from doc_assistant.answer.commands import help_message
+from doc_assistant.answer.pipeline import fence_passage
+from doc_assistant.answer.prompts import ANSWER_PROMPT, ANSWER_PROMPT_FROZEN
+from doc_assistant.chat_controller import ChatController, RagOverrides, Result, Session, TurnResult
 from doc_assistant.db.models import AnswerRecord, ConversationMeta
 from doc_assistant.db.session import session_scope
 from doc_assistant.integrity.synthesis import _CITATION_RE, audit_citations
-from doc_assistant.pipeline import fence_passage
-from doc_assistant.prompts import ANSWER_PROMPT, ANSWER_PROMPT_FROZEN
 
 # Today's answer prompt, as it read on 24572b4 (before A7), copied here so the default mode is
 # pinned to it byte for byte: a change to either side fails this file.
@@ -390,9 +391,9 @@ def test_the_hash_changes_with_the_mode_and_each_record_names_its_own(temp_db: P
 
 
 def test_the_default_mode_hash_is_todays(temp_db: Path) -> None:
+    from doc_assistant.answer.prompts import REWRITE_PROMPT
     from doc_assistant.chat_controller.controller import turn_template_hash
     from doc_assistant.integrity.provenance import template_hash
-    from doc_assistant.prompts import REWRITE_PROMPT
 
     expected = template_hash(str(ANSWER_PROMPT) + "\n" + str(REWRITE_PROMPT))
     assert turn_template_hash(RESEARCH_ASSISTANT.answer_prompt()) == expected

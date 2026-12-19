@@ -75,7 +75,7 @@ class _Library:
         assert not stats.get("error"), stats
 
     def pipeline(self) -> Any:
-        from doc_assistant.pipeline import RAGPipeline
+        from doc_assistant.answer.pipeline import RAGPipeline
 
         rag = RAGPipeline()
         rag.reranker = _OverlapReranker()  # type: ignore[assignment]
@@ -101,13 +101,15 @@ def library(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[_Librar
     monkeypatch.setattr(config, "CACHE_PATH", cache)
     monkeypatch.setattr(config, "CHROMA_PATH", str(chroma))
     monkeypatch.setattr(config, "PC_CHROMA_PATH", str(pc_chroma))
-    monkeypatch.setattr("doc_assistant.pipeline.CHROMA_PATH", str(chroma))
-    monkeypatch.setattr("doc_assistant.pipeline.PC_CHROMA_PATH", str(pc_chroma))
-    monkeypatch.setattr("doc_assistant.pipeline.USE_MULTI_QUERY", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.CHROMA_PATH", str(chroma))
+    monkeypatch.setattr("doc_assistant.answer.pipeline.PC_CHROMA_PATH", str(pc_chroma))
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_MULTI_QUERY", False)
     fake = DeterministicFakeEmbedding(size=_FAKE_DIM)
     monkeypatch.setattr(ingest, "get_embeddings", lambda name=None: fake)
-    monkeypatch.setattr("doc_assistant.pipeline.get_embeddings", lambda name=None: fake)
-    monkeypatch.setattr("doc_assistant.pipeline.build_chat_model", lambda *_a, **_k: object())
+    monkeypatch.setattr("doc_assistant.answer.pipeline.get_embeddings", lambda name=None: fake)
+    monkeypatch.setattr(
+        "doc_assistant.answer.pipeline.build_chat_model", lambda *_a, **_k: object()
+    )
 
     engine = create_engine(f"sqlite:///{tmp_path / 'library.db'}", future=True)
     Base.metadata.create_all(engine)

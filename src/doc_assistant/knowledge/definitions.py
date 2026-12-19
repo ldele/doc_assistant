@@ -960,8 +960,8 @@ def _read_index(
     from doc_assistant.db.session import session_scope
 
     if index_file is None:
+        from doc_assistant.answer.sparse_index import index_path
         from doc_assistant.config import PC_CHROMA_PATH
-        from doc_assistant.sparse_index import index_path
 
         index_file = index_path(PC_CHROMA_PATH)
     if not index_file.exists():

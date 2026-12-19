@@ -244,8 +244,8 @@ def test_signals_read_the_index_and_offer_what_the_text_says(
     """GET /signals over a real on-disk keyword index: an offer with its sentence and its two
     forms marked, a cited author with an "et al." sentence, and the place a label no sentence
     uses does occur. Read-only, for a term as much as a concept; nothing is stored."""
+    from doc_assistant.answer.sparse_index import SparseIndex
     from doc_assistant.db.models import Document
-    from doc_assistant.sparse_index import SparseIndex
 
     with session_scope() as s:
         s.add(Concept(id="dbs", label="dbs", kind="concept", graph_include=True))
@@ -279,7 +279,7 @@ def test_signals_read_the_index_and_offer_what_the_text_says(
     ]
     index = tmp_path / "sparse_index.sqlite3"
     SparseIndex.build(index, "fp", iter(pages)).close()
-    monkeypatch.setattr("doc_assistant.sparse_index.index_path", lambda _root: index)
+    monkeypatch.setattr("doc_assistant.answer.sparse_index.index_path", lambda _root: index)
 
     body = client.get("/api/concepts/dbs/signals").json()
     assert body["available"] is True and body["silent"] is False
@@ -315,7 +315,7 @@ def test_signals_read_the_index_and_offer_what_the_text_says(
     assert client.get("/api/concepts/field/signals").status_code == 404
 
     monkeypatch.setattr(
-        "doc_assistant.sparse_index.index_path", lambda _root: tmp_path / "absent.sqlite3"
+        "doc_assistant.answer.sparse_index.index_path", lambda _root: tmp_path / "absent.sqlite3"
     )
     missing = client.get("/api/concepts/dbs/signals").json()
     assert missing["available"] is False and missing["offers"] == [] and missing["silent"] is False

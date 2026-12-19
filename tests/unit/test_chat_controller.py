@@ -334,7 +334,7 @@ def test_dispatch_pending_edit_routes_to_adjudication(monkeypatch):
 
 
 def test_dispatch_library_query(monkeypatch, temp_db):
-    from doc_assistant.record_lookups import RecordAnswer
+    from doc_assistant.answer.record_lookups import RecordAnswer
 
     monkeypatch.setattr(
         chat_controller.controller,
@@ -1357,9 +1357,9 @@ def test_controller_adapter_replays_earlier_turns_in_one_fresh_session(monkeypat
 
 
 def test_controller_adapter_library_route(monkeypatch, temp_db):
+    from doc_assistant.answer.record_lookups import RecordAnswer
     from doc_assistant.eval.adapters import controller_adapter
     from doc_assistant.eval.cases import EvalCase
-    from doc_assistant.record_lookups import RecordAnswer
 
     monkeypatch.setattr(
         chat_controller.controller,

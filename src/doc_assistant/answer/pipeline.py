@@ -18,7 +18,9 @@ from langchain_core.retrievers import BaseRetriever
 from pydantic import ConfigDict
 from sentence_transformers import CrossEncoder
 
-from doc_assistant import sparse_index
+from doc_assistant.answer import sparse_index
+from doc_assistant.answer.prompts import ANSWER_PROMPT, MULTI_QUERY_PROMPT, REWRITE_PROMPT
+from doc_assistant.answer.sparse_index import SparseIndex
 from doc_assistant.chroma_read import get_all, iter_pages
 from doc_assistant.config import (
     BM25_WEIGHT,
@@ -34,7 +36,6 @@ from doc_assistant.config import (
     USE_MULTI_QUERY,
     USE_PARENT_CHILD,
 )
-from doc_assistant.prompts import ANSWER_PROMPT, MULTI_QUERY_PROMPT, REWRITE_PROMPT
 from doc_assistant.providers import credentials
 from doc_assistant.providers.embeddings import (
     get_active_model_name,
@@ -42,7 +43,6 @@ from doc_assistant.providers.embeddings import (
     get_embeddings,
 )
 from doc_assistant.providers.llm import content_text, max_tokens_for
-from doc_assistant.sparse_index import SparseIndex
 
 log = structlog.get_logger(__name__)
 

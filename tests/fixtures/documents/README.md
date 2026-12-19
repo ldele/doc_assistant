@@ -1,11 +1,11 @@
 # Extraction fixtures — real documents on disk
 
 Committed document files that the extractors are run against, asserted by
-[`tests/unit/test_extraction_fixtures.py`](../../unit/test_extraction_fixtures.py).
+[`tests/unit/ingest/test_extraction_fixtures.py`](../../unit/ingest/test_extraction_fixtures.py).
 
 ## Why these exist
 
-`tests/unit/test_extractors_formats.py` builds each fixture with the same library that reads it
+`tests/unit/ingest/test_extractors_formats.py` builds each fixture with the same library that reads it
 back. That proves the round-trip and the structure heuristics, and it says in its own docstring
 that it **cannot** prove anything about files produced by anything else.
 

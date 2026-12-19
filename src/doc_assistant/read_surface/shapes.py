@@ -2,8 +2,9 @@
 
 These are what an outside AI program receives once A4 serves them, so they are a promise: a later
 version may add a field, and never removes one or changes what a field means without a new
-``SURFACE_VERSION``. `tests/unit/test_read_surface_shapes.py` holds a snapshot of every field;
-a removed or renamed field fails it.
+``SURFACE_VERSION``. `tests/unit/read_surface/test_read_surface_shapes.py` holds a snapshot of
+every field;
+ a removed or renamed field fails it.
 
 Every item names its source: a document by ``document_id`` (and its title, so a reader need not
 look it up), a passage by ``passage_id`` and page, a conversation by ``conversation_id``, a

@@ -4,7 +4,7 @@ Covers the honesty contract end to end — resolution (S2), the never-fall-back-
 (S3), the untouched unscoped path (S4), the persisted provenance scope (S7), the structured
 answer chip on **both** synthesis paths (S8), and the API round-trip.
 
-The pipeline-level arm filtering lives in ``tests/unit/test_pipeline_scope.py``; here the
+The pipeline-level arm filtering lives in ``tests/unit/answer/test_pipeline_scope.py``; here the
 pipeline is a fake that records the ``scope`` it was handed, so these tests are about the turn,
 the record, and the wire. No models, no LLM, no network.
 """

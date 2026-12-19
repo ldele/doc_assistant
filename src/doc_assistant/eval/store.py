@@ -139,7 +139,8 @@ class Store:
 
         Injected rather than imported, because this module must not reach into app config: the
         harness is designed to be lifted into a standalone repo (ADR-003 Decision 8, pinned by
-        ``tests/unit/test_eval_harness_isolation.py``, which fails on a ``doc_assistant.config``
+        ``tests/unit/eval/test_eval_harness_isolation.py``, which fails on a
+        ``doc_assistant.config``
         import here). In this project, pass
         :func:`doc_assistant.eval.run_settings.run_defining_settings` — **every real runner
         must**, or its runs record only what the caller happened to pass, which is the hole

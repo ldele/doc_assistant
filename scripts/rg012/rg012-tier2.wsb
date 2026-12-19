@@ -20,7 +20,7 @@
   <!-- Runs the gate unattended (added 2026-08-06). The two earlier "LogonCommand never fires"
        failures were NOT Sandbox: rg012-run.ps1 was UTF-8-no-BOM and Windows PowerShell 5.1 read it
        as ANSI, so its non-ASCII characters broke parsing before anything logged. The script is
-       ASCII-only now, and tests/unit/test_rg012_harness.py fails the suite if that ever changes.
+       ASCII-only now, and tests/unit/repo/test_rg012_harness.py fails the suite if that ever changes.
        -File (not -Command) so quoting cannot be reinterpreted; the script writes its own run
        directory to the read-write out\ mapping, which is the only channel back to the host. -->
   <LogonCommand>

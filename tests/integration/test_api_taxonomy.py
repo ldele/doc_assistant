@@ -2,7 +2,8 @@
 
 Drive the read + write endpoints over a temp DB through ``create_app`` with a fake controller — no
 model load, no network, no LLM. The write seam's invariants (cycle rejection, domain-only document
-attach) are unit-tested in ``tests/unit/test_taxonomy.py``; here we prove the HTTP status mapping.
+attach) are unit-tested in ``tests/unit/knowledge/test_taxonomy.py``; here we prove the HTTP status
+mapping.
 """
 
 from __future__ import annotations

@@ -1,8 +1,9 @@
 """The library summary routes (ROADMAP 112), over the wire.
 
 `GET /api/library/summary` and the document list's `issue` filter that *Show the N* opens. The
-counts themselves are `tests/unit/test_library_summary.py`'s; this file checks what the HTTP layer
-adds: status codes, the session's last run, and that the wire carries UTC timestamps.
+counts themselves are `tests/unit/library/test_library_summary.py`'s; this file checks what the
+HTTP layer
+ adds: status codes, the session's last run, and that the wire carries UTC timestamps.
 """
 
 from __future__ import annotations

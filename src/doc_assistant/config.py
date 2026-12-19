@@ -192,7 +192,7 @@ PDF_EXTRACTOR = os.getenv("PDF_EXTRACTOR", "pymupdf")
 MAX_INGEST_FILE_BYTES = int(os.getenv("DOC_MAX_INGEST_BYTES", str(1 << 30)))
 # What an EPUB/DOCX/ODT says it expands to. CPython's zipfile truncates every entry at its declared
 # size, so the declared total bounds what ebooklib, python-docx and odfpy can decompress even when
-# an archive lies — `tests/unit/test_ingest_size_caps.py` pins that assumption.
+# an archive lies — `tests/unit/ingest/test_ingest_size_caps.py` pins that assumption.
 MAX_ARCHIVE_EXPANDED_BYTES = int(os.getenv("DOC_MAX_ARCHIVE_BYTES", str(1 << 30)))
 # Deflate cannot compress real data past ~1032:1 — that ceiling is reached only by a constant byte
 # stream — so an entry claiming 1000:1 or more is the shape of a zip bomb, not of a document.

@@ -314,7 +314,7 @@ carries 18 `collection: demo` papers (the arXiv subset of the rumoured
 `download_corpus --demo` — a bigger corpus for *exploring the app*, never for benchmarking. Extra
 corpus documents are retrieval distractors that change benchmark difficulty, so a run taken with
 demo papers in the index is **not comparable** to the committed baselines: benchmark on the eval
-10 alone. A guard test (`tests/unit/test_download_corpus_selection.py`) pins the default download
+10 alone. A guard test (`tests/unit/repo/test_download_corpus_selection.py`) pins the default download
 selection to exactly those 10.
 
 > New result? Record the baseline in [`tests/eval/baselines/`](../tests/eval/baselines/) (the

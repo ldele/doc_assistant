@@ -3,7 +3,7 @@
 
 # Binary test fixtures. `* text=auto` decides by heuristic; an EPUB is a zip, and a zip that
 # gets line-ending normalisation is an unreadable file. Stated explicitly rather than trusted
-# to detection (tests/unit/test_extraction_fixtures.py asserts the container still starts PK).
+# to detection (tests/unit/ingest/test_extraction_fixtures.py asserts the container still starts PK).
 *.epub binary
 
 # cpc ADR-063: two branches that each add an entry at the top of a newest-first log conflict

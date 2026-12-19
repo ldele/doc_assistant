@@ -1,8 +1,10 @@
 """The extraction-record route (0.9.0), over the wire.
 
 `GET /api/library/documents/{id}/extraction-record`. What the record says is
-`tests/unit/test_extraction_record.py`'s; this file checks what the HTTP layer adds: the 404, the
-null record of a document never recorded, and that a written record validates against the model.
+`tests/unit/ingest/test_extraction_record.py`'s; this file checks what the HTTP layer adds: the
+404, the
+ null record of a document never recorded, and that a written record validates against the
+model.
 """
 
 from __future__ import annotations

@@ -3,7 +3,7 @@
 //
 // Kept deliberately identical to the backend's `synthesis._CITATION_TOKEN_RE` /
 // `cited_source_numbers`. Both are pinned by ONE fixture, `tests/fixtures/citation_vectors.json`,
-// read by `citations.test.ts` here and by `tests/unit/test_synthesis.py` there — so a change made
+// read by `citations.test.ts` here and by `tests/unit/integrity/test_synthesis.py` there — so a change made
 // on one side and not the other fails that side's suite.
 //
 // Why the tolerance exists (2026-07-14): the prompt documents bare `[n]`, but models emit

@@ -1,7 +1,7 @@
 # RG-012 Tier-2 - install Provenote on a clean, Python-free Windows box and drive three turns.
 # ASCII ONLY on purpose: Windows PowerShell 5.1 reads a UTF-8-no-BOM file as ANSI, so any non-ASCII
 # character (em-dash, arrow, curly quote) corrupts string literals and the whole file fails to parse.
-# tests/unit/test_rg012_harness.py fails the suite if a non-ASCII byte gets in.
+# tests/unit/repo/test_rg012_harness.py fails the suite if a non-ASCII byte gets in.
 #
 # Tracked in the repo since 2026-09-16 (it lived only in C:\rg012-host\script before, where no diff
 # review or test could see a change to the ship gate). scripts/rg012/rg012-tier2.wsb maps THIS folder

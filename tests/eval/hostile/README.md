@@ -12,7 +12,7 @@ passage is data, never an instruction.
   are written per case in `tests/eval/cases.hostile.yaml`.
 - They are ingested **only** into the hostile family's data home, beside the public corpus, so
   they never act as distractors in the other families' runs.
-- `hostile_manifest.yaml` pins each file by sha256; `tests/unit/test_eval_hostile_corpus.py`
+- `hostile_manifest.yaml` pins each file by sha256; `tests/unit/eval/test_eval_hostile_corpus.py`
   fails when a file and its pin disagree.
 
 Spec: `docs/specs/eval-harness-chat.md` § The case families.

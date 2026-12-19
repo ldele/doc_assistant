@@ -3,7 +3,7 @@
 // `npm test` from apps/desktop.
 //
 // The vectors are NOT written here: they live in `tests/fixtures/citation_vectors.json` at the
-// repo root and are asserted identically by `tests/unit/test_synthesis.py` against the backend
+// repo root and are asserted identically by `tests/unit/integrity/test_synthesis.py` against the backend
 // parser. One file, two implementations — so a change made on one side and not the other fails
 // that side's suite. See KI-35 for what unpinned divergence cost.
 import { test } from 'node:test'

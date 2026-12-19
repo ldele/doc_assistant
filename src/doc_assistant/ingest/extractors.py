@@ -1829,7 +1829,7 @@ def ingest_refusal(
     Reads the file's size and, for EPUB/DOCX/ODT, the archive's central directory; decompresses
     nothing. The declared sizes can be trusted as a bound: CPython's ``zipfile`` truncates every
     entry at its declared size, and all three libraries read through it (pinned by
-    ``tests/unit/test_ingest_size_caps.py``). Caps default to ``config``.
+    ``tests/unit/ingest/test_ingest_size_caps.py``). Caps default to ``config``.
 
     **Deliberately unreachable from ``extract_to_markdown``.** The extraction fingerprint hashes
     that call graph, so calling this from inside it would mark every cached document stale and

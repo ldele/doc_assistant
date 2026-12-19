@@ -59,7 +59,7 @@ _TABLE_LABEL = re.compile(r"(?i)table\s*((?-i:[IVXL]+)|[A-Z]?\.?\d+)")
 
 
 # ============================================================
-# Pure flags over text (tested in tests/unit/test_extraction_report.py)
+# Pure flags over text (tested in tests/unit/ingest/test_extraction_report.py)
 # ============================================================
 
 

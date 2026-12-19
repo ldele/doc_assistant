@@ -1,10 +1,13 @@
 """Integration tests for the definitions router (ADR-053, ROADMAP 93 slice a).
 
 The rules live in ``knowledge.definitions`` and are unit-tested in
-``tests/unit/test_definitions.py``; here the HTTP side: every mutation answers with the refreshed
-candidates, a candidate from another concept is a 404 rather than a silent write, and the
-vocabulary search reaches concepts the graph does not show. Temp DB, fake controller — no model
-load, no vector store, no network.
+``tests/unit/knowledge/test_definitions.py``; here the HTTP side: every mutation answers with the
+refreshed
+ candidates, a candidate from another concept is a 404 rather than a silent write, and
+the
+ vocabulary search reaches concepts the graph does not show. Temp DB, fake controller — no
+model
+ load, no vector store, no network.
 """
 
 from __future__ import annotations

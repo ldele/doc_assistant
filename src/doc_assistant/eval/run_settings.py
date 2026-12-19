@@ -8,7 +8,7 @@ persisted through that store records them in ``config_json``.
 **It is injected, not imported by the store, and that is deliberate.** This module reaches into
 :mod:`doc_assistant.config`, and ``doc_assistant.eval`` must import no app wiring — the harness
 is designed to be lifted into a standalone repo (ADR-003 Decision 8, pinned by
-``tests/unit/test_eval_harness_isolation.py``). So the coupling lives here, at the project's
+``tests/unit/eval/test_eval_harness_isolation.py``). So the coupling lives here, at the project's
 edge of the harness, and a lifted copy simply drops this file. The cost is that a new runner
 must remember the argument; ``scripts/CLAUDE.md`` carries that rule.
 

@@ -4,7 +4,7 @@ The caption pairer (``pair_caption``), the ADR-1 region chooser
 (``select_region_bboxes``) and the path builder (``figure_image_path``) are
 exercised directly with synthetic geometry — no PDF, no DB. The impure
 boundary (``detect_figure_regions`` / ``render_region`` / the CLI) is covered
-by ``tests/integration/test_figures_extract.py``.
+by ``tests/integration/ingest/test_figures_extract.py``.
 """
 
 from __future__ import annotations

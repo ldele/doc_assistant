@@ -123,7 +123,7 @@ SQLITE_URL = f"sqlite:///{SQLITE_PATH}"
 # sha256/size pin, so the library can be re-downloaded on another machine (a
 # private mirror of the public-corpus flow). Gitignored: the library is mostly
 # copyrighted, so the manifest is shared out-of-band, never committed. Built by
-# `doc_assistant.sources_manifest` (CLI: `scripts/sync_sources.py`).
+# `doc_assistant.ingest.sources_manifest` (CLI: `scripts/sync_sources.py`).
 SOURCES_MANIFEST = DATA_PATH / "sources_manifest.yaml"
 
 # Conversation + debug exports (markdown transcripts, dev bundles, per-turn JSONL

@@ -19,11 +19,12 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
-from doc_assistant import config, ingest, metadata_enrich
+from doc_assistant import config, ingest
 from doc_assistant.adapters.catalogue import ExternalDocument, record_external
 from doc_assistant.db.models import Base
 from doc_assistant.db.models import Document as DBDocument
 from doc_assistant.db.session import session_scope
+from doc_assistant.ingest import metadata_enrich
 
 _PAPER = """## **A Test Paper Title**
 

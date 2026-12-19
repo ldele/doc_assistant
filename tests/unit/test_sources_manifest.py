@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from doc_assistant.sources_manifest import (
+from doc_assistant.ingest.sources_manifest import (
     SourceEntry,
     enrich_with_public_corpus,
     entry_from_dict,

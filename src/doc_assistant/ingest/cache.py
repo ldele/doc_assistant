@@ -24,8 +24,8 @@ from typing import Any
 import structlog
 
 from doc_assistant import config
-from doc_assistant.extractors import IngestRefusedError, extract_to_markdown, ingest_refusal
-from doc_assistant.fsutil import atomic_write_text
+from doc_assistant.ingest.extractors import IngestRefusedError, extract_to_markdown, ingest_refusal
+from doc_assistant.ingest.fsutil import atomic_write_text
 
 log = structlog.get_logger(__name__)
 
@@ -170,7 +170,7 @@ def _extraction_closure(
     blanket ``except`` turned it into the whole-module fingerprint: a silent, corpus-wide
     re-extraction (61 min for 97 documents; ~55 h projected at 10,000) triggered by a rename.
     """
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     functions: dict[str, Any] = {}
     constants: set[str] = set()
@@ -293,7 +293,7 @@ def _whole_module_fingerprint() -> str:
 
     The safe answer whenever per-format scoping cannot be trusted.
     """
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     h = hashlib.sha256()
     h.update(str(_EXTRACTION_VERSION).encode())
@@ -350,7 +350,7 @@ def extraction_fingerprint(suffix: str | None = None) -> str:
 
     Cached per suffix: it is asked once per document and cannot change mid-run.
     """
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     try:
         # By the name each function is **bound to on the module**, never by its ``__name__``.
@@ -533,7 +533,7 @@ def rejoin_overrides(original: Path) -> tuple[frozenset[str], dict[str, str]]:
     candidates = [e for e in entries if e.get("size") == size]
     if not candidates:
         return frozenset(), {}
-    from doc_assistant.sources_manifest import sha256_file
+    from doc_assistant.ingest.sources_manifest import sha256_file
 
     digest = sha256_file(original)
     keep: set[str] = set()

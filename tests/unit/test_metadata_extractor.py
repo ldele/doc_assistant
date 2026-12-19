@@ -2,7 +2,7 @@
 
 import pytest
 
-from doc_assistant.metadata_extractor import (
+from doc_assistant.ingest.metadata_extractor import (
     _arxiv_year_from_filename,
     _clean_markdown,
     _extract_doi,
@@ -411,7 +411,7 @@ def test_filename_year_fills_in_but_never_overrides_the_document():
 
 def test_arxiv_id_in_a_filename_is_not_a_year():
     """`1904.01169v3.pdf` is arXiv 2019, not the year 1904 — the arXiv tier owns that filename."""
-    from doc_assistant.metadata_extractor import _year_from_filename
+    from doc_assistant.ingest.metadata_extractor import _year_from_filename
 
     assert _year_from_filename("1904.01169v3.pdf") is None
     assert _arxiv_year_from_filename("1904.01169v3.pdf") == 2019
@@ -524,7 +524,7 @@ def test_a_journal_name_is_not_prose(name: str):
 def test_journal_citation_heading_is_skipped_case_insensitively():
     """The skip rule was dead code: `_is_skippable_heading` lowercases, `_JOURNAL_HEADER` was
     anchored on `^[A-Z]`. Only the (now removed) H1-over-H2 preference was hiding it."""
-    from doc_assistant.metadata_extractor import _is_skippable_heading
+    from doc_assistant.ingest.metadata_extractor import _is_skippable_heading
 
     assert _is_skippable_heading("J. Physiol. (1952) 117, 500-544")
     assert not _is_skippable_heading("Dense Passage Retrieval for Open-Domain Question Answering")
@@ -680,7 +680,7 @@ def test_a_year_the_head_states_is_not_overridden_by_the_text():
 
 def test_a_hyphen_moved_to_the_front_of_the_title_goes_back() -> None:
     """KI-110: `reranking_bert_nogueira_2019.pdf` reads `## - PASSAGE RE RANKING WITH BERT`."""
-    from doc_assistant.metadata_extractor import extract_metadata
+    from doc_assistant.ingest.metadata_extractor import extract_metadata
 
     body = "We use BERT for passage re-ranking. Re-ranking is the second stage.\n"
     md = "## - PASSAGE RE RANKING WITH BERT \n\n## **Rodrigo Nogueira**\n\n" + body

@@ -98,7 +98,7 @@ def test_a_pdf_whose_size_matches_no_entry_is_never_hashed(
     def _no_hashing(path: Path) -> str:
         raise AssertionError(f"hashed {path.name}")
 
-    monkeypatch.setattr("doc_assistant.sources_manifest.sha256_file", _no_hashing)
+    monkeypatch.setattr("doc_assistant.ingest.sources_manifest.sha256_file", _no_hashing)
     assert rejoin_ignore_entries(other) == frozenset()
 
 

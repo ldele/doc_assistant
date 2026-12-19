@@ -138,7 +138,7 @@ def test_a_docx_table_with_a_long_cell_is_a_grid_only_when_three_columns_wide(
     """ADR-072 point 3: a label beside a paragraph stays text; a wider table keeps its columns."""
     from docx import Document as DocxDocument
 
-    from doc_assistant.extractors import extract_docx
+    from doc_assistant.ingest.extractors import extract_docx
 
     doc = DocxDocument()
     grid = doc.add_table(rows=3, cols=cols)

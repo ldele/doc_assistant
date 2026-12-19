@@ -56,7 +56,7 @@ def _seed_doc(filename: str, *, title: str | None = None) -> str:
 
 def _fake_corpus(doc_id: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "doc_assistant.metadata_enrich.load_document_texts",
+        "doc_assistant.ingest.metadata_enrich.load_document_texts",
         lambda ids=None: [(doc_id, "paper.pdf", _MD)],
     )
 
@@ -69,7 +69,7 @@ def _row_meta(doc_id: str) -> tuple[str | None, str | None, int | None, str | No
 
 
 def test_apply_populates_null_fields(temp_db: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    from doc_assistant.metadata_enrich import enrich_metadata
+    from doc_assistant.ingest.metadata_enrich import enrich_metadata
 
     doc_id = _seed_doc("paper.pdf")
     _fake_corpus(doc_id, monkeypatch)
@@ -86,7 +86,7 @@ def test_apply_populates_null_fields(temp_db: None, monkeypatch: pytest.MonkeyPa
 
 
 def test_dry_run_writes_nothing(temp_db: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    from doc_assistant.metadata_enrich import enrich_metadata
+    from doc_assistant.ingest.metadata_enrich import enrich_metadata
 
     doc_id = _seed_doc("paper.pdf")
     _fake_corpus(doc_id, monkeypatch)
@@ -100,7 +100,7 @@ def test_dry_run_writes_nothing(temp_db: None, monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_idempotent_keeps_existing_title(temp_db: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    from doc_assistant.metadata_enrich import enrich_metadata
+    from doc_assistant.ingest.metadata_enrich import enrich_metadata
 
     doc_id = _seed_doc("paper.pdf", title="Human-Curated Title")
     _fake_corpus(doc_id, monkeypatch)
@@ -115,7 +115,7 @@ def test_idempotent_keeps_existing_title(temp_db: None, monkeypatch: pytest.Monk
 
 
 def test_force_overwrites_existing_title(temp_db: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    from doc_assistant.metadata_enrich import enrich_metadata
+    from doc_assistant.ingest.metadata_enrich import enrich_metadata
 
     doc_id = _seed_doc("paper.pdf", title="Stale Title")
     _fake_corpus(doc_id, monkeypatch)

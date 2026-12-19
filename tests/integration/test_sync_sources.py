@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant import sources_manifest as sm
+from doc_assistant.ingest import sources_manifest as sm
 
 
 def _write(path: Path, data: bytes) -> None:

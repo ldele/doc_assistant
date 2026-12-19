@@ -40,7 +40,7 @@ from doc_assistant.embeddings import (
     get_collection_name,
     get_embeddings,
 )
-from doc_assistant.extractors import IngestRefusedError, extractor_name, is_supported
+from doc_assistant.ingest.extractors import IngestRefusedError, extractor_name, is_supported
 
 from .cache import doc_hash, get_cache_path, is_cache_fresh, load_or_extract
 from .chunking import (
@@ -265,7 +265,7 @@ def process_document(
         page_count = max(pages) if pages else None
 
         # Compute health classification
-        from doc_assistant.health import classify_document_health
+        from doc_assistant.ingest.health import classify_document_health
 
         signals = compute_health_signals(documents, text)
         health = classify_document_health(
@@ -846,7 +846,7 @@ def _fill_missing_metadata(produced: set[str]) -> None:
     if not produced:
         return
     try:
-        from doc_assistant.metadata_enrich import fill_missing_metadata
+        from doc_assistant.ingest.metadata_enrich import fill_missing_metadata
 
         with session_scope() as session:
             ids = [

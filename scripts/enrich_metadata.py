@@ -22,7 +22,7 @@ from sqlalchemy import select
 
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
-from doc_assistant.metadata_enrich import MetadataEnrichmentResult, enrich_metadata
+from doc_assistant.ingest.metadata_enrich import MetadataEnrichmentResult, enrich_metadata
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

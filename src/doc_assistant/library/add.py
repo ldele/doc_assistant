@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import structlog
 
 from doc_assistant import config
-from doc_assistant.extractors import SUPPORTED_EXTENSIONS, get_format_status
+from doc_assistant.ingest.extractors import SUPPORTED_EXTENSIONS, get_format_status
 
 if TYPE_CHECKING:  # import cost only — the ORM session is a type here, never constructed
     from datetime import datetime

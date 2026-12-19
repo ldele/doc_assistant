@@ -28,8 +28,8 @@ from sqlalchemy.orm import Session
 
 from doc_assistant.db.models import LIBRARY_ROOT_ID, SourceFile, SourceRoot, _utcnow
 from doc_assistant.db.models import Document as DBDocument
-from doc_assistant.extractors import SUPPORTED_EXTENSIONS, is_supported
 from doc_assistant.ingest.cache import get_cache_path, is_cache_fresh
+from doc_assistant.ingest.extractors import SUPPORTED_EXTENSIONS, is_supported
 
 log = structlog.get_logger(__name__)
 

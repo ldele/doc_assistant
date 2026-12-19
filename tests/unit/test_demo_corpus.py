@@ -97,7 +97,7 @@ def test_incomplete_pin_is_skipped_not_guessed(tmp_path: Path) -> None:
 
 
 def _pin_for(path: Path, name: str = "pinned.pdf") -> SourcePin:
-    from doc_assistant.sources_manifest import sha256_file
+    from doc_assistant.ingest.sources_manifest import sha256_file
 
     return SourcePin(name, sha256_file(path), path.stat().st_size)
 

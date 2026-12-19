@@ -35,14 +35,14 @@ def logs(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     import apps.api.host_guard
 
     import doc_assistant.checks.stored_paths
-    import doc_assistant.extractors
+    import doc_assistant.ingest.extractors
     import doc_assistant.library.add
     import doc_assistant.pipeline
 
     recorder = _Recorder()
     for module in (
         apps.api.host_guard,
-        doc_assistant.extractors,
+        doc_assistant.ingest.extractors,
         doc_assistant.library.add,
         doc_assistant.pipeline,
         doc_assistant.checks.stored_paths,
@@ -91,7 +91,7 @@ def test_a_refused_stored_path_is_logged(
 
 
 def test_an_ingest_cap_hit_is_logged(tmp_path: Path, logs: list[dict[str, Any]]) -> None:
-    from doc_assistant.extractors import ingest_refusal
+    from doc_assistant.ingest.extractors import ingest_refusal
 
     big = tmp_path / "big.md"
     big.write_text("x" * 2048, encoding="utf-8")

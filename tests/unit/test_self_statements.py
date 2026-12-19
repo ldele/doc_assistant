@@ -7,8 +7,8 @@ document a year or a DOI is usually a cited work's.
 
 from __future__ import annotations
 
-from doc_assistant.metadata_extractor import extract_metadata
-from doc_assistant.self_statements import (
+from doc_assistant.ingest.metadata_extractor import extract_metadata
+from doc_assistant.ingest.self_statements import (
     cited_names,
     family,
     record_year,

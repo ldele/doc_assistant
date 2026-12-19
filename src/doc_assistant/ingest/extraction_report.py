@@ -178,8 +178,8 @@ def _timed(report: DocumentReport, name: str, fn: Callable[[], T]) -> T | None:
 def read_text(path: Path) -> tuple[str, str]:
     """The document's markdown and where it came from, writing nothing: a fresh cache is read,
     anything else is extracted in memory with the document's own spacing choices (ADR-056)."""
-    from doc_assistant.extractors import extract_to_markdown
     from doc_assistant.ingest.cache import get_cache_path, is_cache_fresh, rejoin_overrides
+    from doc_assistant.ingest.extractors import extract_to_markdown
 
     cached = get_cache_path(path)
     if is_cache_fresh(path, cached):
@@ -227,7 +227,7 @@ def report_document(
 ) -> DocumentReport:
     """Run every fast-track pass on one document, read-only, and flag what looks wrong."""
     from doc_assistant.ingest import citations, figures, tables
-    from doc_assistant.metadata_extractor import _reads_as_prose, extract_metadata
+    from doc_assistant.ingest.metadata_extractor import _reads_as_prose, extract_metadata
 
     suffix = path.suffix.lower()
     rep = DocumentReport(path=str(path), name=path.name, format=suffix.lstrip("."))

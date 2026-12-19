@@ -16,9 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant import config, extractors
-from doc_assistant.extractors import IngestRefusedError, get_format_status, ingest_refusal
-from doc_assistant.ingest import cache
+from doc_assistant import config
+from doc_assistant.ingest import cache, extractors
+from doc_assistant.ingest.extractors import IngestRefusedError, get_format_status, ingest_refusal
 from tests.unit.test_extractors_formats import _write_docx, _write_epub, _write_odt
 
 MiB = 1 << 20

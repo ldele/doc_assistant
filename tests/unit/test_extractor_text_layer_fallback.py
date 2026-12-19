@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from doc_assistant.extractors import (
+from doc_assistant.ingest.extractors import (
     _TEXT_LAYER_KEPT_MIN,
     _recover_lost_page,
     _substantive_len,

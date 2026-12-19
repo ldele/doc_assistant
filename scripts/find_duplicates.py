@@ -31,8 +31,8 @@ from sqlalchemy import select
 from doc_assistant.config import DOCS_PATH
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
-from doc_assistant.extractors import is_supported
 from doc_assistant.ingest import get_cache_path, is_cache_fresh
+from doc_assistant.ingest.extractors import is_supported
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

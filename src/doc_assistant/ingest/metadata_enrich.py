@@ -26,8 +26,8 @@ from typing import TYPE_CHECKING
 
 import structlog
 
+from doc_assistant.ingest.metadata_extractor import DocMetadata, extract_metadata
 from doc_assistant.knowledge.keywords import load_document_texts
-from doc_assistant.metadata_extractor import DocMetadata, extract_metadata
 
 if TYPE_CHECKING:
     from doc_assistant.db.models import Document

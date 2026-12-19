@@ -23,6 +23,7 @@ import doc_assistant.db.session as session_mod
 from doc_assistant import app_settings
 from doc_assistant.db.models import Base, Document
 from doc_assistant.db.session import session_scope
+from doc_assistant.ingest.sources_manifest import sha256_file
 from doc_assistant.ingest.store import get_document_row_hashes
 from doc_assistant.library import (
     delete_folder,
@@ -31,7 +32,6 @@ from doc_assistant.library import (
     remove_documents_from_folder,
     rename_folder,
 )
-from doc_assistant.sources_manifest import sha256_file
 
 _DEMO_BYTES = b"%PDF-1.4 pretend this is alexnet"
 _OTHER_BYTES = b"%PDF-1.4 a private paper of my own"

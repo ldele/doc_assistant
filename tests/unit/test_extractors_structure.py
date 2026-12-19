@@ -13,7 +13,7 @@ from __future__ import annotations
 import zipfile
 from pathlib import Path
 
-from doc_assistant.extractors import (
+from doc_assistant.ingest.extractors import (
     STYLED_HEADING_MAX_WORDS,
     extract_docx,
     extract_epub,
@@ -600,7 +600,7 @@ def test_epub_keeps_a_list_of_web_links(tmp_path: Path) -> None:
 
 
 def test_links_into_the_book_read_relative_to_the_document() -> None:
-    from doc_assistant.extractors import _links_into_the_book
+    from doc_assistant.ingest.extractors import _links_into_the_book
 
     docs = {"OEBPS/c1.xhtml", "OEBPS/text/c2.xhtml"}
     assert _links_into_the_book("#top", "OEBPS/c1.xhtml", docs)

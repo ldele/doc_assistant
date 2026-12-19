@@ -12,7 +12,7 @@ import math
 import numpy as np
 import pytest
 
-from doc_assistant.doc_vectors import (
+from doc_assistant.ingest.doc_vectors import (
     DEFAULT_THRESHOLD,
     DEFAULT_TOP_K,
     SimilarityEdge,

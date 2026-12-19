@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 
 from doc_assistant.db.models import Document, DocumentMeta, ExtractionRecord
 from doc_assistant.db.session import session_scope
-from doc_assistant.self_statements import self_statements
+from doc_assistant.ingest.self_statements import self_statements
 
 log = structlog.get_logger(__name__)
 
@@ -407,7 +407,7 @@ def _w_title_is_boilerplate(r: dict[str, Any]) -> str | None:
     """The machine's title is page text the extractor never takes as a title (a banner, a heading
     such as *Disclaimer*, a lead-in ending in a colon): left by an older extractor or a catalogue,
     since indexing fills a blank title and never replaces one. A typed title is not checked."""
-    from doc_assistant.metadata_extractor import is_boilerplate_title
+    from doc_assistant.ingest.metadata_extractor import is_boilerplate_title
 
     title = r.get("document_title")
     if not title or not is_boilerplate_title(title):

@@ -22,7 +22,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
-import doc_assistant.doc_vectors as dv
+import doc_assistant.ingest.doc_vectors as dv
 from doc_assistant.db.models import Base, Document
 from doc_assistant.db.session import session_scope
 

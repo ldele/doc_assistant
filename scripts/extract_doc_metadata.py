@@ -22,8 +22,8 @@ from sqlalchemy import select, update
 from doc_assistant.config import CACHE_PATH, DOCS_PATH
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
+from doc_assistant.ingest.metadata_extractor import DocMetadata, extract_metadata
 from doc_assistant.library.documents import DocumentPrefixError, resolve_document_prefix
-from doc_assistant.metadata_extractor import DocMetadata, extract_metadata
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

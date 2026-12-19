@@ -15,7 +15,8 @@ from pathlib import Path
 import pymupdf
 import pytest
 
-from doc_assistant.extractors import (
+from doc_assistant.ingest.cache import locate_spacing_runs
+from doc_assistant.ingest.extractors import (
     KEEP_ALL_SPACED,
     apply_letter_spacing,
     close_letter_spacing,
@@ -23,7 +24,6 @@ from doc_assistant.extractors import (
     letter_spacing_page_joins,
     user_spacing_is_valid,
 )
-from doc_assistant.ingest.cache import locate_spacing_runs
 
 SIZE = 10.0
 FONT = pymupdf.Font("helv")
@@ -414,7 +414,7 @@ def test_a_page_whose_glyphs_cannot_be_read_still_extracts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A repair that failed the document would be worse than the spacing it repairs."""
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     def _broken(page: object) -> list:
         raise RuntimeError("a font PyMuPDF cannot read")
@@ -458,7 +458,7 @@ def test_a_change_to_the_rule_re_extracts_pdfs_and_nothing_else(
 ) -> None:
     """KI-40: the rule lives in `extractors`, so the fingerprint walk sees its code and its
     constants. A rule kept in another module would change without re-extracting anything."""
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     before = {s: _fingerprint(s) for s in (".pdf", ".epub", ".html")}
     monkeypatch.setattr(extractors, name, value)
@@ -471,7 +471,7 @@ def test_no_constant_in_the_pdf_fingerprint_depends_on_the_hash_seed() -> None:
     """The fingerprint hashes each constant's repr. A set's repr order changes with the hash seed,
     so a set (or a dict) among them would make every cache read stale in the next process: that
     is why `_CLOSING_MARKS` is a string."""
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
     from doc_assistant.ingest.cache import _extraction_closure
 
     _, constants, _ = _extraction_closure(frozenset(), ("extract_pdf_pymupdf",))

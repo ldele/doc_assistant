@@ -28,7 +28,7 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant.extractors import (
+from doc_assistant.ingest.extractors import (
     extract_docx,
     extract_epub,
     extract_html,
@@ -248,8 +248,7 @@ def test_a_docx_table_longer_than_a_passage_is_cut_into_row_groups(tmp_path: Pat
 
 def test_docx_table_limits_match_the_pdf_table_finder() -> None:
     """The DOCX reader repeats the PDF finder's limits (``ingest`` imports ``extractors``)."""
-    from doc_assistant import extractors
-    from doc_assistant.ingest import tables
+    from doc_assistant.ingest import extractors, tables
 
     assert extractors.DOCX_TABLE_MIN_ROWS == tables.MIN_ROWS
     assert extractors.DOCX_TABLE_MIN_COLS == tables.MIN_COLS
@@ -521,7 +520,7 @@ def test_every_supported_format_names_its_extractor():
     """
     from pathlib import Path
 
-    from doc_assistant.extractors import SUPPORTED_EXTENSIONS, extractor_name
+    from doc_assistant.ingest.extractors import SUPPORTED_EXTENSIONS, extractor_name
 
     unnamed = [ext for ext in SUPPORTED_EXTENSIONS if extractor_name(Path(f"x{ext}")) == "unknown"]
     assert unnamed == [], f"supported formats with no recorded extractor: {sorted(unnamed)}"
@@ -531,7 +530,7 @@ def test_extractor_name_follows_the_dispatch_branch():
     """Provenance follows the same branch extraction does — PDFs by config, the rest by suffix."""
     from pathlib import Path
 
-    from doc_assistant.extractors import extractor_name
+    from doc_assistant.ingest.extractors import extractor_name
 
     assert extractor_name(Path("paper.pdf"), pdf_extractor="pymupdf") == "pymupdf"
     # The one that filed KI-53: an EPUB and an HTML file both recorded `pymupdf`.
@@ -564,7 +563,7 @@ def _assert_comment_is_text(md: str, heading: str) -> None:
 
 
 def test_the_escape_touches_only_a_mark_that_opens_a_line() -> None:
-    from doc_assistant.extractors import _escape_body_hashes
+    from doc_assistant.ingest.extractors import _escape_body_hashes
 
     text = "# a\n  ## b\nissue #3 and # c\n#tag\n####### seven\n#"
     assert _escape_body_hashes(text) == "\\# a\n  \\## b\nissue #3 and # c\n#tag\n####### seven\n#"

@@ -42,7 +42,7 @@ import structlog
 import yaml  # type: ignore[import-untyped]
 
 from doc_assistant import config
-from doc_assistant.extractors import is_supported
+from doc_assistant.ingest.extractors import is_supported
 
 log = structlog.get_logger(__name__)
 

@@ -30,7 +30,7 @@ from pathlib import Path
 
 import structlog
 
-from doc_assistant.extractors import is_supported
+from doc_assistant.ingest.extractors import is_supported
 
 from .catalogue import CatalogueUnavailable, ExternalDocument, ExternalScan
 

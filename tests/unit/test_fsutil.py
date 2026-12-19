@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant.fsutil import atomic_write_text
+from doc_assistant.ingest.fsutil import atomic_write_text
 
 
 def test_writes_new_file(tmp_path: Path) -> None:
@@ -51,7 +51,7 @@ def test_failure_keeps_original_and_cleans_temp(
     def boom(src: object, dst: object) -> None:
         raise OSError("simulated crash during replace")
 
-    monkeypatch.setattr("doc_assistant.fsutil.os.replace", boom)
+    monkeypatch.setattr("doc_assistant.ingest.fsutil.os.replace", boom)
 
     with pytest.raises(OSError, match="simulated crash"):
         atomic_write_text(target, "NEW — must not land")

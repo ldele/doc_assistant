@@ -15,8 +15,8 @@ from pathlib import Path
 import pymupdf
 import pytest
 
-from doc_assistant import extractors
-from doc_assistant.extractors import (
+from doc_assistant.ingest import extractors
+from doc_assistant.ingest.extractors import (
     _ocr_options,
     _ocr_regions,
     _scan_text_layer,

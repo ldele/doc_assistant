@@ -25,7 +25,7 @@ from sqlalchemy import delete, func, select
 
 from doc_assistant.db.models import DocSimilarity, Document
 from doc_assistant.db.session import session_scope
-from doc_assistant.doc_vectors import (
+from doc_assistant.ingest.doc_vectors import (
     DEFAULT_THRESHOLD,
     DEFAULT_TOP_K,
     EMBEDDING_MODEL_NAME,

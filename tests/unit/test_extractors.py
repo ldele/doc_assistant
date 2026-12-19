@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant.extractors import (
+from doc_assistant.ingest.extractors import (
     count_image_placeholders,
     extract_to_markdown,
     is_supported,
@@ -173,7 +173,7 @@ class _FakeTextPage:
 
 
 def test_a_zero_width_character_gets_a_hair_wide_box_at_its_origin() -> None:
-    from doc_assistant.extractors import widen_zero_width_chars
+    from doc_assistant.ingest.extractors import widen_zero_width_chars
 
     blocks = _fine_blocks()
     widen_zero_width_chars(blocks)
@@ -188,7 +188,7 @@ def test_both_table_cell_functions_keep_the_ligatures_second_letter(monkeypatch)
     import pymupdf.table
     from pymupdf4llm.helpers import utils
 
-    from doc_assistant.extractors import _keep_ligature_letters_in_table_cells
+    from doc_assistant.ingest.extractors import _keep_ligature_letters_in_table_cells
 
     # As shipped, each drops the "i": the defect itself, so this test can fail. Unwrapped first, in
     # case an earlier test ran the PDF extractor; monkeypatch puts back whatever was there.

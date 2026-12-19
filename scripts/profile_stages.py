@@ -419,7 +419,7 @@ def profile_ingest(
         extract_seconds: float | None = None
         if with_extract:
             try:
-                from doc_assistant.extractors import extract_to_markdown
+                from doc_assistant.ingest.extractors import extract_to_markdown
 
                 extract_samples, _ = _time(lambda pp=path: extract_to_markdown(pp), 1)
                 extract_seconds = extract_samples[0]

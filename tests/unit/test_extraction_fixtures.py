@@ -33,7 +33,7 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant.extractors import extract_epub, extract_html, extract_to_markdown
+from doc_assistant.ingest.extractors import extract_epub, extract_html, extract_to_markdown
 
 DOCUMENTS = Path(__file__).resolve().parents[1] / "fixtures" / "documents"
 EPUB = DOCUMENTS / "treatise.epub"

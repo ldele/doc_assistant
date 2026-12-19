@@ -19,9 +19,9 @@ import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from doc_assistant.extractors import KEEP_ALL_SPACED, letter_spacing_page_joins
 from doc_assistant.ingest.cache import rejoin_ignore_entries
-from doc_assistant.sources_manifest import sha256_file
+from doc_assistant.ingest.extractors import KEEP_ALL_SPACED, letter_spacing_page_joins
+from doc_assistant.ingest.sources_manifest import sha256_file
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

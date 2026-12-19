@@ -128,7 +128,7 @@ def found_in(sample: str, flat: str, n: int = 6) -> bool:
 
 def load_extractors(path: str | None):
     if path is None:
-        from doc_assistant import extractors
+        from doc_assistant.ingest import extractors
 
         return extractors
     spec = importlib.util.spec_from_file_location("extractors_alt", path)

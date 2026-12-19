@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 from doc_assistant import config
-from doc_assistant.sources_manifest import (
+from doc_assistant.ingest.sources_manifest import (
     build_manifest,
     download_missing,
     load_manifest,

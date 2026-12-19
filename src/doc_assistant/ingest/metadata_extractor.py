@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from doc_assistant.self_statements import (
+from doc_assistant.ingest.self_statements import (
     DOI,
     DOI_TAIL,
     DOI_URL,

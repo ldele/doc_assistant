@@ -1,6 +1,6 @@
 """Tests for the document health classifier."""
 
-from doc_assistant.health import classify_document_health
+from doc_assistant.ingest.health import classify_document_health
 
 
 def test_clearly_healthy_document():

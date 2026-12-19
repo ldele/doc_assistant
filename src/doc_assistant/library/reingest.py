@@ -261,7 +261,7 @@ def _rerun_metadata(doc: _DocRow) -> tuple[str, str]:
     from doc_assistant.adapters.catalogue import apply_external_metadata, external_for_path
     from doc_assistant.db.models import Document
     from doc_assistant.db.session import session_scope
-    from doc_assistant.metadata_extractor import extract_metadata
+    from doc_assistant.ingest.metadata_extractor import extract_metadata
 
     # A catalogue's answer outranks the extractor's, so re-running metadata on an imported
     # document re-applies what the catalogue said rather than replacing it with a guess

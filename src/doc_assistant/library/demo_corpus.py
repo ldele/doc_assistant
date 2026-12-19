@@ -37,6 +37,7 @@ from sqlalchemy import select
 from doc_assistant import app_settings, config
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
+from doc_assistant.ingest.sources_manifest import sha256_file
 from doc_assistant.library import (
     FolderSummary,
     SourceMatch,
@@ -47,7 +48,6 @@ from doc_assistant.library import (
     get_folder,
     match_pinned_sources,
 )
-from doc_assistant.sources_manifest import sha256_file
 
 log = structlog.get_logger(__name__)
 

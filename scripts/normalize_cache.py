@@ -29,8 +29,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from doc_assistant import config
-from doc_assistant.extractors import count_image_placeholders, strip_image_placeholders
-from doc_assistant.fsutil import atomic_write_text
+from doc_assistant.ingest.extractors import count_image_placeholders, strip_image_placeholders
+from doc_assistant.ingest.fsutil import atomic_write_text
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

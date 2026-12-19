@@ -106,7 +106,7 @@ def test_an_unsupported_file_carries_get_format_status_verbatim(
     temp_database, tmp_path, name, hint
 ):
     """The advisory names the conversion target; rewording it here would fork the message."""
-    from doc_assistant.extractors import get_format_status
+    from doc_assistant.ingest.extractors import get_format_status
     from doc_assistant.library.add import inspect
 
     f = _write(tmp_path / name, b"data")
@@ -442,7 +442,7 @@ def test_apply_add_refuses_more_paths_than_the_cap_before_touching_anything(
 
 def test_accepted_input_serves_the_enforced_limits_and_every_format(monkeypatch):
     from doc_assistant import config
-    from doc_assistant.extractors import SUPPORTED_EXTENSIONS
+    from doc_assistant.ingest.extractors import SUPPORTED_EXTENSIONS
     from doc_assistant.library.add import accepted_input
 
     monkeypatch.setattr(config, "MAX_INGEST_FILE_BYTES", 123)

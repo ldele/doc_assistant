@@ -23,8 +23,8 @@ import structlog
 from doc_assistant import config
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
-from doc_assistant.extractors import KEEP_ALL_SPACED, user_spacing_is_valid
-from doc_assistant.fsutil import atomic_write_text
+from doc_assistant.ingest.extractors import KEEP_ALL_SPACED, user_spacing_is_valid
+from doc_assistant.ingest.fsutil import atomic_write_text
 
 log = structlog.get_logger(__name__)
 
@@ -220,8 +220,8 @@ def _write_list(data: dict[str, Any]) -> None:
 
 def _identity(document_id: str) -> tuple[str, str, int]:
     """``(filename, sha256, size)`` of a document's PDF; raises LookupError when it has none."""
+    from doc_assistant.ingest.sources_manifest import sha256_file
     from doc_assistant.library.documents import resolve_source_path
-    from doc_assistant.sources_manifest import sha256_file
 
     found = _document(document_id)
     if found is None:

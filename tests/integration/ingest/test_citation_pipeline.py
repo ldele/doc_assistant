@@ -25,7 +25,7 @@ from sqlalchemy.orm import sessionmaker
 # touches `session_scope()`, so each test gets its own isolated SQLite.
 import doc_assistant.db.session as session_mod
 from doc_assistant.db.models import Base, Citation, Document
-from doc_assistant.metadata_extractor import extract_metadata
+from doc_assistant.ingest.metadata_extractor import extract_metadata
 from tests.fixtures.synthetic_corpus import (
     FakePaper,
     chain_scenario,

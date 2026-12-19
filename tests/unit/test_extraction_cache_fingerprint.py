@@ -76,7 +76,7 @@ def test_changing_a_tunable_changes_the_fingerprint(monkeypatch: pytest.MonkeyPa
 
     `_TEXT_LAYER_KEPT_MIN` is exactly such a knob and it changes extraction output, so it has to be
     hashed explicitly — bytecode hashing alone would miss it."""
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     before = extraction_fingerprint(".pdf")
     extraction_fingerprint.cache_clear()
@@ -95,7 +95,7 @@ def test_changing_the_selected_extractor_changes_the_fingerprint(
 
 def test_changing_extractor_logic_changes_the_fingerprint(monkeypatch: pytest.MonkeyPatch) -> None:
     """The bump-free half: editing an extractor must invalidate without touching a constant."""
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     before = extraction_fingerprint(".pdf")
     extraction_fingerprint.cache_clear()
@@ -242,7 +242,7 @@ def test_a_change_to_a_formats_entry_point_moves_only_that_format(monkeypatch):
     Measured before the seeds existed: the `.epub` closure held two functions and neither was
     `extract_epub`.
     """
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     # Formats sharing one entry function move together, and that is correct — `.html` and `.htm`
     # are both `extract_html`. Grouped so "the others" means the ones that genuinely differ.
@@ -285,7 +285,7 @@ def test_a_change_to_a_formats_entry_point_moves_only_that_format(monkeypatch):
 
 def test_changing_one_formats_helper_leaves_the_others_alone(monkeypatch):
     """The whole point of KI-48: an EPUB/HTML fix must not re-extract 97 PDFs."""
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     before = _fingerprints()
     original = extractors._soup_to_markdown
@@ -304,7 +304,7 @@ def test_changing_one_formats_helper_leaves_the_others_alone(monkeypatch):
 
 def test_a_pdf_only_tunable_moves_only_pdf(monkeypatch):
     """`_TEXT_LAYER_KEPT_MIN` is referenced by name, so its VALUE never reaches co_code."""
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     before = _fingerprints()
     monkeypatch.setattr(extractors, "_TEXT_LAYER_KEPT_MIN", 0.75)
@@ -317,7 +317,7 @@ def test_a_pdf_only_tunable_moves_only_pdf(monkeypatch):
 
 def test_a_shared_exit_step_moves_every_format(monkeypatch):
     """`strip_image_placeholders` runs for all of them, so narrowing must not lose it (KI-14)."""
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     before = _fingerprints()
     original = extractors.strip_image_placeholders
@@ -336,7 +336,7 @@ def test_the_fingerprint_does_not_embed_a_memory_address():
     """Determinism across processes. `_EXTRACTORS` reprs its functions **with their addresses**,
     so hashing that repr would give a different answer every run and no cache would ever read
     fresh again. Caught by measurement, not review."""
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
     from doc_assistant.ingest.cache import _stable_repr
 
     rendered = _stable_repr(extractors._EXTRACTORS)
@@ -435,7 +435,7 @@ def test_a_renamed_extractor_does_not_silently_re_extract_the_corpus(monkeypatch
     """
     import structlog
 
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
     from doc_assistant.ingest.cache import extraction_fingerprint
 
     original = extractors.extract_docx
@@ -459,7 +459,7 @@ def test_a_renamed_extractor_does_not_silently_re_extract_the_corpus(monkeypatch
 
 def test_the_other_formats_are_untouched_by_a_renamed_extractor(monkeypatch):
     """The complement: a `.docx`-only change must still leave the other six alone."""
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     before = _fingerprints()
     original = extractors.extract_docx
@@ -500,7 +500,7 @@ def test_a_change_to_a_method_of_a_class_defined_in_extractors_moves_pdf(monkeyp
     `_CellTextOfBlocks` is how a table cell keeps a ligature's second letter (KI-64); an edit to
     its `__call__` changes PDF text, so it must invalidate every cached PDF and nothing else.
     """
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     before = _fingerprints()
     original = extractors._CellTextOfBlocks.__call__
@@ -523,7 +523,7 @@ def test_no_fingerprint_moves_when_the_extractors_file_does(monkeypatch):
     """A plain move changed the PDF's: its `__name__` and its logger carry the path (ADR-067)."""
     import structlog
 
-    from doc_assistant import extractors
+    from doc_assistant.ingest import extractors
 
     scopes = [None, ".pdf", *extractors._EXTRACTORS]
     before = {s: extraction_fingerprint(s) for s in scopes}

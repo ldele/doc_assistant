@@ -11,7 +11,7 @@ from typing import Any
 import structlog
 from langchain_core.documents import Document
 
-from doc_assistant import app_settings, export, providers
+from doc_assistant import app_settings, providers
 from doc_assistant.chat_controller.session import RagOverrides, _TurnKnobs
 from doc_assistant.chat_controller.views import (
     ClaimView,
@@ -38,9 +38,10 @@ from doc_assistant.provenance import (
 )
 from doc_assistant.retrieval_scope import scope_dict, scope_label, scope_summary
 from doc_assistant.reviewer import ReviewResult
+from doc_assistant.services import export
+from doc_assistant.services.turn_details import TurnClaim
 from doc_assistant.source_checks import addressed_to_ai
 from doc_assistant.synthesis import MARKER_OK, MARKER_WEAK, Claim, segment_claims
-from doc_assistant.turn_details import TurnClaim
 
 log = structlog.get_logger(__name__)
 

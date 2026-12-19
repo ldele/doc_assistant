@@ -347,7 +347,7 @@ def test_settings_takes_a_preset_once_it_has_a_key(clean_install: None) -> None:
             app_settings.set_llm_selection(provider, model)
 
         def corpus_stats(self):  # read by the settings view the route returns
-            from doc_assistant import corpus_stats as stats
+            from doc_assistant.services import corpus_stats as stats
 
             return stats.corpus_stats(documents=0, chunks=0, keyword_index_on_disk=False)
 

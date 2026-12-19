@@ -1,4 +1,4 @@
-"""Tests for first-run readiness (`doc_assistant.readiness`, ADR-034).
+"""Tests for first-run readiness (`doc_assistant.services.readiness`, ADR-034).
 
 No network: `llm.ollama_probe` is monkeypatched in every test that probes, and the Anthropic side
 is pure local state. The probes themselves are tested in `test_llm.py` against a fake transport.
@@ -10,8 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant import app_settings, compatible, config, credentials, llm, readiness
+from doc_assistant import app_settings, compatible, config, credentials, llm
 from doc_assistant.providers import ModelList
+from doc_assistant.services import readiness
 
 
 @pytest.fixture

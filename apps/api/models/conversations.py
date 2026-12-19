@@ -18,8 +18,8 @@ from apps.api.models.chat import RecordsPayload, ReviewPayload, ScopePayload, Tu
 from apps.api.models.modes import ChatModePayload
 
 if TYPE_CHECKING:
-    from doc_assistant.chat_setup import SetupView
-    from doc_assistant.conversations import (
+    from doc_assistant.services.chat_setup import SetupView
+    from doc_assistant.services.conversations import (
         ConversationDetail,
         ConversationSummary,
         ConversationTurn,

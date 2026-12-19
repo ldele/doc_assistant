@@ -1,9 +1,9 @@
 """First-run setup wire models (ADR-034, ADR-060).
 
-Mirrors ``doc_assistant.readiness`` one-for-one, plus the write bodies (a key, a server of your
-own, the *does not bill me* tick). The read side is a *serialization* of the library dataclasses —
-the shell adds no fields and makes no judgements of its own (``apps/`` is a thin shell, CONTEXT
-rule 3).
+Mirrors ``doc_assistant.services.readiness`` one-for-one, plus the write bodies (a key, a server of
+your own, the *does not bill me* tick). The read side is a *serialization* of the library
+dataclasses — the shell adds no fields and makes no judgements of its own (``apps/`` is a thin
+shell, CONTEXT rule 3).
 
 **No key material ever crosses this boundary outbound.** ``ProviderReadinessModel`` carries
 ``key_source`` and a last-4 ``key_hint``; there is no field that could hold a key.

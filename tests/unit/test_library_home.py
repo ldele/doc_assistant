@@ -17,9 +17,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from doc_assistant import config, library_home
+from doc_assistant import config
 from doc_assistant.db.models import Base, Document
 from doc_assistant.embeddings import get_active_model_name, get_collection_name
+from doc_assistant.services import library_home
 
 
 @pytest.fixture(autouse=True)

@@ -1,4 +1,4 @@
-"""Tests for the update check (`doc_assistant.update_check`, ADR-044).
+"""Tests for the update check (`doc_assistant.services.update_check`, ADR-044).
 
 No socket is opened anywhere in this file: `_fetch_latest_release` is monkeypatched, which is the
 only place the module touches the network. The behaviours worth pinning are the *honesty* ones —
@@ -14,7 +14,8 @@ from typing import Any
 
 import pytest
 
-from doc_assistant import __version__, update_check
+from doc_assistant import __version__
+from doc_assistant.services import update_check
 
 # --- version parsing / comparison (pure, no I/O) ------------------------------------------
 

@@ -28,7 +28,7 @@ if TYPE_CHECKING:
         TurnResult,
         UsageView,
     )
-    from doc_assistant.turn_details import RecordsView, ReviewView, TurnClaim
+    from doc_assistant.services.turn_details import RecordsView, ReviewView, TurnClaim
 
 
 # ============================================================

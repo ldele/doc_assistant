@@ -17,18 +17,7 @@ import structlog
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 
-from doc_assistant import (
-    app_settings,
-    chat_modes,
-    chat_setup,
-    compare,
-    context,
-    conversations,
-    corpus_stats,
-    export,
-    library,
-    providers,
-)
+from doc_assistant import app_settings, chat_modes, compare, context, library, providers
 from doc_assistant.chat_controller.events import Failure, Result, Step, Token, TurnEvent
 from doc_assistant.chat_controller.helpers import (
     _billing_chip,
@@ -100,10 +89,11 @@ from doc_assistant.record_lookups import (
     scoped_question,
 )
 from doc_assistant.reviewer import ReviewResult, persist_review, review_answer
+from doc_assistant.services import chat_setup, conversations, corpus_stats, export
+from doc_assistant.services.turn_details import TurnClaim, describe_records
 from doc_assistant.source_checks import addressed_to_ai, sourced_links
 from doc_assistant.synthesis import audit_citations, render_evidence_markdown
 from doc_assistant.tracking import TokenCounter
-from doc_assistant.turn_details import TurnClaim, describe_records
 
 log = structlog.get_logger(__name__)
 

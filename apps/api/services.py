@@ -136,7 +136,7 @@ def setup_state_dict(app: FastAPI, *, probe: bool = True) -> dict[str, Any]:
 
     The counts come from here because the shell is what holds the controller and the library
     session; the *judgement* (what is ready, what to do next) is entirely
-    ``doc_assistant.readiness`` — this function adds no rules of its own.
+    ``doc_assistant.services.readiness`` — this function adds no rules of its own.
 
     ``document_count`` degrades to 0 if the library cannot be read: a first-run install may have no
     schema yet, and a setup view that 500s is worse than one reporting "nothing indexed" — which is
@@ -145,7 +145,7 @@ def setup_state_dict(app: FastAPI, *, probe: bool = True) -> dict[str, Any]:
     """
     from dataclasses import asdict
 
-    from doc_assistant.readiness import setup_state
+    from doc_assistant.services.readiness import setup_state
 
     controller = live_controller(app)
     if controller is None:

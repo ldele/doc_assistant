@@ -12,7 +12,7 @@ class LibraryInspectRequest(BaseModel):
 
 
 class LibraryInspectionPayload(BaseModel):
-    """What the folder holds. Mirrors ``doc_assistant.library_home.LibraryInspection``."""
+    """What the folder holds. Mirrors ``doc_assistant.services.library_home.LibraryInspection``."""
 
     path: str
     is_library: bool

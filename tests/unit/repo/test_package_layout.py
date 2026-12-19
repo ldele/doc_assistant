@@ -22,28 +22,24 @@ PACKAGES = {
     "knowledge": "concepts, keywords and what is computed from them",
     "library": "documents, folders and what acts on them",
     "read_surface": "what another program may read",
+    "services": "what the app keeps or reports apart from an answer",
 }
 
 #: The modules ADR-067 moves that have not moved yet; empty once the move is done.
 UNPLACED = {
     "chat_modes",
-    "chat_setup",
     "commands",
     "compare",
     "compatible",
     "compatible_chat",
     "context",
-    "conversations",
-    "corpus_stats",
     "credentials",
     "doc_vectors",
     "document_checks",
     "embeddings",
-    "export",
     "extractors",
     "fsutil",
     "health",
-    "library_home",
     "llm",
     "metadata_enrich",
     "metadata_extractor",
@@ -52,7 +48,6 @@ UNPLACED = {
     "provenance",
     "providers",
     "query_router",
-    "readiness",
     "record_lookups",
     "retrieval_scope",
     "reviewer",
@@ -64,8 +59,6 @@ UNPLACED = {
     "stored_paths",
     "synthesis",
     "tracking",
-    "turn_details",
-    "update_check",
 }
 
 

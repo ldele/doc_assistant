@@ -26,7 +26,6 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from doc_assistant import export
 from doc_assistant.config import (
     CONCEPT_SKELETON_LLM_MODEL,
     REVIEWER_EVIDENCE_CHARS,
@@ -37,6 +36,7 @@ from doc_assistant.embeddings import get_active_model_name
 from doc_assistant.ingest.figures import load_figure_image_paths
 from doc_assistant.provenance import AnswerProvenance, RetrievedChunk
 from doc_assistant.reviewer import review_answer, verdict_from_review
+from doc_assistant.services import export
 from doc_assistant.synthesis import audit_citations
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):

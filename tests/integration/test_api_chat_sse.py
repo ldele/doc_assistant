@@ -73,7 +73,7 @@ class FakeController:
         return 7
 
     def corpus_stats(self):
-        from doc_assistant import corpus_stats as stats
+        from doc_assistant.services import corpus_stats as stats
 
         return stats.corpus_stats(
             documents=1,

@@ -41,10 +41,11 @@ from apps.api.routers import libraries, setup, updates
 
 # Imported here though only handlers use them: a handler importing them for itself could meet the
 # opening thread half way through the same modules.
-from doc_assistant import __version__, app_settings, compatible, readiness  # noqa: F401
+from doc_assistant import __version__, app_settings, compatible  # noqa: F401
 from doc_assistant.config import LOG_JSON, LOG_LEVEL
 from doc_assistant.embeddings import get_active_model_name
 from doc_assistant.logging_config import configure_logging
+from doc_assistant.services import readiness  # noqa: F401
 
 log = structlog.get_logger(__name__)
 

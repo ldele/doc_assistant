@@ -1,4 +1,4 @@
-"""Tests for ``doc_assistant.export`` — the conversation/dev export + per-turn log.
+"""Tests for ``doc_assistant.services.export`` — the conversation/dev export + per-turn log.
 
 Pure renderers (user vs dev markdown, the structured log event) on plain data, plus
 the thin file-I/O boundary against a tmp dir. No DB / Chroma / LLM / network.
@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from doc_assistant.export import (
+from doc_assistant.services.export import (
     ExportSource,
     ExportTurn,
     append_log_event,

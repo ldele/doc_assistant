@@ -577,8 +577,8 @@ def test_the_mode_columns_are_added_to_an_old_database_and_read_back_empty(
         "_SessionLocal",
         sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True),
     )
-    from doc_assistant.conversations import get_conversation
     from doc_assistant.provenance import get_record
+    from doc_assistant.services.conversations import get_conversation
 
     record = get_record("old-1")
     assert record is not None and record.chat_mode is None

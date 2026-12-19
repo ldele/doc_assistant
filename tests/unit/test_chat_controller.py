@@ -1249,7 +1249,7 @@ def test_a_turn_with_no_sources_still_reaches_the_history_sidebar(
     monkeypatch: pytest.MonkeyPatch, temp_db: Path
 ) -> None:
     # The sidebar is a read over AnswerRecord: a turn with no record would vanish on reopen.
-    from doc_assistant import conversations
+    from doc_assistant.services import conversations
 
     monkeypatch.setattr(chat_controller.controller, "answer_record_question", lambda t: None)
     session = Session()

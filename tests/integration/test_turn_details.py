@@ -20,13 +20,14 @@ from langchain_core.documents import Document
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from doc_assistant import chat_controller, conversations, turn_details
+from doc_assistant import chat_controller
 from doc_assistant.chat_controller import ChatController, RagOverrides, Result, Session
 from doc_assistant.db import session as session_mod
 from doc_assistant.db.models import AnswerRecord, AnswerReview, Base, Folder
 from doc_assistant.db.models import Document as DocRow
 from doc_assistant.db.session import session_scope
 from doc_assistant.provenance import adjudicate_claim
+from doc_assistant.services import conversations, turn_details
 
 
 @pytest.fixture(autouse=True)

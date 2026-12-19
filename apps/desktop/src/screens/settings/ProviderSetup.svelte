@@ -4,9 +4,10 @@
   // 2026-11-01: Getting started holds no form, so the keys and the Ollama probe live here. ADR-060:
   // every provider but Claude and Ollama is a preset or a server of your own, on one form.
   //
-  // Everything shown here is computed by the backend (`GET /api/setup` -> doc_assistant.readiness),
-  // so this component renders a verdict rather than forming one — the same wording the docs use.
-  // The only local logic is presentation (`./setup.ts`, unit-tested under `npm test`).
+  // Everything shown here is computed by the backend (`GET /api/setup` ->
+  // doc_assistant.services.readiness), so this component renders a verdict rather than forming one
+  // — the same wording the docs use. The only local logic is presentation (`./setup.ts`,
+  // unit-tested under `npm test`).
   //
   // This file reads the state and lays out its three parts, each a file beside it: `AnsweringWith`
   // (the card on top), `ProviderList` (the providers) and `ProviderForm` (the open one's form).

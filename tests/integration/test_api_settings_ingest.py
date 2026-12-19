@@ -50,7 +50,7 @@ class FakeController:
         return self._count
 
     def corpus_stats(self):
-        from doc_assistant import corpus_stats as stats
+        from doc_assistant.services import corpus_stats as stats
 
         return stats.corpus_stats(
             documents=1, chunks=self._count, keyword_index_on_disk=self.rag.sparse_index_active

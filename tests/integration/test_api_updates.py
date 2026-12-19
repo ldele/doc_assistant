@@ -19,7 +19,8 @@ from apps.api.main import create_app
 from apps.api.routers import updates as updates_router
 from fastapi.testclient import TestClient
 
-from doc_assistant import __version__, app_settings, update_check
+from doc_assistant import __version__, app_settings
+from doc_assistant.services import update_check
 
 
 class FakeController:

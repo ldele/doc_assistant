@@ -449,7 +449,7 @@ def test_a_record_that_cannot_be_read_never_reads_as_unscoped() -> None:
 
 
 def test_history_reads_an_old_record_through_the_reader(temp_db) -> None:
-    from doc_assistant.conversations import get_conversation
+    from doc_assistant.services.conversations import get_conversation
 
     with session_scope() as session:
         session.add(
@@ -605,7 +605,7 @@ LIST_BOUND_S = 2.0
 
 
 def test_scale_union_and_filtered_list_on_10000_documents(temp_db) -> None:
-    from doc_assistant.conversations import list_conversations
+    from doc_assistant.services.conversations import list_conversations
 
     rnd = random.Random(7)
     n_docs, n_folders = 10_000, 20

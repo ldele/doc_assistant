@@ -47,7 +47,7 @@ class _EmptyController:
         return 0
 
     def corpus_stats(self) -> Any:  # the real assembly, over nothing
-        from doc_assistant.corpus_stats import corpus_stats
+        from doc_assistant.services.corpus_stats import corpus_stats
 
         return corpus_stats(documents=0, chunks=0, keyword_index_on_disk=False)
 

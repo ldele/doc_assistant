@@ -20,7 +20,8 @@ from typing import Any
 from fastapi import APIRouter
 
 from apps.api.models.updates import UpdateSettingsUpdate
-from doc_assistant import __version__, app_settings, update_check
+from doc_assistant import __version__, app_settings
+from doc_assistant.services import update_check
 
 router = APIRouter()
 

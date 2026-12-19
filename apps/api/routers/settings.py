@@ -80,7 +80,7 @@ def reindex_keywords(request: Request) -> dict[str, Any]:
 
 
 def _defaults_payload() -> NewChatDefaultsPayload:
-    from doc_assistant.chat_setup import get_new_chat_defaults
+    from doc_assistant.services.chat_setup import get_new_chat_defaults
 
     d = get_new_chat_defaults()
     return NewChatDefaultsPayload(
@@ -106,7 +106,7 @@ def put_new_chat_defaults_route(body: NewChatDefaultsUpdate) -> NewChatDefaultsP
     """Save the New chat defaults (the *New chat defaults* window, *Make this my default*).
     An unknown mode id is a 404, changing nothing; an unknown folder id is not saved."""
     from doc_assistant.chat_modes import ModeNotFound
-    from doc_assistant.chat_setup import set_new_chat_defaults
+    from doc_assistant.services.chat_setup import set_new_chat_defaults
 
     try:
         set_new_chat_defaults(body.mode_id or None, body.folder_ids)

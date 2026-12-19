@@ -21,7 +21,7 @@ from langchain_core.documents import Document
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
-from doc_assistant import chat_controller, chat_modes, chat_setup, context
+from doc_assistant import chat_controller, chat_modes, context
 from doc_assistant.chat_controller import ChatController, Result, Session
 from doc_assistant.chat_modes import CRITICAL_READING, DEFAULT_MODE
 from doc_assistant.db import session as session_mod
@@ -29,6 +29,7 @@ from doc_assistant.db.models import AnswerRecord, Base, ConversationMeta, Folder
 from doc_assistant.db.models import Document as DocRow
 from doc_assistant.db.session import session_scope
 from doc_assistant.prompts import REWRITE_PROMPT
+from doc_assistant.services import chat_setup
 
 
 @pytest.fixture(autouse=True)

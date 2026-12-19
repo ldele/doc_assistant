@@ -1,6 +1,6 @@
 """Update-check wire models (ADR-044).
 
-Mirrors ``doc_assistant.update_check.UpdateStatus`` plus the one user-settable field. The
+Mirrors ``doc_assistant.services.update_check.UpdateStatus`` plus the one user-settable field. The
 TypeScript contract lives at ``apps/desktop/src/lib/core/types/updates.ts`` and changes in the
 same commit as this file (``apps/api/CLAUDE.md``).
 """

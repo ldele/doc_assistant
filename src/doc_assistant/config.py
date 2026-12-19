@@ -127,7 +127,7 @@ SQLITE_URL = f"sqlite:///{SQLITE_PATH}"
 SOURCES_MANIFEST = DATA_PATH / "sources_manifest.yaml"
 
 # Conversation + debug exports (markdown transcripts, dev bundles, per-turn JSONL
-# logs). Gitignored, regenerable — written by `doc_assistant.export`. A user
+# logs). Gitignored, regenerable — written by `doc_assistant.services.export`. A user
 # downloads a clean transcript; a dev grabs the full bundle (sources + scores +
 # figures + reviewer) plus the session log to iterate quickly.
 EXPORT_DIR = DATA_PATH / "exports"

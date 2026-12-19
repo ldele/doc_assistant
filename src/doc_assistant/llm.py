@@ -409,7 +409,8 @@ def provider_available(provider: str) -> bool:
 
     Deliberately **not** a reachability check: a local Ollama server that is merely not running
     yet must not make the selection invalid (inform-don't-block). Reachability is a separate,
-    network-touching question — :func:`ollama_probe`, aggregated by :mod:`doc_assistant.readiness`.
+    network-touching question — :func:`ollama_probe`, aggregated by
+    :mod:`doc_assistant.services.readiness`.
     """
     from doc_assistant import providers
 
@@ -472,7 +473,7 @@ def reviewer_available(provider: str | None = None) -> bool:
 # `provider_available` answers "is a credential configured?" from local state alone. These two
 # answer the *other* first-run question — "will a turn actually work?" — and they touch the
 # network, so they are separate functions a caller opts into, never called on the answer path.
-# Aggregation + the user-facing next step live in `doc_assistant.readiness`.
+# Aggregation + the user-facing next step live in `doc_assistant.services.readiness`.
 
 PROBE_TIMEOUT_SECONDS = 2.0
 """Wall-clock budget for one setup probe. Structural, not tuned: a first-run panel must answer

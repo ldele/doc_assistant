@@ -14,7 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant.conversations import (
+from doc_assistant.db.models import AnswerRecord
+from doc_assistant.db.session import session_scope
+from doc_assistant.services.conversations import (
     conversation_export_turns,
     export_all_conversations,
     get_conversation,
@@ -22,8 +24,6 @@ from doc_assistant.conversations import (
     set_conversation_meta,
     set_conversations_deleted,
 )
-from doc_assistant.db.models import AnswerRecord
-from doc_assistant.db.session import session_scope
 
 
 @pytest.fixture

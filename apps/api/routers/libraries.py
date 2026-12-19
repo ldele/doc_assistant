@@ -2,8 +2,8 @@
 
 The desktop shell owns which library is open (it starts the backend with ``DOC_DATA_DIR``); this
 backend only says what a candidate folder holds. Every judgement is
-``doc_assistant.library_home``; the handler maps it to HTTP. A POST, because the folder travels in
-the body and the launch token covers writes by method (S-6), although it writes nothing.
+``doc_assistant.services.library_home``; the handler maps it to HTTP. A POST, because the folder
+travels in the body and the launch token covers writes by method (S-6), although it writes nothing.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from pathlib import Path
 from fastapi import APIRouter
 
 from apps.api.models.libraries import LibraryInspectionPayload, LibraryInspectRequest
-from doc_assistant.library_home import inspect_library
+from doc_assistant.services.library_home import inspect_library
 
 router = APIRouter()
 

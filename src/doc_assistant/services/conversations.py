@@ -23,13 +23,13 @@ from typing import Any
 from sqlalchemy import func, select
 
 from doc_assistant.chat_modes import DEFAULT_MODE, ChatMode, conversation_mode
-from doc_assistant.chat_setup import ChatSetup, read_setup, setups_for
 from doc_assistant.db.models import AnswerRecord, ConversationMeta, Folder
 from doc_assistant.db.session import session_scope
-from doc_assistant.export import ExportSource, ExportTurn, render_conversation_markdown
 from doc_assistant.read_surface.shapes import ConversationLabels
 from doc_assistant.retrieval_scope import ScopeView, read_scope
-from doc_assistant.turn_details import (
+from doc_assistant.services.chat_setup import ChatSetup, read_setup, setups_for
+from doc_assistant.services.export import ExportSource, ExportTurn, render_conversation_markdown
+from doc_assistant.services.turn_details import (
     RecordsView,
     ReviewView,
     TurnClaim,

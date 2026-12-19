@@ -34,7 +34,7 @@ export interface Settings {
   supported_formats: string
   chunk_count: number
   // ADR-037 — what this corpus costs on this machine. Assembled by the controller from
-  // doc_assistant/corpus_stats.py; `keyword_index.mode` is the field the panel's memory
+  // doc_assistant/services/corpus_stats.py; `keyword_index.mode` is the field the panel's memory
   // sentence keys on, because the honest sentence differs per arm.
   corpus: CorpusFacts
 }

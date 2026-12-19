@@ -491,7 +491,7 @@ def describe_setup(setup: ChatSetup) -> SetupView:
 
 def conversation_title(session_id: str) -> str | None:
     """A chat's title as the list shows it: the title set on it, else its first question."""
-    from doc_assistant.conversations import _truncate
+    from doc_assistant.services.conversations import _truncate
 
     with session_scope() as session:
         meta = session.get(ConversationMeta, session_id)

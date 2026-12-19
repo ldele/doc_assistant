@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from doc_assistant import corpus_stats
+from doc_assistant.services import corpus_stats
 
 
 @pytest.fixture

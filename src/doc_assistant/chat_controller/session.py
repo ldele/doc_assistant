@@ -10,7 +10,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from doc_assistant import export
+from doc_assistant.services import export
 from doc_assistant.tracking import TokenCounter
 
 # ============================================================

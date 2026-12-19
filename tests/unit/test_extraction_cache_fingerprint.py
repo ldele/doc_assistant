@@ -517,3 +517,24 @@ def test_a_change_to_a_method_of_a_class_defined_in_extractors_moves_pdf(monkeyp
     assert after[".pdf"] != before[".pdf"], "an edit to the KI-64 cell wrapper went unseen (KI-40)"
     for untouched in (".epub", ".html", ".docx", ".rtf", ".odt", ".txt"):
         assert after[untouched] == before[untouched], f"{untouched} does not run it"
+
+
+def test_no_fingerprint_moves_when_the_extractors_file_does(monkeypatch):
+    """A plain move changed the PDF's: its `__name__` and its logger carry the path (ADR-067)."""
+    import structlog
+
+    from doc_assistant import extractors
+
+    scopes = [None, ".pdf", *extractors._EXTRACTORS]
+    before = {s: extraction_fingerprint(s) for s in scopes}
+    old, new = extractors.__name__, "doc_assistant.elsewhere.extractors"
+    own = [o for o in vars(extractors).values() if getattr(o, "__module__", None) == old]
+    methods = [m for c in own if isinstance(c, type) for m in vars(c).values()]
+    for obj in own + [m for m in methods if getattr(m, "__module__", None) == old]:
+        monkeypatch.setattr(obj, "__module__", new)
+    monkeypatch.setattr(extractors, "__name__", new)
+    monkeypatch.setattr(extractors, "log", structlog.get_logger(new))
+    extraction_fingerprint.cache_clear()
+    assert {s: extraction_fingerprint(s) for s in scopes} == before
+    # The name the stored fingerprints were made with, spelled so that no rename can rewrite it.
+    assert ".".join(("doc_assistant", "extractors")) == cache_mod._EXTRACTORS_IDENTITY

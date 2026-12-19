@@ -217,6 +217,12 @@ def _extraction_closure(
     return functions, sorted(constants), sorted(modules)
 
 
+#: What the fingerprint calls ``extractors``, wherever the module lives. Two of its hashed values
+#: carry its import path (``__name__`` and its logger), so without this a move of the file would
+#: read every PDF in every library again (ADR-067, choice 5). Never change it.
+_EXTRACTORS_IDENTITY = "doc_assistant.extractors"
+
+
 def _stable_repr(obj: object) -> str:
     """A representation that is identical across processes. Addresses are the trap.
 
@@ -395,7 +401,9 @@ def extraction_fingerprint(suffix: str | None = None) -> str:
         h.update(name.encode())
         h.update(functions[name].__code__.co_code)
     for name in constants:
-        h.update(f"{name}={_stable_repr(_module_attr(extractors, name))}".encode())
+        # The module's own path is written as it was when these were first stored (ADR-067).
+        value = _stable_repr(_module_attr(extractors, name))
+        h.update(f"{name}={value.replace(extractors.__name__, _EXTRACTORS_IDENTITY)}".encode())
     for name in modules:
         h.update(f"{name}={_module_version(name)}".encode())
     if suffix is None or suffix == ".pdf":

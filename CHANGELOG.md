@@ -9,8 +9,31 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ## [Unreleased]
 
+### Added
+
+- **Three more metadata checks on the document page and in the Library summary.** When the year, the
+  authors or the DOI disagree with what the document prints about itself (its citation line, its
+  journal's running line, its version-of-record date), the app says so and offers to read the
+  metadata again. It never changes a value by itself, and never questions one you typed.
+  **On updating:** a document gets these checks the next time it is indexed or re-run.
+
+### Changed
+
+- **Settings is a window of its own.** It opens over the app instead of sliding out of the side, and
+  can be moved and resized. It has nine pages in groups, with *Storage*, *Letter spacing* and
+  *Updates* on pages of their own, and a search that finds a setting by what it does.
+- **You can set up a model while the library is still opening.** The engine now answers within a few
+  seconds of launch; *Provider & model* and *Updates* work at once, and the rest fills in when the
+  library is open. A library that cannot be opened no longer stops the engine: the app says why, and
+  *Open another library…* still works.
+- **More documents get their DOI, year and authors when indexed.** The DOI is also read from the foot
+  of the first page or a line repeated across pages, a version-of-record date gives the year, and a
+  paper's own citation settles who its authors are. **On updating:** a blank is filled by
+  *Re-run… > Metadata*, and so is a wrong value.
+
 ### Fixed
 
+- **An editor's name is no longer stored as the author** of a paper that prints its editor first.
 - **A DOI broken across two lines of a PDF is stored whole.** A paper that wraps its DOI after a
   dot was stored with the DOI cut there, when the paper prints it whole elsewhere, as PLOS does
   on each page. **On updating:** re-run the metadata of such a document to store it whole.

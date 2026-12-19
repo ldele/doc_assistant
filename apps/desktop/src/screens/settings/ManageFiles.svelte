@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Selective ingestion panel (feature-selective-ingestion.md, S2). Lives inside the Settings
-  // drawer, under "Your documents". Scans the source folder (stat-only, $0), shows each file with
+  // Selective ingestion panel (feature-selective-ingestion.md, S2). Part of Settings ›
+  // *Documents*. Scans the source folder (stat-only, $0), shows each file with
   // a derived status, lets the user exclude files and ingest a chosen subset. All rules are
   // server-side — this is a thin renderer over GET/PATCH /api/sources + POST /api/ingest {paths}.
   import type { SourceFile } from '../../lib/core/types'

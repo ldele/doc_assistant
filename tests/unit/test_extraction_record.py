@@ -699,3 +699,80 @@ def test_the_summary_at_zero_documents_has_no_record_counts(lib: Path) -> None:
 
     s = summarise_collection()
     assert s is not None and s.documents == 0 and s.found.record == RecordCounts()
+
+
+# --- the year, authors and DOI against what the document states (record version 8) ------------ #
+
+_STATES = (
+    "## CITATION\n\nDoe J and Roe R (2026) On things. _J. Things_ 1:2\n\nBody.\n\n"
+    "J. Things | https://doi.org/10.1000/own"
+)
+_OWN = {"title": None, "year": 2026, "authors": "Jane Doe, Rita Roe", "doi": "10.1000/own"}
+_STATED_IDS = {"year_disagrees", "authors_disagree", "doi_disagrees"}
+
+
+def _stated_warnings(lib: Path, page: str = _STATES, **stored: Any) -> dict[str, str]:
+    name = f"s{len(list((lib / 'cache').glob('s*.md')))}.pdf"
+    doc = _doc(lib, name, _pages([page, "More text."]), **{**_OWN, **stored})
+    record.write_record(doc, "index", {"references": _refs(30)})
+    rec = record.current_record(doc)
+    assert rec is not None
+    return {w["id"]: w["text"] for w in rec["warnings"] if w["id"] in _STATED_IDS}
+
+
+def test_values_the_document_states_raise_nothing(lib: Path) -> None:
+    assert _stated_warnings(lib) == {}
+    assert _stated_warnings(lib, year=None, authors=None, doi=None) == {}
+    assert _stated_warnings(lib, page="Body.", year=1999, authors="Nobody", doi="10.1/x") == {}
+
+
+def test_each_value_the_document_contradicts_is_named(lib: Path) -> None:
+    wrong = _stated_warnings(lib, year=2021, authors="Received: March", doi="10.1000/cited")
+    assert wrong == {
+        "year_disagrees": "Year 2021, but its own citation says 2026",
+        "authors_disagree": "The authors don't include Doe, "
+        "the first author in the document's own citation",
+        "doi_disagrees": "The DOI is 10.1000/cited, but the document's pages print 10.1000/own",
+    }
+
+
+def test_a_copyright_line_alone_contradicts_no_year(lib: Path) -> None:
+    """It can be a template's, or the venue's on a preprint."""
+    assert _stated_warnings(lib, page="Body. © 2018 The Authors", year=2025) == {}
+    # And a year it does state is not off, though the citation gives the issue's.
+    page = f"{_STATES}\n\n© 2025 The Authors"
+    assert "year_disagrees" not in _stated_warnings(lib, page=page, year=2025)
+
+
+def test_a_version_of_record_date_settles_the_year_alone(lib: Path) -> None:
+    page = "Version of Record 01 October 2027\n\n" + _STATES
+    assert _stated_warnings(lib, page=page)["year_disagrees"] == (
+        "Year 2026, but its version of record is dated 2027"
+    )
+
+
+def test_an_accent_the_page_prints_as_a_mark_is_the_same_name(lib: Path) -> None:
+    page = _STATES.replace("Doe J", f"S{chr(0xB4)}anchez J")
+    assert _stated_warnings(lib, page=page, authors=f"Ana S{chr(0xE1)}nchez") == {}
+
+
+def test_a_typed_value_is_the_users_and_is_not_checked(lib: Path) -> None:
+    from doc_assistant.db.models import DocumentMeta
+
+    doc = _doc(lib, "typed2.pdf", _pages([_STATES, "x"]), **{**_OWN, "year": 2021, "authors": "X"})
+    record.write_record(doc, "index", {"references": _refs(30)})
+    assert {"year_disagrees", "authors_disagree"} <= set(_ids(record.current_record(doc)))  # type: ignore[arg-type]
+    with session_scope() as s:
+        s.add(DocumentMeta(document_id=doc, year_override=1998, authors_override="Someone Else"))
+    assert not _STATED_IDS & set(_ids(record.current_record(doc)))  # type: ignore[arg-type]
+
+
+def test_a_record_written_before_version_8_raises_none_of_them(lib: Path) -> None:
+    doc = _doc(lib, "old.pdf", _pages([_STATES, "x"]), **{**_OWN, "year": 2021})
+    record.write_record(doc, "index", {"references": _refs(30)})
+    with session_scope() as s:
+        row = s.execute(select(ExtractionRecord).filter_by(document_id=doc)).scalar_one()
+        detail = json.loads(row.detail_json)
+        del detail["metadata"]["stated"]
+        row.detail_json = json.dumps(detail)
+    assert not _STATED_IDS & set(_ids(record.current_record(doc)))  # type: ignore[arg-type]

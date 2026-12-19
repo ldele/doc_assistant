@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-09 · class: living -->
+<!-- status: active · updated: 2026-12-19 (the Settings pages by their names) · class: living -->
 
 # Quickstart — first run in about 10 minutes
 
@@ -40,7 +40,7 @@ You can do this **inside the app** — no file editing — and switch later when
 Start the app first:
 
 ```bash
-uv run --no-sync uvicorn apps.api.main:app --host 127.0.0.1 --port 8001
+uv run --no-sync uvicorn apps.api.start:app --host 127.0.0.1 --port 8001
 ```
 
 and in a second terminal:
@@ -60,7 +60,7 @@ Open the URL it prints (usually <http://localhost:1420>), then click the gear ic
 The app checks the key immediately with a free metadata call — no tokens, no charge — and refuses
 to save one the API rejects, so a typo cannot leave you with a broken install that looks fine. The
 key is stored **in plain text on this machine only**, in your data folder
-(`Settings → Corpus → Data home`), and never leaves it except as an `Authorization` header to
+(`Settings → Storage`), and never leaves it except as an `Authorization` header to
 Anthropic. Remove it any time with **Remove key**.
 
 Costs are yours and they are small for trying it out: a question with the default `claude-haiku`
@@ -89,7 +89,7 @@ claiming otherwise; see [`../evals/README.md`](../evals/README.md) and [Limitati
 
 ## 3. Add documents
 
-In **Settings → Your documents**, paste the full path to a folder of documents and press
+In **Settings → Documents**, paste the full path to a folder of documents and press
 **Index folder**. Indexing runs locally: extract → chunk → embed. Budget roughly 10-30 seconds per
 paper on CPU, much less on a GPU. You can keep using the app while it runs.
 

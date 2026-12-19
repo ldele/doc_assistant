@@ -14,7 +14,9 @@ export function fixFor(w: RecordWarning): WarningFix {
   if (w.id === 'references_fewer_than_before') return null
   if (w.id.startsWith('references_')) return { kind: 'rerun', parts: ['references'] }
   if (w.id === 'figures_uncaptioned') return { kind: 'rerun', parts: ['figures'] }
-  if (w.id === 'title_is_boilerplate') return { kind: 'rerun', parts: ['metadata'] }
+  // The extractor reads the same statements, so a re-run usually settles these; a value it cannot
+  // read is the editor's, which the document page offers beside it.
+  if (['title_is_boilerplate', 'year_disagrees', 'authors_disagree', 'doi_disagrees'].includes(w.id)) return { kind: 'rerun', parts: ['metadata'] }
   if (w.id === 'tables_missed' || w.id === 'stale') return { kind: 'rerun', parts: ['text'] }
   if (['metadata_missing', 'year_before_references', 'title_not_on_first_page'].includes(w.id)) {
     return { kind: 'metadata' }

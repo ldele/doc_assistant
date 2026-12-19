@@ -231,6 +231,19 @@ class ChatController:
         log.info("chat_model_refreshed", provider=provider, model=model)
         return provider, model
 
+    def prepare_chat_model(self) -> None:
+        """Build the answer model now, so the first question does not wait for its import.
+
+        For the engine to call once the library is open (ADR-062, choice 8). It starts from the
+        current selection, which may have been made while the library was opening. Best-effort: a
+        model that cannot be built is reported by setup, and by the turn that needs it.
+        """
+        try:
+            self.refresh_chat_model()
+            _ = self.rag.llm
+        except Exception as e:
+            log.warning("chat_model_not_prepared", error=str(e))
+
     def compare_retrieval(
         self,
         text: str,

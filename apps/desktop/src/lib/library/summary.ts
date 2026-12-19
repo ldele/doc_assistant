@@ -278,12 +278,23 @@ export function metadataRows(s: CollectionSummary): CardRow[] {
       ? [count('title_not_on_first_page', 'Title not on its first page', m.title_not_on_first_page, 'title_not_on_first_page')]
       : []),
     meter('missing_authors', 'Authors', n - m.missing_authors, n, m.missing_authors, 'missing'),
+    // Only when it happened, like the rest of this card's checks: what the document states about
+    // itself (its citation line, its journal's running line) says otherwise.
+    ...(m.authors_disagree > 0
+      ? [count('authors_disagree', 'Authors differ from its own citation', m.authors_disagree, 'authors_disagree')]
+      : []),
     meter('missing_year', 'Year', n - m.missing_year, n, m.missing_year, 'missing'),
     // Only when it happened: a year earlier than two of the document's own references.
     ...(m.year_before_references > 0
       ? [count('year_before_references', 'Year earlier than its references', m.year_before_references, 'year_before_references')]
       : []),
+    ...(m.year_disagrees > 0
+      ? [count('year_disagrees', 'Year differs from what it prints', m.year_disagrees, 'year_disagrees')]
+      : []),
     meter('missing_doi', 'DOI', n - m.missing_doi, n, m.missing_doi, 'missing'),
+    ...(m.doi_disagrees > 0
+      ? [count('doi_disagrees', 'DOI differs from what it prints', m.doi_disagrees, 'doi_disagrees')]
+      : []),
   ]
 }
 

@@ -60,7 +60,10 @@ def check_cpu_torch() -> str:
 def check_entry() -> None:
     import importlib
 
+    # The entrypoint imports only the light front (ADR-062): name the whole app too, or a broken
+    # import in it would pass here and leave the installed engine unable to open a library.
     importlib.import_module("apps.api.__main__")
+    importlib.import_module("apps.api.main")
 
 
 def backend_exe() -> Path:
@@ -74,7 +77,7 @@ def do_check() -> None:
     check_entry()
     print(f"[OK] target triple        : {triple}")
     print(f"[OK] torch (cpu)          : {torch_version}")
-    print("[OK] entrypoint imports   : apps.api.__main__")
+    print("[OK] entrypoint imports   : apps.api.__main__, apps.api.main")
     print(f"  -> backend will land at : {backend_exe()}")
     print("Run without --check to freeze (slow; needs PyInstaller + a CPU-synced venv).")
 

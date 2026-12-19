@@ -13,12 +13,17 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-_HEAD_CHARS = 3000
-
-_DOI = re.compile(r"10\.\d{4,9}/[-._;()/:A-Z0-9]+", re.IGNORECASE)
-_DOI_URL = re.compile(
-    r"(?:https?://)?(?:dx\.)?doi\.org/(10\.\d{4,9}/[-._;()/:A-Z0-9]+)",
-    re.IGNORECASE,
+from doc_assistant.self_statements import (
+    DOI,
+    DOI_TAIL,
+    DOI_URL,
+    HEAD_CHARS,
+    MONTH,
+    cited_names,
+    family,
+    record_year,
+    running_doi,
+    stated_year,
 )
 
 # Two keyword tiers, because they are not equally authoritative (KI-26): *published* and
@@ -50,31 +55,14 @@ _YEAR_LOOSE = re.compile(r"\b(19\d{2}|20\d{2})\b")
 # `chazal_2004-ecg.pdf` fell through to its *submission* year, 2003 (KI-26). Both orders occur
 # ("JULY 2004", "2009 September"). Front-matter only, and below the tiers where the document
 # states its date explicitly.
-_MONTH = (
-    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?"
-    r"|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
-)
 _YEAR_MONTH = re.compile(
-    rf"(?:{_MONTH}\s+((?:19|20)\d{{2}})|((?:19|20)\d{{2}})\s+{_MONTH})",
+    rf"(?:{MONTH}\s+((?:19|20)\d{{2}})|((?:19|20)\d{{2}})\s+{MONTH})",
     re.IGNORECASE,
 )
 
-# A year the document states about itself anywhere in its text, read only when the head states
-# none: a copyright line with its year ("© The Author(s) 2025", "© 2015 Macmillan") or a
-# publication line with its full date ("Published online: 12 April 2022", "Published December 6,
-# 2021"). Journals print both at the end or in a running line, past the head's 3,000 characters;
-# `s41598-025-33686-0.pdf` was given a loose 2018 from its head while its last page says 2025.
-# Strict on purpose: the year must follow the mark at once, or a whole date must follow
-# *published*, so a sentence about other work ("published in 1998") is never read.
-_YEAR_STATED = re.compile(
-    rf"(?:(?:©|\(c\)|copyright)\s*(?:the\s+authors?(?:\(s\))?\s*)?((?:19|20)\d{{2}})\b"
-    rf"|published(?:\s+online)?\s*:?\s+(?:\d{{1,2}}\s+{_MONTH}|{_MONTH}\s+\d{{1,2}},?)\s+"
-    rf"((?:19|20)\d{{2}})\b)",
-    re.IGNORECASE,
-)
-
-# arxiv identifier "1707.01836" -> year 2017
-_ARXIV_ID = re.compile(r"\b(\d{2})(\d{2})\.\d{4,5}(?:v\d+)?\b")
+# arxiv identifier "1707.01836" -> year 2017. The edges are digits' and letters', not `\b`: an
+# underscore is a word character, so `\b` missed the id in "arxiv_2610.40685.pdf".
+_ARXIV_ID = re.compile(r"(?<![A-Za-z0-9.])(\d{2})(\d{2})\.\d{4,5}(?:v\d+)?(?![A-Za-z0-9])")
 
 # Journal-header patterns ("J. Physiol. (1952) 117, 500-544").
 # IGNORECASE is load-bearing, not cosmetic: `_is_skippable_heading` lowercases before testing, so
@@ -227,7 +215,7 @@ _NAME_PARTICLES = frozenset(
 # A date stamp some publishers print in front of the names ("Received: 18 December 2025 Simon
 # Schlehuber…"), and the later stamps that end them on the same line.
 _DATE_STAMP = re.compile(
-    rf"^(?:\*\*)?(?:received|accepted|published(?:\s+online)?)\s*:?\s*\d{{1,2}}\s+{_MONTH}\s+"
+    rf"^(?:\*\*)?(?:received|accepted|published(?:\s+online)?)\s*:?\s*\d{{1,2}}\s+{MONTH}\s+"
     rf"(?:19|20)\d{{2}}\s*",
     re.IGNORECASE,
 )
@@ -470,12 +458,23 @@ def _extract_title(head: str) -> str | None:
 
 
 def _extract_doi(head: str, text: str = "") -> str | None:
-    m = _DOI_URL.search(head)
+    """The document's own DOI: the head's, else the one the journal prints as page furniture.
+
+    A head DOI that is the furniture's with a suffix names a part of the paper (eLife gives its
+    abstract ``10.7554/eLife.04250.001``), so the furniture's stands."""
+    in_head, running = _head_doi(head, text), running_doi(text)
+    if in_head and running and in_head.lower().startswith(running.lower() + "."):
+        return running
+    return in_head or running
+
+
+def _head_doi(head: str, text: str) -> str | None:
+    m = DOI_URL.search(head)
     if m is not None:
-        return _rejoin_broken_doi(m.group(1).rstrip(".,;)]"), head, m.end(1), text)
-    m = _DOI.search(head)
+        return _rejoin_broken_doi(m.group(1).rstrip(DOI_TAIL), head, m.end(1), text)
+    m = DOI.search(head)
     if m is not None:
-        return _rejoin_broken_doi(m.group(0).rstrip(".,;)]"), head, m.end(0), text)
+        return _rejoin_broken_doi(m.group(0).rstrip(DOI_TAIL), head, m.end(0), text)
     return None
 
 
@@ -495,7 +494,7 @@ def _rejoin_broken_doi(doi: str, head: str, end: int, text: str) -> str:
     m = _DOI_CONTINUATION.match(head, start)
     if not text or m is None:
         return doi
-    whole = f"{doi}.{m.group(1).rstrip('.,;)]')}"
+    whole = f"{doi}.{m.group(1).rstrip(DOI_TAIL)}"
     return whole if re.search(re.escape(whole) + r"(?![-._;()/:A-Z0-9])", text, re.I) else doi
 
 
@@ -529,30 +528,27 @@ def _has_authoritative_year(head: str, doi: str | None, text: str = "") -> bool:
     The dividing line for whether a filename year may override the head (KI-26).
     """
     return (
-        _YEAR_PUBLISHED.search(head) is not None
+        record_year(head) is not None
+        or _YEAR_PUBLISHED.search(head) is not None
         or _YEAR_SUBMITTED.search(head) is not None
         or _doi_year(doi) is not None
-        or _stated_year(text) is not None
+        or stated_year(text) is not None
     )
-
-
-def _stated_year(text: str) -> int | None:
-    """The first year the whole text states about the document (:data:`_YEAR_STATED`), or None."""
-    m = _YEAR_STATED.search(text)
-    if m is None:
-        return None
-    return int(m.group(1) or m.group(2))
 
 
 def _extract_year(head: str, *, doi: str | None = None, text: str = "") -> int | None:
     """Publication year, most-trustworthy signal first.
 
-    Order (KI-26): an explicit publication keyword → an arXiv id → a year embedded in the DOI →
-    a copyright or publication line anywhere in ``text`` (the whole document) → a parenthesised or
-    loose year **restricted to the front matter**. Each tier is a *statement
-    about this document*; the loose tier is last and bounded because it is the only one that can
-    confuse another paper's year for this one's.
+    Order (KI-26): the version of record's date → an explicit publication keyword → an arXiv id →
+    a year embedded in the DOI → a copyright or publication line anywhere in ``text`` (the whole
+    document) → a parenthesised or loose year **restricted to the front matter**. Each tier is a
+    *statement about this document*; the loose tier is last and bounded because it is the only one
+    that can confuse another paper's year for this one's.
     """
+    recorded = record_year(head)
+    if recorded is not None:
+        return recorded
+
     m = _YEAR_PUBLISHED.search(head)
     if m is not None:
         try:
@@ -570,7 +566,7 @@ def _extract_year(head: str, *, doi: str | None = None, text: str = "") -> int |
     if from_doi is not None:
         return from_doi
 
-    stated = _stated_year(text)
+    stated = stated_year(text)
     if stated is not None:
         return stated
 
@@ -817,7 +813,9 @@ def _author_block(head: str, title_idx: int) -> str | None:
 
 
 def _extract_authors(head: str, title: str | None) -> str | None:
-    """The author block under the title, else the first author-like line near it."""
+    """The author block under the title, else the first author-like line near it. Where
+    the publisher's own citation line disagrees with that line, the citation stands: on a Frontiers
+    page the first line that reads as names can be the editor's."""
     lines = head.split("\n")
     title_idx = -1
     if title is not None:
@@ -832,14 +830,17 @@ def _extract_authors(head: str, title: str | None) -> str | None:
         if block is not None:
             return block
 
+    cited = cited_names(_clean_markdown(head))
+    first = family(cited[0]).lower() if cited else ""
     start = title_idx + 1 if title_idx >= 0 else 0
     for line in lines[start : start + 15]:
         if any(p.search(line) for p in _SKIP_LINE_PATTERNS):
             continue
         ok, cleaned = _looks_like_author_line(line)
-        if ok:
+        # The citation line itself reads as names too, with the year and title after them.
+        if ok and first in cleaned.lower() and not (cited and cited[0] in cleaned):
             return cleaned
-    return None
+    return ", ".join(cited) or None
 
 
 def _arxiv_year_from_filename(filename: str | None) -> int | None:
@@ -880,7 +881,7 @@ def extract_metadata(markdown: str, *, filename: str | None = None) -> DocMetada
     `filename` is optional; used as a hint for arXiv-style year detection
     when the head text doesn't contain a clear publication year.
     """
-    head = markdown[:_HEAD_CHARS]
+    head = markdown[:HEAD_CHARS]
     title = _extract_title(head)
     doi = _extract_doi(head, markdown)
     year_from_head = _extract_year(head, doi=doi, text=markdown)

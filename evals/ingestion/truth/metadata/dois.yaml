@@ -1,7 +1,9 @@
 # DOI truth: each paper's DOI as OpenAlex records it (the records fetched 2026-12-03 to 12-05 for
 # titles-years.yaml; OpenAlex data is CC0), lower-cased, without the https://doi.org/ prefix.
 # `printed` is the DOI the PDF prints where it is another version of the same paper (read
-# 2026-12-17): colbert's first page prints the SIGIR DOI, OpenAlex records the arXiv preprint.
+# 2026-12-17): colbert's first page prints the SIGIR DOI, OpenAlex records the arXiv preprint. The
+# three eLife papers print the DOI of the paper, OpenAlex records that of one version (read
+# 2026-12-19).
 # Most papers print no DOI in their first 3,000 characters, where the reader looks: a blank
 # stored DOI is scored apart from a wrong one.
 openalex:
@@ -59,3 +61,6 @@ openalex:
   vlae_chen_2016: 10.48550/arxiv.1611.02731
 printed:
   colbert_khattab_2020: 10.1145/3397271.3401075
+  U04: 10.7554/elife.109426
+  U05: 10.7554/elife.105146
+  U06: 10.7554/elife.108588

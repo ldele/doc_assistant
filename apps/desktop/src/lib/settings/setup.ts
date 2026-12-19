@@ -145,15 +145,17 @@ export function keyRefusal(name: string, reason: string): string {
   return said && !said.startsWith(`${name} refused this key`) ? `${lead} ${said}` : lead
 }
 
-/** Steps the user still has to do, in the backend's order. */
+/** Steps the user still has to do, in the backend's order. A step the engine is still finding out
+ *  about (the library is opening) is nothing for them to do. */
 export function outstandingSteps(state: SetupState | null): SetupState['steps'] {
-  return (state?.steps ?? []).filter((s) => !s.done)
+  return (state?.steps ?? []).filter((s) => !s.done && !s.waiting)
 }
 
 /** Getting started's heading: how much is left. */
 export function setupSummary(state: SetupState | null): string {
   if (!state) return 'Checking…'
   const left = outstandingSteps(state).length
+  if (left === 0 && state.steps.some((s) => s.waiting)) return 'Your library is still opening'
   if (left === 0) return 'Provenote is ready'
   return `${left} thing${left === 1 ? '' : 's'} left before Provenote can answer`
 }

@@ -3,6 +3,7 @@
 import hashlib
 import re
 import sqlite3
+import threading
 from collections import OrderedDict
 from collections.abc import Generator, Iterator
 from pathlib import Path
@@ -124,6 +125,18 @@ def _sigmoid_activation_kwarg() -> dict[str, Any]:
     return {}
 
 
+def check_chat_provider(provider: str) -> None:
+    """Raise :class:`ValueError` when this build has no chat model for ``provider``."""
+    from doc_assistant import providers
+
+    key = provider.strip().lower()
+    if not providers.is_compatible(key) and key not in providers.NATIVE_PROVIDERS:
+        raise ValueError(
+            f"Unknown LLM provider '{provider}'. "
+            f"Valid options: {', '.join(providers.answer_provider_ids())}"
+        )
+
+
 def build_chat_model(provider: str, model: str) -> Any:
     """Build a streaming LangChain chat model for ``provider``/``model``.
 
@@ -151,7 +164,7 @@ def build_chat_model(provider: str, model: str) -> Any:
     if providers.is_compatible(key):
         from pydantic import SecretStr
 
-        from doc_assistant.compatible import CompatibleChatModel
+        from doc_assistant.compatible_chat import CompatibleChatModel
 
         point = providers.endpoint(key)
         return CompatibleChatModel(
@@ -161,11 +174,7 @@ def build_chat_model(provider: str, model: str) -> Any:
             model=model,
             api_key=SecretStr(point.key) if point.key else None,
         )
-    if key not in providers.NATIVE_PROVIDERS:
-        raise ValueError(
-            f"Unknown LLM provider '{provider}'. "
-            f"Valid options: {', '.join(providers.answer_provider_ids())}"
-        )
+    check_chat_provider(key)
     if key == "anthropic":
         from langchain_anthropic import ChatAnthropic
         from pydantic import SecretStr
@@ -206,6 +215,9 @@ class SparseRetriever(BaseRetriever):
 
 
 class RAGPipeline:
+    _llm_lock = threading.Lock()
+    """One answer model is built or swapped at a time (:attr:`llm`)."""
+
     def __init__(self, *, bm25_weight: float | None = None) -> None:
         weights = resolve_ensemble_weights(bm25_weight)
         # The effective BM25-arm weight actually wired into the ensemble — recorded
@@ -277,13 +289,15 @@ class RAGPipeline:
         # Baseline: tests/eval/baselines/stage_profile_2026-07-28.md.
         self._reranker: CrossEncoder | None = None
 
-        log.info("loading_llm")
         # The *effective* generation provider/model — starts at the config default; a caller
         # (ChatController, at construction or via a live switch) may move it with set_chat_model
         # (ADR-011, U1c). Read this, not the LLM_PROVIDER/LLM_MODEL constants, to know what's live.
+        # Only the choice is made here. The client itself is built on first use (the `llm`
+        # property): opening a library needs no answer model, and a provider this build does not
+        # know must not stop one from opening.
         self.provider = LLM_PROVIDER
         self.model = LLM_MODEL
-        self.llm = self._build_llm()
+        self._llm: Any = None
 
     def _open_sparse_index(self, chroma_path: str, collection: str) -> SparseIndex | None:
         """Open the on-disk sparse arm, building it if the corpus moved (ADR-036).
@@ -550,24 +564,44 @@ class RAGPipeline:
         """Kept so existing code (and tests) can inject a fake by plain assignment."""
         self._reranker = value
 
-    def _build_llm(self) -> Any:
-        """Build the streaming analysis model from ``LLM_PROVIDER``/``LLM_MODEL``."""
-        return build_chat_model(LLM_PROVIDER, LLM_MODEL)
+    @property
+    def llm(self) -> Any:
+        """The streaming answer model, built the first time something asks for it.
+
+        Building one imports its vendor's client (0.5 s for Ollama, 0.6 s for Claude, warm;
+        ``docs/performance.md``) and the library needs none of it to open, so the engine keeps the
+        two apart. An unknown provider raises :class:`ValueError` here, at the question, where the
+        turn can say so. Under a lock, so a switch made while a model is being built cannot be
+        overwritten by the one it replaced.
+        """
+        with self._llm_lock:
+            if self._llm is None:
+                log.info("loading_llm", provider=self.provider, model=self.model)
+                self._llm = build_chat_model(self.provider, self.model)
+            return self._llm
+
+    @llm.setter
+    def llm(self, value: Any) -> None:
+        """Plain assignment, for a caller that builds its own model (tests, ``self_eval``)."""
+        self._llm = value
 
     def set_chat_model(self, provider: str, model: str) -> None:
         """Swap **only** the streaming generation model (ADR-011, U1c desktop provider switch).
 
-        The embedder, vector store, BM25 index, and reranker are untouched — this rebuilds
-        nothing expensive, no network I/O (`build_chat_model` only constructs a thin API-client
-        wrapper). ``rewrite``/``stream_answer``/``expand_query`` all bind
+        The embedder, vector store, BM25 index, and reranker are untouched, and no network I/O
+        happens. The choice is checked now and the client built at its next use (:attr:`llm`), so
+        a provider this build does not know raises :class:`ValueError` here and the old model
+        stays. ``rewrite``/``stream_answer``/``expand_query`` all bind
         ``chain = PROMPT | self.llm`` **fresh on every call**, so an in-flight turn (which already
         captured the old ``self.llm`` in its own local ``chain``) finishes unaffected, and the
         very next call picks up the new model automatically — no extra synchronization needed.
         Idempotent; never assigns any module-global (``config.LLM_PROVIDER`` etc. stay untouched).
         """
-        self.llm = build_chat_model(provider, model)
-        self.provider = provider
-        self.model = model
+        check_chat_provider(provider)
+        with self._llm_lock:
+            self._llm = None
+            self.provider = provider
+            self.model = model
 
     def _ensemble_for(self, scope: frozenset[str]) -> EnsembleRetriever:
         """Build (or reuse) an ensemble restricted to the documents in ``scope``.

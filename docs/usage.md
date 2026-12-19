@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-01 (the letter-spacing listing, ADR-056; 2026-09-17: ingest limits: 1 GB per file, 50,000 files per add) · class: living -->
+<!-- status: active · updated: 2026-12-19 (the letter-spacing listing, ADR-056; 2026-09-17: ingest limits: 1 GB per file, 50,000 files per add) · class: living -->
 
 # Usage
 
@@ -21,7 +21,7 @@ just app          # starts backend (8001) + dev UI (1420) in their own windows, 
                   # (no `just`? scripts/launch_app.cmd double-clicks to the same thing)
 
 # ... or manually, in two shells:
-uv run --no-sync uvicorn apps.api.main:app --host 127.0.0.1 --port 8001   # backend
+uv run --no-sync uvicorn apps.api.start:app --host 127.0.0.1 --port 8001   # backend
 cd apps/desktop && npm install && npm run dev    # dev UI (or: npx tauri dev for a native window)
 
 # Or use the CLI

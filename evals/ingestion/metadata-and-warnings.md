@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-17 (DOIs scored against OpenAlex; U01's cut DOI rejoined); 2026-12-08 (authors read from the block under the title, author truth from OpenAlex; re-run on a fresh home); 2026-12-07 (rebuilt in seven sections; the scorer and truth moved into the repository, re-run at ac1715f on a fresh scratch home); 2026-12-07 (created: the section moved verbatim from evals/README.md) · class: living -->
+<!-- status: active · updated: 2026-12-19 (the document's own statements read and checked against; hyphenated names scored); 2026-12-17 (DOIs scored against OpenAlex; U01's cut DOI rejoined); 2026-12-08 (authors read from the block under the title, author truth from OpenAlex; re-run on a fresh home); 2026-12-07 (rebuilt in seven sections; the scorer and truth moved into the repository, re-run at ac1715f on a fresh scratch home); 2026-12-07 (created: the section moved verbatim from evals/README.md) · class: living -->
 
 # Metadata and warnings
 
@@ -13,8 +13,11 @@ a warning, is there a fault? Measured on the 52 public papers of the PDF set.
   e-mail, names before their university, a date stamp before them), else the first line near the
   title that reads as a name list. The year prefers a *published* or *copyright* date over a
   *received* or *accepted* one; when the head states none, a copyright line or a full publication
-  date anywhere in the text comes before a loose number from the head. A value the owner types wins over what
-  was read and is never overwritten.
+  date anywhere in the text comes before a loose number from the head. Since 2026-12-19 the reader
+  also takes what a document states about itself outside its title block (`self_statements.py`): the
+  DOI at the foot of the first page or on half the pages, the version-of-record date, and the names
+  in the publisher's citation line. A value the owner types wins over what was read and is never
+  overwritten.
 - **The extraction record** (`ingest/record.py`). Indexing writes one record per document: what
   the text, metadata, references, figures and tables passes found. Each warning is a predicate
   over the record (`WARNINGS`), and the document page, the indexing list and the Library summary
@@ -24,6 +27,7 @@ a warning, is there a fault? Measured on the 52 public papers of the PDF set.
 |---|---|
 | `references_short_of_cited`, `references_none`, `references_heading_only`, `references_few` | the reference list looks short or absent (the text cites numbers beyond it, no list, a heading with no entries, fewer than five) |
 | `year_before_references` | the stored year is earlier than the paper's own newest references allow (one year of slack) |
+| `year_disagrees`, `authors_disagree`, `doi_disagrees` | the stored year, authors or DOI differ from what the document states about itself |
 | `title_is_boilerplate`, `title_not_on_first_page` | the stored title is page furniture, or does not appear on the first page |
 | `tables_missed` | a page sets a table caption and no table was read from it |
 | `tables_uncertain` | a table was found but set aside, its columns uncertain |
@@ -50,7 +54,8 @@ a warning, is there a fault? Measured on the 52 public papers of the PDF set.
   where the paper was retitled.
 - **DOIs:** [`truth/metadata/dois.yaml`](truth/metadata/dois.yaml), each paper's DOI in the same
   OpenAlex records, and the one the PDF prints where it is another version of the paper (colbert:
-  the SIGIR DOI, where OpenAlex records the arXiv preprint). A stored DOI is *right*, *cut* (a
+  the SIGIR DOI, where OpenAlex records the arXiv preprint; the three eLife papers: the paper's DOI,
+  where OpenAlex records one version's). A stored DOI is *right*, *cut* (a
   start of it), *wrong*, or *blank*; most papers print none in the head, so blank is no fault.
 - **Tables:** the hand counts of [pdf-tables.md](pdf-tables.md), complete per page on the 24
   unseen papers, chosen pages only on the eval papers.
@@ -65,7 +70,39 @@ it), *cut* (a start of it), *wrong* or *blank*. The title warnings claim to catc
 `year_before_references` can see only a year *earlier* than the truth; a later one is listed apart.
 Intervals are Wilson 95% on the counts.
 
+**Planted values.** Few stored values are wrong, so the three self-statement warnings are also run
+on values put in by hand: the true value, which must raise nothing, and a wrong one (the year
+before, the previous paper's first author, a made-up DOI). How many papers state the field at all
+bounds what each can ever catch.
+
 ## Results
+
+**With the document's own statements read (2026-12-19)**, one fresh index of the 52 PDFs, against
+the `4c02272` index below scored again with the same truth and scorer. One run each.
+
+| Field | Right before | Right now | Not right now |
+|---|---|---|---|
+| Authors (first author) | 50 of 52 | **51 of 52** | 1 blank: mdl_tutorial (no title read, so no block) |
+| Year | 44 of 52 | **48 of 52** | 4 later (arXiv papers given their venue's year) |
+| DOI | 13 of 52 | **20 of 52** | 32 blank, none wrong or cut |
+
+Titles are unchanged. Gained: the DOIs of U02, U04, U05, U06, V01, V02 and V03 from the foot of
+their first page, the years of U04, U05 and U06 from their version-of-record date, V11's year from
+its file name's arXiv number, and V06's authors from its citation block.
+
+| Warning | Raised | False alarms | Papers that state the field | Wrong value planted: named | True value: named |
+|---|--:|---|--:|--:|--:|
+| `year_disagrees` | 0 | 0/48 (0–7%) | 18 of 52 | 18 of 18 | 0 |
+| `authors_disagree` | 0 | 0/52 (0–7%) | 11 of 52 | 11 of 11 | 0 |
+| `doi_disagrees` | 0 | 0/52 (0–7%) | 9 of 52 | 9 of 9 | 0 |
+
+They raise nothing on this index because the reader now uses the same statements. Over the values
+the `4c02272` index stored, `year_disagrees` names U04, U05 and U06, all three real. It misses the
+four arXiv papers with their venue's year: the paper prints that year itself. On a larger private
+library, read-only, every value the three named was wrong.
+
+The scorer had one fault, fixed the same day: a hyphenated family name in the truth could match no
+stored name (V06's). It changes no earlier row, V06's authors having been blank until now.
 
 **At `4c02272` with the rejoined DOI (2026-12-17)**, one fresh index of the 52 PDFs against the
 `01a802b` index below, scored with the DOI truth added. One run each.
@@ -151,11 +188,16 @@ from the repository's scorer and truth on a third fresh index, reproduced it row
   the stated-year tier has since made right.
 - **`tables_missed` cannot see a table with no caption** (U10 p. 108, a notation table) nor one
   whose caption the text reader lost (V08 p. 14).
+- **The self-statement warnings are silent on most papers**: 18, 11 and 9 of 52 state their year,
+  first author and DOI in a place they read. Both the rules and the planted test were written on
+  this set; a planted value is also easier than a real fault, which can be close to the truth.
 - **A padded or cut title has no warning**: U08's title starts with the journal's banner, U09's
   stops halfway, and neither title warning claims those.
 
 **Of the measure:**
 
+- **No file-name check.** The plan asked for one against an *author_year* file name; the 52 files
+  are named from the truth, so it could not be scored here and was left out.
 - **Authors are scored by the first author only.** DOIs are scored only where one was read: a
   DOI printed past the head is blank here and not counted as missed.
 - **Fitted, for authors too.** The author block reader was written on this set and on the text of
@@ -171,15 +213,13 @@ from the repository's scorer and truth on a third fresh index, reproduced it row
 
 - **Padded and cut titles**: a check that the stored title does not start with page furniture
   (a banner, an *Open Access* line) and does not end mid-phrase.
-- **Years one year early**: compare against the publication line's date when both a *published*
-  and an earlier date are printed, rather than widening the slack.
+- **More papers that state their DOI**: 32 are blank, and most print none at all (arXiv).
 
 ## Next steps
 
-1. Years one year early: the publication line's date when the head prints both dates.
-2. Score every author, not the first: the count is in the truth already.
-3. Padded and cut titles: decide whether a warning or a fix, measured here.
-4. Score the quiet warnings on documents that have their faults: dismissals of a warning
+1. Score every author, not the first: the count is in the truth already.
+2. Padded and cut titles: decide whether a warning or a fix, measured here.
+3. Score the quiet warnings on documents that have their faults: dismissals of a warning
    (*this is right*, planned) will count the false alarms in real libraries.
 
 ## Re-run

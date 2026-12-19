@@ -64,6 +64,7 @@ const step = (over: Partial<SetupStep> = {}): SetupStep => ({
   status: 'Engine online',
   action: null,
   offline: false,
+  waiting: false,
   ...over,
 })
 
@@ -105,6 +106,14 @@ test('outstandingSteps keeps only unfinished steps, in the backend order', () =>
     outstandingSteps(s).map((x) => x.id),
     ['provider'],
   )
+})
+
+test('a library still opening is nothing for the person to do', () => {
+  const s = state({ steps: [step(), step({ id: 'documents', done: false, waiting: true })] })
+  assert.deepEqual(outstandingSteps(s), [])
+  assert.equal(setupSummary(s), 'Your library is still opening')
+  const both = state({ steps: [step({ done: false }), step({ id: 'documents', done: false, waiting: true })] })
+  assert.equal(setupSummary(both), '1 thing left before Provenote can answer')
 })
 
 test('setupSummary counts what is left and never guesses while loading', () => {

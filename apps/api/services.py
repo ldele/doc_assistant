@@ -22,11 +22,11 @@ import structlog
 from fastapi import FastAPI
 
 from doc_assistant import app_settings
-from doc_assistant.chat_controller import ChatController
 from doc_assistant.config import DATA_PATH
 from doc_assistant.embeddings import get_active_model_name
 
-if TYPE_CHECKING:  # the ingest package pulls the torch chain; the run is only typed here
+if TYPE_CHECKING:  # these pull the torch chain, and the engine's light front imports this module
+    from doc_assistant.chat_controller import ChatController
     from doc_assistant.ingest.queue import IngestQueue
     from doc_assistant.ingest.run import RunSink
 
@@ -121,6 +121,16 @@ def _full_settings(app: FastAPI) -> dict[str, Any]:
     }
 
 
+def live_controller(app: FastAPI) -> ChatController | None:
+    """The controller behind ``app``, or ``None`` while the library is not open.
+
+    ``app`` may be the engine's light front (``apps/api/start``), which holds no controller and is
+    given the whole app once there is one. Read per call and never kept: an ingest replaces it."""
+    whole: FastAPI = getattr(app.state, "whole", None) or app
+    controller: ChatController | None = getattr(whole.state, "controller", None)
+    return controller
+
+
 def setup_state_dict(app: FastAPI, *, probe: bool = True) -> dict[str, Any]:
     """Serialize ``readiness.setup_state`` for ``GET /api/setup`` (ADR-034).
 
@@ -130,13 +140,24 @@ def setup_state_dict(app: FastAPI, *, probe: bool = True) -> dict[str, Any]:
 
     ``document_count`` degrades to 0 if the library cannot be read: a first-run install may have no
     schema yet, and a setup view that 500s is worse than one reporting "nothing indexed" — which is
-    the truth in that state anyway.
+    the truth in that state anyway. Before the library is open nothing is counted: the documents
+    step says the library is opening, or why it could not be.
     """
     from dataclasses import asdict
 
     from doc_assistant.readiness import setup_state
 
-    controller: ChatController = app.state.controller
+    controller = live_controller(app)
+    if controller is None:
+        opening = app.state.opening
+        return asdict(
+            setup_state(
+                chunk_count=0,
+                probe=probe,
+                library_closed=opening.sentence,
+                library_fault=opening.fault is not None,
+            )
+        )
     try:
         from doc_assistant.library import count_documents
 

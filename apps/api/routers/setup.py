@@ -7,6 +7,10 @@ a key; the read model carries a source label and a last-4 hint (``apps/api/model
 
 Every judgement — what a provider is, where its text goes, who bills, what a server's answer
 means — is ``doc_assistant.providers``/``readiness``; these handlers map it to HTTP.
+
+**Served while the library is still opening** (``apps/api/start``, ADR-062 choice 8), so a handler
+here may find no controller: it then writes the setting, and the model is built from it once the
+library is open. This module imports nothing from the search stack, at its top or in a handler.
 """
 
 from __future__ import annotations
@@ -16,8 +20,8 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 
-from apps.api.models.setup import ApiKeyUpdate, BillingUpdate, ServerUpdate
-from apps.api.services import log, setup_state_dict
+from apps.api.models.setup import AnsweringUpdate, ApiKeyUpdate, BillingUpdate, ServerUpdate
+from apps.api.services import live_controller, log, setup_state_dict
 from doc_assistant import app_settings, credentials, llm, providers
 
 router = APIRouter()
@@ -34,6 +38,23 @@ def get_setup(request: Request) -> dict[str, Any]:
 def probe_setup(request: Request) -> dict[str, Any]:
     """The first-run picture, with the local model server asked whether it answers."""
     return setup_state_dict(request.app, probe=True)
+
+
+@router.post("/api/setup/answering")
+def post_answering(request: Request, body: AnsweringUpdate) -> dict[str, Any]:
+    """*Use for answers*: the next question goes to this provider and model (ADR-011).
+
+    Answers with the setup state from what is already known, without a probe."""
+    controller = live_controller(request.app)
+    try:
+        if controller is None:
+            app_settings.set_llm_selection(body.provider, body.model)
+            _refresh_chat_model(request)  # the library may have opened meanwhile
+        else:
+            controller.reconfigure(body.provider, body.model)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    return setup_state_dict(request.app, probe=False)
 
 
 def _known(provider_id: str) -> str:
@@ -206,9 +227,12 @@ def _refresh_chat_model(request: Request) -> None:
     Best-effort by design: if the model cannot be built with the new credential state (e.g. the
     key was just cleared while Anthropic is the active provider), the *setup state* the caller
     gets back already reports that honestly — failing this request instead would leave the user
-    unable to remove a key.
+    unable to remove a key. With the library still opening there is no model to rebuild yet.
     """
+    controller = live_controller(request.app)
+    if controller is None:
+        return
     try:
-        request.app.state.controller.refresh_chat_model()
+        controller.refresh_chat_model()
     except Exception as e:
         log.warning("chat_model_refresh_failed", error=str(e))

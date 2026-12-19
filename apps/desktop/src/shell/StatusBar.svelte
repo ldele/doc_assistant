@@ -11,12 +11,18 @@
   import { shell } from '../lib/shell/shell.svelte'
   import { getSetup } from '../lib/core/api'
   import { engineDown } from '../lib/settings/setup'
+  import { openingLine } from '../lib/shell/startup'
   import { tooltip } from '../lib/shell/tooltip'
   import IngestChip from './IngestChip.svelte'
   import PendingAddChip from './PendingAddChip.svelte'
 
   const down = $derived(engineDown(shell.setup))
   let checking = $state(false)
+
+  function openStorage(): void {
+    shell.settingsSection = 'storage'
+    shell.showSettings = true
+  }
 
   async function checkNow(): Promise<void> {
     if (checking) return
@@ -52,6 +58,14 @@
       <span class="status-meta err">{down}</span>
       <button class="btn check" onclick={checkNow} disabled={checking} type="button" use:tooltip={'Ask the engine again whether it answers'}>
         {checking ? 'Checking…' : 'Check now'}
+      </button>
+    {/if}
+  {:else if shell.opening}
+    <!-- The engine answers and the library is not open yet, or cannot be (ADR-062 choice 8). -->
+    <span class="status-meta" class:err={shell.opening.status === 'repair'}>{openingLine(shell.opening)}</span>
+    {#if shell.opening.status === 'repair'}
+      <button class="btn check" onclick={openStorage} type="button" use:tooltip={'See which library is open, and open another one'}>
+        Open another library…
       </button>
     {/if}
   {:else if shell.startupPhase === 'connecting'}

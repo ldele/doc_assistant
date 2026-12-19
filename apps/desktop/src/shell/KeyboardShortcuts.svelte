@@ -13,6 +13,7 @@
 
   const rows: { keys: string[]; label: string }[] = [
     { keys: [mod, 'K'], label: 'Open search (chats + documents)' },
+    { keys: [mod, ','], label: 'Open or close Settings' },
     { keys: ['Enter'], label: 'Send message (in the chat composer)' },
     { keys: ['Shift', 'Enter'], label: 'New line in the composer' },
     { keys: ['Esc'], label: 'Close a dialog, menu, or the search overlay' },

@@ -4,9 +4,10 @@
 else. Endpoints own no retrieval/provenance/claim logic (non-negotiable #3).
 
 **Key files**
-- `main.py` — `create_app(...)` only: lifespan (schema migration + controller), `app.state` wiring +
-  test seams, CORS, host guard, `include_router`. Re-exports `_settings_view`/`_default_rebuild_graph`.
-  `launch_token.py` (S-6): with `DOC_API_TOKEN` set, every write needs `X-Doc-Api-Token` (else 401).
+- `start.py` — **what the port serves first** (ADR-062 choice 8): health, `setup`, updates, libraries,
+  while a thread opens `main` behind them. Keep it light: no torch/Chroma import (`test_api_start.py`).
+- `main.py` — `create_app(...)` only: lifespan, `app.state`, test seams, `include_router`.
+  `guards.py`: host guard, CORS and the S-6 launch token, for **both** apps.
 - `routers/*` — one `APIRouter` per domain: `health` · `chat` (SSE `token`/`step`/`result`/`done`,
   compare, claims, export, source/figure) · `conversations` · `library/` · `concepts` ·
   `definitions` (the graph panel's one write, ADR-053) · `taxonomy` · `settings` · `setup` (the
@@ -19,8 +20,8 @@ else. Endpoints own no retrieval/provenance/claim logic (non-negotiable #3).
   contract `apps/desktop/src/lib/core/types/` mirrors). Import from the domain module
   (`from apps.api.models.folders import …`); the flat re-export in `__init__` is back-compat only.
   The end-to-end domain table is in `docs/architecture.md` § `apps/` — the domain spine.
-- `sessions.py` — per-session state (RAG overrides live per session, never module-global).
-- `__main__.py` — frozen-runtime entry: truststore/OS-trust (KI-10), HF offline, data-home resolve.
+- `sessions.py` — per-session state (never module-global). `__main__.py` — frozen-runtime entry:
+  truststore/OS-trust (KI-10), HF offline, data-home resolve.
 
 **Rules that bite here**
 - Tests inject a fake controller via `create_app(controller=...)` — no model load, no network,
@@ -30,8 +31,7 @@ else. Endpoints own no retrieval/provenance/claim logic (non-negotiable #3).
 - `handle_message` is a sync blocking generator bridged to the loop in `routers/chat._event_stream`
   — single-user desktop design; a multi-client server would need `anyio.to_thread` (not built).
 - The API **does** `init_db()` in the lifespan (KI-23) — idempotent + additive. A **failed**
-  migration fails the boot (E0.5a), never a swallow: a half-migrated answer-path schema would 500
-  every turn, so refusing to start is the honest failure.
+  migration fails `main` (E0.5a), never a swallow; `start.py` then stays up saying `repair` and why.
 - Adding/changing a route ⇒ update `models/<domain>.py` + `core/types/<domain>.ts` + the tests together.
   A test that monkeypatches a route's dependency patches it on **its router module**, not `main`.
 

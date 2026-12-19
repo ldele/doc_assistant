@@ -36,6 +36,16 @@ export function describeUpdate(status: UpdateStatus): UpdateSentence {
       tone: 'ok',
     }
   }
+  // Nobody has asked yet, which is not a check that failed (the router's answer with the automatic
+  // check off and nothing cached).
+  if (status.reason === 'not checked yet') {
+    return {
+      headline: `Provenote ${status.current_version}`,
+      detail: 'No check has run yet, so whether a newer version exists is not known.',
+      showLink: false,
+      tone: 'muted',
+    }
+  }
   return {
     headline: "Couldn't check for updates",
     // The backend's reason is written for a person and is safe to show verbatim; the fallback

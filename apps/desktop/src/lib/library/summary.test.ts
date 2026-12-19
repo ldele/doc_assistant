@@ -47,6 +47,9 @@ function summary(over: Partial<CollectionSummary> = {}): CollectionSummary {
       missing_authors: 0,
       missing_year: 0,
       year_before_references: 0,
+      year_disagrees: 0,
+      authors_disagree: 0,
+      doi_disagrees: 0,
       missing_doi: 0,
       implausible_year: 0,
       set_by_you: 0,
@@ -232,6 +235,21 @@ test('metadata meters: N of M, and the missing ones to open', () => {
   assert.equal((both[1] as CountRow).label, 'Title is page text')
   const titled = off[1] as CountRow
   assert.deepEqual([titled.count, titled.issue, titled.label], [2, 'title_not_on_first_page', 'Title not on its first page'])
+})
+
+test('a field the document contradicts has its row under that field, only when it happened', () => {
+  const s = summary()
+  const rows = metadataRows(
+    summary({
+      documents: 5,
+      metadata: { ...s.metadata, with_any_field: 5, year_disagrees: 1, authors_disagree: 2, doi_disagrees: 3 },
+    }),
+  )
+  assert.deepEqual(
+    rows.map((r) => r.key),
+    ['missing_title', 'missing_authors', 'authors_disagree', 'missing_year', 'year_disagrees', 'missing_doi', 'doi_disagrees'],
+  )
+  assert.deepEqual([(rows[6] as CountRow).count, (rows[6] as CountRow).issue], [3, 'doi_disagrees'])
 })
 
 test('references and figures not looked for are said once; otherwise meters', () => {

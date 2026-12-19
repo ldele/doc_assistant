@@ -13,7 +13,8 @@
 //   · the chat-scope guard — reads folders, writes chat state.
 // Those are orchestration. Moving them would trade coupling you can see for coupling you cannot.
 
-import type { Health, SetupState } from '../core/types'
+import type { Health, LibraryOpening, SetupState } from '../core/types'
+import type { SettingsSectionId } from '../settings/sections'
 import type { StartupPhase } from './startup'
 
 export type Mode = 'chat' | 'library' | 'graph'
@@ -32,14 +33,11 @@ export const shell = $state({
   showShortcuts: false,
   showAbout: false,
 
-  /** Settings drawer. Reachable from the app menu and from its own gear (a fast path). */
+  /** The Settings window. Reachable from the app menu, its own gear and Ctrl/Cmd+,. */
   showSettings: false,
-  /** Which Settings category to open on, when something opens Settings for a reason (the
+  /** Which Settings page to open on, when something opens Settings for a reason (the
    *  letter-spacing block's "All entries in Settings"). Read once by Settings, then cleared. */
-  settingsSection: null as string | null,
-  /** The part of that category to scroll to (`'spacing'`: the letter-spacing ignore list), read
-   *  and cleared with it. */
-  settingsFocus: null as string | null,
+  settingsSection: null as SettingsSectionId | null,
 
   // Global-search overlay (Cmd/Ctrl-K). App owns the query and derives the results via the pure,
   // tested `search.ts`; GlobalSearch just renders.
@@ -50,6 +48,11 @@ export const shell = $state({
    *  successful poll — the status bar renders "starting the engine…" until then. */
   health: null as Health | null,
   status: 'connecting' as ConnectionStatus,
+
+  /** The engine answers and its library is not open (ADR-062 choice 8): how far it has got, or why
+   *  it cannot. `null` while nothing answers and once the library is open. Provider setup and the
+   *  update check work while this is set; everything else waits for `status` to be `'ready'`. */
+  opening: null as LibraryOpening | null,
 
   /** How long the backend has been silent, in words (KI-39). `'down'` above is now a *display*
    *  state, never a terminal one: the gate keeps polling through `'stalled'`, so a backend that
@@ -62,3 +65,8 @@ export const shell = $state({
    *  the answer is in, because guessing would flash "not set up" at a set-up install. */
   setup: null as SetupState | null,
 })
+
+/** Whether the engine answers at all, its library open or not: what provider setup needs. */
+export function engineAnswers(): boolean {
+  return shell.status === 'ready' || shell.opening !== null
+}

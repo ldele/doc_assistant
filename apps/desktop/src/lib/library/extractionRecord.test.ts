@@ -44,6 +44,9 @@ test('each warning offers the fix that addresses it, and empty pages offer none'
   // A year earlier than its references is fixed in the metadata editor, not by a re-run.
   assert.deepEqual(fixFor({ id: 'year_before_references', text: '' }), { kind: 'metadata' })
   assert.deepEqual(fixFor({ id: 'title_not_on_first_page', text: '' }), { kind: 'metadata' })
+  for (const id of ['year_disagrees', 'authors_disagree', 'doi_disagrees']) {
+    assert.deepEqual(fixFor({ id, text: '' }), { kind: 'rerun', parts: ['metadata'] })
+  }
   // A title that is page text is fixed by re-reading the metadata, which now skips it.
   assert.deepEqual(fixFor({ id: 'title_is_boilerplate', text: '' }), { kind: 'rerun', parts: ['metadata'] })
   assert.equal(fixFor({ id: 'text_empty_pages', text: '' }), null)

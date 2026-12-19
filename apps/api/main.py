@@ -12,7 +12,9 @@ serializers, the settings read view, and the lazy default job runners — lives 
 ``apps/api/services``. This module owns only ``create_app``: the lifespan (schema migration +
 controller construction), the ``app.state`` wiring + test seams, CORS, the host guard (security
 S-5), the launch token (S-6, ``apps/api/launch_token``), the 500 that keeps its CORS headers
-(``apps/api/server_errors``), and the router mounts.
+(``apps/api/server_errors``; all four in ``apps/api/guards``), and the router mounts.
+The installed engine and the dev recipes do not serve this app directly: ``apps/api/start`` answers
+first and hands over to it once the library is open (ADR-062, choice 8).
 ``_settings_view`` / ``_default_rebuild_graph`` are re-exported below because tests import them by
 name from here.
 
@@ -25,17 +27,14 @@ noted there, not needed for the desktop target.
 
 from __future__ import annotations
 
-import os
 import threading
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 import structlog
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 
-from apps.api.host_guard import LoggedTrustedHostMiddleware
-from apps.api.launch_token import LaunchTokenMiddleware, configured_token
+from apps.api.guards import add_guards, allowed_hosts
 from apps.api.routers import (
     chat,
     concepts,
@@ -52,7 +51,6 @@ from apps.api.routers import (
     taxonomy,
     updates,
 )
-from apps.api.server_errors import ServerErrorCorsMiddleware
 from apps.api.services import (
     _default_ingest,
     _default_rebuild_graph,
@@ -73,38 +71,44 @@ from doc_assistant.logging_config import configure_logging
 # only internals a test reaches for. ``_default_rebuild_graph`` also serves as the rebuild default.
 # ``init_db`` is imported so the startup-migration test's
 # ``monkeypatch.setattr("apps.api.main.init_db", …)`` target is preserved.
-__all__ = ["_default_rebuild_graph", "_settings_view", "allowed_hosts", "app", "create_app"]
+__all__ = [
+    "_default_rebuild_graph",
+    "_settings_view",
+    "allowed_hosts",
+    "app",
+    "create_app",
+    "migrate_library",
+]
 
 log = structlog.get_logger(__name__)
 
-# Local app only: the frontend speaks to the sidecar over 127.0.0.1. Explicit origins,
-# never "*". The Tauri dev server (default :1420) + the packaged window's origin, which Tauri 2
-# names per platform: `http://tauri.localhost` on Windows (WebView2), `tauri://localhost` on macOS
-# and Linux. Until 0.7.0 only the second was listed, so the installed Windows window could read no
-# answer and waited at "still starting" forever (KI-67). Only a page served from port 80 on this
-# machine can claim the Windows origin, and a write still needs the launch token (S-6).
-_ALLOWED_ORIGINS = [
-    "http://localhost:1420",
-    "http://127.0.0.1:1420",
-    "http://tauri.localhost",
-    "tauri://localhost",
-]
 
-# Security S-5 (docs/security.md S1a): the Host headers the API serves. It listens on loopback,
-# but a web page can still reach it by DNS rebinding — a hostile name that resolves to 127.0.0.1 —
-# and the browser then sends that name as the Host. Serving only loopback names closes that.
-# ``DOC_API_ALLOWED_HOSTS`` (comma-separated) replaces the list when the API is reached by another
-# name, a container behind a proxy for instance; ``*`` switches the check off.
-_DEFAULT_ALLOWED_HOSTS = ("127.0.0.1", "localhost")
+def migrate_library() -> None:
+    """Bring the library's schema up to date, or raise: no route serves a half-migrated one.
 
+    KI-23: `init_db` is idempotent and purely additive (create_all + ALTER ... ADD COLUMN), and it
+    once ran only from `ingest`, so a user who updated the app and just chatted never got new
+    columns. That was survivable while additive columns fed sidecars; ADR-025 F2 put one on the
+    answer path (`answer_records.retrieval_scope_json`), where a stale schema breaks every turn.
+    Logged loudly when it changes something, so a silent drift like `concepts.graph_include`
+    (missing here for ~2 weeks) can't repeat unnoticed.
 
-def allowed_hosts() -> list[str]:
-    """The Host headers this API serves: ``DOC_API_ALLOWED_HOSTS``, else loopback only.
-
-    Read when the app is built. An empty or blank setting means the default, never "any host"."""
-    raw = os.environ.get("DOC_API_ALLOWED_HOSTS", "")
-    hosts = [h.strip() for h in raw.split(",") if h.strip()]
-    return hosts or list(_DEFAULT_ALLOWED_HOSTS)
+    E0.5a: a FAILED migration is never swallowed. What happens next is the caller's: this app's own
+    lifespan ends the boot, and the engine's front (``apps/api/start``) stays up with the library
+    closed and says why (ADR-062, choice 1).
+    """
+    try:
+        added = init_db()
+    except Exception as e:
+        log.error("schema_migration_failed", error=str(e))
+        raise RuntimeError(
+            "database migration failed at startup; refusing to serve a stale schema (every "
+            "turn would 500). Fix the DB or run `python -m doc_assistant.db.migrations`."
+        ) from e
+    if added:
+        log.warning("schema_migrated_at_startup", columns=added)
+    else:
+        log.info("schema_current")
 
 
 def create_app(
@@ -125,31 +129,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        # KI-23: bring the live schema up to date before serving. `init_db` is idempotent and
-        # purely additive (create_all + ALTER ... ADD COLUMN), and until now it ran ONLY from
-        # `ingest` — so a user who pulled an update and just chatted never got new columns.
-        # That was survivable while additive columns fed sidecars; ADR-025 F2 put one on the
-        # answer path (`answer_records.retrieval_scope_json`), where a stale schema breaks every
-        # turn. Logged loudly when it actually changes something, so a silent drift like
-        # `concepts.graph_include` (missing here for ~2 weeks) can't repeat unnoticed.
-        # E0.5a: a FAILED migration fails the boot, rather than serving a half-migrated schema.
-        # KI-23 moved init_db here precisely because a stale answer-path column (e.g.
-        # `answer_records.retrieval_scope_json`) breaks *every* turn at runtime — so swallowing the
-        # error only defers a worse, more confusing failure to the first chat. Refuse to start
-        # with a clear message instead. (Deliberately reverses the earlier "never let a migration
-        # problem stop the app" stance — an unreachable-at-boot DB is not something to paper over.)
-        try:
-            added = init_db()
-        except Exception as e:
-            log.error("schema_migration_failed", error=str(e))
-            raise RuntimeError(
-                "database migration failed at startup; refusing to serve a stale schema (every "
-                "turn would 500). Fix the DB or run `python -m doc_assistant.db.migrations`."
-            ) from e
-        if added:
-            log.warning("schema_migrated_at_startup", columns=added)
-        else:
-            log.info("schema_current")
+        migrate_library()
         if getattr(app.state, "controller", None) is None:
             app.state.controller = ChatController()
         yield
@@ -174,24 +154,7 @@ def create_app(
     app.state.controller_factory = controller_factory or ChatController
     if controller is not None:
         app.state.controller = controller
-    # Added first, so it runs innermost: a route's unhandled error becomes a 500 that still
-    # carries the CORS headers, which the installed window reads as a 500, not as a network error.
-    app.add_middleware(ServerErrorCorsMiddleware)
-    # S-6: added before CORS, so it runs inside it and a 401 still carries the CORS headers.
-    token = configured_token()
-    if token is not None:
-        app.add_middleware(LaunchTokenMiddleware, token=token)
-    log.info("launch_token", required=token is not None)
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=_ALLOWED_ORIGINS,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-    # Added last, so it runs first: a foreign Host gets 400 before CORS or any route sees it (S-5).
-    # S-11: the same guard, logging each refusal as `security_host_refused`.
-    app.add_middleware(LoggedTrustedHostMiddleware, allowed_hosts=allowed_hosts())
+    add_guards(app)
 
     # Domain routers (APIRouter split). Include order is preserved from the pre-split file;
     # route-matching order that matters (e.g. `/api/concepts/gaps` before the parameterised
@@ -215,6 +178,6 @@ def create_app(
     return app
 
 
-# Module-level app for `uvicorn apps.api.main:app` (the `just api` dev recipe). The real
-# ChatController is built lazily in lifespan, so importing this module stays cheap.
+# Module-level app for `uvicorn apps.api.main:app`: the whole API, answering only once the library
+# is open. `just api` and the installed engine run `apps.api.start:app`, which answers first.
 app = create_app()

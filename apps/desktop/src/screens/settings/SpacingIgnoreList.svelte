@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Settings > Documents > Letter-spacing ignore list (ADR-056 point 5): every document the list
+  // Settings > Letter spacing: the ignore list (ADR-056 point 5): every document the list
   // names, with its runs, and the way to empty it. Removing writes the list only; the documents
   // it named re-extract when their text is re-run, so Undo is safe until then and replaces the
   // confirmation a destructive button would otherwise need (inform, don't block).
@@ -10,13 +10,6 @@
   import { shell } from '../../lib/shell/shell.svelte'
   import ConfirmDialog from '../../shell/ConfirmDialog.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
-
-  let {
-    focus = false,
-  }: {
-    /** Scroll the list into view once it has loaded (opened from a document's block). */
-    focus?: boolean
-  } = $props()
 
   // *Re-run text now…*: the list takes effect through the text. Settings closes first, so the
   // dialog opens over the window the person came from.
@@ -30,7 +23,6 @@
   let busy = $state(false)
   let open = $state<Set<string>>(new Set())
   let removed = $state<{ result: IgnoreListRemoved; ids: string[] } | null>(null)
-  let sectionEl = $state<HTMLElement | null>(null)
   // A removal is a danger action: red, named, and confirmed first, though Undo follows it
   // (ADR-063 choice 4). What waits on the confirm: one document's entry, or `null` for all.
   let confirmRemove = $state<{ sha256: string | null } | null>(null)
@@ -38,36 +30,7 @@
     confirmRemove?.sha256 ? (entries ?? []).find((e) => e.sha256 === confirmRemove?.sha256) ?? null : null,
   )
 
-  void load().then(() => {
-    if (focus && sectionEl) holdInView(sectionEl)
-  })
-
-  /** Bring the list into view and keep it there for two seconds: the sections above it load
-   *  after it (the file list grows by hundreds of pixels), and at scroll position 0 the browser's
-   *  scroll anchoring does not hold it. The reader's first scroll, click or key hands it back.
-   *  Sets the pane's `scrollTop` rather than `scrollIntoView`, which moves every scrolling
-   *  ancestor (see ChunkContextView). */
-  function holdInView(el: HTMLElement): void {
-    let pane = el.parentElement
-    while (pane && !/(auto|scroll)/.test(getComputedStyle(pane).overflowY)) pane = pane.parentElement
-    if (!pane) return
-    const scroller = pane
-    const stop = new AbortController()
-    for (const type of ['wheel', 'pointerdown', 'keydown', 'touchstart']) {
-      window.addEventListener(type, () => stop.abort(), { capture: true, once: true, signal: stop.signal })
-    }
-    const until = performance.now() + 2000
-    const step = (): void => {
-      if (stop.signal.aborted) return
-      if (performance.now() > until) {
-        stop.abort()
-        return
-      }
-      scroller.scrollTop += el.getBoundingClientRect().top - scroller.getBoundingClientRect().top
-      requestAnimationFrame(step)
-    }
-    requestAnimationFrame(step)
-  }
+  void load()
 
   async function load(): Promise<void> {
     try {
@@ -126,9 +89,9 @@
   }
 </script>
 
-<section class="ignore" bind:this={sectionEl}>
-  <h3>Letter-spacing ignore list</h3>
-  <p class="hint">
+<h4 class="set-head">Letter-spacing ignore list</h4>
+<section class="set-box list" data-set="spacing">
+  <p class="set-hint">
     Runs you keep as extracted or spaced your own way, by document. A change takes effect when that
     document's text is re-run.
   </p>
@@ -137,9 +100,9 @@
   {/if}
 
   {#if entries === null && !error}
-    <p class="hint">Loading…</p>
+    <p class="set-hint">Loading…</p>
   {:else if entries && entries.length === 0 && !removed}
-    <p class="hint empty">The list is empty: every letter-spaced run follows the rule.</p>
+    <p class="set-hint empty">The list is empty: every letter-spaced run follows the rule.</p>
   {:else if entries}
     <ul class="entries">
       {#each entries as e (e.sha256)}
@@ -219,14 +182,11 @@
 {/if}
 
 <style>
-  h3 {
-    margin: 0 0 0.3rem;
+  .list {
+    padding: 0.65rem 0.85rem;
   }
-  .hint {
-    margin: 0;
-    font-size: 0.82rem;
-    color: var(--fg-2);
-    line-height: 1.5;
+  .empty {
+    margin-top: 0.5rem;
   }
   .err {
     margin: 0.4rem 0 0;

@@ -4,10 +4,15 @@
   // what it shows is its own (`children`). Until 2026-11-06 twenty components drew all of this
   // for themselves, with four looks of backdrop and an *Esc* guard per question they could open.
   //
-  // Three shapes: a `card` centred on the screen (most dialogs), a `side` panel along the right
-  // edge (Settings, a source), and a `screen` that takes most of the window (Indexing). The list
-  // of open dialogs (lib/shell/dialogs.ts) decides which one *Esc* closes and puts a dialog
-  // opened from another above it.
+  // Four shapes: a `card` centred on the screen (most dialogs), a `side` panel along the right
+  // edge (a source), a `screen` that takes most of the window (Indexing), and a `window` with a
+  // title strip that moves it and edges that resize it (Settings). The list of open dialogs
+  // (lib/shell/dialogs.ts) decides which one *Esc* closes and puts a dialog opened from another
+  // above it.
+  //
+  // A `window` opens in the middle, under the top bar, which on Windows is the app's own title bar
+  // and stays usable. Its strip carries `label` and the close button; a double-click on the strip
+  // puts it back in the middle at its first size. Where it may go is lib/shell/windowFrame.ts.
   import type { Snippet } from 'svelte'
   import { onDestroy, tick } from 'svelte'
   import { fade, fly } from 'svelte/transition'
@@ -22,6 +27,9 @@
     setFrame,
     wrapTab,
   } from '../lib/shell/dialogs'
+  import { GRIPS, keptInside, moved, resized, type Grip, type Place } from '../lib/shell/windowFrame'
+  import { tooltip } from '../lib/shell/tooltip'
+  import Icon from './Icon.svelte'
 
   let {
     shape = 'card',
@@ -43,15 +51,15 @@
     children,
     edge,
   }: {
-    shape?: 'card' | 'side' | 'screen'
+    shape?: 'card' | 'side' | 'screen' | 'window'
     /** `alertdialog` for a question that interrupts before an act (WAI-ARIA alert dialog). */
     role?: 'dialog' | 'alertdialog'
     label?: string
     labelledby?: string
     describedby?: string
-    /** A card's widest, a side panel's width, a screen's widest (any CSS length). */
+    /** A card's widest, a side panel's width, a screen's widest, a window's first (any CSS length). */
     width?: string
-    /** A card's tallest (default 90vh); a screen's height. */
+    /** A card's tallest (default 90vh); a screen's height; a window's first. */
     height?: string
     /** A card near the top of the window rather than centred (a search). */
     top?: boolean
@@ -105,6 +113,39 @@
     if (mayRestoreTo(opener, front ? (o) => front.contains(o as Node) : null)) opener?.focus()
   })
 
+  // A `window`: where it was moved or resized to, or null for the middle at its first size.
+  let place = $state<Place | null>(null)
+  let scrim = $state<HTMLDivElement | null>(null)
+
+  function grab(e: PointerEvent, grip: Grip | null): void {
+    if (e.button !== 0 || !frame || !scrim || (e.target as Element).closest('button')) return
+    e.preventDefault()
+    const { x, y, width: w, height: h } = frame.getBoundingClientRect()
+    const from: Place = { x, y, w, h }
+    const room = scrim.getBoundingClientRect()
+    const startX = e.clientX
+    const startY = e.clientY
+    const handle = e.currentTarget as HTMLElement
+    handle.setPointerCapture(e.pointerId)
+    const follow = (ev: PointerEvent): void => {
+      const dx = ev.clientX - startX
+      const dy = ev.clientY - startY
+      place = grip ? resized(from, room, grip, dx, dy) : moved(from, room, dx, dy)
+    }
+    const drop = (): void => {
+      handle.removeEventListener('pointermove', follow)
+      handle.removeEventListener('pointerup', drop)
+      handle.removeEventListener('pointercancel', drop)
+    }
+    handle.addEventListener('pointermove', follow)
+    handle.addEventListener('pointerup', drop)
+    handle.addEventListener('pointercancel', drop)
+  }
+
+  function onAppResize(): void {
+    if (place && scrim) place = keptInside(place, scrim.getBoundingClientRect())
+  }
+
   function onWindowKey(e: KeyboardEvent): void {
     // A field that uses Esc itself (a rename) calls preventDefault, and the dialog stays.
     if (e.key !== 'Escape' || e.defaultPrevented || !isFront(id) || locked) return
@@ -124,10 +165,12 @@
   }
 </script>
 
-<svelte:window onkeydown={onWindowKey} />
+<svelte:window onkeydown={onWindowKey} onresize={onAppResize} />
 
 <div
   class="scrim"
+  class:below-bar={shape === 'window'}
+  bind:this={scrim}
   style:z-index={layer}
   onclick={() => !locked && onClose()}
   role="presentation"
@@ -138,6 +181,11 @@
   class="frame {shape}"
   class:top
   class:scroll
+  class:placed={place !== null}
+  style:left={place ? `${place.x}px` : null}
+  style:top={place ? `${place.y}px` : null}
+  style:width={place ? `${place.w}px` : null}
+  style:height={place ? `${place.h}px` : null}
   style:z-index={layer + 1}
   style:--w={width}
   style:--h={height}
@@ -153,7 +201,22 @@
   onkeydown={onFrameKey}
   transition:enter
 >
+  {#if shape === 'window'}
+    <!-- Moving it is a pointer's convenience: it opens in the middle, whole and usable, so no key
+         has to move it. -->
+    <header class="strip" role="presentation" onpointerdown={(e) => grab(e, null)} ondblclick={() => (place = null)}>
+      <h2>{label}</h2>
+      <button class="strip-close" type="button" onclick={onClose} aria-label="Close {label}" use:tooltip={`Close ${label} (Esc)`}>
+        <Icon name="x" size={16} />
+      </button>
+    </header>
+  {/if}
   {@render children()}
+  {#if shape === 'window'}
+    {#each GRIPS as grip (grip)}
+      <div class="grip grip-{grip}" aria-hidden="true" onpointerdown={(e) => grab(e, grip)}></div>
+    {/each}
+  {/if}
 </div>
 
 {#if edge}
@@ -220,6 +283,120 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     box-shadow: var(--shadow-2);
+  }
+  .below-bar {
+    top: var(--topbar-h, 0px);
+  }
+  .window {
+    inset: var(--topbar-h, 0px) 0 0;
+    margin: auto;
+    width: min(var(--w), calc(100vw - 2rem));
+    height: min(var(--h, 47.5rem), calc(100vh - var(--topbar-h, 0px) - 2rem));
+    overflow: hidden;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-2);
+  }
+  .window.placed {
+    inset: auto;
+    margin: 0;
+  }
+  .strip {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: 0.55rem 0.6rem 0.55rem 1.1rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    cursor: move;
+    user-select: none;
+    touch-action: none;
+  }
+  .strip h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+  .strip-close {
+    display: inline-flex;
+    padding: 0.35rem;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--fg-2);
+    cursor: pointer;
+  }
+  .strip-close:hover {
+    background: var(--surface-2);
+    color: var(--fg);
+  }
+  /* Thin bands along the edges and squares at the corners; only the lower right one is drawn. */
+  .grip {
+    position: absolute;
+    touch-action: none;
+  }
+  .grip-n,
+  .grip-s {
+    left: 12px;
+    right: 12px;
+    height: 6px;
+    cursor: ns-resize;
+  }
+  .grip-e,
+  .grip-w {
+    top: 12px;
+    bottom: 12px;
+    width: 6px;
+    cursor: ew-resize;
+  }
+  .grip-ne,
+  .grip-nw,
+  .grip-se,
+  .grip-sw {
+    width: 14px;
+    height: 14px;
+  }
+  .grip-ne,
+  .grip-sw {
+    cursor: nesw-resize;
+  }
+  .grip-nw,
+  .grip-se {
+    cursor: nwse-resize;
+  }
+  .grip-n,
+  .grip-ne,
+  .grip-nw {
+    top: 0;
+  }
+  .grip-s,
+  .grip-se,
+  .grip-sw {
+    bottom: 0;
+  }
+  .grip-e,
+  .grip-ne,
+  .grip-se {
+    right: 0;
+  }
+  .grip-w,
+  .grip-nw,
+  .grip-sw {
+    left: 0;
+  }
+  .grip-se {
+    background: linear-gradient(
+      135deg,
+      transparent 58%,
+      var(--fg-2) 58% 64%,
+      transparent 64% 74%,
+      var(--fg-2) 74% 80%,
+      transparent 80%
+    );
+    opacity: 0.6;
   }
   /* The layer above the frame takes no clicks itself; what it draws does. */
   .edge {

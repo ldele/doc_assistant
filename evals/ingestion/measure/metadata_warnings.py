@@ -54,7 +54,7 @@ from types import SimpleNamespace
 
 import yaml
 
-from doc_assistant.ingest.record import WARNING_IDS, as_dict, letters
+from doc_assistant.ingest.record import WARNING_IDS, as_dict, letters, warnings_for
 
 from . import home as homes
 from . import jats
@@ -114,11 +114,14 @@ def author_kind(stored: str | None, truth: dict) -> str:
     the PDF prints); elsewhere: a later stored name does; wrong: none does; blank: none stored."""
     if not (stored or "").strip():
         return "blank"
-    families = {_fold(truth["family"]), _fold(truth.get("printed") or truth["family"])}
-    words = [set(re.findall(r"[^\W\d_]+", _fold(name))) for name in stored.split(",")]
-    if families & words[0]:
-        return "right"
-    return "elsewhere" if any(families & w for w in words[1:]) else "wrong"
+
+    def words(name: str) -> set[str]:
+        return set(re.findall(r"[^\W\d_]+", _fold(name)))
+
+    # Every word of the family name: a hyphenated one (*Doe-Smith*) is two in both.
+    families = [words(truth["family"]), words(truth.get("printed") or truth["family"])]
+    holds = [any(f <= words(name) for f in families) for name in stored.split(",")]
+    return "right" if holds[0] else "elsewhere" if any(holds) else "wrong"
 
 
 def title_kind(stored: str | None, true: str) -> tuple[str, float]:
@@ -157,7 +160,15 @@ def read_home(home: Path) -> list[dict]:
         title = None if meta and meta["title_override"] else d["title"]
         row = SimpleNamespace(**{k: rec[k] for k in rec.keys()})  # noqa: SIM118 - Row iterates values
         row.created_at = datetime.fromisoformat(rec["created_at"])
-        record = as_dict(row, d["doc_hash"], year, title)
+        record = as_dict(
+            row,
+            d["doc_hash"],
+            document_year=year,
+            document_title=title,
+            document_authors=None if meta and meta["authors_override"] else d["authors"],
+            document_doi=d["doi"],
+            year_typed=bool(meta and meta["year_override"]),
+        )
         md = Path(d["source_cache"]).read_text(encoding="utf-8") if d["source_cache"] else ""
         figs = [
             dict(f)
@@ -211,6 +222,52 @@ class Score:
             "fn": self.fn,
             "unknown_items": self.unknown,
         }
+
+
+def planted(docs: list[dict], meta: dict, authors_truth: dict, doi_truth: dict) -> dict:
+    """The three cross-checks on values put in by hand, because few stored ones are wrong: the true
+    value must raise nothing, and a wrong one (the year before, the previous paper's first author,
+    a DOI the paper cites) should be named wherever the document states the field at all."""
+    out: dict = {}
+
+    def fires(d: dict, wid: str, **values) -> bool:
+        record = {**d["record"], "year_typed": False, **values}
+        return wid in {w.id for w in warnings_for(record)}
+
+    previous = None
+    for d in docs:
+        k, stated = d["key"], d["record"]["metadata"].get("stated") or {}
+        years = meta.get(k, {}).get("years") or set()
+        author = authors_truth.get(k, {})
+        family = author.get("printed") or author.get("family")
+        own = doi_truth["printed"].get(k) or doi_truth["openalex"].get(k)
+        cases = {
+            "year_disagrees": (
+                bool(set(stated.get("years") or {}) - {"copyright"}),
+                [{"document_year": y} for y in years],
+                {"document_year": min(years) - 1} if years else None,
+            ),
+            "authors_disagree": (
+                bool(stated.get("first_author")),
+                [{"document_authors": family}] if family else [],
+                {"document_authors": previous} if previous else None,
+            ),
+            "doi_disagrees": (
+                bool(stated.get("doi")),
+                [{"document_doi": own}] if own else [],
+                {"document_doi": "10.1000/cited.work"},
+            ),
+        }
+        for wid, (states_it, true, wrong) in cases.items():
+            o = out.setdefault(wid, {"documents": 0, "states": 0, "named": 0, "false": []})
+            o["documents"] += 1
+            o["states"] += states_it
+            o["named"] += bool(wrong) and fires(d, wid, **wrong)
+            # One true value is enough: both of a paper's years count as right.
+            if true and all(fires(d, wid, **v) for v in true):
+                o["false"].append(k)
+        previous = family or previous
+    return out
 
 
 def score(docs: list[dict], jats_dir: Path) -> tuple[list[dict], dict]:
@@ -328,6 +385,28 @@ def score(docs: list[dict], jats_dir: Path) -> tuple[list[dict], dict]:
     rows.append(s)
     extra["years_later"] = later
     extra["years_too_early_newest_refs"] = refs_years
+
+    # --- what the document states about itself: the year, the first author, the DOI
+    kinds = {k: kind for kind, keys in by_kind.items() for k in keys}
+    doi_kinds = {k: kind for kind, keys in dois_kind.items() for k in keys}
+
+    def year_off(d) -> bool:
+        years = meta.get(d["key"], {}).get("years") or set()
+        return d["year"] is not None and bool(years) and d["year"] not in years
+
+    for wid, fault in (
+        ("year_disagrees", year_off),
+        ("authors_disagree", lambda d: kinds.get(d["key"]) == "wrong"),
+        ("doi_disagrees", lambda d: doi_kinds.get(d["key"]) in ("cut", "wrong")),
+    ):
+        s = Score(wid, "document", f"{len(docs)} papers; the stored value", len(docs))
+        for d in docs:
+            if wid in d["warnings"]:
+                (s.tp if fault(d) else s.fp).append(d["key"])
+            elif fault(d):
+                s.fn.append(d["key"])
+        rows.append(s)
+    extra["planted"] = planted(docs, meta, authors_truth, doi_truth)
 
     # --- titles
     checks = []
@@ -483,6 +562,12 @@ def main(argv: list[str]) -> int:
         for kind in ("fp", "fn"):
             if r[kind]:
                 print(f"\n{r['warning']} {kind.upper()}: " + "; ".join(r[kind]))
+    print("\nplanted (the true value named as a fault; a wrong value named):")
+    for wid, o in extra["planted"].items():
+        print(
+            f"  {wid}: stated by {o['states']} of {o['documents']}; wrong value named "
+            f"{o['named']}; true value named {o['false'] or 0}"
+        )
     for k in (
         "authors_by_kind",
         "authors_not_right",

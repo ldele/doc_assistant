@@ -22,9 +22,10 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
+from unicodedata import combining, normalize
 
 import structlog
 from sqlalchemy import delete, func, select
@@ -32,6 +33,7 @@ from sqlalchemy.orm import Session
 
 from doc_assistant.db.models import Document, DocumentMeta, ExtractionRecord
 from doc_assistant.db.session import session_scope
+from doc_assistant.self_statements import self_statements
 
 log = structlog.get_logger(__name__)
 
@@ -41,7 +43,9 @@ log = structlog.get_logger(__name__)
 #: ``references`` gains ``newest_years``, for the cross-check of the year against the list. 6:
 #: ``metadata`` gains ``opening``, the head of the first page, for the cross-check of the title.
 #: 7: ``references`` gains ``replaced``, the rows the run replaced, so a shorter list is named.
-RECORD_VERSION = 7
+#: 8: ``metadata`` gains ``stated``, the years, first author and DOI the document states about
+#: itself outside its title block, for the cross-checks of those three fields.
+RECORD_VERSION = 8
 
 #: The newest rows kept per document. Enough for a fix's before and after with room for a few
 #: re-runs between; a structural bound so the table grows with the library, not with its history.
@@ -352,6 +356,53 @@ def _w_year_before_references(r: dict[str, Any]) -> str | None:
     return f"Year {year}, but two of its references are from {edge} or later"
 
 
+_YEAR_SAYS = {
+    "record": "its version of record is dated",
+    "citation": "its own citation says",
+    "issue": "its journal line says",
+}
+
+
+def _w_year_disagrees(r: dict[str, Any]) -> str | None:
+    """The machine's year against the years the document states about itself. A version-of-record
+    date settles it alone. Otherwise the year is off only when it matches none of them, and one of
+    them is the document's own citation or its journal's line: a copyright line by itself can be a
+    template's, or the venue's on a preprint."""
+    year, years = r.get("document_year"), (r["metadata"].get("stated") or {}).get("years") or {}
+    if not year or r.get("year_typed"):
+        return None
+    if "record" in years:
+        years = {"record": years["record"]}
+    if year in years.values():
+        return None
+    said = next((k for k in _YEAR_SAYS if k in years), None)
+    return f"Year {year}, but {_YEAR_SAYS[said]} {years[said]}" if said else None
+
+
+def _plain(name: str) -> str:
+    """Letters only, folded, without accents: a PDF that prints the accent as its own mark
+    beside the letter still gives the name."""
+    return letters("".join(c for c in normalize("NFKD", name) if not combining(c)))
+
+
+def _w_authors_disagree(r: dict[str, Any]) -> str | None:
+    """The machine's authors hold nobody by the first author's family name, as the document's
+    own citation or its running line prints it: a title, a date line or an editor was read."""
+    authors = r.get("document_authors")
+    first = (r["metadata"].get("stated") or {}).get("first_author")
+    if not authors or not first or _plain(first) in _plain(authors):
+        return None
+    return f"The authors don't include {first}, the first author in the document's own citation"
+
+
+def _w_doi_disagrees(r: dict[str, Any]) -> str | None:
+    """The DOI on record against the one the journal prints as page furniture."""
+    doi, printed = r.get("document_doi"), (r["metadata"].get("stated") or {}).get("doi")
+    if not doi or not printed or doi.strip().lower() == printed.lower():
+        return None
+    return f"The DOI is {doi.strip()}, but the document's pages print {printed}"
+
+
 def _w_title_is_boilerplate(r: dict[str, Any]) -> str | None:
     """The machine's title is page text the extractor never takes as a title (a banner, a heading
     such as *Disclaimer*, a lead-in ending in a colon): left by an older extractor or a catalogue,
@@ -399,6 +450,9 @@ WARNINGS: tuple[tuple[str, Callable[[dict[str, Any]], str | None]], ...] = (
     ("tables_uncertain", _w_tables_uncertain),
     ("metadata_missing", _w_metadata_missing),
     ("year_before_references", _w_year_before_references),
+    ("year_disagrees", _w_year_disagrees),
+    ("authors_disagree", _w_authors_disagree),
+    ("doi_disagrees", _w_doi_disagrees),
     ("title_is_boilerplate", _w_title_is_boilerplate),
     ("title_not_on_first_page", _w_title_not_on_first_page),
     ("text_empty_pages", _w_text_empty_pages),
@@ -491,6 +545,7 @@ def write_record(
                 "year": year is not None,
                 "doi": bool(doc.doi),
                 "opening": opening(text) if text is not None else "",
+                "stated": asdict(self_statements(text)) if text is not None else {},
             },
         }
         # What the reading changed (ADR-068), from the sidecar written with this text.
@@ -605,10 +660,14 @@ def as_dict(
     current_hash: str | None,
     document_year: int | None = None,
     document_title: str | None = None,
+    document_authors: str | None = None,
+    document_doi: str | None = None,
+    year_typed: bool = False,
 ) -> dict[str, Any]:
     """The record as the screens read it. ``document_year`` is the document's year now (its
-    override, else what extraction found) and ``document_title`` the machine's title now (None
-    when the user typed one), read beside the record rather than stored in it, so a warning that
+    override, else what extraction found); ``document_title`` and ``document_authors`` are the
+    machine's now (None when the user typed one), and ``year_typed`` says the year is the user's.
+    All are read beside the record rather than stored in it, so a warning that
     reads them follows an edit or an import without a re-run."""
     detail = json.loads(row.detail_json)
     record: dict[str, Any] = {
@@ -622,6 +681,9 @@ def as_dict(
         "stale": current_hash is not None and row.doc_hash != current_hash,
         "document_year": document_year,
         "document_title": document_title,
+        "document_authors": document_authors,
+        "document_doi": document_doi,
+        "year_typed": year_typed,
         **{k: detail.get(k, {}) for k in ("text", "metadata", *_PASSES)},
     }
     record["warnings"] = [{"id": w.id, "text": w.text} for w in warnings_for(record)]
@@ -629,13 +691,18 @@ def as_dict(
     return record
 
 
-def _read_beside(doc: Document, meta: DocumentMeta | None) -> tuple[int | None, str | None]:
-    """The year and the title the record's warnings read: the year as the reader sees it, and the
-    machine's title unless the user typed one (:func:`_w_title_not_on_first_page`)."""
+def _read_beside(doc: Document, meta: DocumentMeta | None) -> dict[str, Any]:
+    """The fields the record's warnings read: the year as the reader sees it, and the machine's
+    title and authors unless the user typed them (:func:`_w_title_not_on_first_page`)."""
     from doc_assistant.library.documents import effective_metadata
 
-    typed = meta is not None and bool(meta.title_override)
-    return effective_metadata(doc, meta)[2], None if typed else doc.title
+    return {
+        "document_year": effective_metadata(doc, meta)[2],
+        "document_title": None if meta is not None and meta.title_override else doc.title,
+        "document_authors": None if meta is not None and meta.authors_override else doc.authors,
+        "document_doi": doc.doi,
+        "year_typed": meta is not None and bool(meta.year_override),
+    }
 
 
 def current_record(document_id: str) -> dict[str, Any] | None:
@@ -648,7 +715,7 @@ def current_record(document_id: str) -> dict[str, Any] | None:
         if doc is None:
             return as_dict(row, None)
         meta = session.get(DocumentMeta, document_id)
-        return as_dict(row, doc.doc_hash, *_read_beside(doc, meta))
+        return as_dict(row, doc.doc_hash, **_read_beside(doc, meta))
 
 
 def latest_records(session: Session, document_ids: set[str] | None) -> dict[str, dict[str, Any]]:
@@ -675,5 +742,5 @@ def latest_records(session: Session, document_ids: set[str] | None) -> dict[str,
     for row, doc, meta in session.execute(query).all():
         if document_ids is not None and row.document_id not in document_ids:
             continue
-        out[row.document_id] = as_dict(row, doc.doc_hash, *_read_beside(doc, meta))
+        out[row.document_id] = as_dict(row, doc.doc_hash, **_read_beside(doc, meta))
     return out

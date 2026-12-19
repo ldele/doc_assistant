@@ -11,7 +11,10 @@ export type SummaryIssue =
   | 'missing_authors'
   | 'missing_year'
   | 'year_before_references'
+  | 'year_disagrees'
+  | 'authors_disagree'
   | 'missing_doi'
+  | 'doi_disagrees'
   | 'no_references'
   | 'no_figures'
   | 'no_keywords'
@@ -54,6 +57,11 @@ export interface SummaryMetadata {
   missing_doi: number
   /** The year is earlier than two of the document's own references (record version 5). */
   year_before_references: number
+  /** The year, the authors or the DOI disagree with what the document states about itself (record
+   *  version 8). */
+  year_disagrees: number
+  authors_disagree: number
+  doi_disagrees: number
   implausible_year: number
   set_by_you: number
   from_a_catalogue: number

@@ -253,7 +253,9 @@ def _records(lib: Path, *, thin: str, wreck: str, untitled: str) -> None:
     )
     # ADR-071: a table found on thin's page 1 but left out as uncertain.
     found = lib / "cache" / "thin.md"
-    found.write_text("<!-- page:1 -->" + chr(10) + "Table 1: odds" + chr(10), encoding="utf-8")
+    # Record version 8: it states another year, first author and DOI than the fixture stores.
+    says = "Citation: Doe J (2012) On.\n\nTable 1: odds\n\nhttps://doi.org/10.1234/own\n"
+    found.write_text(f"<!-- page:1 -->\n{says}\n<!-- page:2 -->\nMore.\n", encoding="utf-8")
     tables_record_path(found).write_text(
         json.dumps(
             {
@@ -308,6 +310,9 @@ def test_each_count_matches_its_filter(mixed: Path) -> None:
         "references_fewer_than_before": s.found.record.references_fewer_than_before,
         "year_before_references": s.metadata.year_before_references,
         "title_not_on_first_page": s.metadata.title_not_on_first_page,
+        "year_disagrees": s.metadata.year_disagrees,
+        "authors_disagree": s.metadata.authors_disagree,
+        "doi_disagrees": s.metadata.doi_disagrees,
         "title_is_boilerplate": s.metadata.title_is_boilerplate,
     }
     assert set(expected) == set(ISSUE_IDS)

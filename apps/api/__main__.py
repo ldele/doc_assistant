@@ -6,9 +6,9 @@ Tauri shell can pick a port; defaults match the dev contract (Vite proxies to ``
 also sets ``DOC_API_TOKEN``, this launch's token, which ``create_app`` requires on every write
 (security S-6, ``apps/api/launch_token``), and ``DOC_PARENT_PID``, its own process id: the server
 stops when that process ends (KI-71, ``apps/api/parent_watch``).
-The real ``ChatController`` (model load) is built lazily in the app's ``lifespan`` — so the
-process starts immediately and ``/api/health`` flips to ``200`` once the stack is warm
-(the frontend's readiness gate polls it).
+It serves ``apps/api/start``: the port answers within a second or two, provider setup and the
+update check work from then on, and ``/api/health`` goes from 503 (``starting``, with the stage) to
+200 once the search stack is loaded and the library open (the frontend's readiness gate polls it).
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import sys
 def _configure_frozen_runtime() -> None:
     """Wire the freeze-only runtime fixes before the app stack is imported.
 
-    Runs at the entrypoint, ahead of ``from apps.api.main import app``, because both
+    Runs at the entrypoint, ahead of ``from apps.api.start import app``, because both
     fixes must take effect before ``huggingface_hub`` / ``httpx`` / the ``anthropic`` SDK
     are imported and read their config:
 
@@ -65,8 +65,8 @@ import threading  # noqa: E402
 import structlog  # noqa: E402
 import uvicorn  # noqa: E402
 
-from apps.api.main import app  # noqa: E402
 from apps.api.parent_watch import parent_pid_from_env, watch_parent  # noqa: E402
+from apps.api.start import app  # noqa: E402
 
 log = structlog.get_logger(__name__)
 

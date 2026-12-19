@@ -1,14 +1,15 @@
 <script lang="ts">
-  // Settings > Getting started: what this install still needs, and the tab that does each job
+  // Settings > Getting started: what this install still needs, and the page that does each job
   // (ADR-034, amended 2026-11-01). Two rows and no form: everything about models lives in Provider
   // & model, so a first run has one place to look.
   //
   // The rows are `/api/setup`'s steps as the backend worded them, so this renders a verdict rather
-  // than forming one. It reads `shell.setup`, the one the rail badge and the chat banner read, so
+  // than forming one. It reads `shell.setup`, the one the page list's badge and the chat banner read, so
   // the three cannot disagree.
   import { getSetup } from '../../lib/core/api'
   import Icon from '../../shell/Icon.svelte'
   import { shell } from '../../lib/shell/shell.svelte'
+  import { waitingLine } from '../../lib/shell/startup'
   import { stepLink, type SettingsSectionId } from '../../lib/settings/sections'
   import { setupSummary, stepTone } from '../../lib/settings/setup'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -31,20 +32,20 @@
   }
 </script>
 
-<section class="start">
+<section>
   {#if shell.setup}
-    <h3>{setupSummary(shell.setup)}</h3>
+    <h4>{setupSummary(shell.setup)}</h4>
     <p class="sub">
       {shell.setup.ready
         ? 'It can answer from your documents.'
         : 'Searching your documents runs on this computer. Writing the answer needs a model.'}
     </p>
 
-    <ul class="rows">
+    <ul class="set-box rows">
       {#each shell.setup.steps as step (step.id)}
         {@const tone = stepTone(step)}
         {@const link = stepLink(step.id)}
-        <li class="row">
+        <li class="set-row">
           <span class="mark {tone}" aria-hidden="true">
             {#if tone === 'ok'}
               <Icon name="check" size={14} />
@@ -52,14 +53,14 @@
               <Icon name="x" size={14} />
             {/if}
           </span>
-          <div class="what">
-            <strong>{step.title}</strong>
-            <p>{step.detail}</p>
+          <div class="set-what">
+            <strong class="set-name">{step.title}</strong>
+            <p class="set-hint">{step.detail}</p>
           </div>
-          <div class="ends">
-            <span class="pill {tone}">{step.status}</span>
+          <div class="set-control">
+            <span class="set-pill {tone}">{step.status}</span>
             {#if link}
-              <button type="button" class="go" onclick={() => onOpen(link.section)} use:tooltip={'Open the tab where this step is done'}>{link.label}</button>
+              <button type="button" class="btn" onclick={() => onOpen(link.section)} use:tooltip={'Open the page where this step is done'}>{link.label}</button>
             {/if}
           </div>
         </li>
@@ -69,54 +70,29 @@
     <!-- Before the engine answers the read can only fail (KI-93). The shell reads the setup state
          when the engine comes up, and this page fills from it. -->
     <p class="muted" role="status">
-      Waiting for the engine. This page fills in by itself once it has started.
+      {waitingLine(shell.opening)}
     </p>
   {:else if loadError}
-    <p class="err" role="alert">Couldn't read the setup state: {loadError}</p>
+    <p class="set-err" role="alert">Couldn't read the setup state: {loadError}</p>
   {:else}
     <p class="muted">Checking…</p>
   {/if}
 </section>
 
 <style>
-  .start {
-    padding: 0.8rem 0;
-  }
-  h3 {
+  h4 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: 1rem;
   }
   .sub {
     margin: 0.25rem 0 0.8rem;
     font-size: 0.8rem;
     color: var(--fg-2);
   }
-  .muted {
-    color: var(--fg-2);
-    font-size: 0.82rem;
-  }
-  .err {
-    color: var(--warn-fg);
-    font-size: 0.82rem;
-    margin: 0.5rem 0 0;
-  }
   .rows {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    gap: 0.6rem;
-  }
-  /* Wraps rather than squeezes: at phone width the status and the link take their own line. */
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.7rem;
-    padding: 0.75rem 0.8rem;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--surface);
   }
   .mark {
     flex: none;
@@ -135,54 +111,5 @@
   .mark.down {
     color: var(--danger);
     border-color: var(--danger);
-  }
-  .what {
-    flex: 1 1 11rem;
-    min-width: 0;
-  }
-  .what strong {
-    font-size: 0.92rem;
-  }
-  .what p {
-    margin: 0.1rem 0 0;
-    font-size: 0.8rem;
-    color: var(--fg-2);
-    overflow-wrap: anywhere;
-  }
-  .ends {
-    flex: none;
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-  }
-  .pill {
-    font-size: 0.72rem;
-    white-space: nowrap;
-    border-radius: 999px;
-    padding: 0.1rem 0.5rem;
-    border: 1px solid var(--border);
-    color: var(--fg-2);
-  }
-  .pill.ok {
-    color: var(--ok-fg);
-    border-color: var(--ok-fg);
-  }
-  .pill.down {
-    color: var(--danger);
-    border-color: var(--danger);
-  }
-  .go {
-    font: inherit;
-    font-size: 0.8rem;
-    white-space: nowrap;
-    cursor: pointer;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--fg);
-    padding: 0.3rem 0.7rem;
-  }
-  .go:hover {
-    border-color: var(--accent);
   }
 </style>

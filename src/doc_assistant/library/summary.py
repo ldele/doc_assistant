@@ -179,7 +179,10 @@ ISSUES: dict[str, Callable[[_Facts], bool]] = {
     "missing_authors": lambda d: _blank(d.authors),
     "missing_year": lambda d: d.year is None,
     "year_before_references": _warned("year_before_references"),
+    "year_disagrees": _warned("year_disagrees"),
+    "authors_disagree": _warned("authors_disagree"),
     "missing_doi": lambda d: _blank(d.doi),
+    "doi_disagrees": _warned("doi_disagrees"),
     "no_references": lambda d: d.references == 0,
     # Figure detection reads PDFs only, so another format is never "without figures".
     "no_figures": lambda d: d.format == "pdf" and d.figures == 0,
@@ -237,6 +240,11 @@ class MetadataCounts:
     missing_doi: int
     #: The year is earlier than two of the document's own references (record version 5).
     year_before_references: int
+    #: The year, the authors or the DOI disagree with what the document states about itself
+    #: (record version 8).
+    year_disagrees: int
+    authors_disagree: int
+    doi_disagrees: int
     #: A year is set but cannot be a publication year (`plausible_year`); in no decade.
     implausible_year: int
     set_by_you: int
@@ -576,6 +584,9 @@ def summarise_collection(folder_id: str | None = None) -> CollectionSummary | No
             missing_year=_count(facts, "missing_year"),
             missing_doi=_count(facts, "missing_doi"),
             year_before_references=_count(facts, "year_before_references"),
+            year_disagrees=_count(facts, "year_disagrees"),
+            authors_disagree=_count(facts, "authors_disagree"),
+            doi_disagrees=_count(facts, "doi_disagrees"),
             implausible_year=len(years) - len(plausible),
             set_by_you=sum(1 for d in facts if d.customized),
             from_a_catalogue=sum(1 for d in facts if d.from_catalogue),

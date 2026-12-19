@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-12 (accepted as proposed: all eight choices; the window half of choice 8's third bullet built as KI-93); 2026-11-05 (proposed; revised the same day: choice 8, the start-up, and the settings docs; step 7's third row and step 5 corrected for KI-88) · class: append-only -->
+<!-- status: active · updated: 2026-12-19 (the engine half of choice 8 built); 2026-11-12 (accepted as proposed: all eight choices; the window half of choice 8's third bullet built as KI-93); 2026-11-05 (proposed; revised the same day: choice 8, the start-up, and the settings docs; step 7's third row and step 5 corrected for KI-88) · class: append-only -->
 
 # ADR-062 — The app stays repairable: Settings opens in every state, and a repair never destroys a library
 
@@ -7,7 +7,11 @@
   recommended. Built so far: only the window half of choice 8's third bullet (the Settings drawer
   shows its sections at once and fills when the engine answers; KI-93, `7b13397`), so the
   `Settings.svelte` line numbers below are those of 2026-11-05. The rest is ROADMAP row 100, built
-  before the MCP server. *As proposed:* Not accepted, not built. This is ROADMAP row 100,
+  before the MCP server. **Built 2026-12-19:** the engine half of choice 8 (`apps/api/start.py`
+  answers health, provider setup, updates and the library check at once and opens the library
+  behind them) and, of choice 1, that an unreadable library leaves the engine up with its reason.
+  Still to build: the shell's own screen and log, the fault kinds, the safe start and Repair.
+  *As proposed:* Not accepted, not built. This is ROADMAP row 100,
   *the app stays repairable when it cannot work*, as the user widened it on 2026-11-05: Settings must
   open whatever state the app is in, with fewer features rather than none; *Check for updates* at
   least; and perhaps a *Repair* that puts back the files the app needs, with defaults, the way some

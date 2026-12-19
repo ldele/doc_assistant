@@ -47,7 +47,7 @@
         use:tooltip={'Show this provider’s settings'}
       >
         <span class="pname">{p.name}</span>
-        <span class="pill {pillClass(p)}">{providerStatusLabel(p, probing)}</span>
+        <span class="set-pill {pillClass(p)}">{providerStatusLabel(p, probing)}</span>
       </button>
     {/each}
   {/each}
@@ -110,25 +110,6 @@
   }
   .pname {
     min-width: 0;
-  }
-  .pill {
-    flex: none;
-    margin-left: auto;
-    font-size: 0.72rem;
-    font-weight: 400;
-    white-space: nowrap;
-    border-radius: 999px;
-    padding: 0.1rem 0.5rem;
-    border: 1px solid var(--border);
-    color: var(--fg-2);
-  }
-  .pill.ok {
-    color: var(--ok-fg);
-    border-color: var(--ok-fg);
-  }
-  .pill.down {
-    color: var(--danger);
-    border-color: var(--danger);
   }
   .prow.add {
     justify-content: flex-start;

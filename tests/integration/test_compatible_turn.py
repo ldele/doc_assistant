@@ -68,6 +68,8 @@ class _Pipeline:
     stream_answer = RAGPipeline.stream_answer
     rewrite = RAGPipeline.rewrite
     set_chat_model = RAGPipeline.set_chat_model
+    llm = RAGPipeline.llm
+    _llm_lock = RAGPipeline._llm_lock
 
     def __init__(self, provider: str, model: str) -> None:
         self.set_chat_model(provider, model)

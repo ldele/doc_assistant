@@ -16,7 +16,6 @@ import structlog
 
 from doc_assistant import compatible
 from doc_assistant.compatible import (
-    CompatibleChatModel,
     CompatibleClient,
     CompatibleError,
     Usage,
@@ -26,6 +25,7 @@ from doc_assistant.compatible import (
     request_headers,
     stream_chat,
 )
+from doc_assistant.compatible_chat import CompatibleChatModel
 from doc_assistant.providers import Endpoint
 from doc_assistant.tracking import TokenCounter
 from tests.fixtures.compatible_server import FakeCompatibleServer

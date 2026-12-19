@@ -8,8 +8,41 @@ import {
   FIRST_LAUNCH_HINT_MS,
   STALLED_MS,
   backoffDelayMs,
+  openingLine,
+  snapshotLine,
   startupPhase,
+  waitingLine,
 } from './startup.ts'
+import type { LibraryOpening } from '../core/types/health.ts'
+
+const opening = (over: Partial<LibraryOpening> = {}): LibraryOpening => ({
+  status: 'starting',
+  stage: 'loading the search tools',
+  seconds: 12.4,
+  part: null,
+  reason: null,
+  model: 'ollama/llama3.1:8b',
+  embedding_model: 'bge-base',
+  version: '0.0.0',
+  ...over,
+})
+
+test('an engine that answers before its library is open says what it is doing and for how long', () => {
+  assert.equal(openingLine(null), null)
+  assert.equal(openingLine(opening()), 'Loading the search tools… 12 s')
+  assert.match(waitingLine(null), /Waiting for the engine/)
+  assert.match(waitingLine(opening()), /library is opening/)
+})
+
+test('a library that cannot be opened gives the reason, never a promise to fill in', () => {
+  const reason = "This library's database could not be opened (file is not a database)."
+  const broken = opening({ status: 'repair', part: 'database', reason })
+  assert.equal(openingLine(broken), reason)
+  assert.equal(waitingLine(broken), reason)
+  // The remembered library is not waiting for anything, and must not say it is.
+  assert.match(snapshotLine(opening()), /while the engine starts/)
+  assert.doesNotMatch(snapshotLine(broken), /starts|once it is ready/)
+})
 
 test('backoff starts fast, eases off, and stays bounded', () => {
   assert.equal(backoffDelayMs(0), 1_000) // a warm start answers in a few seconds

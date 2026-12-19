@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -253,10 +253,12 @@ keywords` (U-001) · `Taxonomy` · `Settings`; the frame, `top bar` · `sidebar`
 is under it and has parts of its own. A *dialog* asks one thing and closes, and is called by its
 heading (*Re-run ingestion*, *Edit metadata*). Each screen has one folder under
 `apps/desktop/src/screens/`, named as the app names it, with one entry file named for the folder;
-the frame is `src/shell/` (ADR-064). A dialog lives with the screen whose thing it acts on,
+the frame is `src/shell/` (ADR-064). *Settings* is a window over the app that moves and resizes,
+with nine *pages* in its rail (`lib/settings/sections.ts`). A dialog lives with the screen whose thing it acts on,
 whichever screen has the door, so a file is found by the name on the screen.
 **Forbidden:** `concept view` (the concept panel; ROADMAP 111's name for it), `browser` / `Library
-browser` (the document page), `Sources panel` (the Manage files list)
+browser` (the document page), `Sources panel` (the Manage files list), `drawer` / `tab` (Settings
+and its pages; a tab is `Chat`, `Library` or `Graph`)
 **Authoritative in:** `docs/decisions/ADR-064-the-frontends-folders-follow-the-screens.md` +
 `docs/architecture.md` § `apps/desktop/src/` — the screens (every screen and dialog, with its doors)
 + `apps/desktop/src/layout.test.ts` (the folder rules)

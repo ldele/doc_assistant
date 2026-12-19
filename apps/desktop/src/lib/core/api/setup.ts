@@ -16,6 +16,18 @@ export async function getSetup(probe = true): Promise<SetupState> {
   return (await r.json()) as SetupState
 }
 
+/** Choose what answers from the next question on. Works before a library is open, and returns the
+ *  setup state from local facts (no probe). A 400 carries why the choice cannot be used. */
+export async function setAnswering(providerId: string, model: string): Promise<SetupState> {
+  const r = await apiFetch(`${API_BASE}/api/setup/answering`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider: providerId, model }),
+  })
+  if (!r.ok) throw new Error(await errorDetail(r, 'switch provider'))
+  return (await r.json()) as SetupState
+}
+
 const provider = (id: string): string => `${API_BASE}/api/setup/providers/${encodeURIComponent(id)}`
 
 /** Save a provider's API key. The backend verifies it with a free call first (a model list), so

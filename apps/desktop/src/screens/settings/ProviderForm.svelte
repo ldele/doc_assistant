@@ -16,7 +16,7 @@
     getSetup,
     removeServer,
     saveProviderKey,
-    setLlmProvider,
+    setAnswering,
     setNotBilled,
     testServer,
   } from '../../lib/core/api'
@@ -57,7 +57,7 @@
     onSetup: (state: SetupState) => void
     /** Read `/api/setup` again, with the probe. */
     onRecheck: () => Promise<void>
-    /** Re-pull /api/settings, so the status bar and the Retrieval tab agree with a switch. */
+    /** Re-pull /api/settings, so the status bar and the Retrieval page agree with a switch. */
     onProviderChanged: () => void
   } = $props()
 
@@ -229,12 +229,12 @@
     busy = true
     notes[p.id] = null
     try {
-      await setLlmProvider(p.id, model)
+      // The card follows at once from local facts; the probe's verdict comes after.
+      const chosen = await setAnswering(p.id, model)
       say(p.id, 'ok', `Answers now come from ${p.name} / ${model}.`)
       onProviderChanged()
-      // The card follows at once; with the probe alone it read the old model for seconds.
       probing = true
-      onSetup(await getSetup(false))
+      onSetup(chosen)
       await onRecheck()
     } catch (e) {
       say(p.id, 'err', message(e))
@@ -372,7 +372,7 @@
   <!-- ------------------------------------------------------- A server of your own -->
   {@const p = current?.kind === 'server' ? current : null}
   {@const card = p?.id ?? NEW_SERVER}
-  <div class="card form">
+  <div class="set-box form">
     <h4 class="form-title">{p ? p.name : 'OpenAI-compatible server'}</h4>
     <p class="detail">
       Any server that speaks the chat-completions format: LM Studio, llama.cpp, vLLM, or a
@@ -439,12 +439,43 @@
 {:else if current?.kind === 'ollama'}
   <!-- ---------------------------------------------------------------- Ollama (local) -->
   {@const p = current}
-  <div class="card form">
+  <div class="set-box form">
     <h4 class="form-title">{p.name}</h4>
     <p class="detail">
       No key. Needs about 5 GB of disk for an 8B model, and is happiest with a GPU.
     </p>
     {@render facts(p)}
+    <p class="detail muted">Looking for a server at <code>{setup.ollama_host}</code>.</p>
+
+    {#if p.ready}
+      <!-- A tick is for a server that answered, not for one nobody has asked yet. -->
+      {#if p.reachable}
+        <p class="ok-line"><Icon name="check" size={13} /> {p.detail}</p>
+      {:else}
+        <p class="detail muted">{p.detail}</p>
+      {/if}
+      {@render modelRow(p, 'llama3.1:8b', true)}
+      <button class="btn again" onclick={() => onRecheck()} disabled={busy} use:tooltip={'Look for the local server again'}>Re-check</button>
+    {:else}
+      <ol class="howto">
+        {#if p.reachable === false}
+          <li>
+            Install Ollama, then start it (it usually starts on its own after installing):
+            {@render copyRow(OLLAMA_URL, 'ollama', p.id)}
+          </li>
+        {/if}
+        <li>
+          Download a model:
+          {@render copyRow('ollama pull llama3.1:8b', 'pull', p.id)}
+        </li>
+        <li>Come back and press Re-check.</li>
+      </ol>
+      <button class="btn" onclick={() => onRecheck()} disabled={busy || probing} use:tooltip={'Look for the local server and its models again'}>Re-check</button>
+    {/if}
+    {@render note(p.id)}
+    {#each p.notes as line (line)}<p class="fine">{line}</p>{/each}
+
+    <hr />
     <!-- The trade-off, stated where the choice is made (KI-36, A2). Figures from the public test
          set only (28 papers), never the private library: a release says nothing about it.
          Citations: the share of answer sentences that carry a citation, single questions;
@@ -467,37 +498,13 @@
         source carrying it is marked, and a link the answer was not given cannot be clicked.
       </li>
     </ul>
-    <p class="detail muted">Looking for a server at <code>{setup.ollama_host}</code>.</p>
-
-    {#if p.ready}
-      <p class="ok-line"><Icon name="check" size={13} /> {p.detail}</p>
-      {@render modelRow(p, 'llama3.1:8b', true)}
-      <button class="btn again" onclick={() => onRecheck()} disabled={busy} use:tooltip={'Look for the local server again'}>Re-check</button>
-    {:else}
-      <ol class="howto">
-        {#if p.reachable === false}
-          <li>
-            Install Ollama, then start it (it usually starts on its own after installing):
-            {@render copyRow(OLLAMA_URL, 'ollama', p.id)}
-          </li>
-        {/if}
-        <li>
-          Download a model:
-          {@render copyRow('ollama pull llama3.1:8b', 'pull', p.id)}
-        </li>
-        <li>Come back and press Re-check.</li>
-      </ol>
-      <button class="btn" onclick={() => onRecheck()} disabled={busy || probing} use:tooltip={'Look for the local server and its models again'}>Re-check</button>
-    {/if}
-    {#each p.notes as line (line)}<p class="fine">{line}</p>{/each}
-    {@render note(p.id)}
     {@render sent(p)}
   </div>
 {:else if current}
   <!-- ------------------------------------------ Claude, or a preset (cloud or local) -->
   {@const p = current}
   {@const vendor = p.billing_kind === 'vendor' ? p.billing.replace(/^Billed by /, '') : ''}
-  <div class="card form">
+  <div class="set-box form">
     <h4 class="form-title">{p.name}</h4>
     <p class="detail">
       {#if p.takes_key}Your own key, billed by {vendor}.{:else}No key and no metering.{/if}
@@ -592,15 +599,10 @@
     font-weight: 400;
     font-size: 0.82rem;
   }
-  .card {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 0.7rem 0.75rem;
-    background: var(--surface);
-  }
   .form {
     flex: 999 1 19rem;
     min-width: 0;
+    padding: 0.7rem 0.85rem;
   }
   h4 {
     margin: 0.7rem 0 0.3rem;

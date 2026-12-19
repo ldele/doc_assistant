@@ -17,7 +17,7 @@ the FastAPI/SSE boundary (`apps/api/`, PR-M2). Decision + rationale:
 
 ```bash
 # 1. the backend (from the repo root)
-just api                       # uvicorn apps.api.main:app on 127.0.0.1:8001
+just api                       # uvicorn apps.api.start:app on 127.0.0.1:8001
 
 # 2. the frontend (from apps/desktop/)
 npm install                    # first time

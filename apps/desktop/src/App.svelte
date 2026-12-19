@@ -13,6 +13,7 @@
     getConceptPresence,
     getConversation,
     getHealth,
+    isOpening,
     getSetup,
     exportConversation,
     listKeywordFamilies,
@@ -129,7 +130,7 @@
   import { sidebarPrefs, startSidebarResize } from './lib/shell/prefs.svelte'
   // Shell chrome state (leaf module — imports no sibling state). Phase 2 lets the pane components
   // import this directly instead of taking ~20 props each.
-  import { shell } from './lib/shell/shell.svelte'
+  import { engineAnswers, shell } from './lib/shell/shell.svelte'
   import {
     accept,
     clearPending,
@@ -142,7 +143,7 @@
   import Indexing from './shell/Indexing.svelte'
   import LibrarySwitchFailed from './shell/LibrarySwitchFailed.svelte'
   import { clearLibrarySwitch, pendingLibrarySwitch } from './lib/core/tauri'
-  import { backoffDelayMs, startupPhase } from './lib/shell/startup'
+  import { OPENING_POLL_MS, backoffDelayMs, snapshotLine, startupPhase } from './lib/shell/startup'
   import {
     chat,
     freshSessionId,
@@ -408,8 +409,11 @@
   // reflect the new corpus (the backend rebuilds the controller before reporting "done").
   async function refreshHealth(): Promise<void> {
     try {
-      shell.health = await getHealth()
-      shell.status = 'ready'
+      const h = await getHealth()
+      if (!isOpening(h)) {
+        shell.health = h
+        shell.status = 'ready'
+      }
     } catch {
       // leave the prior health/status; a transient blip shouldn't blank the header
     }
@@ -422,7 +426,7 @@
   // FOCUS_RECHECK_MS; the probe asks only servers on this computer.
   let lastSetupProbe: number | null = null
   function onWindowFocus(): void {
-    if (shell.status === 'ready' && recheckDue(lastSetupProbe, Date.now())) void refreshSetup()
+    if (engineAnswers() && recheckDue(lastSetupProbe, Date.now())) void refreshSetup()
   }
 
   // First-run readiness (ADR-034). Failure is silent on purpose: this drives an advisory banner,
@@ -613,6 +617,18 @@
         try {
           const h = await getHealth()
           if (cancelled) return
+          if (isOpening(h)) {
+            // The engine is there and its library is not open yet (ADR-062 choice 8). Provider
+            // setup works from here on, so it is read at once; the rest waits for the library.
+            const first = shell.opening === null
+            shell.opening = h
+            shell.status = h.status === 'repair' ? 'down' : 'connecting'
+            shell.startupPhase = startupPhase(Date.now() - startedAt)
+            if (first) void refreshSetup()
+            await new Promise((r) => setTimeout(r, OPENING_POLL_MS))
+            continue
+          }
+          shell.opening = null
           shell.health = h
           shell.status = 'ready'
           shell.startupPhase = 'connecting' // reset, so a later drop-out starts its story afresh
@@ -637,6 +653,7 @@
           return
         } catch {
           if (cancelled) return
+          shell.opening = null
           const phase = startupPhase(Date.now() - startedAt)
           shell.startupPhase = phase
           // 'stalled' shows the fault colour, but the loop does NOT end — if the backend turns up
@@ -963,6 +980,7 @@
   // Global search (spec sub-item a). Opening refreshes both lists (inform-don't-block): documents
   // lazy-load only on entering the Library, so a chat-only user must still be able to find a paper.
   function openSearch(): void {
+    shell.appMenuOpen = false
     shell.searchQuery = ''
     shell.searchOpen = true
     void refreshConversations()
@@ -1008,6 +1026,12 @@
       e.preventDefault()
       if (shell.searchOpen) closeSearch()
       else openSearch()
+    }
+    // Ctrl/Cmd-, is where most desktop apps keep their settings.
+    if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+      e.preventDefault()
+      shell.appMenuOpen = false
+      shell.showSettings = !shell.showSettings
     }
   }
 
@@ -1247,8 +1271,7 @@
     <main class:wide={shell.mode === 'library' || shell.mode === 'graph'}>
       {#if lastSession && shell.status !== 'ready'}
         <p class="last-session" role="status">
-          Showing your library as it was last time while the engine starts. Changes work once it
-          is ready.
+          {snapshotLine(shell.opening)}
         </p>
       {/if}
       {#if shell.mode === 'library'}
@@ -1336,7 +1359,7 @@
   <Indexing />
 {/if}
 
-{#if switchAsked !== null && shell.status !== 'ready' && shell.startupPhase === 'stalled'}
+{#if switchAsked !== null && shell.status !== 'ready' && (shell.startupPhase === 'stalled' || shell.opening?.status === 'repair')}
   <LibrarySwitchFailed asked={switchAsked} onDismiss={() => (switchAsked = null)} />
 {/if}
 

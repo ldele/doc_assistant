@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-17 (a section for what the app does with no page); 2026-12-16 (index by page; coverage of the screens table) · class: living · tags: features -->
+<!-- status: active · updated: 2026-12-19 (a section for what the app does with no page); 2026-12-16 (index by page; coverage of the screens table) · class: living · tags: features -->
 
 # Features — index by page
 
@@ -110,10 +110,10 @@ either a missing feature or listed under *Left out*.
 | Taxonomy | the field forest · a field's detail and proposals | 021 (home) |
 | Settings | *Getting started* · *Provider & model* and the providers | 001 (home) |
 | Settings | *Documents*: *Manage files*, *Re-index this folder?* | 011 |
-| Settings | *Documents*: *Letter-spacing ignore list* | 013 |
-| Settings | *Documents*: *Open this library?* | 025 (home) |
-| Settings | *Retrieval*: the weights in force, the library's size, *Rebuild keyword index* | 026 (home) |
-| Settings | *General*: updates | 024 (home) |
+| Settings | *Letter spacing*: the ignore list | 013 |
+| Settings | *Storage*: *Open this library?* | 025 (home) |
+| Settings | *Retrieval*: the weights in force · *Storage*: the library's size, *Rebuild keyword index* | 026 (home) |
+| Settings | *Updates* | 024 (home) |
 | Settings | *AI programs* | 023 (home) |
 
 Read on 2026-12-16 from the screens table as committed; every region is claimed or left out.

@@ -3,10 +3,12 @@
   // the setup to paste, the conversations switch, and what outside programs have called. The
   // endpoint is off until the person turns it on here; the token is shown only when asked for,
   // and replacing it cuts off every program holding the old one.
-  import { onMount } from 'svelte'
+  import { untrack } from 'svelte'
   import type { McpSetup, McpStatus } from '../../lib/core/types'
   import { getMcpSetup, getMcpStatus, replaceMcpToken, setMcpSettings } from '../../lib/core/api'
   import { callLine, toolsLine } from '../../lib/settings/mcp'
+  import { shell } from '../../lib/shell/shell.svelte'
+  import { waitingLine } from '../../lib/shell/startup'
   import { tooltip } from '../../lib/shell/tooltip'
   import ConfirmDialog from '../../shell/ConfirmDialog.svelte'
 
@@ -29,9 +31,13 @@
     }
   }
 
-  onMount(() => {
-    void run(async () => {
-      status = await getMcpStatus()
+  // The programs read the library, so this page waits for it to be open.
+  $effect(() => {
+    if (shell.status !== 'ready') return
+    untrack(() => {
+      void run(async () => {
+        status = await getMcpStatus()
+      })
     })
   })
 
@@ -69,32 +75,35 @@
   }
 </script>
 
-<section class="mcp-block">
-  <h3>Let AI programs read this library</h3>
-  <p class="mcp-hint">
-    An AI program on this computer that speaks MCP can then search your documents and read their
-    records, through read-only tools. It writes its own answers: Provenote calls no model for it,
-    and changes nothing in your library. Provenote must be running for the program to reach it.
-  </p>
-  {#if status}
-    <label class="mcp-switch">
-      <input
-        type="checkbox"
-        checked={status.enabled}
-        disabled={busy}
-        onchange={(e) => toggle({ enabled: (e.target as HTMLInputElement).checked })}
-      />
-      On
-    </label>
-  {:else if !error}
-    <p class="muted" role="status">Loading…</p>
-  {/if}
-  {#if error}<p class="mcp-err" role="alert">{error}</p>{/if}
-</section>
+<div class="set-box">
+  <div class="set-row" data-set="mcp">
+    <div class="set-what">
+      <label class="set-name" for="mcp-on">Let AI programs read this library</label>
+      <p class="set-hint">
+        An AI program on this computer that speaks MCP can then search your documents and read their
+        records, through read-only tools. It writes its own answers: Provenote calls no model for
+        it, and changes nothing in your library. Provenote must be running for the program to reach
+        it.
+      </p>
+      {#if !status && !error}
+        <p class="set-hint" role="status">{shell.status === 'ready' ? 'Loading…' : waitingLine(shell.opening)}</p>
+      {/if}
+      {#if error}<p class="set-err" role="alert">{error}</p>{/if}
+    </div>
+    <input
+      id="mcp-on"
+      class="set-switch"
+      type="checkbox"
+      checked={status?.enabled ?? false}
+      disabled={busy || status === null}
+      onchange={(e) => toggle({ enabled: e.currentTarget.checked })}
+    />
+  </div>
+</div>
 
 {#if status?.enabled}
-  <section class="mcp-block">
-    <h3>Connect a program</h3>
+  <h4 class="set-head">Connect a program</h4>
+  <section class="set-box mcp-block">
     <p class="mcp-hint">
       Paste one of these into the program's MCP settings. Both carry the access token, so treat
       them like a password.
@@ -132,8 +141,8 @@
     </button>
   </section>
 
-  <section class="mcp-block">
-    <h3>What a program may read</h3>
+  <h4 class="set-head">What a program may read</h4>
+  <section class="set-box mcp-block">
     <p class="mcp-hint">{toolsLine(status.tools, status.conversations)} Result shapes, version {status.surface_version}.</p>
     <label class="mcp-switch">
       <input
@@ -151,8 +160,8 @@
     </p>
   </section>
 
-  <section class="mcp-block">
-    <h3>Recent calls</h3>
+  <h4 class="set-head">Recent calls</h4>
+  <section class="set-box mcp-block">
     {#if status.recent_calls.length === 0}
       <p class="muted">No program has called yet. Only the tool and the time are kept, never what was asked.</p>
     {:else}
@@ -182,15 +191,7 @@
 
 <style>
   .mcp-block {
-    padding: 0.8rem 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .mcp-block:last-of-type {
-    border-bottom: none;
-  }
-  .mcp-block h3 {
-    margin: 0 0 0.6rem;
-    font-size: 0.95rem;
+    padding: 0.65rem 0.85rem;
   }
   .mcp-hint {
     font-size: 0.76rem;
@@ -200,12 +201,6 @@
   }
   .mcp-below {
     margin-top: 0.4rem;
-  }
-  .mcp-err {
-    color: var(--warn-fg);
-    font-size: 0.82rem;
-    margin: 0.5rem 0 0;
-    line-height: 1.4;
   }
   .mcp-switch {
     display: flex;

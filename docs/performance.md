@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -51,6 +51,19 @@ Sources: [`stage_profile_2026-07-28.md`](../tests/eval/baselines/stage_profile_2
 | ⇒ what it replaced: whole-store read + tokenise + build | 1.67 s live · ~0.7 s from the snapshot ¹ | the corpus |
 | Reranker weights | **not at launch any more** (lazy) | nothing |
 | **Cold launch, fresh process** | **12.10 s** (GPU) · 11.7 s (CPU) · 16.1 s before the lazy reranker | now essentially all constants |
+
+**The engine answers before the library is open** (ADR-062 choice 8, 2026-12-19). Seconds from
+start, four alternating pairs on a busy machine over the same small scratch library, development
+engine:
+
+| | Before | After |
+|---|---|---|
+| First answer on the port | 30.3 · 21.0 · 35.1 · 21.4 (when the library opened) | **4.7 · 2.7 · 2.7 · 2.1** |
+| Provider setup answers | with the library | **7.5 · 5.5 · 5.3 · 4.7** |
+| Library open | 30.3 · 21.0 · 35.1 · 21.4 | 29.8 · 24.6 · 22.0 · 21.3 |
+
+The library opens no sooner; the wait no longer covers the parts that do not need it. Not measured
+in the installed build.
 
 Pipeline construction alone (the part after imports) measured **4.53 s → 2.79 s** when the sparse
 arm moved on disk.

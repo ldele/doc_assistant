@@ -1,9 +1,9 @@
 <script lang="ts">
-  // Settings: the drawer, its rail and the section it shows. Each of the five sections is a file
-  // beside this one (GettingStarted, Documents, ProviderAndModel, Retrieval, General); this one
-  // keeps what spans them: the window (scrim, Tab trap, Escape), `/api/settings` and the update
-  // status it loads, the run Documents starts and the dialogs it opens (mounted here, outside the
-  // panel), and the state a section shows between visits.
+  // Settings: a window of its own over the app, with a list of pages on the left, a search box above
+  // it, and one page at a time. Each page is a file beside this one; the pages and what the search
+  // finds are data in `lib/settings/sections.ts`. This file keeps what spans pages: `/api/settings`
+  // and the update status, the run Documents starts, the dialogs pages ask for (mounted here,
+  // outside the window), and what a page shows between visits.
   import type { Settings, IngestStatus, RagOverrides, UpdateStatus } from '../../lib/core/types'
   import {
     getSettings,
@@ -12,7 +12,7 @@
     startIngestNewOnly,
     getUpdateStatus,
   } from '../../lib/core/api'
-  import { onDestroy, tick, untrack } from 'svelte'
+  import { onDestroy, onMount, tick, untrack } from 'svelte'
   import Icon from '../../shell/Icon.svelte'
   import {
     libraryState,
@@ -27,14 +27,26 @@
   import { indexLocked, ingestRun, noteIngestStarted, useRunEnd } from '../../lib/core/ingest.svelte'
   import GettingStarted from './GettingStarted.svelte'
   import Documents from './Documents.svelte'
-  import ProviderAndModel from './ProviderAndModel.svelte'
+  import ProviderSetup from './ProviderSetup.svelte'
   import Retrieval from './Retrieval.svelte'
   import General from './General.svelte'
+  import SpacingIgnoreList from './SpacingIgnoreList.svelte'
+  import Storage from './Storage.svelte'
+  import Updates from './Updates.svelte'
   import ReindexFolder from './ReindexFolder.svelte'
   import OpenLibrary from './OpenLibrary.svelte'
-  import { SETTINGS_SECTIONS, initialSection, sectionBadge, type SettingsSectionId } from '../../lib/settings/sections'
+  import {
+    SETTINGS_SECTIONS,
+    findSettings,
+    initialSection,
+    pageLabel,
+    sectionBadge,
+    sectionGroups,
+    type SettingsSectionId,
+  } from '../../lib/settings/sections'
   import { outstandingSteps } from '../../lib/settings/setup'
-  import { shell } from '../../lib/shell/shell.svelte'
+  import { engineAnswers, shell } from '../../lib/shell/shell.svelte'
+  import { waitingLine } from '../../lib/shell/startup'
   import { tooltip } from '../../lib/shell/tooltip'
 
   // `onCorpusChanged` re-reads /api/health after a provider switch. The end of an ingest reaches App
@@ -51,78 +63,84 @@
     overrides: RagOverrides
   } = $props()
 
-  // Which category the drawer shows (2026-08-30). The panel is a rail + one pane rather than one
-  // flat scroll: see `./sections.ts` for why, and for the list itself.
-  //
-  // Seeded from `shell.setup`, which App has *already* loaded for the chat pane's setup banner —
-  // so a fresh install opens on the checklist instead of opening on Documents and jumping there a
-  // moment later when a fetch of our own lands. Reading it also costs no second request.
+  // The page shown. Seeded from `shell.setup`, which App has *already* loaded for the chat pane's
+  // setup banner, so a fresh install opens on the checklist instead of opening on Documents and
+  // jumping there a moment later when a fetch of our own lands.
+  const groups = sectionGroups()
   const setupStepsLeft = $derived(outstandingSteps(shell.setup).length)
-  let activeSection = $state<SettingsSectionId>(
-    SETTINGS_SECTIONS.some((s) => s.id === shell.settingsSection)
-      ? (shell.settingsSection as SettingsSectionId)
-      : initialSection(outstandingSteps(shell.setup).length, ingestRun.status?.state === 'running'),
+  let active = $state<SettingsSectionId>(
+    shell.settingsSection ??
+      initialSection(outstandingSteps(shell.setup).length, ingestRun.status?.state === 'running'),
   )
   shell.settingsSection = null
-  const focusSpacing = shell.settingsFocus === 'spacing'
-  shell.settingsFocus = null
-  const activeBlurb = $derived(
-    SETTINGS_SECTIONS.find((s) => s.id === activeSection)?.blurb ?? '',
-  )
+  const page = $derived(SETTINGS_SECTIONS.find((s) => s.id === active) ?? SETTINGS_SECTIONS[0])
 
-  // Switching category: bring the new rail item into view, and start its pane at the top.
-  //
-  // Both only bite once the rail outgrows its box — vertically when the category list is longer
-  // than the panel, horizontally in the narrow layout where the rail is a scrolling strip. That is
-  // the "more settings later" case this restructure exists for, so it is wired now rather than
-  // discovered later. Without the second half, a pane scrolled deep in Documents opens General
-  // halfway down a page the user has never seen.
-  let railEl = $state<HTMLElement | null>(null)
+  // While something is typed, the pane lists what matches and no page is marked as the one shown.
+  let query = $state('')
+  const searching = $derived(query.trim() !== '')
+  const found = $derived(findSettings(query))
+
+  let searchEl = $state<HTMLInputElement | null>(null)
+  let navEl = $state<HTMLElement | null>(null)
   let paneEl = $state<HTMLElement | null>(null)
-  $effect(() => {
-    const current = activeSection // the dependency: re-run on every category change
-    if (!current) return
-    railEl?.querySelector('[aria-current="page"]')?.scrollIntoView({
-      block: 'nearest',
-      inline: 'nearest',
-    })
-    if (paneEl) paneEl.scrollTop = 0
-  })
+  let panelEl = $state<HTMLDivElement | null>(null)
 
-  // A Getting started row's link goes away with the page it sits on, and focus would leave the
-  // dialog with it.
-  async function openSection(id: SettingsSectionId): Promise<void> {
-    activeSection = id
+  // Keys work the moment the window opens: typing searches, Tab walks the pages.
+  onMount(() => searchEl?.focus())
+
+  // Opens a page at its top, or at one of its rows, which is lit for a moment so the eye lands on
+  // it. The button pressed may go away with the page it sat on, and focus would leave with it.
+  async function openPage(id: SettingsSectionId, anchor: string | null = null): Promise<void> {
+    active = id
+    query = ''
     await tick()
-    if (!panelEl?.contains(document.activeElement)) panelEl?.focus()
+    if (!panelEl?.contains(document.activeElement)) paneEl?.focus()
+    // Only bites where the list is a scrolling strip (a narrow window).
+    navEl?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const row = anchor ? paneEl?.querySelector<HTMLElement>(`[data-set="${anchor}"]`) : null
+    if (!paneEl) return
+    paneEl.scrollTop = row
+      ? paneEl.scrollTop + row.getBoundingClientRect().top - paneEl.getBoundingClientRect().top - 24
+      : 0
+    if (row) {
+      row.classList.add('set-found')
+      row.addEventListener('animationend', () => row.classList.remove('set-found'), { once: true })
+    }
+  }
+
+  function onSearchKey(e: KeyboardEvent): void {
+    if (e.key === 'Enter' && found.length > 0) {
+      e.preventDefault()
+      void openPage(found[0].page, found[0].anchor)
+    } else if (e.key === 'Escape' && query !== '') {
+      e.preventDefault() // the first Esc empties the box, the next closes the window
+      query = ''
+    }
   }
 
   let settings = $state<Settings | null>(null)
   let loadError = $state<string | null>(null)
   let loading = $state(false)
 
-  // What a section shows between visits. The rail mounts one section at a time and unmounts the
-  // one it leaves, so anything that must still be there when the person comes back (a request in
-  // flight, its error line) is held here for as long as the window is open, and the section that
-  // shows it writes it back through `bind:`.
+  // What a page shows between visits. One page is mounted at a time, so anything that must still be
+  // there when the person comes back (a request in flight, its error line) is held here for as
+  // long as the window is open, and the page that shows it writes it back through `bind:`.
   //
-  // Documents › Corpus: the keyword index's Rebuild (ADR-037).
+  // Storage: the keyword index's Rebuild (ADR-037).
   let reindexing = $state(false)
   let reindexError = $state<string | null>(null)
-  // Provider & model › Answer epistemics, the saved default (ADR-027 D2).
+  // Retrieval: the saved answer-epistemics default (ADR-027 D2).
   let markersBusy = $state(false)
   let markersError = $state<string | null>(null)
-  // General › Chat history.
+  // General: the export of every conversation.
   let exporting = $state(false)
   let exportError = $state<string | null>(null)
-  // General › Updates (ADR-044). `update` is null until the first read; the section renders a
-  // neutral line rather than guessing a state, because guessing "up to date" is exactly the
-  // failure this feature must not have.
+  // Updates (ADR-044), null until the first read.
   let update = $state<UpdateStatus | null>(null)
   let updateBusy = $state(false)
   let updateError = $state<string | null>(null)
 
-  // Documents › Your documents: the folder field and the run it starts.
+  // Documents: the folder field and the run it starts.
   let dir = $state('')
   let requesting = $state(false) // the folder is being saved and the run asked for
   // The run lives on the server and `ingestRun` follows it, so this panel holds none of it: closing
@@ -131,8 +149,6 @@
   const busy = $derived(indexLocked(requesting, ingestRun.status))
   let actionError = $state<string | null>(null)
   let ingest = $state<IngestStatus | null>(null) // how the last run this panel watched ended
-  let inputEl = $state<HTMLInputElement | null>(null)
-  let panelEl = $state<HTMLDivElement | null>(null)
 
   let cancelled = false
   onDestroy(() => {
@@ -141,27 +157,23 @@
 
   void load()
 
-  // KI-93: opened before the engine answers, the first read fails, and it used to be the only
-  // one. The read is made again when the engine comes up, so the open page fills in place.
-  // Only `shell.status` is tracked: a read that fails on a running engine must not loop.
+  // KI-93: opened before the library is open, the first read fails, and it used to be the only one.
+  // It is made again when the library opens, so the open page fills in place; the update status
+  // needs the engine only, so it is read as soon as that answers. Only the shell's state is
+  // tracked: a read that fails on a running engine must not loop.
   $effect(() => {
     if (shell.status !== 'ready') return
     untrack(() => {
       if (!settings && !loading) void load()
     })
   })
+  $effect(() => {
+    if (engineAnswers()) untrack(() => void (update ?? loadUpdate()))
+  })
 
   useRunEnd((s) => {
     ingest = s
     void load(true) // refresh this panel's chunk_count; a blip here stays non-fatal
-  })
-
-  // Move focus into the dialog when it opens (the input, in Documents, mounts once settings load)
-  // so a keyboard / screen-reader user lands in the panel, not on the gear button behind the scrim.
-  // Opened mid-run the input is disabled and refuses focus, so the panel takes it.
-  $effect(() => {
-    if (inputEl?.disabled) panelEl?.focus()
-    else inputEl?.focus()
   })
 
   // `silent` post-ingest refreshes don't raise the fatal panel-level loadError: a transient blip
@@ -181,15 +193,17 @@
     } finally {
       loading = false
     }
-    // ADR-044: free in the default configuration — this reads the cached answer and only
-    // touches the network if the user opted in and a check is due. Deliberately after the
-    // settings load and independently caught: the panel must open even if it fails.
+  }
+
+  // ADR-044: free in the default configuration: this reads the cached answer and only touches the
+  // network if the person opted in and a check is due. Apart from the settings, and silent: no
+  // red error for a background read nobody asked for; the page says what it does not know.
+  async function loadUpdate(): Promise<void> {
     try {
       const u = await getUpdateStatus()
       if (!cancelled) update = u
     } catch {
-      // Leave `update` null — the section says "version unknown until the first check"
-      // rather than inventing a state. No red error for a background read nobody asked for.
+      // Leave `update` null rather than inventing a state.
     }
   }
 
@@ -280,111 +294,136 @@
   }
 </script>
 
-<!-- A side panel on the shared frame (shell/Dialog.svelte): it slides in (instantly when the system
-     asks for reduced motion), Esc closes it, and Tab stays inside. The questions it opens below
-     (Re-index, Open library, the own-library confirm) are dialogs of their own, so Esc answers
-     them first. Wider than the 420px it was: the rail costs a column, and the controls it navigates
-     to were already cramped in one. Still a drawer, not a page: `96vw` keeps the backdrop reachable,
-     which is how most people close this. -->
-<Dialog shape="side" label="Settings" width="min(52rem, 96vw)" slide={760} bind:frame={panelEl} {onClose}>
-  <header>
-    <strong>Settings</strong>
-    <button class="x" onclick={onClose} aria-label="Close" use:tooltip={'Close Settings'}>
-      <Icon name="x" />
-    </button>
-  </header>
-
-  <!-- The rail and the pane render at once (KI-93). Getting started and General read nothing from
-       `/api/settings`, so they are whole before the engine answers; the three sections that do
-       say what they are waiting for and fill when it lands. -->
-    <div class="body">
-      <!-- Navigation, deliberately NOT `role="tablist"`. Tabs come with a keyboard contract —
-           roving tabindex, arrow-key movement — and a rail that claims the role without honouring
-           it is worse for a screen-reader user than one that never claimed it. As plain nav
-           buttons every category is reachable with Tab, which is what actually happens here. The
-           rail is also the panel's heading: the current item names the page, so no category
-           repeats its own title inside the pane. -->
-      <nav class="rail" aria-label="Settings categories" bind:this={railEl}>
-        {#each SETTINGS_SECTIONS as s (s.id)}
-          {@const badge = sectionBadge(s.id, setupStepsLeft)}
-          <button
-            type="button"
-            aria-current={activeSection === s.id ? 'page' : undefined}
-            class:active={activeSection === s.id}
-            onclick={() => (activeSection = s.id)}
-            use:tooltip={s.blurb}
-          >
-            <Icon name={s.icon} size={15} />
-            <span class="rl">{s.label}</span>
-            {#if badge}
-              <span class="badge" aria-label="{badge} setup steps left">{badge}</span>
-            {/if}
-          </button>
+<!-- A movable window on the shared frame (shell/Dialog.svelte): Esc, the backdrop and its ✕ close it,
+     and Tab stays inside. The questions it opens below (Re-index, Open library, the own-library
+     confirm) are dialogs of their own, so Esc answers them first. -->
+<Dialog shape="window" label="Settings" width="61.25rem" height="47.5rem" bind:frame={panelEl} {onClose}>
+  <div class="settings"><div class="cols">
+    <!-- Plain navigation, deliberately NOT `role="tablist"`: tabs come with a keyboard contract
+         (roving tabindex, arrow keys), and a list that claims the role without honouring it is
+         worse for a screen-reader user than one that never claimed it. -->
+    <nav class="pages" aria-label="Settings pages" bind:this={navEl}>
+      <div class="search">
+        <Icon name="search" size={14} />
+        <input
+          type="search"
+          bind:this={searchEl}
+          bind:value={query}
+          onkeydown={onSearchKey}
+          placeholder="Search settings"
+          aria-label="Search settings"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
+      <div class="list">
+        {#each groups as g (g.group)}
+          {#if g.group}<span class="group">{g.group}</span>{/if}
+          {#each g.sections as s (s.id)}
+            {@const badge = sectionBadge(s.id, setupStepsLeft)}
+            <button
+              type="button"
+              aria-current={!searching && active === s.id ? 'page' : undefined}
+              onclick={() => void openPage(s.id)}
+              use:tooltip={s.blurb}
+            >
+              <Icon name={s.icon} size={15} />
+              <span class="name">{s.label}</span>
+              {#if badge}
+                <span class="badge" aria-label="{badge} setup steps left">{badge}</span>
+              {/if}
+            </button>
+          {/each}
         {/each}
-      </nav>
+      </div>
+    </nav>
 
-      <!-- aria-live on the blurb, not the pane: announcing a whole category on every rail click
-           would talk over the user, while the lead line is exactly "which page am I on now". -->
-      <div class="pane" bind:this={paneEl}>
-        <p class="blurb" aria-live="polite">{activeBlurb}</p>
+    <div class="pane" tabindex="-1" bind:this={paneEl}>
+      {#if searching}
+        <div class="lead" aria-live="polite">
+          <h3>Search</h3>
+          <p>
+            {found.length === 0
+              ? `No setting matches “${query.trim()}”.`
+              : `${found.length} setting${found.length === 1 ? '' : 's'}. Enter opens the first.`}
+          </p>
+        </div>
+        {#if found.length > 0}
+          <div class="set-box">
+            {#each found as e (e.anchor)}
+              <button class="set-row hit" type="button" onclick={() => void openPage(e.page, e.anchor)} use:tooltip={`Open ${pageLabel(e.page)} at this setting`}>
+                <span class="set-name">{e.label}</span>
+                <span class="set-hint">{pageLabel(e.page)}</span>
+              </button>
+            {/each}
+          </div>
+        {/if}
+      {:else}
+        <!-- aria-live on the title, not the pane: announcing a whole page on every press would
+             talk over the person, while the title is exactly "which page am I on now". -->
+        <div class="lead" aria-live="polite">
+          <h3>{page.label}</h3>
+          <p>{page.blurb}</p>
+        </div>
 
-        {#if activeSection === 'setup'}
-          <!-- First (ADR-034): on a fresh install this is the only section that matters, and it says
-               so — a model and documents, each one link from the tab that sets it up. -->
-          <GettingStarted onOpen={openSection} />
-        {:else if activeSection === 'programs'}
-          <!-- A4: the MCP endpoint. Reads its own status, so it needs nothing from /api/settings. -->
-          <AiPrograms />
-        {:else if activeSection === 'general'}
-          <General bind:update bind:updateBusy bind:updateError bind:exporting bind:exportError />
-        {:else if !settings}
-          {#if shell.status !== 'ready'}
-            <p class="muted" role="status">
-              Waiting for the engine. This page fills in by itself once it has started.
-            </p>
-          {:else if loading || !loadError}
-            <p class="muted" role="status">Loading…</p>
-          {:else}
-            <p class="err" role="alert">Couldn't load settings: {loadError}</p>
-            <button class="btn" type="button" onclick={() => void load()} use:tooltip={'Read the settings from the engine again'}>Try again</button>
-          {/if}
-        {:else if activeSection === 'documents'}
-          <Documents
-            bind:settings
-            bind:dir
-            bind:inputEl
-            bind:reindexing
-            bind:reindexError
-            {busy}
-            {ingest}
-            {actionError}
-            {libState}
-            {libraryError}
-            {focusSpacing}
-            onIndex={onIndexClick}
-            onFolderEdit={clearFeedback}
-            onOpenAnotherLibrary={chooseLibrary}
-            onUseOwnLibrary={() => (confirmOwnLibrary = true)}
-            {onClose}
-          />
-        {:else if activeSection === 'models'}
-          <!-- `load(true)` keeps a switch made in there from leaving the Retrieval tab's Engine
-               list stale. A switch changes the model the status bar names, so its health is re-read
-               too (onCorpusChanged → App's refreshHealth); it used to keep the old model. -->
-          <ProviderAndModel
-            bind:settings
-            bind:markersBusy
-            bind:markersError
+        <!-- The pages that need no open library come first: the checklist, the engines, what the
+             shell knows of the library, the theme and the update check are whole while it opens. -->
+        {#if active === 'setup'}
+          <GettingStarted onOpen={openPage} />
+        {:else if active === 'models'}
+          <!-- A switch changes the model the status bar names and the one Retrieval lists, so both
+               are read again. -->
+          <ProviderSetup
             onProviderChanged={() => {
               void load(true)
               onCorpusChanged()
             }}
           />
+        {:else if active === 'programs'}
+          <AiPrograms />
+        {:else if active === 'storage'}
+          <Storage
+            bind:settings
+            bind:reindexing
+            bind:reindexError
+            {busy}
+            {libState}
+            {libraryError}
+            onOpenAnotherLibrary={chooseLibrary}
+            onUseOwnLibrary={() => (confirmOwnLibrary = true)}
+          />
+        {:else if active === 'general'}
+          <General bind:exporting bind:exportError />
+        {:else if active === 'updates'}
+          <Updates bind:update bind:updateBusy bind:updateError />
+        {:else if !settings}
+          {#if shell.status !== 'ready'}
+            <p class="muted wait" role="status">{waitingLine(shell.opening)}</p>
+          {:else if loading || !loadError}
+            <p class="muted wait" role="status">Loading…</p>
+          {:else}
+            <p class="set-err" role="alert">Couldn't load settings: {loadError}</p>
+            <button class="btn again" type="button" onclick={() => void load()} use:tooltip={'Read the settings from the engine again'}>Try again</button>
+          {/if}
+        {:else if active === 'documents'}
+          <Documents
+            {settings}
+            bind:dir
+            {busy}
+            {ingest}
+            {actionError}
+            onIndex={onIndexClick}
+            onFolderEdit={clearFeedback}
+            {onClose}
+          />
+        {:else if active === 'spacing'}
+          <SpacingIgnoreList />
         {:else}
-          <Retrieval {settings} bind:overrides />
+          <Retrieval bind:settings bind:overrides bind:markersBusy bind:markersError />
         {/if}
-      </div>
+      {/if}
     </div>
+  </div></div>
 </Dialog>
 
 {#if libraryToOpen}
@@ -411,117 +450,186 @@
 {/if}
 
 <style>
-  header {
-    flex: none;
-    background: var(--bg);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 1rem 0 0.6rem;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 0.4rem;
-  }
-  .body {
+  /* The layout follows the window's own width, which the person sets, not the screen's. */
+  .settings {
+    container: settings / inline-size;
     flex: 1;
     min-height: 0;
-    display: grid;
-    grid-template-columns: 13rem 1fr;
-    gap: 1.2rem;
   }
-  .rail {
+  .cols {
+    height: 100%;
+    display: flex;
+  }
+  .pages {
+    flex: none;
+    width: 13.75rem;
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.5rem 0.6rem 0.5rem 0;
+    gap: 0.4rem;
+    padding: 0.75rem 0.6rem;
     border-right: 1px solid var(--border);
-    overflow-y: auto;
+    background: var(--surface);
   }
-  .rail button {
-    font: inherit;
-    font-size: 0.85rem;
-    text-align: left;
-    cursor: pointer;
-    border: 1px solid transparent;
-    background: none;
-    color: var(--fg-2);
-    border-radius: 8px;
-    padding: 0.45rem 0.6rem;
+  .search {
+    flex: none;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.4rem;
+    padding: 0 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--fg-2);
   }
-  .rail button:hover {
-    color: var(--fg);
-    background: var(--surface);
+  .search:focus-within {
+    border-color: var(--accent);
   }
-  .rail button.active {
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.4rem 0;
+    border: none;
+    outline: none;
+    background: none;
     color: var(--fg);
-    background: var(--surface);
-    border-color: var(--border);
+    font: inherit;
+    font-size: 0.84rem;
+  }
+  .list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    overflow-y: auto;
+  }
+  .group {
+    padding: 0.7rem 0.6rem 0.2rem;
+    font-size: 0.72rem;
     font-weight: 600;
+    color: var(--fg-2);
   }
-  .rail .rl {
+  .list button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.1rem;
+    padding: 0 0.6rem;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    font-size: 0.86rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .list button:hover {
+    background: var(--surface-2);
+  }
+  .list button[aria-current='page'] {
+    background: var(--accent-fill);
+    color: var(--accent-fill-fg);
+  }
+  .list button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .name {
     flex: 1;
     min-width: 0;
   }
   .badge {
     flex: none;
+    padding: 0.2rem 0.4rem;
+    border-radius: 999px;
+    background: var(--accent-fill);
+    color: var(--accent-fill-fg);
     font-size: 0.7rem;
     font-weight: 600;
     line-height: 1;
-    padding: 0.2rem 0.4rem;
-    border-radius: 999px;
-    background: var(--accent);
-    color: var(--bg);
+  }
+  [aria-current='page'] .badge {
+    background: var(--accent-fill-fg);
+    color: var(--accent-fill);
   }
   .pane {
+    flex: 1;
     min-width: 0;
+    padding: 1.1rem 1.4rem 1.6rem;
     overflow-y: auto;
-    padding-bottom: 1rem;
+    outline: none;
   }
-  .blurb {
-    margin: 0.5rem 0 0.2rem;
-    font-size: 0.8rem;
+  .lead {
+    margin-bottom: 1.1rem;
+  }
+  .lead h3 {
+    margin: 0;
+    font-size: var(--text-title);
+  }
+  .lead p {
+    margin: 0.2rem 0 0;
+    font-size: 0.82rem;
     color: var(--fg-2);
-    max-width: 46rem;
   }
-  /* Narrow: the rail becomes a scrollable strip above the pane. Same buttons, same order — it
-     stops being a column, not a navigation. */
-  @media (max-width: 700px) {
-    .body {
-      grid-template-columns: 1fr;
-      grid-template-rows: auto 1fr;
-      gap: 0.4rem;
+  .hit {
+    width: 100%;
+    justify-content: space-between;
+    border-width: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .hit + .hit {
+    border-top: 1px solid var(--border);
+  }
+  .hit:hover,
+  .hit:focus-visible {
+    background: var(--surface-2);
+    outline: none;
+  }
+  .wait {
+    margin: 0;
+    font-size: 0.82rem;
+  }
+  .again {
+    margin-top: 0.7rem;
+  }
+  /* A row the search opened: lit, then back to itself. */
+  .pane :global(.set-found) {
+    animation: found 1.6s ease-out;
+  }
+  @keyframes found {
+    from {
+      background: color-mix(in srgb, var(--accent) 28%, transparent);
     }
-    .rail {
-      flex-direction: row;
-      overflow-x: auto;
-      padding: 0.3rem 0;
+  }
+  /* Narrow: the list becomes a scrolling strip above the page. Same buttons, same order. */
+  @container settings (max-width: 36rem) {
+    .cols {
+      flex-direction: column;
+    }
+    .pages {
+      width: auto;
       border-right: none;
       border-bottom: 1px solid var(--border);
     }
-    .rail button {
+    .list {
       flex: none;
+      flex-direction: row;
+      overflow-x: auto;
     }
-  }
-  .x {
-    font: inherit;
-    cursor: pointer;
-    border: none;
-    background: none;
-    color: var(--fg-2);
-    padding: 0.2rem 0.4rem;
-    display: inline-flex;
-    align-items: center;
-  }
-  .muted {
-    color: var(--fg-2);
-    font-weight: 400;
-    font-size: 0.82rem;
-  }
-  .err {
-    color: var(--warn-fg);
-    font-size: 0.82rem;
-    margin: 0.5rem 0 0;
+    .group {
+      display: none;
+    }
+    .name {
+      white-space: nowrap;
+    }
+    .pane {
+      min-height: 0;
+      padding: 0.9rem 0.9rem 1.2rem;
+    }
   }
 </style>

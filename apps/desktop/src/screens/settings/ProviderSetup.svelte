@@ -13,14 +13,15 @@
   import { untrack } from 'svelte'
   import type { SetupState } from '../../lib/core/types/setup'
   import { getSetup } from '../../lib/core/api'
-  import { shell } from '../../lib/shell/shell.svelte'
+  import { engineAnswers, shell } from '../../lib/shell/shell.svelte'
+  import { waitingLine } from '../../lib/shell/startup'
   import { answeringWith, modelForProvider, providerGroups } from '../../lib/settings/setup'
   import AnsweringWith from './AnsweringWith.svelte'
   import ProviderForm from './ProviderForm.svelte'
   import ProviderList from './ProviderList.svelte'
 
   // `onProviderChanged` lets the parent re-pull /api/settings so the status bar and the Retrieval
-  // tab agree with the switch made here (one source of truth per surface, refreshed together).
+  // page agree with the switch made here (one source of truth per surface, refreshed together).
   let { onProviderChanged }: { onProviderChanged: () => void } = $props()
 
   let setup = $state<SetupState | null>(null)
@@ -40,6 +41,11 @@
 
   void refresh()
 
+  // Opened before the engine answered, the first read failed; read again once it does.
+  $effect(() => {
+    if (engineAnswers()) untrack(() => void (setup === null && !probing && refresh()))
+  })
+
   // A probe started elsewhere (the status bar's *Check now*, the window coming back to the front)
   // writes `shell.setup`; the card follows it, so Settings does not keep an older verdict than the
   // bar (0.8.0 walk, item 12). Not while this panel's own probe is out: its answer comes next.
@@ -57,7 +63,7 @@
       probing = probe
       const state = await getSetup(probe)
       show(state)
-      // A Re-check that finds a server back has to reach the rail badge and the chat banner too.
+      // A Re-check that finds a server back has to reach the page list's badge and the chat banner too.
       if (probe) shell.setup = state
     } catch (e) {
       loadError = message(e)
@@ -85,15 +91,17 @@
   const message = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 </script>
 
-<section class="setup">
-  {#if loadError}
-    <p class="err" role="alert">Couldn't read the setup state: {loadError}</p>
+<section>
+  {#if !setup && !engineAnswers()}
+    <p class="muted wait" role="status">{waitingLine(null)}</p>
+  {:else if loadError}
+    <p class="set-err" role="alert">Couldn't read the setup state: {loadError}</p>
   {:else if !setup || !now}
-    <p class="muted">Checking…</p>
+    <p class="muted wait">Checking…</p>
   {:else}
     <AnsweringWith {now} />
 
-    <div class="split">
+    <div class="split" data-set="providers">
       <ProviderList {groups} {open} {probing} bind:picked />
       <ProviderForm
         {setup}
@@ -110,27 +118,17 @@
 </section>
 
 <style>
-  .setup {
-    padding: 0.8rem 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .muted {
-    color: var(--fg-2);
-    font-weight: 400;
+  .wait {
+    margin: 0;
     font-size: 0.82rem;
   }
   /* Two columns while both fit, one when they do not: the list keeps its width and the form takes
-     what is left, so the drawer's own width decides and no breakpoint has to guess it. */
+     what is left, so the window's own width decides and no breakpoint has to guess it. */
   .split {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 0.8rem;
     margin-top: 0.8rem;
-  }
-  .err {
-    color: var(--warn-fg);
-    font-size: 0.8rem;
-    margin: 0.5rem 0 0;
   }
 </style>

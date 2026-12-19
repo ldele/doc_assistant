@@ -1,16 +1,26 @@
-// Tests for the settings drawer's category model.
+// Tests for the Settings window's pages and its search.
 //
-// Two things here are worth guarding rather than eyeballing. The landing category is the one
-// decision that can strand a first-run user (ADR-034: on a fresh install the setup checklist is
-// the only category that matters), and the icon names are the one field whose typo `svelte-check`
-// catches only if the literal types survive `as const`.
+// Three things are worth guarding rather than eyeballing. The landing page is the one decision that
+// can strand a first-run user (ADR-034: on a fresh install the setup checklist is the only page that
+// matters); a search result must lead to a row that exists; and the icon names are the one field
+// whose typo `svelte-check` catches only if the literal types survive `as const`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { SETTINGS_SECTIONS, initialSection, sectionBadge, stepLink } from './sections.ts'
+import { readFileSync, readdirSync } from 'node:fs'
 
-test('each Getting started row links to its tab, under the tab\'s own name', () => {
+import {
+  SETTINGS_SECTIONS,
+  SETTING_ENTRIES,
+  findSettings,
+  initialSection,
+  sectionBadge,
+  sectionGroups,
+  stepLink,
+} from './sections.ts'
+
+test('each Getting started row links to its page, under the page\'s own name', () => {
   assert.deepEqual(stepLink('provider'), { section: 'models', label: 'Provider & model →' })
   assert.deepEqual(stepLink('documents'), { section: 'documents', label: 'Documents →' })
   assert.equal(stepLink('something-new'), null)
@@ -37,14 +47,14 @@ test('the setup badge counts outstanding steps and disappears when there are non
   assert.equal(sectionBadge('setup', 0), null)
 })
 
-test('no other category carries a badge', () => {
+test('no other page carries a badge', () => {
   for (const s of SETTINGS_SECTIONS) {
     if (s.id === 'setup') continue
     assert.equal(sectionBadge(s.id, 3), null, `${s.id} should not badge`)
   }
 })
 
-test('every category is complete, unique, and reachable as a landing page', () => {
+test('every page is complete, unique, and reachable as a landing page', () => {
   const ids = SETTINGS_SECTIONS.map((s) => s.id)
   assert.equal(new Set(ids).size, ids.length, 'duplicate category id')
   for (const s of SETTINGS_SECTIONS) {
@@ -57,4 +67,41 @@ test('every category is complete, unique, and reachable as a landing page', () =
   // Both landing choices must name a category that actually exists.
   assert.ok(ids.includes(initialSection(0)))
   assert.ok(ids.includes(initialSection(1)))
+})
+
+test('the list draws every page once, and a group is one block', () => {
+  const groups = sectionGroups()
+  assert.deepEqual(groups.flatMap((g) => g.sections.map((s) => s.id)), SETTINGS_SECTIONS.map((s) => s.id))
+  const names = groups.map((g) => g.group)
+  assert.equal(new Set(names).size, names.length, 'a group is split in two')
+})
+
+test('search finds a setting by its name, by another word for it, and by its page', () => {
+  assert.equal(findSettings('theme')[0].anchor, 'theme')
+  assert.equal(findSettings('dark')[0].anchor, 'theme')
+  assert.ok(findSettings('api key').some((e) => e.page === 'models'))
+  assert.ok(findSettings('KEY').some((e) => e.page === 'models'))
+  assert.deepEqual(new Set(findSettings('updates').map((e) => e.page)), new Set(['updates']))
+})
+
+test('search: a name match comes first, every word must match, and nothing typed finds nothing', () => {
+  assert.equal(findSettings('disk')[0].anchor, 'disk')
+  assert.deepEqual(findSettings('dark zebra'), [])
+  assert.deepEqual(findSettings('   '), [])
+})
+
+test('every search result leads to a row the window draws, and every page can be found', () => {
+  const dir = new URL('../../screens/settings/', import.meta.url)
+  const drawn = readdirSync(dir)
+    .map((f) => readFileSync(new URL(f, dir), 'utf-8'))
+    .join('\n')
+  for (const e of SETTING_ENTRIES) {
+    assert.ok(drawn.includes(`data-set="${e.anchor}"`), `no row has data-set="${e.anchor}"`)
+  }
+  const anchors = SETTING_ENTRIES.map((e) => e.anchor)
+  assert.equal(new Set(anchors).size, anchors.length, 'two entries share an anchor')
+  for (const s of SETTINGS_SECTIONS) {
+    if (s.id === 'setup') continue // a checklist, not settings
+    assert.ok(SETTING_ENTRIES.some((e) => e.page === s.id), `${s.id} cannot be searched`)
+  }
 })

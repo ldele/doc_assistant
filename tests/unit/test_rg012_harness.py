@@ -57,13 +57,13 @@ def test_the_harness_asks_as_the_windows_window_does() -> None:
     """KI-67: PowerShell ignores CORS, so only a request carrying the window's origin can tell
     whether the installed app reaches its engine. The origin must be the one the API allows for
     the Windows build — a typo here would fail every run, or pass one that should not."""
-    from apps.api.main import _ALLOWED_ORIGINS
+    from apps.api.guards import ALLOWED_ORIGINS
 
     script = RUN.read_text(encoding="ascii")
     m = re.search(r"^\$windowOrigin = '([^']+)'", script, re.MULTILINE)
     assert m is not None, "the harness no longer names the window's origin"
     assert m.group(1) == "http://tauri.localhost"
-    assert m.group(1) in _ALLOWED_ORIGINS
+    assert m.group(1) in ALLOWED_ORIGINS
     assert "-Headers @{ Origin = $windowOrigin }" in script
 
 

@@ -158,10 +158,12 @@
       {/each}
       <div class="resume-divider"><span>continuing below</span></div>
     {/if}
-    {#if shell.status === 'ready' && shell.setup && !shell.setup.ready}
+    {#if shell.status === 'ready' && setupSteps.length > 0}
       <!-- ADR-034: the setup banner replaced a documents-only one. A first-run install needs an
            answer engine *and* documents, and the backend already knows which are missing — so the
-           card lists exactly what is left instead of naming only the half it used to check. -->
+           card lists exactly what is left instead of naming only the half it used to check.
+           Drawn from that list, not from `ready`: just after the library opens, the last verdict is
+           from while it was opening, and nothing is left to do. -->
       <div class="banner">
         <span class="state-mark"><Icon name="library" size={26} /></span>
         <strong>{setupSteps.length === 1 ? 'One step to go' : 'Two steps to get started'}</strong>

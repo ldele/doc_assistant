@@ -71,6 +71,8 @@ export interface SetupStep {
   action: string | null
   /** The chosen engine does not answer, which reads apart from a step nobody has done yet. */
   offline: boolean
+  /** Neither done nor to do: the engine is still finding out (the library is opening). */
+  waiting: boolean
 }
 
 /** GET /api/setup (local state) or POST /api/setup/probe (with the probe, S-17) — the whole

@@ -13,6 +13,8 @@
 // So: **there is no terminal state here.** A backend that has not answered yet is not a backend
 // that never will. We keep polling, and we change what we *say* as time passes.
 
+import type { LibraryOpening } from '../core/types/health'
+
 /** A first launch unpacking a large bundle is normal; say so rather than showing a silent dot. */
 export const FIRST_LAUNCH_HINT_MS = 20_000
 
@@ -31,6 +33,34 @@ export function backoffDelayMs(attempt: number): number {
   if (attempt < 10) return 1_000
   if (attempt < 20) return 2_000
   return 5_000
+}
+
+/** While the engine answers and the library is still opening, the wait is known to be working, and
+ *  its end is worth noticing at once. The request goes to this computer. */
+export const OPENING_POLL_MS = 1_000
+
+/** How far the opening library has got, or why it cannot open, in one line; `null` when the engine
+ *  has not answered at all (`startupPhase` covers that) or the library is open. */
+export function openingLine(opening: LibraryOpening | null): string | null {
+  if (!opening) return null
+  if (opening.status === 'repair') return opening.reason ?? 'This library could not be opened.'
+  const what = opening.stage.charAt(0).toUpperCase() + opening.stage.slice(1)
+  return `${what}… ${Math.round(opening.seconds)} s`
+}
+
+/** What a page that reads from the library says until it is open. */
+export function waitingLine(opening: LibraryOpening | null): string {
+  if (!opening) return 'Waiting for the engine. This page fills in by itself once it has started.'
+  if (opening.status === 'repair') return openingLine(opening) ?? ''
+  return 'Your library is opening. This page fills in by itself once it is open.'
+}
+
+/** The note over what the window remembers from last time, shown until the library is open. */
+export function snapshotLine(opening: LibraryOpening | null): string {
+  const shown = 'Showing your library as it was last time'
+  return opening?.status === 'repair'
+    ? `${shown}. It could not be opened this time, so nothing here can be changed.`
+    : `${shown} while the engine starts. Changes work once it is ready.`
 }
 
 export type StartupPhase = 'connecting' | 'slow' | 'stalled'

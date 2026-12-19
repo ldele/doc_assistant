@@ -38,11 +38,18 @@
     exportDisabled,
     onExport,
   }: Props = $props()
+
+  // The bar's height, for what opens under it: a movable window leaves the bar usable
+  // (shell/Dialog.svelte, shape `window`).
+  let height = $state(0)
+  $effect(() => {
+    document.documentElement.style.setProperty('--topbar-h', `${height}px`)
+  })
 </script>
 
 <!-- The top bar is the window's title bar on Windows (ADR-065): its empty space drags the window and
      a double-click maximises or restores it ("deep": anywhere in the bar; buttons and tabs never drag). -->
-<div class="topbar" data-tauri-drag-region="deep">
+<div class="topbar" data-tauri-drag-region="deep" bind:offsetHeight={height}>
   <div class="tb-cluster">
     <!-- Never a drag region: the open menu's backdrop covers the window, and a press on it closes the menu. -->
     <div class="menuwrap" data-tauri-drag-region="false">
@@ -99,7 +106,7 @@
     </div>
     <!-- Settings sits beside the menu, with the app's other controls (ADR-065 choice 7): the right
          end of the bar is the window's frame, the wordmark and the window controls. -->
-    <button class="tb-btn" onclick={() => (shell.showSettings = true)} aria-label="Settings" use:tooltip={'Open Settings: provider and model, documents, retrieval'} type="button">
+    <button class="tb-btn" onclick={() => (shell.showSettings = !shell.showSettings)} aria-label="Settings" aria-expanded={shell.showSettings} use:tooltip={'Open or close Settings: provider and model, documents, retrieval (Ctrl/⌘ ,)'} type="button">
       <Icon name="settings" size={17} />
     </button>
     <!-- Sidebar toggle: desktop collapses inline, mobile opens the off-canvas drawer. -->
@@ -258,11 +265,11 @@
   .menu-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 30;
+    z-index: 60; /* above a movable window, which leaves this bar usable */
   }
   .appmenu {
     position: absolute;
-    z-index: 31;
+    z-index: 61;
     top: calc(100% + 6px);
     left: 0;
     min-width: 212px;

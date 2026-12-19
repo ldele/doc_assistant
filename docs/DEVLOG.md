@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-18 · class: append-only -->
+<!-- status: active · updated: 2026-12-19 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -47,6 +47,75 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-19 (3) — A document's own statements fill its metadata, and check it
+
+**What changed:** `src/doc_assistant/self_statements.py` reads what a document prints about itself
+outside its title block: the DOI at the foot of the first page or on half the pages, the
+version-of-record date, and the year and names in its citation or running line.
+`metadata_extractor` uses them when the title block gives nothing or is overruled. Extraction record
+version 8 keeps them, and three warnings (`year_disagrees`, `authors_disagree`, `doi_disagrees`)
+name a stored value that differs, on the document page and in the Library summary. A value the user
+typed is not checked, and nothing is changed by a warning.
+
+**Measured** (52 public papers, one fresh index each side, same truth and scorer): first author
+50 → 51, year 44 → 48, DOI 13 → 20, none wrong; titles and the other warnings unchanged. The three
+warnings: no false alarm; every planted wrong value named on the papers that state the field (18, 11
+and 9 of 52). On a larger private library every changed field was right and nothing else moved.
+
+**Why a warning as well as a better reader:** indexing fills blanks and never replaces a value, so a
+wrong value stored by an older version stays until *Re-run… > Metadata*.
+
+**Rejected:** the year inside the DOI and a copyright line alone as evidence against a year (false
+alarms: a DOI registered a year before the paper, arXiv version years, a template's line); a file-name check (the
+52 files are named from the truth, so it cannot be scored); correcting a value by itself (the plan:
+no source here outranks another).
+
+**Found on the way:** the first version crashed on a text with no page markers (HTML, DOCX), which
+neither PDF set could show; the unit tests did. The scorer could match no hyphenated family name.
+
+**Opens:** 32 of the 52 have no DOI; the lookup by title needs its own ADR (the plan, the owner's).
+
+## 2026-12-19 (2) — The engine answers first, and opens the library behind it
+
+**What changed:** the port opens on `apps/api/start.py`, a small app that serves health, provider
+setup, updates and the library check. One thread then loads the search stack, migrates the database
+and opens the index, after which every request goes to `apps.api.main`. Health is a 503 that says
+`starting` with its stage, or `repair` with the reason. A library that cannot be opened no longer
+ends the engine. `guards.py` holds the host guard, CORS and launch token for both apps, and
+`compatible_chat.py` keeps LangChain out of the provider setup's imports. The window shows the
+stage and fills each page in when the library is open.
+
+**Why:** choosing a model needs a settings file; searching needs torch and the vector store. Served
+together, the quick part waited for the slow one (ADR-062, choice 8; ROADMAP 100).
+
+**Measured:** first answer 2.1–4.7 s instead of 21–35 s, provider setup 4.7–7.5 s; the library opens
+no sooner (`docs/performance.md`). Development engine, not the installed build.
+
+**Rejected:** a 200 while opening (the release harness, the container check and the latency script
+read a 200 as *ready to answer*); a second process (two ports and two tokens for one window).
+
+**Opens:** the rest of ADR-062 (the shell's own screen and log, fault kinds, safe start, Repair),
+and a run of the installed build.
+
+## 2026-12-19 — Settings is a window, not a side drawer
+
+**What changed:** Settings opens as a window over the app that moves, resizes and re-centres
+(`Dialog` with `shape="window"`, `lib/shell/windowFrame.ts`), with a grouped rail of nine pages and
+a search that opens a setting by what it does (`lib/settings/sections.ts`). *Storage* and *Updates*
+are new pages, *Letter spacing* left *Documents*, and `ProviderAndModel.svelte` went into
+`ProviderSetup.svelte`. The documents folder is called that, and the open library has its own page
+(KI-87, in part). Three states that misled are fixed: a provider that has not been checked no longer
+gets a green tick, updates not yet checked no longer read as a failed check, and the Chat tab no
+longer flashes *Two steps to get started* while the engine starts.
+
+**Why:** the owner asked for it: the drawer was hard to use and tied to the side of the window.
+
+**Verified** in the browser preview over a scratch library: every page, search, drag, resize, close,
+light, dark, 700 and 375 px, while the library opens and with one that cannot open. Not driven in
+the installed window.
+
+**Opens:** KI-87's folder picker; the wireframe for Settings was not redrawn.
 
 ## 2026-12-18 (4) — cpc re-vendored from the v2.0.0 tag
 

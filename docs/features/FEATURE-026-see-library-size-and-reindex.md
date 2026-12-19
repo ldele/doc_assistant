@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-16 · class: living · tags: f10-platform · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-19 · class: living · tags: f10-platform · template: 2.0.0 -->
 
 # FEATURE-026 — Read the library's size and rebuild its keyword index
 
@@ -7,7 +7,7 @@
 
 ## What it does
 
-Settings › *Retrieval* states facts about the library (documents, passages, the index sizes on
+Settings › *Storage* states facts about the library (documents, passages, the index sizes on
 disk) and the retrieval settings in force, rather than offering tuning knobs. Its one action
 rebuilds the keyword index.
 

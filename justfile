@@ -73,7 +73,7 @@ cli *ARGS:
 
 # Run the desktop API (FastAPI + SSE over 127.0.0.1; the Tauri frontend connects here in dev).
 api *ARGS:
-    uv run --extra {{torch}} uvicorn apps.api.main:app --host 127.0.0.1 --port 8001 {{ARGS}}
+    uv run --extra {{torch}} uvicorn apps.api.start:app --host 127.0.0.1 --port 8001 {{ARGS}}
 
 # Verify the frozen-sidecar build prerequisites (triple, CPU torch, entrypoint) — no freeze.
 sidecar-check:

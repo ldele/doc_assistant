@@ -115,6 +115,8 @@ class SetupStep:
     action: str | None = None
     offline: bool = False
     """The chosen engine does not answer, which reads apart from a step nobody has done yet."""
+    waiting: bool = False
+    """The app is still working on it, so there is nothing for the person to do."""
 
 
 @dataclass(frozen=True)
@@ -541,12 +543,37 @@ def _documents_step(chunk_count: int, document_count: int) -> SetupStep:
     )
 
 
-def setup_state(*, chunk_count: int, document_count: int = 0, probe: bool = True) -> SetupState:
+def _closed_library_step(sentence: str, *, fault: bool) -> SetupStep:
+    """The documents step while the library is not open: opening, or why it could not be. Never
+    *Nothing indexed yet*, which nobody has checked."""
+    return SetupStep(
+        id="documents",
+        title="Documents",
+        detail=sentence,
+        done=False,
+        status="Not open" if fault else "Opening",
+        action="Restart Provenote, or open another library." if fault else None,
+        offline=fault,
+        waiting=not fault,
+    )
+
+
+def setup_state(
+    *,
+    chunk_count: int,
+    document_count: int = 0,
+    probe: bool = True,
+    library_closed: str | None = None,
+    library_fault: bool = False,
+) -> SetupState:
     """Compute the whole first-run picture.
 
     ``chunk_count``/``document_count`` are passed in rather than read here: the caller (the API
     shell) already holds the controller and the library session, and this module stays free of
     both — ``apps/`` is a thin renderer and this is the library function it renders.
+
+    ``library_closed`` is the sentence for a library that is not open (ADR-062, choice 8), in place
+    of the counts; ``library_fault`` says it could not be opened rather than not yet.
     """
     rows = _all_readiness(probe=probe)
     active_provider, active_model = app_settings.effective_llm()
@@ -569,7 +596,9 @@ def setup_state(*, chunk_count: int, document_count: int = 0, probe: bool = True
     active = _with_selection(active, active_model, by_id)
     steps = (
         _provider_step(active, active_model, rows),
-        _documents_step(chunk_count, document_count),
+        _documents_step(chunk_count, document_count)
+        if library_closed is None
+        else _closed_library_step(library_closed, fault=library_fault),
     )
     facts = providers.describe(key, active_model) if known else None
     state = SetupState(

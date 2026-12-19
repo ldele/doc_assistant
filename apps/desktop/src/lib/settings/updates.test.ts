@@ -125,3 +125,12 @@ test('with no version from the window, it says the version is unknown', () => {
   assert.equal(noStatusYet(null, true).headline, 'Provenote: version unknown')
   assert.match(noStatusYet(null, true).detail, /after the first check/)
 })
+
+test('a check nobody has made is not reported as one that failed', () => {
+  const s = describeUpdate(
+    status({ state: 'unknown', latest_version: null, checked_at: null, reason: 'not checked yet' }),
+  )
+  assert.equal(s.headline, 'Provenote 0.5.0')
+  assert.match(s.detail, /No check has run yet/)
+  assert.equal(s.tone, 'muted')
+})

@@ -58,6 +58,14 @@ class SetupStepModel(BaseModel):
     status: str
     action: str | None = None
     offline: bool = False
+    waiting: bool = False
+
+
+class AnsweringUpdate(BaseModel):
+    """``POST /api/setup/answering`` — the provider and model that answer from now on."""
+
+    provider: str = Field(min_length=1)
+    model: str = Field(min_length=1)
 
 
 class SetupStateModel(BaseModel):

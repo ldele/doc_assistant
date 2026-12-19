@@ -48,7 +48,7 @@ if (Test-Port 8001) {
 } else {
     Start-Process powershell -WorkingDirectory $root -ArgumentList @(
         '-NoProfile', '-NoExit', '-Command',
-        "`$host.UI.RawUI.WindowTitle = 'doc_assistant API (8001)'; uv run --no-sync uvicorn apps.api.main:app --host 127.0.0.1 --port 8001"
+        "`$host.UI.RawUI.WindowTitle = 'doc_assistant API (8001)'; uv run --no-sync uvicorn apps.api.start:app --host 127.0.0.1 --port 8001"
     )
     Write-Host 'API starting in its own window (model load takes ~30-60 s cold)...'
 }

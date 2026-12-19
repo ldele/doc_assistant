@@ -1,4 +1,4 @@
-<!-- status: built · updated: 2026-12-05 (a page names a table by the finder's caption test); 2026-12-04 (a DOCX records the tables its text carries); 2026-12-03 (record version 7: a re-run that stores fewer references than it replaced is named); 2026-12-02 (a title that is page text is named); 2026-12-02 (record version 6: the title checked against the first page); 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
+<!-- status: built · updated: 2026-12-19 (record version 8: year, authors and DOI against what the document states); 2026-12-05 (a page names a table by the finder's caption test); 2026-12-04 (a DOCX records the tables its text carries); 2026-12-03 (record version 7: a re-run that stores fewer references than it replaced is named); 2026-12-02 (a title that is page text is named); 2026-12-02 (record version 6: the title checked against the first page); 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
 
 # Spec: indexing reads the whole document, and says what it found
 
@@ -98,6 +98,20 @@
   informs and never refuses, and it has no fix button: another run would read the same text. It
   stays while the pass is carried and goes at the next references run. A record written before
   version 7 has no `replaced` and never warns.
+- **Record version 8** (2026-12-19): three more cross-checks, each stored value against what the
+  document states about itself outside its title block. `metadata` gains `stated`
+  (`self_statements.self_statements`): the `years` by where they are stated (`record`, `citation`,
+  `issue`, `copyright`), the `first_author` its own citation or running line names, and the `doi`
+  its pages print as furniture. Warnings and issues `year_disagrees`, `authors_disagree` and
+  `doi_disagrees`, on the Metadata card under their fields, shown only when not zero. They read
+  beside the record like the title does, and a year or authors the user typed are never checked.
+  The fix is *Re-run… > Metadata*, because the extractor reads the same statements since the same
+  day. Only strong statements accuse a year: a copyright line alone is often a template's or the
+  venue's on a preprint, and the year inside a DOI was dropped for false alarms. Indexing fills
+  blanks and never replaces a value, so on a library indexed earlier these warnings are what finds
+  an old wrong one, once the document has been indexed or re-run with this version. A record
+  written before version 8 has no `stated` and never warns. Scores:
+  `evals/ingestion/metadata-and-warnings.md`.
 
 ## Goal
 
@@ -198,6 +212,9 @@ document page, the queue row and the summary, so their counts cannot disagree.
 | `tables_missed` | `pages_without_one` not empty. A page *names a table* when a line of it is a table caption by the table finder's own test (`table_rules.TABLE_CAPTION_PATTERN`): *Table 4 summarizes…* is a sentence, not a caption (2026-12-05) | *Pages N, M name a table that wasn't extracted* |
 | `metadata_missing` | any of `metadata.*` false | *No authors* (each field named) |
 | `year_before_references` | the document's year **now** (not stored: an edit clears it at once), and `newest_years[1] > year + YEAR_SLACK` (1), on a `found` or `partial` list. Two entries, because one can be a misread (a *2030 Agenda* in a title, an access date) | *Year Y, but two of its references are from Z or later* |
+| `year_disagrees` | the machine's year **now** (none when typed) is none of `metadata.stated.years`, and one of those is a citation, an issue line or a version-of-record date (which alone settles it) | *Year Y, but its own citation says Z* (*its journal line says*, *its version of record is dated*) |
+| `authors_disagree` | the machine's authors **now** (none when typed) do not hold `stated.first_author`, letters only and without accents | *The authors don't include X, the first author in the document's own citation* |
+| `doi_disagrees` | the DOI **now** is not `stated.doi` | *The DOI is A, but the document's pages print B* |
 | `title_is_boilerplate` | the machine's title **now** (none when the user typed one) fails `is_boilerplate_title`: a heading the extractor skips, a lead-in ending in a colon, a manuscript banner, a link | *The title "T" is page text, not a title* |
 | `title_not_on_first_page` | the machine's title **now** (none when the user typed one), and under `TITLE_ON_OPENING` (half) of its letters and digits found in `metadata.opening`, in order, in runs of at least four, around the place it agrees most | *The title is not on the first page* (*on the start of the text* for a document with no pages) |
 | `text_empty_pages` | `empty_pages` covers ≥ 20 % of `pages` | *N pages have no text* |

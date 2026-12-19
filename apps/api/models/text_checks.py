@@ -1,6 +1,6 @@
 """Text-check wire models: what the check found in one document (A2b, docs/security.md S5).
 
-Mirrors `doc_assistant.document_checks`; the TypeScript side is `core/types/textChecks.ts`.
+Mirrors `doc_assistant.checks.document_checks`; the TypeScript side is `core/types/textChecks.ts`.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from apps.api.models._common import _as_utc
 
 if TYPE_CHECKING:
-    from doc_assistant.document_checks import DocumentCheck
+    from doc_assistant.checks.document_checks import DocumentCheck
 
 
 class TextFindingPayload(BaseModel):

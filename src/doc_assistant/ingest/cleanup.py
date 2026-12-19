@@ -169,7 +169,7 @@ def cleanup_orphans_chroma(
             if Path(str(meta.get("source_original", ""))).exists():
                 continue  # source still here — its cache is the live copy, keep it
             # ADR-061 choice 4: only a cache file inside this library's cache folder goes.
-            from doc_assistant.stored_paths import confine
+            from doc_assistant.checks.stored_paths import confine
 
             cache_path = confine(str(meta.get("source_cache", "")), "cache")
             if cache_path is not None and cache_path.exists():

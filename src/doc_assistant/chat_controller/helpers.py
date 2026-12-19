@@ -20,6 +20,7 @@ from doc_assistant.chat_controller.views import (
     ScopeView,
     SourceView,
 )
+from doc_assistant.checks.source_checks import addressed_to_ai
 from doc_assistant.config import (
     EPISTEMICS_MARKERS_ENABLED,
     REVIEWER_EVIDENCE_CHARS,
@@ -40,7 +41,6 @@ from doc_assistant.retrieval_scope import scope_dict, scope_label, scope_summary
 from doc_assistant.reviewer import ReviewResult
 from doc_assistant.services import export
 from doc_assistant.services.turn_details import TurnClaim
-from doc_assistant.source_checks import addressed_to_ai
 from doc_assistant.synthesis import MARKER_OK, MARKER_WEAK, Claim, segment_claims
 
 log = structlog.get_logger(__name__)

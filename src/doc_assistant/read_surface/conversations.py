@@ -24,6 +24,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from doc_assistant.checks.source_checks import addressed_to_ai
 from doc_assistant.db.models import (
     AnswerRecord,
     ConversationMeta,
@@ -44,7 +45,6 @@ from doc_assistant.read_surface.shapes import (
     TurnScope,
 )
 from doc_assistant.retrieval_scope import read_scope
-from doc_assistant.source_checks import addressed_to_ai
 
 MAX_PAGE = 100
 DEFAULT_PAGE = 20
@@ -278,7 +278,7 @@ class _Pager:
 
     def _text(self, document_id: str) -> str:
         if document_id not in self._texts:
-            from doc_assistant.stored_paths import confine
+            from doc_assistant.checks.stored_paths import confine
 
             row = self._session.get(Document, document_id)
             path = confine(row.source_cache, "cache") if row is not None else None

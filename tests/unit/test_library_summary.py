@@ -22,6 +22,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
+from doc_assistant.checks.source_checks import CHECKS_VERSION
 from doc_assistant.db.models import (
     LIBRARY_ROOT_ID,
     Base,
@@ -45,7 +46,6 @@ from doc_assistant.library.summary import (
     issue_document_ids,
     summarise_collection,
 )
-from doc_assistant.source_checks import CHECKS_VERSION
 
 
 @pytest.fixture

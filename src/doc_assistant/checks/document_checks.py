@@ -30,7 +30,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from doc_assistant.source_checks import CHECKS_VERSION, Finding, find_in_document
+from doc_assistant.checks.source_checks import CHECKS_VERSION, Finding, find_in_document
 
 log = structlog.get_logger(__name__)
 

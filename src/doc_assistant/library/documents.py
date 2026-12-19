@@ -356,8 +356,8 @@ def resolve_source_path(source_original: str, filename: str) -> Path | None:
     which is what a copied library needs: its stored paths name the original, its files sit in its
     own ``sources/``.
     """
+    from doc_assistant.checks.stored_paths import confine
     from doc_assistant.config import DOCS_PATH
-    from doc_assistant.stored_paths import confine
 
     p = Path(source_original)
     if p.exists():
@@ -460,7 +460,7 @@ def purge_document_record(
         forget(doc_hash)
 
     cleanup_orphan_figures([doc_hash])
-    from doc_assistant.stored_paths import confine
+    from doc_assistant.checks.stored_paths import confine
 
     # Only a cache file inside this library's cache folder is deleted (ADR-061 choice 4): a copied
     # library's stored path names the original's file.

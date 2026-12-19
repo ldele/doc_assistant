@@ -19,9 +19,9 @@ from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
 from doc_assistant import config, ingest
+from doc_assistant.checks.document_checks import check_documents, document_check
 from doc_assistant.db.models import Base, DocumentTextCheck
 from doc_assistant.db.models import Document as DBDocument
-from doc_assistant.document_checks import check_documents, document_check
 from doc_assistant.library import reingest
 from doc_assistant.library.summary import issue_document_ids, summarise_collection
 

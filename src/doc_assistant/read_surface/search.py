@@ -22,12 +22,12 @@ from typing import Any
 from langchain_core.documents import Document as Chunk
 from sqlalchemy import select
 
+from doc_assistant.checks.source_checks import addressed_to_ai
 from doc_assistant.config import TOP_K
 from doc_assistant.db.models import Document, DocumentMeta
 from doc_assistant.db.session import session_scope
 from doc_assistant.library.documents import count_documents, effective_metadata
 from doc_assistant.read_surface.shapes import Passage, PassageContext, SearchResult
-from doc_assistant.source_checks import addressed_to_ai
 
 #: The engine's retrieval: ``(question, top_k, scope=…)`` to ``(chunk, score)`` pairs, best first.
 #: `RAGPipeline.retrieve_with_scores` is the one the app passes.

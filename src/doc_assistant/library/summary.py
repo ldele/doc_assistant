@@ -35,6 +35,7 @@ import structlog
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from doc_assistant.checks.document_checks import check_states
 from doc_assistant.db.models import (
     LIBRARY_ROOT_ID,
     Citation,
@@ -49,7 +50,6 @@ from doc_assistant.db.models import (
     document_keywords,
 )
 from doc_assistant.db.session import session_scope
-from doc_assistant.document_checks import check_states
 from doc_assistant.library.citations import plausible_year
 from doc_assistant.library.documents import effective_metadata, is_customized
 

@@ -304,7 +304,7 @@ def _rerun_checks(doc: _DocRow) -> tuple[str, str]:
 
     `text` re-checks on its own (the index run it calls ends with the check), so ticking both
     leaves the check on the new text."""
-    from doc_assistant.document_checks import check_documents
+    from doc_assistant.checks.document_checks import check_documents
 
     run = check_documents([doc.id])
     if run.checked == 0:
@@ -500,7 +500,7 @@ def _rerun_crops(doc: _DocRow) -> tuple[str, str]:
     with session_scope() as session:
         rows = list(session.execute(select(Figure).where(Figure.document_id == doc.id)).scalars())
         requests: list[CropRequest] = []
-        from doc_assistant.stored_paths import confine
+        from doc_assistant.checks.stored_paths import confine
 
         outside = 0
         for r in rows:
@@ -638,7 +638,7 @@ def _rerun_text(doc: _DocRow) -> tuple[str, str]:
     # Invalidate this ONE document's cache. Deleting the fingerprint too, so a cache written by the
     # current extractor is not judged fresh on the next pass and quietly skipped.
     if doc.source_cache:
-        from doc_assistant.stored_paths import confine
+        from doc_assistant.checks.stored_paths import confine
 
         kept = confine(doc.source_cache, "cache")
         if kept is None:

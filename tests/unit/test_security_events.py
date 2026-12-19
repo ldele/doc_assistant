@@ -34,10 +34,10 @@ def logs(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     """Every event the controls' modules log during the test, in order."""
     import apps.api.host_guard
 
+    import doc_assistant.checks.stored_paths
     import doc_assistant.extractors
     import doc_assistant.library.add
     import doc_assistant.pipeline
-    import doc_assistant.stored_paths
 
     recorder = _Recorder()
     for module in (
@@ -45,7 +45,7 @@ def logs(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
         doc_assistant.extractors,
         doc_assistant.library.add,
         doc_assistant.pipeline,
-        doc_assistant.stored_paths,
+        doc_assistant.checks.stored_paths,
     ):
         monkeypatch.setattr(module, "log", recorder)
     return recorder.events
@@ -76,7 +76,7 @@ def test_a_refused_stored_path_is_logged(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, logs: list[dict[str, Any]]
 ) -> None:
     from doc_assistant import config
-    from doc_assistant.stored_paths import confine
+    from doc_assistant.checks.stored_paths import confine
 
     own = tmp_path / "cache"
     own.mkdir()

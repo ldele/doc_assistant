@@ -170,7 +170,7 @@ def _page_from_meta(meta: dict[str, Any]) -> int | None:
     cache, start = _chunk_span(meta)
     if not cache or start is None:
         return None
-    from doc_assistant.stored_paths import confine
+    from doc_assistant.checks.stored_paths import confine
 
     path = confine(cache, "cache")  # S-7: only this library's own cache files (A8')
     if path is None or not path.exists():
@@ -192,7 +192,7 @@ def _unavailable_reason(source_original: str) -> str:
     from doc_assistant.ingest.registry import _root_available, root_containing
 
     path = Path(source_original)
-    from doc_assistant.stored_paths import is_confined
+    from doc_assistant.checks.stored_paths import is_confined
 
     if source_original and path.exists() and not is_confined(path, "source"):
         # ADR-061 choice 4 (S-7): the file is there, but outside this library's folders and roots.

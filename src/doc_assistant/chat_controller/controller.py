@@ -48,6 +48,7 @@ from doc_assistant.chat_controller.views import (
     TurnResult,
     UsageView,
 )
+from doc_assistant.checks.source_checks import addressed_to_ai, sourced_links
 from doc_assistant.commands import execute_command, parse_command
 from doc_assistant.config import (
     EPISTEMICS_MARKERS_ENABLED,
@@ -91,7 +92,6 @@ from doc_assistant.record_lookups import (
 from doc_assistant.reviewer import ReviewResult, persist_review, review_answer
 from doc_assistant.services import chat_setup, conversations, corpus_stats, export
 from doc_assistant.services.turn_details import TurnClaim, describe_records
-from doc_assistant.source_checks import addressed_to_ai, sourced_links
 from doc_assistant.synthesis import audit_citations, render_evidence_markdown
 from doc_assistant.tracking import TokenCounter
 

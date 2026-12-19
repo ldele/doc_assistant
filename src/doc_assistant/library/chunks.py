@@ -259,7 +259,7 @@ def get_chunk_context(chunk_key: str, chroma: Any, *, window: int = 700) -> Chun
     if start is None or end is None:
         return None
 
-    from doc_assistant.stored_paths import confine
+    from doc_assistant.checks.stored_paths import confine
 
     # Only a cache file of this library (S-7): a copied library's chunks name the original's
     # file, which may hold other text than the one this library indexed (A8').

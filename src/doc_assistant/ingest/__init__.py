@@ -877,7 +877,7 @@ def _check_document_text(produced: set[str]) -> None:
     if not produced:
         return
     try:
-        from doc_assistant.document_checks import check_documents
+        from doc_assistant.checks.document_checks import check_documents
 
         with session_scope() as session:
             ids = [

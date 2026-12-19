@@ -16,6 +16,7 @@ TOP = {"app_settings", "chroma_read", "config", "logging_config"}
 PACKAGES = {
     "adapters": "what reads another program's library",
     "chat_controller": "one chat turn, start to end",
+    "checks": "the checks the security document names",
     "db": "the SQLite store",
     "eval": "the eval harness",
     "ingest": "files to text, passages and metadata",
@@ -35,7 +36,6 @@ UNPLACED = {
     "context",
     "credentials",
     "doc_vectors",
-    "document_checks",
     "embeddings",
     "extractors",
     "fsutil",
@@ -53,10 +53,8 @@ UNPLACED = {
     "reviewer",
     "reviewer_aggregate",
     "self_statements",
-    "source_checks",
     "sources_manifest",
     "sparse_index",
-    "stored_paths",
     "synthesis",
     "tracking",
 }

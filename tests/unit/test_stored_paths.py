@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant import app_settings, config, stored_paths
+from doc_assistant import app_settings, config
+from doc_assistant.checks import stored_paths
 from doc_assistant.ingest import figures as figures_mod
 
 

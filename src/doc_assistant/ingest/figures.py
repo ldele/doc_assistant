@@ -1153,9 +1153,9 @@ def load_figure_image_paths(figure_ids: list[str]) -> dict[str, str]:
 
     from sqlalchemy import select
 
+    from doc_assistant.checks.stored_paths import is_confined
     from doc_assistant.db.models import Figure
     from doc_assistant.db.session import session_scope
-    from doc_assistant.stored_paths import is_confined
 
     with session_scope() as session:
         rows = session.execute(

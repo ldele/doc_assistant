@@ -14,6 +14,7 @@ import json
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from doc_assistant.checks.source_checks import addressed_to_ai
 from doc_assistant.db.models import (
     BREADTH_BROAD,
     Concept,
@@ -40,7 +41,6 @@ from doc_assistant.read_surface.shapes import (
     FolderList,
     ReferenceItem,
 )
-from doc_assistant.source_checks import addressed_to_ai
 
 #: The most documents one `list_documents` call returns. A wire-size bound, not tuned to a corpus.
 MAX_PAGE = 100
@@ -134,7 +134,7 @@ def list_documents(
 
 def get_document(document_id: str) -> DocumentRecord | None:
     """One document's record, or ``None`` when no document has this id."""
-    from doc_assistant.document_checks import document_check
+    from doc_assistant.checks.document_checks import document_check
     from doc_assistant.library.citations import document_references
 
     with session_scope() as session:

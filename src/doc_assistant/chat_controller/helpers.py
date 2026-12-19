@@ -1,7 +1,8 @@
 """Pure formatters and turn-knob resolution, moved out of the original UI handler.
 
 No I/O and no pipeline calls — everything here is a deterministic transform over the view models,
-which is what makes the turn parity test (``tests/integration/test_turn_parity.py``) meaningful."""
+which is what makes the turn parity test
+(``tests/integration/chat_controller/test_turn_parity.py``) meaningful."""
 
 from __future__ import annotations
 

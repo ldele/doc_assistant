@@ -19,7 +19,7 @@ leave the window waiting (ADR-062, choice 1; what a repair may do is not built).
 latency script all read a 200 as *ready to answer*, and it is not.
 
 This module must stay light: importing it may pull in no torch, Chroma or LangChain
-(``tests/integration/test_api_start.py`` checks a fresh process).
+(``tests/integration/api/test_api_start.py`` checks a fresh process).
 """
 
 from __future__ import annotations

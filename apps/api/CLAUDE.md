@@ -35,6 +35,6 @@ else. Endpoints own no retrieval/provenance/claim logic (non-negotiable #3).
 - Adding/changing a route ⇒ update `models/<domain>.py` + `core/types/<domain>.ts` + the tests together.
   A test that monkeypatches a route's dependency patches it on **its router module**, not `main`.
 
-**Tests:** `tests/integration/test_api_*.py`.
+**Tests:** `tests/integration/api/` and `tests/unit/api/`.
 
 <!-- Keep <=40 lines. Local only. If you're restating a project-wide rule, delete it and cite the code. -->

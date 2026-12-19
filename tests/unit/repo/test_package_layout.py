@@ -51,3 +51,17 @@ def test_every_test_folder_is_a_package() -> None:
         if not (p.parent / "__init__.py").exists()
     }
     assert missing == set()
+
+
+def test_a_test_named_for_a_module_sits_in_its_packages_folder() -> None:
+    """`test_<m>.py` goes under `tests/<tier>/<package>/` when one package alone holds `<m>`."""
+    homes: dict[str, set[str]] = {}
+    for module in SOURCE.glob("*/**/*.py"):
+        homes.setdefault(module.stem, set()).add(module.relative_to(SOURCE).parts[0])
+    wrong = {}
+    for tier in ("unit", "integration"):
+        for test in (ROOT / "tests" / tier).rglob("test_*.py"):
+            owner = homes.get(test.stem.removeprefix("test_"), set())
+            if len(owner) == 1 and test.parent.name not in owner | {"repo"}:
+                wrong[test.relative_to(ROOT).as_posix()] = next(iter(owner))
+    assert wrong == {}

@@ -254,7 +254,7 @@ def _repair_crops(docs: list[tuple], *, apply: bool) -> int:
     It re-renders and nothing else — no detection, so no row is created, deleted or altered, and
     the paid ``vlm_description`` on 552 of the reference library's rows is never at risk. Both
     halves of that (no re-detect, no row write) are guarded in
-    ``tests/integration/test_reingest_figure_crops.py``.
+    ``tests/integration/ingest/test_reingest_figure_crops.py``.
     """
     from doc_assistant.library import reingest
 

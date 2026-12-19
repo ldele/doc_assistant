@@ -12,7 +12,7 @@ This package lifts that orchestration out of the UI so any frontend renders the 
 ``Step`` status updates) terminating in a :class:`Result` wrapping a :class:`TurnResult`.
 
 **No UI-framework import here.** Behaviour is frozen and guarded by
-``tests/integration/test_turn_parity.py``.
+``tests/integration/chat_controller/test_turn_parity.py``.
 
 **Layout.** ``session`` (caller-owned state, ADR-3) · ``views`` (the pure render payload that
 ``apps/api/models/chat.py`` mirrors) · ``events`` (the ``TurnEvent`` union) · ``helpers`` (pure

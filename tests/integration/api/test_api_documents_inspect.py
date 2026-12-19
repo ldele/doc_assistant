@@ -24,8 +24,10 @@ from sqlalchemy.orm import sessionmaker
 class FakeChroma:
     """The two calls `purge_document_record` makes, and a record of what was deleted.
 
-    Same shape as `tests/integration/test_document_delete.py`'s: `undo-add` reaches the index now
-    (KI-51 part 1 — undo removes the document the add produced, not just the registry row), so the
+       Same shape as `tests/integration/library/test_document_delete.py`'s: `undo-add` reaches the
+       index now
+    (KI-51 part 1 — undo removes the document the add produced, not just the registry
+       row), so the
     controller fake has to carry a `.rag.db` the way the real one does.
     """
 

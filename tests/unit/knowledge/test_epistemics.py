@@ -2,7 +2,7 @@
 
 Structural concept→chunk attribution, projection of node weights onto chunks, marker
 derivation, and the read-side marker join — all with plain data, no DB / Chroma / LLM.
-The impure build path is covered by ``tests/integration/test_compute_epistemics.py``.
+The impure build path is covered by ``tests/integration/knowledge/test_compute_epistemics.py``.
 """
 
 from __future__ import annotations

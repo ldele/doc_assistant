@@ -1013,7 +1013,7 @@ def test_overrides_note_flags_only_the_differing_fields(monkeypatch, temp_db):
 @pytest.fixture
 def settings_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Redirect the persisted user settings to a temp file — same pattern as
-    tests/integration/test_api_settings_ingest.py, never the real data home."""
+    tests/integration/api/test_api_settings_ingest.py, never the real data home."""
     monkeypatch.setattr(chat_controller.app_settings, "SETTINGS_PATH", tmp_path / "settings.json")
     return tmp_path
 

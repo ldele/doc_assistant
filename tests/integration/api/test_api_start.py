@@ -227,7 +227,7 @@ def test_the_front_imports_none_of_the_search_stack() -> None:
         "         'transformers', 'anthropic', 'pymupdf')\n"
         "print(','.join(m for m in heavy if m in sys.modules))\n"
     )
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     done = subprocess.run(
         [sys.executable, "-c", code],
         cwd=root,

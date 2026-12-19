@@ -3,7 +3,7 @@
 Clustering, gap signals, link derivation, markdown rendering, manifest diff,
 and the (LLM-injected) note assembly — all exercised with plain data, no DB and
 no real LLM. The impure build path is covered by
-``tests/integration/test_build_wiki.py``.
+``tests/integration/knowledge/test_build_wiki.py``.
 """
 
 from __future__ import annotations

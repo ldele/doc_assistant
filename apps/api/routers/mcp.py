@@ -1,8 +1,8 @@
 """The MCP endpoint, and the window's routes for turning it on (ADR-066 choices 2 and 9, A4).
 
 ``POST /mcp`` is what an outside AI program calls: JSON-RPC in, JSON-RPC out, answered by
-`doc_assistant.mcp_server`. It has its own access token (``Authorization: Bearer …``), so the
-window's launch token does not apply to it (`launch_token._OWN_TOKEN_PATHS`), and it answers
+`doc_assistant.read_surface.mcp_server`. It has its own access token (``Authorization: Bearer …``),
+so the window's launch token does not apply to it (`launch_token._OWN_TOKEN_PATHS`), and it answers
 nothing while the person's switch is off. A request carrying an ``Origin`` from a web page is
 refused: the host guard (S-5) already stops DNS rebinding, and a browser has no business here.
 There is no ``GET /mcp``: the server answers each request in its response and never pushes.
@@ -30,8 +30,8 @@ from apps.api.models.mcp import (
     McpSetupPayload,
     McpStatusPayload,
 )
-from doc_assistant import app_settings, credentials, mcp_server
-from doc_assistant.read_surface import SURFACE_VERSION
+from doc_assistant import app_settings, credentials
+from doc_assistant.read_surface import SURFACE_VERSION, mcp_server
 
 router = APIRouter()
 

@@ -1,7 +1,7 @@
 """Wire models for the MCP endpoint's settings (ADR-066 choice 9, A4).
 
-The endpoint itself speaks JSON-RPC (`doc_assistant.mcp_server`); these are what the window reads
-and writes about it. ``core/types/mcp.ts`` mirrors these names.
+The endpoint itself speaks JSON-RPC (`doc_assistant.read_surface.mcp_server`); these are what the
+window reads and writes about it. ``core/types/mcp.ts`` mirrors these names.
 """
 
 from __future__ import annotations

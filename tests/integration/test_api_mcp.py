@@ -21,9 +21,10 @@ from apps.api.main import create_app
 from fastapi.testclient import TestClient
 from langchain_core.documents import Document as Chunk
 
-from doc_assistant import app_settings, credentials, mcp_server
+from doc_assistant import app_settings, credentials
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
+from doc_assistant.read_surface import mcp_server
 
 
 class _Rag:

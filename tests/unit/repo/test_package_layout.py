@@ -47,7 +47,6 @@ UNPLACED = {
     "health",
     "library_home",
     "llm",
-    "mcp_server",
     "metadata_enrich",
     "metadata_extractor",
     "pipeline",

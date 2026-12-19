@@ -1,9 +1,11 @@
-<!-- status: active · updated: 2026-12-14 (still proposed; recounted against the tree after 0.8.2, two modules unplaced; choice 5's simulation run again, 2 of 10 as before); 2026-11-29 (still proposed; release codes replaced by versions, placed in 0.9.0's plan, choice 5's reason revised); 2026-11-20 (proposed; nothing moved) · class: append-only -->
+<!-- status: active · updated: 2026-12-19 (accepted as proposed, and built; the four modules added since placed); 2026-12-14 (still proposed; recounted against the tree after 0.8.2, two modules unplaced; choice 5's simulation run again, 2 of 10 as before); 2026-11-29 (still proposed; release codes replaced by versions, placed in 0.9.0's plan, choice 5's reason revised); 2026-11-20 (proposed; nothing moved) · class: append-only -->
 
 # ADR-067 — The backend's flat modules move into the packages the import graph draws, and the tests follow them
 
-- **Status:** proposed (Claude Code, 2026-11-20). Not accepted until the user has read this file.
-  No module has moved and no test has changed. The question is the user's, 2026-11-20: should
+- **Status:** proposed (Claude Code, 2026-11-20); **accepted by the user on 2026-12-19**, the eight
+  choices as recommended, with `chat_setup` and `turn_details` in `services/`. Built the same day:
+  see *As built 2026-12-19*, near the end. *As proposed:* not accepted until the user has read this
+  file. No module has moved and no test has changed. The question is the user's, 2026-11-20: should
   `src/doc_assistant/` and `tests/` be split into more folders? The interface pass and the
   rest of 0.8.0 come first. This ADR plans the split for afterwards.
 - **Placed 2026-11-29** (owner): in 0.9.0's plan, between session 5 and session 6. Releases are

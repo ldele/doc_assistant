@@ -110,7 +110,7 @@ def _chunk_stores() -> list[Any]:
     from langchain_chroma import Chroma
 
     from doc_assistant.config import CHROMA_PATH, PC_CHROMA_PATH, USE_PARENT_CHILD
-    from doc_assistant.embeddings import get_collection_name
+    from doc_assistant.providers.embeddings import get_collection_name
 
     collection = get_collection_name()
     live, other = (

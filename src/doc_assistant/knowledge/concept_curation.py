@@ -39,7 +39,7 @@ from typing import TYPE_CHECKING
 import structlog
 
 from doc_assistant import config
-from doc_assistant.llm import LLMClient, Message
+from doc_assistant.providers.llm import LLMClient, Message
 
 if TYPE_CHECKING:
     from doc_assistant.knowledge.concept_merge import MergeOutcome

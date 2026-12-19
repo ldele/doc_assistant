@@ -14,7 +14,6 @@ from typing import Any
 
 import pytest
 
-from doc_assistant import llm
 from doc_assistant.config import WIKI_CONTEXT_TOKENS
 from doc_assistant.knowledge import wiki
 from doc_assistant.knowledge.wiki import (
@@ -29,6 +28,7 @@ from doc_assistant.knowledge.wiki import (
     sample_order,
     summarize_cluster,
 )
+from doc_assistant.providers import llm
 
 MAX_TOKENS = 400  # summarize_cluster's default answer budget
 

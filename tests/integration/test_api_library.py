@@ -143,7 +143,7 @@ def test_library_endpoints(temp_db: None) -> None:
 
 def test_document_connections_route_returns_bundle(temp_db) -> None:
     from doc_assistant.db.models import Citation, DocSimilarity
-    from doc_assistant.embeddings import get_active_model_name
+    from doc_assistant.providers.embeddings import get_active_model_name
 
     a = _seed_doc("subject.pdf")
     b = _seed_doc("neighbour.pdf")

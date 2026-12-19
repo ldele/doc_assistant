@@ -30,7 +30,8 @@ from apps.api.models.mcp import (
     McpSetupPayload,
     McpStatusPayload,
 )
-from doc_assistant import app_settings, credentials
+from doc_assistant import app_settings
+from doc_assistant.providers import credentials
 from doc_assistant.read_surface import SURFACE_VERSION, mcp_server
 
 router = APIRouter()

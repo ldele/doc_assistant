@@ -10,8 +10,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from doc_assistant.providers.tracking import TokenCounter
 from doc_assistant.services import export
-from doc_assistant.tracking import TokenCounter
 
 # ============================================================
 # Session state (ADR-3) — caller-owned, injected into every call

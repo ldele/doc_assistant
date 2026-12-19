@@ -35,7 +35,7 @@ from doc_assistant.chroma_read import get_all
 from doc_assistant.config import CHROMA_PATH
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
-from doc_assistant.embeddings import get_active_model_name, get_collection_name
+from doc_assistant.providers.embeddings import get_active_model_name, get_collection_name
 
 log = structlog.get_logger(__name__)
 

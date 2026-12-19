@@ -392,7 +392,7 @@ def execute_command(cmd: str, arg: str) -> str:
             list_recent_records,
         )
         from doc_assistant.integrity.reviewer import persist_review, review_answer
-        from doc_assistant.llm import get_reviewer_client, reviewer_available
+        from doc_assistant.providers.llm import get_reviewer_client, reviewer_available
 
         if not reviewer_available():
             return (

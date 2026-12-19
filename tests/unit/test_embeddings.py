@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from doc_assistant import embeddings as emb_mod
-from doc_assistant.embeddings import (
+from doc_assistant.providers import embeddings as emb_mod
+from doc_assistant.providers.embeddings import (
     DEFAULT_MODEL,
     MODELS,
     EmbeddingModelConfig,

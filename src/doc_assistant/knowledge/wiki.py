@@ -436,7 +436,7 @@ def load_communities(
 def sample_chunks(doc_ids: list[str], *, per_doc: int = WIKI_CHUNK_SAMPLE) -> dict[str, list[str]]:
     """Sample up to ``per_doc`` chunk excerpts per document from the baseline store."""
     from doc_assistant.config import CHROMA_PATH
-    from doc_assistant.embeddings import get_collection_name
+    from doc_assistant.providers.embeddings import get_collection_name
 
     try:
         import chromadb
@@ -582,7 +582,7 @@ def fit_window(client: Any, context_tokens: int) -> tuple[Any, int]:
     default the prompt was not sized for. Any other client is returned as is, with
     ``context_tokens``: the API's windows are far larger than the wiki's budget.
     """
-    from doc_assistant.llm import OllamaClient, ollama_context_length
+    from doc_assistant.providers.llm import OllamaClient, ollama_context_length
 
     if not isinstance(client, OllamaClient):
         return client, context_tokens

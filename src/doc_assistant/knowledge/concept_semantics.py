@@ -128,7 +128,7 @@ def embed_texts(texts: list[str], *, model: str | None = None) -> list[list[floa
     ``model`` selects a registry key — e.g. ``"specter2"``, the academic embedder that separates
     same-domain scientific concepts better than the general bge. Loads the model — not free.
     """
-    from doc_assistant.embeddings import get_embeddings
+    from doc_assistant.providers.embeddings import get_embeddings
 
     vectors = get_embeddings(model).embed_documents(texts)
     return [[float(x) for x in vec] for vec in vectors]

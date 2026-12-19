@@ -106,7 +106,7 @@ DATA_HOME = _data_home()
 
 # Imported only now, on purpose: `config` resolves the data directory when it is first imported.
 from doc_assistant import config as app_config  # noqa: E402
-from doc_assistant import credentials  # noqa: E402
+from doc_assistant.providers import credentials  # noqa: E402
 
 if DATA_HOME.resolve() != app_config.DATA_PATH:
     _remove_data_home()
@@ -240,7 +240,7 @@ def _ci_provider_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 def _forget_server_answers() -> None:
     """Model lists and Ollama's remote hosts live in memory (ADR-060): one test's must not be
     another's. Imported here, not at the top, so the data-home guard above still runs first."""
-    from doc_assistant import llm, providers
+    from doc_assistant.providers import llm, providers
 
     providers._LISTS.clear()
     llm._OLLAMA_REMOTE.clear()

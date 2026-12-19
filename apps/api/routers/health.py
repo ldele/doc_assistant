@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request
 
 from doc_assistant import __version__, app_settings
 from doc_assistant.chat_controller import ChatController
-from doc_assistant.embeddings import get_active_model_name
+from doc_assistant.providers.embeddings import get_active_model_name
 
 router = APIRouter()
 

@@ -1041,8 +1041,8 @@ class AnthropicVisionDescriber:
     def __init__(self, *, api_key: str | None = None) -> None:
         from anthropic import Anthropic
 
-        from doc_assistant import credentials
-        from doc_assistant.llm import os_trust_http_client
+        from doc_assistant.providers import credentials
+        from doc_assistant.providers.llm import os_trust_http_client
 
         # Resolved per client (ADR-034): env key first, then the one saved in the app.
         kwargs: dict[str, Any] = {"api_key": api_key or credentials.resolve_key("anthropic")}

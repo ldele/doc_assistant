@@ -1,8 +1,8 @@
 """Answer providers beyond Claude and Ollama, and the two facts the screens state about each.
 
 ADR-060 (amended 2026-11-02). Every provider other than Claude and Ollama is spoken to through
-one OpenAI-compatible client (:mod:`doc_assistant.compatible`). This module holds what that client
-needs to know and what the panel must say:
+one OpenAI-compatible client (:mod:`doc_assistant.providers.compatible`). This module holds what
+that client needs to know and what the panel must say:
 
 * **The presets**, one row each in :data:`PRESETS`. No code branches on a preset's id: a new vendor
   is a row. A preset's address is fixed; any other address is a server of your own.
@@ -32,7 +32,8 @@ from urllib.parse import urlsplit
 
 import structlog
 
-from doc_assistant import app_settings, config, credentials
+from doc_assistant import app_settings, config
+from doc_assistant.providers import credentials
 
 log = structlog.get_logger(__name__)
 
@@ -476,7 +477,7 @@ def describe(provider: str, model: str | None = None) -> Facts:
     if kind == "claude":
         return Facts(route, Billing("vendor", "Anthropic"))
     if kind == "ollama":
-        from doc_assistant import llm
+        from doc_assistant.providers import llm
 
         remote = llm.ollama_remote_host(model) if model else None
         if remote:
@@ -606,7 +607,7 @@ def current_key(provider: str) -> str | None:
 
 def fetch_models(provider: str) -> ModelList:
     """Ask ``provider``'s server for its models now, and remember the answer. Network."""
-    from doc_assistant import compatible, llm
+    from doc_assistant.providers import compatible, llm
 
     key = provider.strip().lower()
     kind = kind_of(key)

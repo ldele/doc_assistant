@@ -10,8 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant import app_settings, compatible, config, credentials, llm
-from doc_assistant.providers import ModelList
+from doc_assistant import app_settings, config
+from doc_assistant.providers import compatible, credentials, llm
+from doc_assistant.providers.providers import ModelList
 from doc_assistant.services import readiness
 
 
@@ -357,7 +358,7 @@ def test_lm_studio_not_running_reads_so_after_a_probe(clean_install: None) -> No
 def test_a_key_the_list_accepted_says_when_and_that_the_balance_is_not_checked(
     clean_install: None,
 ) -> None:
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
 
     credentials.set_bound_key("groq", "gsk-1", "https://api.groq.com/openai/v1")
     providers.remember_list(
@@ -369,7 +370,7 @@ def test_a_key_the_list_accepted_says_when_and_that_the_balance_is_not_checked(
 
 
 def test_a_refused_key_reads_refused_until_it_is_changed(clean_install: None) -> None:
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
 
     credentials.set_bound_key("groq", "gsk-bad", "https://api.groq.com/openai/v1")
     providers.remember_list("groq", "gsk-bad", ModelList("refused"))
@@ -380,7 +381,7 @@ def test_a_refused_key_reads_refused_until_it_is_changed(clean_install: None) ->
 
 
 def test_a_claude_key_its_list_refused_stops_reading_ready(clean_install: None) -> None:
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
 
     credentials.set_stored_key("anthropic", "sk-ant-dead")
     providers.remember_list("anthropic", "sk-ant-dead", ModelList("refused"))
@@ -389,7 +390,7 @@ def test_a_claude_key_its_list_refused_stops_reading_ready(clean_install: None) 
 
 
 def test_a_server_of_your_own_carries_its_notes_and_billing(clean_install: None) -> None:
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
 
     sid = providers.save_server("Lab server", "http://192.168.1.40:1234/v1").id
     p = readiness.provider_readiness(sid, probe=False)

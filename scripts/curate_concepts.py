@@ -60,7 +60,7 @@ def _build_plan(args: argparse.Namespace) -> CurationPlan:
     survivors = [(cid, label) for cid, label in concepts if cid not in artifact_ids]
 
     if args.llm:
-        from doc_assistant.llm import assert_provider_intent, make_client
+        from doc_assistant.providers.llm import assert_provider_intent, make_client
 
         provider = args.provider or config.CONCEPT_SKELETON_LLM_PROVIDER
         model = args.model or config.CONCEPT_SKELETON_LLM_MODEL

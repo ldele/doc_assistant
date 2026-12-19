@@ -92,9 +92,10 @@ def engine_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
-    from doc_assistant import app_settings, credentials
+    from doc_assistant import app_settings
     from doc_assistant.db import session as session_mod
     from doc_assistant.db.models import Base
+    from doc_assistant.providers import credentials
 
     home = tmp_path / "home"
     sources = home / "sources"

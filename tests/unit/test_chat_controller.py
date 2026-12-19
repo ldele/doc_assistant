@@ -1113,7 +1113,7 @@ def test_reviewer_follows_the_effective_provider_when_unpinned(monkeypatch, temp
         return object()
 
     monkeypatch.setattr(
-        "doc_assistant.llm.get_reviewer_client", fake_get_reviewer_client, raising=False
+        "doc_assistant.providers.llm.get_reviewer_client", fake_get_reviewer_client, raising=False
     )
     monkeypatch.setattr(
         chat_controller.controller,

@@ -11,7 +11,7 @@ from typing import Any
 import structlog
 from langchain_core.documents import Document
 
-from doc_assistant import app_settings, providers
+from doc_assistant import app_settings
 from doc_assistant.chat_controller.session import RagOverrides, _TurnKnobs
 from doc_assistant.chat_controller.views import (
     ClaimView,
@@ -39,6 +39,7 @@ from doc_assistant.integrity.synthesis import MARKER_OK, MARKER_WEAK, Claim, seg
 from doc_assistant.knowledge.epistemics import MARKER_CONTESTED, MARKER_SUPERSEDED
 from doc_assistant.library import folders_doc_hashes
 from doc_assistant.pipeline import format_citation
+from doc_assistant.providers import providers
 from doc_assistant.retrieval_scope import scope_dict, scope_label, scope_summary
 from doc_assistant.services import export
 from doc_assistant.services.turn_details import TurnClaim
@@ -99,7 +100,7 @@ def _turn_failure_sentence(
     question (release-ux-checklist §6, the user, 2026-10-26). Never the exception's message,
     which can carry request details; its type name is enough for a report.
     """
-    from doc_assistant.compatible import CompatibleError
+    from doc_assistant.providers.compatible import CompatibleError
 
     if _is_unreachable(exc):
         if provider.strip().lower() == "ollama":

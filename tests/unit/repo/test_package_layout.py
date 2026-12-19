@@ -23,6 +23,7 @@ PACKAGES = {
     "integrity": "provenance, synthesis mode and the reviewer",
     "knowledge": "concepts, keywords and what is computed from them",
     "library": "documents, folders and what acts on them",
+    "providers": "the models the app calls, and their keys",
     "read_surface": "what another program may read",
     "services": "what the app keeps or reports apart from an answer",
 }
@@ -32,20 +33,13 @@ UNPLACED = {
     "chat_modes",
     "commands",
     "compare",
-    "compatible",
-    "compatible_chat",
     "context",
-    "credentials",
-    "embeddings",
-    "llm",
     "pipeline",
     "prompts",
-    "providers",
     "query_router",
     "record_lookups",
     "retrieval_scope",
     "sparse_index",
-    "tracking",
 }
 
 

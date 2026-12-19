@@ -1,4 +1,4 @@
-"""Tests for the normalized one-shot LLM protocol (``doc_assistant.llm``).
+"""Tests for the normalized one-shot LLM protocol (``doc_assistant.providers.llm``).
 
 No network: the Anthropic SDK and ``langchain_ollama.ChatOllama`` are
 monkeypatched. Covers the factory, both adapters' ``complete`` contract,
@@ -14,7 +14,8 @@ from typing import Any, ClassVar
 import httpx
 import pytest
 
-from doc_assistant import config, llm
+from doc_assistant import config
+from doc_assistant.providers import llm
 
 # ============================================================
 # Fakes for the lazily-imported vendor SDKs
@@ -433,7 +434,7 @@ def test_billing_policy_claude_bills_and_a_local_ollama_does_not(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # ADR-060's amendment: one test, billed or not known, in place of a list of names.
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
 
     monkeypatch.setattr(config, "OLLAMA_HOST", "http://localhost:11434")
     assert providers.describe("anthropic").billing.guard_trips
@@ -536,7 +537,7 @@ def test_stored_key_is_used_when_the_env_has_none(
     # reach the SDK. Regression guard for the separate-binding trap — a call site that read an
     # import-time constant would silently keep sending an empty key.
     monkeypatch.setattr(config, "ANTHROPIC_API_KEY", None)
-    from doc_assistant import credentials
+    from doc_assistant.providers import credentials
 
     credentials.set_stored_key("anthropic", "sk-ant-from-app")
     client = llm.AnthropicClient("claude-haiku-4-5-20251001")
@@ -549,7 +550,7 @@ def test_cost_guard_accepts_a_key_saved_in_the_app(
 ) -> None:
     # ...and still prints the banner. An in-app key must not become a quiet way to spend.
     monkeypatch.setattr(config, "ANTHROPIC_API_KEY", None)
-    from doc_assistant import credentials
+    from doc_assistant.providers import credentials
 
     credentials.set_stored_key("anthropic", "sk-ant-from-app")
     llm.assert_provider_intent("anthropic", operation="op", abort_seconds=0)
@@ -787,7 +788,8 @@ def test_guard_trips_on_a_cloud_preset_and_names_host_and_vendor(
 def test_guard_trips_on_a_server_whose_billing_is_not_known(
     own_settings: None, no_sleep: list[float], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from doc_assistant import app_settings, providers
+    from doc_assistant import app_settings
+    from doc_assistant.providers import providers
 
     sid = providers.save_server("Lab", "http://localhost:1234/v1").id
     llm.assert_provider_intent(sid, operation="op", abort_seconds=0)
@@ -849,8 +851,8 @@ def test_ollama_probe_keeps_each_models_remote_host(monkeypatch: pytest.MonkeyPa
 
 
 def test_make_client_builds_a_compatible_client_with_the_bound_key() -> None:
-    from doc_assistant import credentials
-    from doc_assistant.compatible import CompatibleClient
+    from doc_assistant.providers import credentials
+    from doc_assistant.providers.compatible import CompatibleClient
 
     credentials.set_bound_key("groq", "gsk-1", "https://api.groq.com/openai/v1")
     client = llm.make_client("groq", "llama-3.3")

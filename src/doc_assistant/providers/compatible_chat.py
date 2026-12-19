@@ -16,8 +16,8 @@ from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 from pydantic import Field, SecretStr
 
-from doc_assistant.compatible import Usage, stream_chat
-from doc_assistant.providers import Endpoint
+from doc_assistant.providers.compatible import Usage, stream_chat
+from doc_assistant.providers.providers import Endpoint
 
 _ROLES = {"human": "user", "ai": "assistant", "system": "system"}
 

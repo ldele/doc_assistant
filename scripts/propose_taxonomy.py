@@ -29,7 +29,7 @@ import sys
 
 from doc_assistant import config
 from doc_assistant.knowledge.taxonomy_propose import ProposeRunResult, run_propose
-from doc_assistant.llm import assert_provider_intent, make_client
+from doc_assistant.providers.llm import assert_provider_intent, make_client
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

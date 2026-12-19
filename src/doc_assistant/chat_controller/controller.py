@@ -17,7 +17,7 @@ import structlog
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 
-from doc_assistant import app_settings, chat_modes, compare, context, library, providers
+from doc_assistant import app_settings, chat_modes, compare, context, library
 from doc_assistant.chat_controller.events import Failure, Result, Step, Token, TurnEvent
 from doc_assistant.chat_controller.helpers import (
     _billing_chip,
@@ -57,7 +57,6 @@ from doc_assistant.config import (
     USE_MULTI_QUERY,
     USE_PARENT_CHILD,
 )
-from doc_assistant.embeddings import get_active_model_name
 from doc_assistant.ingest.figures import load_figure_image_paths
 from doc_assistant.integrity.provenance import (
     AnswerProvenance,
@@ -84,6 +83,9 @@ from doc_assistant.pipeline import (
     format_docs_for_prompt,
 )
 from doc_assistant.prompts import REWRITE_PROMPT
+from doc_assistant.providers import providers
+from doc_assistant.providers.embeddings import get_active_model_name
+from doc_assistant.providers.tracking import TokenCounter
 from doc_assistant.record_lookups import (
     RecordAnswer,
     ScopedQuestion,
@@ -93,7 +95,6 @@ from doc_assistant.record_lookups import (
 )
 from doc_assistant.services import chat_setup, conversations, corpus_stats, export
 from doc_assistant.services.turn_details import TurnClaim, describe_records
-from doc_assistant.tracking import TokenCounter
 
 log = structlog.get_logger(__name__)
 
@@ -107,7 +108,7 @@ def _reply_reserve(provider: str | None, model: str | None) -> int:
     """Tokens kept free for the reply when a turn is fitted (A5): the ``max_tokens`` the app
     sets on a Claude call, else the structural reserve (`context.REPLY_RESERVE_TOKENS`)."""
     if provider == "anthropic" and model:
-        from doc_assistant.llm import max_tokens_for
+        from doc_assistant.providers.llm import max_tokens_for
 
         return max_tokens_for(model, context.REPLY_RESERVE_TOKENS)
     return context.REPLY_RESERVE_TOKENS
@@ -672,7 +673,7 @@ class ChatController:
                 # under Ollama). Clean answers skip the call. ADR-011 (U1c): the reviewer
                 # follows the effective generation provider unless REVIEWER_PROVIDER is
                 # explicitly pinned in the environment (resolve_reviewer's own rule).
-                from doc_assistant.llm import (
+                from doc_assistant.providers.llm import (
                     get_reviewer_client,
                     resolve_reviewer,
                     reviewer_available,

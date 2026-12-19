@@ -11,8 +11,9 @@ from pathlib import Path
 import pytest
 import structlog
 
-from doc_assistant import app_settings, config, credentials, llm, providers
-from doc_assistant.providers import PRESETS, describe, host_of, reach_of, route_of
+from doc_assistant import app_settings, config
+from doc_assistant.providers import credentials, llm, providers
+from doc_assistant.providers.providers import PRESETS, describe, host_of, reach_of, route_of
 
 
 @pytest.fixture(autouse=True)

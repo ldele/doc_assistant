@@ -1,4 +1,4 @@
-"""Tests for the in-app API-key store (`doc_assistant.credentials`, ADR-034).
+"""Tests for the in-app API-key store (`doc_assistant.providers.credentials`, ADR-034).
 
 Mirrors the `app_settings` pattern: a JSON file in a temp dir, never the real data home (the
 autouse `_isolate_credentials` fixture in `tests/conftest.py` already redirects it — these tests
@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from doc_assistant import config, credentials
+from doc_assistant import config
+from doc_assistant.providers import credentials
 
 
 @pytest.fixture

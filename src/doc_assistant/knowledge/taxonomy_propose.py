@@ -59,7 +59,7 @@ from doc_assistant.knowledge.taxonomy import (
     unclassified_documents,
     unplaced_concepts,
 )
-from doc_assistant.llm import LLMClient, Message
+from doc_assistant.providers.llm import LLMClient, Message
 
 log = structlog.get_logger(__name__)
 

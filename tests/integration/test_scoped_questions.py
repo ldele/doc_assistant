@@ -57,7 +57,9 @@ from doc_assistant.retrieval_scope import (
 @pytest.fixture(autouse=True)
 def _no_paid_reviewer(monkeypatch: pytest.MonkeyPatch) -> None:
     """A single-source turn trips a confidence signal, which would call a billed reviewer."""
-    monkeypatch.setattr("doc_assistant.llm.reviewer_available", lambda provider=None: False)
+    monkeypatch.setattr(
+        "doc_assistant.providers.llm.reviewer_available", lambda provider=None: False
+    )
 
 
 @pytest.fixture(autouse=True)

@@ -120,7 +120,9 @@ def test_controller_needs_an_explicit_data_home(monkeypatch, tmp_path):
 def test_plan_counts_turns_and_names_who_bills(monkeypatch):
     billed = {("vendor", "big")}
     monkeypatch.setattr(run_eval, "_bills", lambda p, m: (p, m) in billed)
-    monkeypatch.setattr("doc_assistant.llm.resolve_reviewer", lambda p, m: ("vendor", "big"))
+    monkeypatch.setattr(
+        "doc_assistant.providers.llm.resolve_reviewer", lambda p, m: ("vendor", "big")
+    )
     cases = [EvalCase(id="a", query="q"), EvalCase(id="b", query="q", prior_turns=["x", "y"])]
     cols = [
         Column("local", "ollama", "m1"),

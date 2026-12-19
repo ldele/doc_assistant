@@ -51,8 +51,8 @@ def _golden_anchor_rows(cases_path: str) -> list[ReviewTagRow]:
     from doc_assistant.eval.cases import load_cases_yaml
     from doc_assistant.integrity.provenance import AnswerProvenance, RetrievedChunk
     from doc_assistant.integrity.reviewer import review_answer
-    from doc_assistant.llm import get_reviewer_client
     from doc_assistant.pipeline import RAGPipeline
+    from doc_assistant.providers.llm import get_reviewer_client
 
     cases = load_cases_yaml(cases_path)
     if not cases:

@@ -37,7 +37,7 @@ from doc_assistant.knowledge.concept_skeleton import (
     _graph_version,
     edge_weight,
 )
-from doc_assistant.llm import LLMClient, Message
+from doc_assistant.providers.llm import LLMClient, Message
 
 log = structlog.get_logger(__name__)
 

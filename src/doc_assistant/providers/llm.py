@@ -56,7 +56,8 @@ from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 import structlog
 
-from doc_assistant import config, credentials
+from doc_assistant import config
+from doc_assistant.providers import credentials
 
 if TYPE_CHECKING:
     import httpx
@@ -346,7 +347,7 @@ def make_client(provider: str, model: str) -> LLMClient:
     Raises ``ValueError`` on an unknown provider — mirrors
     ``embeddings.get_model_config``.
     """
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
 
     key = provider.strip().lower()
     if key == "anthropic":
@@ -354,7 +355,7 @@ def make_client(provider: str, model: str) -> LLMClient:
     if key == "ollama":
         return OllamaClient(model, num_ctx=config.OLLAMA_CONTEXT_TOKENS)
     if providers.is_compatible(key):
-        from doc_assistant.compatible import CompatibleClient
+        from doc_assistant.providers.compatible import CompatibleClient
 
         return CompatibleClient(providers.endpoint(key), model)
     raise ValueError(
@@ -412,7 +413,7 @@ def provider_available(provider: str) -> bool:
     network-touching question — :func:`ollama_probe`, aggregated by
     :mod:`doc_assistant.services.readiness`.
     """
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
 
     key = provider.strip().lower()
     if key == "anthropic":
@@ -611,7 +612,7 @@ def list_claude_models(key: str, *, timeout: float = 10.0) -> Any:
     2026-11-01 this machine's key listed 14 models and a message on it was refused for lack of
     credit. Never raises.
     """
-    from doc_assistant.providers import ModelList, now_iso
+    from doc_assistant.providers.providers import ModelList, now_iso
 
     try:
         from anthropic import Anthropic
@@ -689,7 +690,7 @@ def assert_provider_intent(
     """
     if not apply:
         return
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
 
     key = provider.strip().lower()
     if key == "ollama" and model:

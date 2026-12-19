@@ -31,7 +31,7 @@ from doc_assistant.knowledge.concept_skeleton import (
     ConceptSkeleton,
     match_presence,
 )
-from doc_assistant.llm import LLMClient
+from doc_assistant.providers.llm import LLMClient
 
 GapTier = Literal["t1", "t2a", "t2b"]
 Determinism = Literal["deterministic", "stochastic"]

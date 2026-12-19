@@ -25,7 +25,7 @@ from pathlib import Path
 import structlog
 
 from doc_assistant import config
-from doc_assistant.embeddings import get_active_model_name, get_collection_name
+from doc_assistant.providers.embeddings import get_active_model_name, get_collection_name
 
 log = structlog.get_logger(__name__)
 

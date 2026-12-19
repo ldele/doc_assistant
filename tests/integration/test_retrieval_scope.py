@@ -35,7 +35,9 @@ def _no_paid_reviewer(monkeypatch: pytest.MonkeyPatch) -> None:
     """Hard stop on the reviewer. A single-source turn trips a confidence signal, which calls the
     reviewer — a real, billed API request. These tests are about scoping, not the reviewer, and a
     test that *can* reach a paid provider is a defect regardless of whether it fires today."""
-    monkeypatch.setattr("doc_assistant.llm.reviewer_available", lambda provider=None: False)
+    monkeypatch.setattr(
+        "doc_assistant.providers.llm.reviewer_available", lambda provider=None: False
+    )
 
 
 @pytest.fixture(autouse=True)

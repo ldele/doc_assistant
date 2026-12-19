@@ -84,7 +84,7 @@ def _ingest_one(docs: Path, name: str = "paper.md", body: str = _BODY) -> tuple[
 
 def _chunks_for(hash_: str) -> dict[str, int]:
     """Chunk counts for a doc_hash in each store, by store path."""
-    from doc_assistant.embeddings import get_active_model_name, get_collection_name
+    from doc_assistant.providers.embeddings import get_active_model_name, get_collection_name
 
     collection = get_collection_name(get_active_model_name())
     out: dict[str, int] = {}

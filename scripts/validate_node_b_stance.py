@@ -121,7 +121,7 @@ def _most_contested_edge(sk: ConceptSkeleton) -> object:
 
 
 def replay(sk: ConceptSkeleton, labels: dict[str, str]) -> None:
-    from doc_assistant.llm import OllamaClient
+    from doc_assistant.providers.llm import OllamaClient
 
     edge = _most_contested_edge(sk)
     pair = (edge.source_concept_id, edge.target_concept_id)  # type: ignore[attr-defined]
@@ -161,7 +161,7 @@ def replay(sk: ConceptSkeleton, labels: dict[str, str]) -> None:
 
 
 def positions(sk: ConceptSkeleton, labels: dict[str, str]) -> None:
-    from doc_assistant.llm import OllamaClient
+    from doc_assistant.providers.llm import OllamaClient
 
     edge = _most_contested_edge(sk)
     pair = (edge.source_concept_id, edge.target_concept_id)  # type: ignore[attr-defined]

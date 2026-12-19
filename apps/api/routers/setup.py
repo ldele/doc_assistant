@@ -6,7 +6,7 @@ so the surface that touches a secret is one small module with no other job. Noth
 a key; the read model carries a source label and a last-4 hint (``apps/api/models/setup.py``).
 
 Every judgement — what a provider is, where its text goes, who bills, what a server's answer
-means — is ``doc_assistant.providers``/``readiness``; these handlers map it to HTTP.
+means — is ``doc_assistant.providers.providers``/``readiness``; these handlers map it to HTTP.
 
 **Served while the library is still opening** (``apps/api/start``, ADR-062 choice 8), so a handler
 here may find no controller: it then writes the setting, and the model is built from it once the
@@ -22,7 +22,8 @@ from fastapi import APIRouter, HTTPException, Request
 
 from apps.api.models.setup import AnsweringUpdate, ApiKeyUpdate, BillingUpdate, ServerUpdate
 from apps.api.services import live_controller, log, setup_state_dict
-from doc_assistant import app_settings, credentials, llm, providers
+from doc_assistant import app_settings
+from doc_assistant.providers import credentials, llm, providers
 
 router = APIRouter()
 
@@ -105,7 +106,7 @@ def post_key(request: Request, provider_id: str, body: ApiKeyUpdate) -> dict[str
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e)) from e
     else:
-        from doc_assistant import compatible
+        from doc_assistant.providers import compatible
 
         point = providers.endpoint(key)
         listing = compatible.list_models(
@@ -159,7 +160,7 @@ def post_server(request: Request, body: ServerUpdate) -> dict[str, Any]:
     changed address drops the old key, because a key is sent only to the address it was saved
     with.
     """
-    from doc_assistant import compatible
+    from doc_assistant.providers import compatible
 
     try:
         address = providers.check_address(body.address)

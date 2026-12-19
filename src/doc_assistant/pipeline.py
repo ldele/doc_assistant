@@ -18,7 +18,7 @@ from langchain_core.retrievers import BaseRetriever
 from pydantic import ConfigDict
 from sentence_transformers import CrossEncoder
 
-from doc_assistant import credentials, sparse_index
+from doc_assistant import sparse_index
 from doc_assistant.chroma_read import get_all, iter_pages
 from doc_assistant.config import (
     BM25_WEIGHT,
@@ -34,13 +34,14 @@ from doc_assistant.config import (
     USE_MULTI_QUERY,
     USE_PARENT_CHILD,
 )
-from doc_assistant.embeddings import (
+from doc_assistant.prompts import ANSWER_PROMPT, MULTI_QUERY_PROMPT, REWRITE_PROMPT
+from doc_assistant.providers import credentials
+from doc_assistant.providers.embeddings import (
     get_active_model_name,
     get_collection_name,
     get_embeddings,
 )
-from doc_assistant.llm import content_text, max_tokens_for
-from doc_assistant.prompts import ANSWER_PROMPT, MULTI_QUERY_PROMPT, REWRITE_PROMPT
+from doc_assistant.providers.llm import content_text, max_tokens_for
 from doc_assistant.sparse_index import SparseIndex
 
 log = structlog.get_logger(__name__)
@@ -127,7 +128,7 @@ def _sigmoid_activation_kwarg() -> dict[str, Any]:
 
 def check_chat_provider(provider: str) -> None:
     """Raise :class:`ValueError` when this build has no chat model for ``provider``."""
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
 
     key = provider.strip().lower()
     if not providers.is_compatible(key) and key not in providers.NATIVE_PROVIDERS:
@@ -158,13 +159,13 @@ def build_chat_model(provider: str, model: str) -> Any:
     with the key bound to its address. A provider this build does not know raises ``ValueError``:
     it used to fall through to Ollama, so a third provider wired halfway answered on Ollama
     without a word."""
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
 
     key = provider.strip().lower()
     if providers.is_compatible(key):
         from pydantic import SecretStr
 
-        from doc_assistant.compatible_chat import CompatibleChatModel
+        from doc_assistant.providers.compatible_chat import CompatibleChatModel
 
         point = providers.endpoint(key)
         return CompatibleChatModel(
@@ -552,7 +553,7 @@ class RAGPipeline:
         """
         if self._reranker is None:
             log.info("loading_reranker")
-            from doc_assistant.embeddings import RERANKER_ID, RERANKER_REVISION
+            from doc_assistant.providers.embeddings import RERANKER_ID, RERANKER_REVISION
 
             self._reranker = CrossEncoder(
                 RERANKER_ID, revision=RERANKER_REVISION, **_sigmoid_activation_kwarg()

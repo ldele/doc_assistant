@@ -51,7 +51,6 @@ from doc_assistant.config import (
     LLM_PROVIDER,
     PROJECT_ROOT,
 )
-from doc_assistant.embeddings import get_active_model_name
 from doc_assistant.eval import (
     CitationOverlapScorer,
     ContainsAllScorer,
@@ -81,6 +80,7 @@ from doc_assistant.eval.report import (
 from doc_assistant.eval.run_settings import run_defining_settings
 from doc_assistant.eval.scorers import chat_scorers
 from doc_assistant.eval.store import RunPrefixError
+from doc_assistant.providers.embeddings import get_active_model_name
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -145,7 +145,7 @@ def _build_scorers(
                 "--with-llm-judge with JUDGE_PROVIDER=anthropic requires "
                 "ANTHROPIC_API_KEY in the env (or set JUDGE_PROVIDER=ollama)"
             )
-        from doc_assistant.llm import get_judge_client
+        from doc_assistant.providers.llm import get_judge_client
 
         scorers.append(LLMJudgeScorer(get_judge_client()))
     return scorers
@@ -163,8 +163,8 @@ class Planned:
 
 def _bills(provider: str, model: str) -> bool:
     """Billed, or not known (ADR-060's guard rule), for one provider and model."""
-    from doc_assistant import providers
-    from doc_assistant.llm import ollama_probe
+    from doc_assistant.providers import providers
+    from doc_assistant.providers.llm import ollama_probe
 
     if provider.strip().lower() == "ollama":
         ollama_probe()  # records which models a signed-in Ollama forwards to ollama.com
@@ -175,7 +175,7 @@ def plan_columns(
     columns: list[Column], cases: list[EvalCase], *, repeat: int, judge: tuple[str, str] | None
 ) -> list[Planned]:
     """Each app column's turn count and billing, before any model is called."""
-    from doc_assistant.llm import resolve_reviewer
+    from doc_assistant.providers.llm import resolve_reviewer
 
     per_trial = turns_per_trial([len(c.prior_turns) for c in cases])
     out: list[Planned] = []
@@ -428,7 +428,7 @@ def main() -> int:
 
     # Before the pipeline loads, not after: the guard's Ctrl-C window opens before anything is
     # spent, and loading costs a minute of model weights either way.
-    from doc_assistant.llm import assert_provider_intent
+    from doc_assistant.providers.llm import assert_provider_intent
 
     for p in plan:
         if p.billed:

@@ -15,8 +15,9 @@ from apps.api.main import create_app
 from apps.api.models.setup import SetupStateModel
 from fastapi.testclient import TestClient
 
-from doc_assistant import app_settings, compatible, config, credentials, llm
-from doc_assistant.providers import ModelList
+from doc_assistant import app_settings, config
+from doc_assistant.providers import compatible, credentials, llm
+from doc_assistant.providers.providers import ModelList
 
 
 class FakeController:
@@ -216,7 +217,7 @@ def _provider(body: dict, pid: str) -> dict:
 def test_a_preset_key_is_checked_on_its_free_list_and_bound_to_its_address(
     clean_install: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from doc_assistant import llm, providers
+    from doc_assistant.providers import llm, providers
     from tests.fixtures.compatible_server import FakeCompatibleServer
 
     # The setup state probes the saved key within PROBE_TIMEOUT_SECONDS (2 s), and a late probe
@@ -300,7 +301,7 @@ def test_a_server_address_that_cannot_be_used_is_a_400(clean_install: None) -> N
 def test_the_server_answering_now_cannot_be_removed(
     clean_install: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
 
     sid = providers.save_server("Lab", "http://localhost:1234/v1").id
     client = TestClient(create_app(controller=FakeController()))
@@ -312,7 +313,7 @@ def test_the_server_answering_now_cannot_be_removed(
 
 
 def test_the_billing_tick_is_only_where_provenote_cannot_know(clean_install: None) -> None:
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
 
     sid = providers.save_server("Lab", "http://localhost:1234/v1").id
     client = TestClient(create_app(controller=FakeController()))
@@ -325,7 +326,7 @@ def test_the_billing_tick_is_only_where_provenote_cannot_know(clean_install: Non
 def test_the_models_route_asks_the_server_once(
     clean_install: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from doc_assistant import providers
+    from doc_assistant.providers import providers
     from tests.fixtures.compatible_server import FakeCompatibleServer
 
     monkeypatch.setattr(compatible, "list_models", _REAL_LIST)

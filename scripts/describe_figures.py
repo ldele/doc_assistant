@@ -206,7 +206,7 @@ def main() -> int:
         # The VLM is Anthropic-only by ADR (vision + tool-use; no local path), so
         # this run always bills. Route it through the shared cost guard for the
         # loud warning + abort window it otherwise lacked.
-        from doc_assistant.llm import ProviderCostError, assert_provider_intent
+        from doc_assistant.providers.llm import ProviderCostError, assert_provider_intent
 
         try:
             assert_provider_intent(

@@ -32,11 +32,11 @@ from doc_assistant.config import (
     REVIEWER_MODEL,
     TOP_K,
 )
-from doc_assistant.embeddings import get_active_model_name
 from doc_assistant.ingest.figures import load_figure_image_paths
 from doc_assistant.integrity.provenance import AnswerProvenance, RetrievedChunk
 from doc_assistant.integrity.reviewer import review_answer, verdict_from_review
 from doc_assistant.integrity.synthesis import audit_citations
+from doc_assistant.providers.embeddings import get_active_model_name
 from doc_assistant.services import export
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
@@ -185,7 +185,7 @@ def main() -> int:
 
     # Cost guard: ollama is a no-op; anthropic warns + needs a key before spending. The
     # generator and the judge are guarded independently (only the paid one bills).
-    from doc_assistant.llm import ProviderCostError, assert_provider_intent, make_client
+    from doc_assistant.providers.llm import ProviderCostError, assert_provider_intent, make_client
 
     try:
         assert_provider_intent(

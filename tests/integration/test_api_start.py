@@ -21,7 +21,8 @@ from apps.api.start import EngineFront, Opening, open_library
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from doc_assistant import app_settings, credentials, llm
+from doc_assistant import app_settings
+from doc_assistant.providers import credentials, llm
 
 
 class _Controller:

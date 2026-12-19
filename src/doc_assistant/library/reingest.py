@@ -691,7 +691,7 @@ def _purge_superseded_chunks(doc_hash: str) -> int:
     from langchain_chroma import Chroma
 
     from doc_assistant import config
-    from doc_assistant.embeddings import get_active_model_name, get_collection_name
+    from doc_assistant.providers.embeddings import get_active_model_name, get_collection_name
 
     collection = get_collection_name(get_active_model_name())
     removed = 0

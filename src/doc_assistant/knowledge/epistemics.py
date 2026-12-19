@@ -238,7 +238,7 @@ def load_doc_chunks() -> list[tuple[str, str, int, str]]:
     Chunks lacking a ``document_id``/``chunk_index`` (e.g. figure chunks) are skipped. Returns
     ``[]`` if Chroma is absent. See :func:`load_pc_parent_chunks` for the PC-parent segment."""
     from doc_assistant.config import CHROMA_PATH
-    from doc_assistant.embeddings import get_collection_name
+    from doc_assistant.providers.embeddings import get_collection_name
 
     try:
         import chromadb
@@ -284,7 +284,7 @@ def load_pc_parent_chunks() -> list[tuple[str, str, int, str]]:
     says. This reads for what retrieval can return, and a retrieved figure needs its markers —
     so the two differ on purpose, and this one must not be "aligned" with the other."""
     from doc_assistant.config import PC_CHROMA_PATH
-    from doc_assistant.embeddings import get_collection_name
+    from doc_assistant.providers.embeddings import get_collection_name
 
     try:
         import chromadb

@@ -38,7 +38,8 @@ from urllib.parse import urlsplit
 
 import structlog
 
-from doc_assistant import app_settings, config, credentials, llm, providers
+from doc_assistant import app_settings, config
+from doc_assistant.providers import credentials, llm, providers
 
 log = structlog.get_logger(__name__)
 
@@ -378,7 +379,7 @@ def _probe_compatible(pid: str) -> providers.ModelList:
     """A probe of one compatible server on this computer, remembered as its last list."""
     import httpx
 
-    from doc_assistant import compatible
+    from doc_assistant.providers import compatible
 
     point = providers.endpoint(pid)
     timeout = httpx.Timeout(llm.PROBE_TIMEOUT_SECONDS, connect=compatible.LOCAL_CONNECT_SECONDS)

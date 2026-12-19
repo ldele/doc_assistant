@@ -34,7 +34,9 @@ from doc_assistant.services import chat_setup
 
 @pytest.fixture(autouse=True)
 def _no_paid_reviewer(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("doc_assistant.llm.reviewer_available", lambda provider=None: False)
+    monkeypatch.setattr(
+        "doc_assistant.providers.llm.reviewer_available", lambda provider=None: False
+    )
 
 
 @pytest.fixture(autouse=True)

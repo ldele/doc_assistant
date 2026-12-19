@@ -14,8 +14,8 @@ import httpx
 import pytest
 import structlog
 
-from doc_assistant import compatible
-from doc_assistant.compatible import (
+from doc_assistant.providers import compatible
+from doc_assistant.providers.compatible import (
     CompatibleClient,
     CompatibleError,
     Usage,
@@ -25,9 +25,9 @@ from doc_assistant.compatible import (
     request_headers,
     stream_chat,
 )
-from doc_assistant.compatible_chat import CompatibleChatModel
-from doc_assistant.providers import Endpoint
-from doc_assistant.tracking import TokenCounter
+from doc_assistant.providers.compatible_chat import CompatibleChatModel
+from doc_assistant.providers.providers import Endpoint
+from doc_assistant.providers.tracking import TokenCounter
 from tests.fixtures.compatible_server import FakeCompatibleServer
 
 

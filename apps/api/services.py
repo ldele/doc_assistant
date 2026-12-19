@@ -23,7 +23,7 @@ from fastapi import FastAPI
 
 from doc_assistant import app_settings
 from doc_assistant.config import DATA_PATH
-from doc_assistant.embeddings import get_active_model_name
+from doc_assistant.providers.embeddings import get_active_model_name
 
 if TYPE_CHECKING:  # these pull the torch chain, and the engine's light front imports this module
     from doc_assistant.chat_controller import ChatController
@@ -59,8 +59,8 @@ def _settings_view() -> dict[str, Any]:
         USE_MULTI_QUERY,
         USE_PARENT_CHILD,
     )
-    from doc_assistant.llm import provider_available
-    from doc_assistant.providers import answer_provider_ids, describe
+    from doc_assistant.providers.llm import provider_available
+    from doc_assistant.providers.providers import answer_provider_ids, describe
 
     # ADR-011 (U1c): the *effective* provider/model — the persisted selection if the user has
     # switched, else the config default — never the import-time LLM_PROVIDER/LLM_MODEL constants

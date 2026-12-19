@@ -104,7 +104,11 @@ def main() -> int:
 
     client = None
     if args.apply:
-        from doc_assistant.llm import ProviderCostError, assert_provider_intent, make_client
+        from doc_assistant.providers.llm import (
+            ProviderCostError,
+            assert_provider_intent,
+            make_client,
+        )
 
         try:
             assert_provider_intent(

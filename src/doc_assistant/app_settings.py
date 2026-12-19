@@ -101,8 +101,8 @@ def set_llm_selection(provider: str, model: str) -> None:
     Raises :class:`ValueError` (the API maps that to 400) for an unknown provider or one whose
     credential is absent — inform-don't-corrupt: never persist a selection that can't run.
     """
-    from doc_assistant.llm import model_mismatch, provider_available
-    from doc_assistant.providers import answer_provider_ids
+    from doc_assistant.providers.llm import model_mismatch, provider_available
+    from doc_assistant.providers.providers import answer_provider_ids
 
     key = provider.strip().lower()
     known = answer_provider_ids()
@@ -145,8 +145,8 @@ def effective_llm() -> tuple[str, str]:
 # ============================================================
 # A server of your own is a name and an address, never a secret: its key lives in
 # `credentials.json`, bound to the address. The tick is the user's word that a server bills nobody,
-# kept per provider id (a server, or Ollama on another machine). `doc_assistant.providers` reads
-# both; this module only stores them.
+# kept per provider id (a server, or Ollama on another machine).
+# `doc_assistant.providers.providers` reads both; this module only stores them.
 
 
 def get_servers() -> list[dict[str, str]]:

@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 from doc_assistant.eval.cases import EvalCase
 from doc_assistant.eval.results import EvalOutput
-from doc_assistant.tracking import TokenCounter
+from doc_assistant.providers.tracking import TokenCounter
 
 if TYPE_CHECKING:
     from doc_assistant.chat_controller import ChatController

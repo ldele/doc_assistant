@@ -28,8 +28,8 @@ from apps.api.models.library import (
 )
 from apps.api.models.references import DocReferencesPayload
 from doc_assistant.chat_controller import ChatController
-from doc_assistant.embeddings import get_active_model_name
 from doc_assistant.library.source_view import PAGE_RENDER_DPI
+from doc_assistant.providers.embeddings import get_active_model_name
 
 log = structlog.get_logger(__name__)
 router = APIRouter()

@@ -17,9 +17,10 @@ from typing import Any
 
 import pytest
 
-from doc_assistant import config, llm
+from doc_assistant import config
 from doc_assistant.integrity.provenance import AnswerProvenance, RetrievedChunk
 from doc_assistant.integrity.reviewer import build_reviewer_prompt
+from doc_assistant.providers import llm
 
 
 class _FakeAnthropic:

@@ -35,12 +35,12 @@ from doc_assistant import config
 from doc_assistant.db.migrations import init_db
 from doc_assistant.db.models import Document as DBDocument
 from doc_assistant.db.session import session_scope
-from doc_assistant.embeddings import (
+from doc_assistant.ingest.extractors import IngestRefusedError, extractor_name, is_supported
+from doc_assistant.providers.embeddings import (
     get_active_model_name,
     get_collection_name,
     get_embeddings,
 )
-from doc_assistant.ingest.extractors import IngestRefusedError, extractor_name, is_supported
 
 from .cache import doc_hash, get_cache_path, is_cache_fresh, load_or_extract
 from .chunking import (

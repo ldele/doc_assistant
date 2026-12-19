@@ -33,7 +33,7 @@ from typing import Any
 import httpx
 import structlog
 
-from doc_assistant.providers import Endpoint, ModelList, host_of, now_iso
+from doc_assistant.providers.providers import Endpoint, ModelList, host_of, now_iso
 
 log = structlog.get_logger(__name__)
 

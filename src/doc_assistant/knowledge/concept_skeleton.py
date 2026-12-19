@@ -1648,7 +1648,7 @@ def load_presence_inputs(document_ids: list[str] | None = None) -> list[tuple[st
     written-form vote, the library-wide definitions scan. Runs on the host, not the sandbox
     (KI-5). Returns ``[]`` if Chroma / the collection is absent."""
     from doc_assistant.config import PC_CHROMA_PATH
-    from doc_assistant.embeddings import get_collection_name
+    from doc_assistant.providers.embeddings import get_collection_name
 
     try:
         import chromadb

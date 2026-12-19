@@ -170,7 +170,7 @@ def _run_node_b(args: argparse.Namespace, result: SkeletonResult) -> int:
         load_presence_rows,
         present_by_doc,
     )
-    from doc_assistant.llm import assert_provider_intent, make_client
+    from doc_assistant.providers.llm import assert_provider_intent, make_client
 
     provider = args.provider or config.CONCEPT_SKELETON_LLM_PROVIDER
     model = args.model or config.CONCEPT_SKELETON_LLM_MODEL

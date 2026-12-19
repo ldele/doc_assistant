@@ -131,12 +131,12 @@ def profile_startup(repeat: int) -> tuple[list[Timing], Any]:
 
     from doc_assistant.chroma_read import get_all
     from doc_assistant.config import CHROMA_PATH, PC_CHROMA_PATH, USE_PARENT_CHILD
-    from doc_assistant.embeddings import (
+    from doc_assistant.knowledge.keywords import tokenize
+    from doc_assistant.providers.embeddings import (
         get_active_model_name,
         get_collection_name,
         get_embeddings,
     )
-    from doc_assistant.knowledge.keywords import tokenize
 
     out: list[Timing] = []
     model = get_active_model_name()

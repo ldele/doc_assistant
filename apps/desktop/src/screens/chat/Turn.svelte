@@ -8,6 +8,7 @@
   import ScopeChip from './ScopeChip.svelte'
   import RecordsCard from './RecordsCard.svelte'
   import TurnProgress from './TurnProgress.svelte'
+  import StoppedNote from './StoppedNote.svelte'
   import { showsStep } from '../../lib/chat/steps'
   import { usageLabel } from '../../lib/chat/usage'
   import { CITED_TOOLTIP, WEAK_TOOLTIP, claimKind } from '../../lib/chat/claims'
@@ -19,6 +20,7 @@
     result,
     step = null,
     streaming = false,
+    stopped = false,
     error = null,
     onCitationClick,
     activeCitationN = null,
@@ -32,6 +34,8 @@
     /** What the turn is doing now, until its result is in. */
     step?: TurnStep | null
     streaming?: boolean
+    /** The reader stopped it: the answer is the part written by then. */
+    stopped?: boolean
     error?: string | null
     onCitationClick?: (n: number) => void
     activeCitationN?: number | null
@@ -81,6 +85,7 @@
         activeClaimKey={activeClaimN === null ? null : String(activeClaimN)}
         onClaimClick={clickClaim}
       />
+      {#if stopped}<StoppedNote answer={result.answer} />{/if}
       {#if result.records}
         <RecordsCard records={result.records} {onOpenRecord} />
       {/if}
@@ -118,7 +123,7 @@
       {/if}
       <ClaimReview claims={result.flagged_claims} />
       <Provenance {result} />
-      {#if usage}
+      {#if usage && !stopped}
         <div
           class="usage"
           title={`in ${usage.turn_input.toLocaleString()} · out ${usage.turn_output.toLocaleString()} · session ${usage.session_total.toLocaleString()} tokens`}
@@ -128,7 +133,9 @@
       {/if}
     {:else}
       <Markdown source={answer} allowedLinks={[]} />
-      {#if streaming}
+      {#if stopped}
+        <StoppedNote {answer} />
+      {:else if streaming}
         {#if showsStep(step, answer)}<TurnProgress {step} />{:else}<span class="cursor">▍</span>{/if}
       {/if}
     {/if}

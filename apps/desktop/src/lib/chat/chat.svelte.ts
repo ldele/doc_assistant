@@ -10,19 +10,9 @@
 // them, and App's own handlers (`newConversation`, `resumeConversation`) still call
 // `chat.taEl?.focus()`. Keeping them module-level is what let the pane be extracted at all.
 
-import type { CompareResult, RagOverrides, TurnResult, TurnStep } from '../core/types'
+import type { CompareResult, RagOverrides } from '../core/types'
 import { END, chatKey, openingPlace, placeOf, rememberPlace } from '../shell/places'
-
-export interface TurnState {
-  id: number
-  question: string
-  answer: string
-  /** What the engine last said it is doing (lib/chat/steps.ts words it). */
-  step: TurnStep | null
-  result: TurnResult | null
-  streaming: boolean
-  error: string | null
-}
+import type { TurnState } from './turn'
 
 export function freshSessionId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -34,7 +24,10 @@ export const chat = $state({
   sessionId: freshSessionId(),
   turns: [] as TurnState[],
   input: '',
+  /** An answer is being written: the next question can be drafted, not sent. */
   sending: false,
+  /** Enter was pressed meanwhile: say that the draft is kept and when it can go. */
+  held: false,
 
   /** ADR-010: the RAG-sandbox overrides for this app session. In-memory only — a fresh launch
    *  always starts from {} (locked defaults), never persisted to disk. */

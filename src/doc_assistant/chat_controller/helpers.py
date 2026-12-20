@@ -507,6 +507,19 @@ def _format_provenance_card(
     )
 
 
+def _format_stopped_card(prov: AnswerProvenance, *, is_local: bool) -> str:
+    """The provenance card of a stopped answer: what was not done, and what the record holds."""
+    billed = "" if is_local else " The provider may still bill the part it wrote."
+    return (
+        f"\n\n---\n"
+        f"**Provenance:** `{prov.id[:8]}` · {(prov.latency_ms or 0.0) / 1000.0:.1f}s · stopped  \n"
+        f"You stopped this answer before its end. Its claims were not checked, and its tokens "
+        f"were not counted.{billed}  \n"
+        f"**Model** `{prov.model_name or '?'}` · **Embedding** `{prov.embedding_model or '?'}`"
+        f"{_mode_suffix(prov)}"
+    )
+
+
 def _chunk_key(meta: dict[str, Any]) -> str | None:
     """Epistemics-format join key (ADR-2 / E1.1): ``{document_id}:{chunk_index}`` for a flat
     /baseline chunk, ``{document_id}:p{parent_index}`` for a PC parent (which carries
@@ -712,8 +725,8 @@ class _ProvenanceInputs:
     model_name: str | None
     embedding_model: str
     top_k: int
-    token_input: int
-    token_output: int
+    token_input: int | None
+    token_output: int | None
     latency_ms: float
     session_id: str
     scope_view: ScopeView | None
@@ -734,6 +747,8 @@ class _ProvenanceInputs:
     template_hash: str = ""
     chat_mode: str | None = None
     chat_mode_evaluated: bool | None = None
+    # The person stopped the answer: it is recorded, and nothing checks it.
+    stopped: bool = False
 
 
 @dataclass(frozen=True)

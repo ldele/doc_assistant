@@ -98,6 +98,8 @@ export interface TurnResult {
   context?: TurnContext | null
   chat_mode?: string | null
   prompt_version?: string | null
+  // The reader stopped the answer: the part written by then, or '' before the first word.
+  stopped?: boolean
 }
 // A8b — one claim of an answer. `marker`: `ok` cites a well-ranked passage, `weak` cites one that
 // ranked low (or has no score), `unsupported` cites nothing. Mirrors TurnClaimPayload.

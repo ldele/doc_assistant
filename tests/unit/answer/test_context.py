@@ -186,6 +186,7 @@ class _Rag:
         counter: object = None,
         llm: object = None,
         prompt: object = None,
+        stop: object = None,
     ) -> Iterator[str]:
         self.answer_docs.append(list(docs))
         yield "An answer [1]."

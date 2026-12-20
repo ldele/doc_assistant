@@ -116,6 +116,9 @@ _ADDITIVE_COLUMNS: list[tuple[str, str, str, str | None]] = [
     ("conversation_meta", "scope_json", "TEXT", None),
     ("conversation_meta", "continued_from", "VARCHAR", None),
     ("conversation_meta", "carried_exchanges", "INTEGER", None),
+    # *Stop* — whether the person stopped the answer. NULL on every existing row and not
+    # backfilled: no earlier answer could be stopped, so NULL reads as "not stopped".
+    ("answer_records", "stopped", "BOOLEAN", None),
 ]
 
 

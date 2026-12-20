@@ -69,6 +69,10 @@ class ExportTurn:
     model_name: str | None = None
     embedding_model: str | None = None
     record_id: str | None = None
+    stopped: bool = False  # the person stopped the answer; what there is of it is not checked
+
+
+STOPPED_NOTE = "_Stopped before its end. Its claims were not checked._"
 
 
 # ============================================================
@@ -99,6 +103,8 @@ def render_turn_markdown(turn: ExportTurn, *, index: int | None = None, dev: boo
         parts.append(f"**You:** {turn.question}")
         parts.append("")
         parts.append(f"**Assistant:** {turn.answer.strip() or '_(no answer)_'}")
+        if turn.stopped:
+            parts += ["", STOPPED_NOTE]
         if turn.sources:
             parts.append("")
             parts.append("**Sources:**")
@@ -118,6 +124,8 @@ def render_turn_markdown(turn: ExportTurn, *, index: int | None = None, dev: boo
     parts.append("**Answer:**")
     parts.append("")
     parts.append(turn.answer.strip() or "_(no answer)_")
+    if turn.stopped:
+        parts += ["", STOPPED_NOTE]
 
     if turn.sources:
         parts.append("")
@@ -214,6 +222,7 @@ def log_event(turn: ExportTurn) -> dict[str, Any]:
         "latency_ms": turn.latency_ms,
         "model_name": turn.model_name,
         "embedding_model": turn.embedding_model,
+        "stopped": turn.stopped,
     }
 
 

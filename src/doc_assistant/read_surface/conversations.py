@@ -367,6 +367,7 @@ def get_conversation(conversation_id: str) -> ConversationRecord | None:
                         if scope is not None
                         else None
                     ),
+                    stopped=bool(rec.stopped),
                 )
             )
         title = (meta.title_override if meta and meta.title_override else None) or _title(

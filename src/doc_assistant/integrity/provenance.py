@@ -94,6 +94,8 @@ class AnswerProvenance:
     # from before A7.
     chat_mode: str | None = None
     chat_mode_evaluated: bool | None = None
+    # The person stopped the answer before its end, so ``answer`` is a part of one, not checked.
+    stopped: bool = False
 
     def to_json_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable dict (datetimes → isoformat strings)."""
@@ -169,6 +171,7 @@ def record_answer(
     records: dict[str, Any] | None = None,
     chat_mode: str | None = None,
     chat_mode_evaluated: bool | None = None,
+    stopped: bool = False,
 ) -> str:
     """Persist one answer record. Returns the new ``id``.
 
@@ -176,7 +179,8 @@ def record_answer(
     is this computer, and who bills (``providers.Facts.as_record``). ``records`` (A6) is what a
     turn answered from the library's records read (`record_lookups.RecordAnswer.as_record`).
     ``chat_mode`` / ``chat_mode_evaluated`` (A7) name the mode whose framing the answer prompt
-    used and whether it is evaluated; both ``None`` on a turn no answer prompt took part in."""
+    used and whether it is evaluated; both ``None`` on a turn no answer prompt took part in.
+    ``stopped``: the person stopped the answer, so ``answer`` is the part written by then."""
     # Exclude the transient fields — the wide reviewer-only `full_text` and the 7d join key
     # `chunk_key` (ADR-2). The persisted card keeps the compact display excerpt only.
     chunks_json = json.dumps(
@@ -210,6 +214,7 @@ def record_answer(
             records_json=json.dumps(records) if records is not None else None,
             chat_mode=chat_mode,
             chat_mode_evaluated=chat_mode_evaluated,
+            stopped=stopped,
         )
         session.add(record)
         session.flush()
@@ -325,6 +330,7 @@ def _row_to_provenance(row: AnswerRecord) -> AnswerProvenance:
         epistemics_markers_enabled=row.epistemics_markers_enabled,
         chat_mode=row.chat_mode,
         chat_mode_evaluated=row.chat_mode_evaluated,
+        stopped=bool(row.stopped),
     )
 
 

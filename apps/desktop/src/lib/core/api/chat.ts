@@ -70,6 +70,15 @@ function parseEventBlock(block: string): SSEvent | null {
   if (event === 'message' && data.length === 0) return null
   return { event, data: data.join('\n') }
 }
+/** Stop the answer this chat is writing; its own stream then ends with what was kept. */
+export async function stopChat(sessionId: string): Promise<void> {
+  const r = await apiFetch(`${API_BASE}/api/chat/stop`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ session_id: sessionId }),
+  })
+  if (!r.ok) throw new Error(`stop failed: ${r.status}`)
+}
 export async function adjudicate(
   claimId: string,
   decision: Decision,

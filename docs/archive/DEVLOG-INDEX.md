@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-18 · class: living -->
+<!-- status: archived · updated: 2026-12-20 · class: living -->
 
 # DEVLOG archive index
 
@@ -9,6 +9,17 @@ is off; docs_check rule 17 fails while any archived entry is missing here.
 
 ## DEVLOG-archive-012.md
 
+- **2026-12-19** — Settings is a window, not a side drawer
+- **2026-12-18** (4) — cpc re-vendored from the v2.0.0 tag
+- **2026-12-18** (3) — CI runs the jobs a push's paths need, and everything weekly
+- **2026-12-18** (2) — KNOWN_ISSUES's size cap reads the file where it is
+- **2026-12-18** — cpc's settings file is local-only (ADR-073)
+- **2026-12-17** (2) — Vite 6.4.6, for a critical advisory that turned CI red
+- **2026-12-17** — U01's DOI rejoined across its line break; DOIs scored
+- **2026-12-16** — cpc re-vendored at `a697f61`; a feature file for every screen
+- **2026-12-15** — cpc re-vendored at master `c0fef3b`, before the 2.0.0 tag; three feature files
+- **2026-12-12** (7) — 0.8.2's chat and stage records
+- **2026-12-12** (6) — Version 0.8.2
 - **2026-12-12** (5) — The window says passages for a document's count everywhere
 - **2026-12-12** (4) — A title's displaced hyphen goes back; the glossary pins passage and chunk
 - **2026-12-12** (3) — The speed estimate counts documents read into passages; 0.8.2 checklist rows

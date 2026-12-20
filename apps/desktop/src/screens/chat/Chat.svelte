@@ -20,6 +20,7 @@
   import StartScreen from './StartScreen.svelte'
   import ChatLine from './ChatLine.svelte'
   import { autogrow, chat, onConvoScroll } from '../../lib/chat/chat.svelte'
+  import { canStop } from '../../lib/chat/turn'
   import { shell } from '../../lib/shell/shell.svelte'
   import { outstandingSteps } from '../../lib/settings/setup'
   import type {
@@ -56,6 +57,7 @@
      *  retrieve identically and the button is dead weight. */
     hasRetrievalOverride: boolean
     onSend: () => void
+    onStop: () => void
     onKey: (e: KeyboardEvent) => void
     onCompare: () => void
     onUseSample: (q: string) => void
@@ -72,7 +74,7 @@
     startModeId = $bindable(), startFolders = $bindable(), startNotice, savedNote,
     liveSetup, carried,
     hasRetrievalOverride,
-    onSend, onKey, onCompare, onUseSample, onResume, onBackToCurrent, onMakeDefault,
+    onSend, onStop, onKey, onCompare, onUseSample, onResume, onBackToCurrent, onMakeDefault,
     onContinueNew, onOpenChat, onOpenRecord,
   }: Props = $props()
 
@@ -82,6 +84,7 @@
   const showStart = $derived(
     chat.turns.length === 0 && !resumedHistory && !liveSetup?.continued_from,
   )
+  const stoppable = $derived(chat.sending && canStop(chat.turns.at(-1)))
   function citation(turnKey: string, n: number): void {
     chat.activeCitation = { turnKey, n }
     chat.activeClaim = null
@@ -215,6 +218,7 @@
         result={t.result}
         step={t.step}
         streaming={t.streaming}
+        stopped={t.stopped}
         error={t.error}
         onCitationClick={(n) => citation(String(t.id), n)}
         activeCitationN={chat.activeCitation?.turnKey === String(t.id) ? chat.activeCitation.n : null}
@@ -228,6 +232,12 @@
     {/if}
   {/if}
 </section>
+
+{#if chat.held && !viewing}
+  <p class="held muted" role="status">
+    Your question is kept. Send it when this answer ends{stoppable ? ', or stop the answer first' : ''}.
+  </p>
+{/if}
 
 <footer>
   {#if viewing}
@@ -247,9 +257,8 @@
       bind:value={chat.input}
       onkeydown={onKey}
       oninput={autogrow}
-      placeholder="Ask your documents…  (Enter to send, Shift+Enter for newline)"
+      placeholder={chat.sending ? 'Write your next question while this one is answered…' : 'Ask your documents…  (Enter to send, Shift+Enter for newline)'}
       rows="2"
-      disabled={chat.sending}
     ></textarea>
     {#if hasRetrievalOverride}
       <button
@@ -262,9 +271,15 @@
         {chat.comparing ? 'Comparing…' : 'Test override'}
       </button>
     {/if}
-    <button class="btn btn-primary send" onclick={onSend} disabled={chat.sending || chat.input.trim() === ''} aria-busy={chat.sending} use:tooltip={chat.sending ? 'Waiting for the answer' : chat.input.trim() === '' ? 'Type a question first' : 'Ask your documents this question (Enter)'}>
+    {#if stoppable}
+      <button class="btn send stop" onclick={onStop} type="button" use:tooltip={'Stop this answer. What is written so far is kept'}>
+        <Icon name="square" size={13} /> Stop
+      </button>
+    {:else}
+    <button class="btn btn-primary send" onclick={onSend} disabled={chat.sending || chat.input.trim() === ''} aria-busy={chat.sending} use:tooltip={chat.sending ? 'Waiting for this answer to end' : chat.input.trim() === '' ? 'Type a question first' : 'Ask your documents this question (Enter)'}>
       {#if chat.sending}<span class="spinner" aria-hidden="true"></span>{:else}Send{/if}
     </button>
+    {/if}
   {/if}
 </footer>
 
@@ -436,6 +451,15 @@
     flex: 1;
     justify-content: center;
     padding-block: var(--space-2);
+  }
+  /* Filled, or the square reads as an empty checkbox. */
+  .stop :global(rect) {
+    fill: currentColor;
+  }
+  .held {
+    margin: 0;
+    padding: var(--space-2) 0;
+    font-size: var(--text-sm);
   }
   .send {
     min-width: 4.4rem;

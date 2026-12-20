@@ -935,6 +935,11 @@ class AnswerRecord(Base):
     chat_mode: Mapped[str | None] = mapped_column(String, nullable=True)
     chat_mode_evaluated: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
+    # The person stopped the answer (*Stop*): `answer` is the part written by then, its claims were
+    # not checked and its tokens are not recorded. NULL on rows from before it, when none
+    # could be stopped, so NULL reads as "not stopped".
+    stopped: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+
     # Cost + latency telemetry.
     token_input: Mapped[int | None] = mapped_column(Integer, nullable=True)
     token_output: Mapped[int | None] = mapped_column(Integer, nullable=True)

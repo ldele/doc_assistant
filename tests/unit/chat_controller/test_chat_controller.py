@@ -117,6 +117,7 @@ class FakeRAG:
         counter: object = None,
         llm: object = None,
         prompt: object = None,
+        stop: object = None,
     ) -> Iterator[str]:
         yield from self._tokens
 
@@ -462,6 +463,7 @@ class _UnreachableRAG(FakeRAG):
         counter: object = None,
         llm: object = None,
         prompt: object = None,
+        stop: object = None,
     ) -> Iterator[str]:
         raise httpx.ConnectError("[WinError 10061] No connection could be made")
         yield ""  # unreachable: makes this a generator, like the real stream
@@ -1221,6 +1223,7 @@ class _SwitchMidStreamRAG(FakeRAG):
         counter: object = None,
         llm: object = None,
         prompt: object = None,
+        stop: object = None,
     ) -> Iterator[str]:
         yield "Neurons "
         # A concurrent POST /api/settings lands while tokens are still streaming.
@@ -1271,6 +1274,7 @@ class _NoSourcesRAG(FakeRAG):
         counter: object = None,
         llm: object = None,
         prompt: object = None,
+        stop: object = None,
     ) -> Iterator[str]:
         raise AssertionError("a zero-source turn reached the model")
 

@@ -81,6 +81,12 @@ class ModeOfferPayload(BaseModel):
     mode_id: str
 
 
+class StopRequest(BaseModel):
+    """*Stop*: the chat whose answer is being written."""
+
+    session_id: str
+
+
 class AdjudicateRequest(BaseModel):
     decision: Literal["accepted", "rejected", "edited"]
     edited_text: str | None = None
@@ -378,6 +384,8 @@ class TurnResultPayload(BaseModel):
     context: dict[str, Any] | None = None
     chat_mode: str | None = None
     prompt_version: str | None = None
+    # The person stopped the answer: the part written by then, or "" before the first word.
+    stopped: bool = False
 
     @classmethod
     def from_turn_result(cls, r: TurnResult) -> TurnResultPayload:
@@ -412,4 +420,5 @@ class TurnResultPayload(BaseModel):
             context=r.context,
             chat_mode=r.chat_mode,
             prompt_version=r.prompt_version,
+            stopped=r.stopped,
         )

@@ -20,6 +20,7 @@
     deleteDocument,
     locateChunk,
     streamChat,
+    stopChat,
     bulkUpdateConversations,
     updateConversationMeta,
     continueInNewChat,
@@ -28,6 +29,7 @@
   import { GRAPH_TAB_ENABLED } from './lib/core/features'
   import { recheckDue } from './lib/settings/setup'
   import { passagesFor } from './lib/chat/claims'
+  import { canStop, newTurn, stopTurn, takeEvent, type TurnState } from './lib/chat/turn'
   import Chat from './screens/chat/Chat.svelte'
   import Settings from './screens/settings/Settings.svelte'
   import SourcePanel from './screens/chat/SourcePanel.svelte'
@@ -697,65 +699,102 @@
     chat.taEl?.focus()
   }
 
-  async function send(): Promise<void> {
+  // The answer under way, until its stream has ended. A stopped one is off the screen before that:
+  // the engine may still be finishing a search, and it answers a chat one question at a time, so
+  // the next question waits for `ended`.
+  interface Run {
+    turn: TurnState
+    sid: string
+    abort: AbortController
+    ended: Promise<void>
+  }
+  let running: Run | null = null
+
+  // *Send* and *Stop* share one place, so the second press of a double click would undo the first.
+  const DOUBLE_PRESS_MS = 400
+  let pressedAt = -DOUBLE_PRESS_MS
+  function firstPress(): boolean {
+    const now = performance.now()
+    if (now - pressedAt < DOUBLE_PRESS_MS) return false
+    pressedAt = now
+    return true
+  }
+
+  function send(): void {
     const text = chat.input.trim()
-    if (!text || chat.sending) return
+    if (!text) return
+    if (chat.sending) {
+      chat.held = true
+      return
+    }
     opener.cancel() // a past chat arriving now would take the new question off the screen
     chat.input = ''
     resetComposer()
-    setPinned(true) // chat.sending jumps the reader to their own new turn
+    setPinned(true) // sending jumps the reader to their own new turn
     chat.sending = true
-    const idx =
-      chat.turns.push({
-        id: nextTurnId(),
-        question: text,
-        answer: '',
-        step: null,
-        result: null,
-        streaming: true,
-        error: null,
-      }) - 1
+    pressedAt = performance.now()
+    const turn = chat.turns[chat.turns.push(newTurn(nextTurnId(), text)) - 1]
+    const run: Run = { turn, sid: chat.sessionId, abort: new AbortController(), ended: Promise.resolve() }
+    run.ended = answer(run, text, running?.ended ?? Promise.resolve())
+    running = run
+    chat.taEl?.focus() // the next question can be written meanwhile
+  }
+
+  async function answer(run: Run, text: string, before: Promise<void>): Promise<void> {
+    const { turn, sid } = run
     try {
+      await before
+      if (turn.stopped) return // stopped while it waited: it was never sent
       // The start screen's mode and folders travel with every turn until the chat has a setup;
       // the backend stores them on the first and ignores them after (A8a).
       const modeId = setup.live ? null : setup.startModeId
-      for await (const ev of streamChat(text, chat.sessionId, chat.overrides, undefined, scopeFolderIds(), modeId)) {
-        if (ev.event === 'token') chat.turns[idx].answer += ev.data
-        else if (ev.event === 'result') chat.turns[idx].result = JSON.parse(ev.data) as TurnResult
-        // The turn stopped: the API's sentence names the engine that failed.
-        else if (ev.event === 'error') chat.turns[idx].error = ev.data
-        else if (ev.event === 'step') chat.turns[idx].step = readStep(ev.data) ?? chat.turns[idx].step
+      for await (const ev of streamChat(text, sid, chat.overrides, run.abort.signal, scopeFolderIds(), modeId)) {
+        takeEvent(turn, ev, readStep)
       }
-      const t = chat.turns[idx]
       // A stream that ends with nothing said used to leave the question alone on screen.
-      if (!t.answer && !t.result && !t.error) t.error = EMPTY_TURN
+      if (!turn.answer && !turn.result && !turn.error && !turn.stopped) turn.error = EMPTY_TURN
       // `/mode <name>` (G2): on an empty chat it sets the start screen's chip, and the reply
       // stays as the start screen's note rather than a turn; on a chat with turns it opens
       // *Continue in a new chat* prefilled with that mode.
-      const offer = t.result?.mode_offer
+      const offer = turn.result?.mode_offer
       if (offer?.action === 'set') {
         setup.startModeId = offer.mode_id
-        savedNote = t.answer.replace(/\*\*/g, '')
-        chat.turns.splice(idx, 1)
+        savedNote = turn.answer.replace(/\*\*/g, '')
+        chat.turns = chat.turns.filter((t) => t !== turn)
       } else if (offer?.action === 'continue') {
-        openContinue(chat.sessionId, setup.live, offer.mode_id)
+        openContinue(sid, setup.live, offer.mode_id)
       }
     } catch (e) {
-      chat.turns[idx].error = String(e)
+      if (!turn.stopped) turn.error = String(e)
     } finally {
-      if (chat.turns[idx]) chat.turns[idx].streaming = false
-      chat.sending = false
+      turn.streaming = false
+      if (running === run) {
+        running = null
+        chat.sending = false
+        chat.held = false
+      }
       // The finished turn is now persisted — refresh the sidebar so this chat appears/updates.
       void refreshConversations()
       // The first turn stored the chat's setup: read it back for the chat line.
-      if (!setup.live && chat.turns.length > 0) void refreshLiveSetup(chat.sessionId)
+      if (!setup.live && chat.turns.length > 0 && chat.sessionId === sid) void refreshLiveSetup(sid)
     }
+  }
+
+  function stopAnswer(): void {
+    const run = running
+    if (!run || !canStop(run.turn) || !firstPress()) return
+    stopTurn(run.turn)
+    chat.sending = false
+    chat.held = false
+    chat.taEl?.focus()
+    // An engine that cannot be asked is hung up on, so the turn still ends.
+    void stopChat(run.sid).catch(() => run.abort.abort())
   }
 
   function onKey(e: KeyboardEvent): void {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      void send()
+      send()
     }
   }
 
@@ -1360,7 +1399,8 @@
           liveSetup={setup.live}
           carried={setup.carried}
           {hasRetrievalOverride}
-          onSend={send}
+          onSend={() => firstPress() && send()}
+          onStop={stopAnswer}
           {onKey}
           onCompare={doCompare}
           onUseSample={useSample}

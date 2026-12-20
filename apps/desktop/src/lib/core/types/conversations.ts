@@ -54,6 +54,8 @@ export interface ConversationTurn {
   context?: TurnContext | null
   prompt_version?: string | null
   review?: ReviewView | null
+  // The reader stopped the answer: the text is the part written by then, not checked.
+  stopped?: boolean
 }
 export interface ConversationDetail {
   session_id: string

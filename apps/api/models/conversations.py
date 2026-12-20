@@ -143,6 +143,7 @@ class ConversationTurnPayload(BaseModel):
     context: dict[str, Any] | None = None
     prompt_version: str | None = None
     review: ReviewPayload | None = None
+    stopped: bool = False
 
     @classmethod
     def from_turn(cls, t: ConversationTurn) -> ConversationTurnPayload:
@@ -166,6 +167,7 @@ class ConversationTurnPayload(BaseModel):
             context=t.context,
             prompt_version=t.prompt_version,
             review=ReviewPayload.from_view(t.review) if t.review is not None else None,
+            stopped=t.stopped,
         )
 
 

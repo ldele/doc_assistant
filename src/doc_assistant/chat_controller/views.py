@@ -150,3 +150,5 @@ class TurnResult:
     context: dict[str, Any] | None = None
     chat_mode: str | None = None
     prompt_version: str | None = None
+    # The person stopped the answer: ``answer`` is what was written by then (or ""), unchecked.
+    stopped: bool = False

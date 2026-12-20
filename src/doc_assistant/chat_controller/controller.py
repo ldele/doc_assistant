@@ -34,6 +34,7 @@ from doc_assistant.answer.record_lookups import (
     answer_record_question,
     scoped_question,
 )
+from doc_assistant.answer.stopping import StopSignal
 from doc_assistant.chat_controller.events import Failure, Result, Step, Token, TurnEvent
 from doc_assistant.chat_controller.helpers import (
     _billing_chip,
@@ -42,6 +43,7 @@ from doc_assistant.chat_controller.helpers import (
     _build_source_views,
     _export_sources,
     _format_provenance_card,
+    _format_stopped_card,
     _found_documents,
     _is_local,
     _no_sources_answer,
@@ -341,6 +343,7 @@ class ChatController:
         overrides: RagOverrides | None = None,
         scope_folder_ids: list[str] | None = None,
         mode_id: str | None = None,
+        stop: StopSignal | None = None,
     ) -> Iterator[TurnEvent]:
         """Drive one turn. Ports ``on_message``'s dispatch order verbatim:
         (a) slash command, (b) pending claim-edit, (c) library query, (d) RAG path.
@@ -358,7 +361,12 @@ class ChatController:
 
         ``/folder <name>: <question>`` and ``/concept <name>: <question>`` (A7b, G3) run the
         question as an ordinary turn on that folder's or concept's documents. The command's
-        scope is the turn's: it replaces the picker's for this turn, and lasts this turn only."""
+        scope is the turn's: it replaces the picker's for this turn, and lasts this turn only.
+
+        ``stop`` ends a RAG turn early (*Stop*). The words written so far are recorded and
+        returned, marked stopped and not checked; with no word yet, nothing is recorded. A model
+        writing the answer is cut off at once; a rewrite or a search under way ends first. Once
+        the answer has its last word, a stop changes nothing."""
         # --- Slash commands ---
         started = time.monotonic()
         parsed = parse_command(text)
@@ -382,6 +390,7 @@ class ChatController:
                     [scoped.target_id] if scoped.kind == "folder" else None,
                     concept_id=scoped.target_id if scoped.kind == "concept" else None,
                     typed=text,
+                    stop=stop,
                 )
                 return
             if isinstance(scoped, RecordAnswer):
@@ -450,7 +459,7 @@ class ChatController:
             return
 
         # --- RAG pipeline ---
-        yield from self._rag_or_failure(session, text, overrides, scope_folder_ids)
+        yield from self._rag_or_failure(session, text, overrides, scope_folder_ids, stop=stop)
 
     def _rag_or_failure(
         self,
@@ -461,12 +470,19 @@ class ChatController:
         *,
         concept_id: str | None = None,
         typed: str | None = None,
+        stop: StopSignal | None = None,
     ) -> Iterator[TurnEvent]:
         """The RAG path. A failure in it (the answer engine unreachable, a provider error) ends the
         turn with a sentence: the stream used to stop with nothing under the question."""
         try:
             yield from self._handle_rag(
-                session, text, overrides, scope_folder_ids, concept_id=concept_id, typed=typed
+                session,
+                text,
+                overrides,
+                scope_folder_ids,
+                concept_id=concept_id,
+                typed=typed,
+                stop=stop,
             )
         except Exception as e:
             provider, model = self.rag.provider, self.rag.model
@@ -647,6 +663,7 @@ class ChatController:
                 context=pin.context,
                 chat_mode=pin.chat_mode,
                 chat_mode_evaluated=pin.chat_mode_evaluated,
+                stopped=pin.stopped,
             )
             prov = AnswerProvenance(
                 id=record_id,
@@ -664,7 +681,17 @@ class ChatController:
                 latency_ms=pin.latency_ms,
                 chat_mode=pin.chat_mode,
                 chat_mode_evaluated=pin.chat_mode_evaluated,
+                stopped=pin.stopped,
             )
+            if pin.stopped:  # half an answer is not checked, and no reviewer is asked about it
+                return _ProvenanceOutcome(
+                    record_id=record_id,
+                    provenance_block=_format_stopped_card(
+                        prov, is_local=_is_local(pin.turn_provider, pin.turn_model)
+                    ),
+                    review=None,
+                    prompt_version=prov_version,
+                )
             signals = compute_confidence_signals(prov)
             # PR 5.1 — quiet UI on clean answers, loud on flagged ones. The card ALWAYS
             # renders (so the provenance id and active model are visible on every answer):
@@ -732,6 +759,7 @@ class ChatController:
         *,
         concept_id: str | None = None,
         typed: str | None = None,
+        stop: StopSignal | None = None,
     ) -> Iterator[TurnEvent]:
         """One RAG turn. ``text`` is the question; ``typed`` is what the person typed when it
         differs (a scoped command, A7b), kept as the record's ``original_query`` and shown as the
@@ -793,6 +821,9 @@ class ChatController:
             standalone = rag.rewrite(user_question, rewrite_fit.messages, counter=counter)
         else:
             standalone = user_question
+        if stop is not None and stop.stopped:
+            yield Result(self._stopped_before_answer(session, standalone, scope_view))
+            return
 
         yield Step(
             "Searching documents",
@@ -809,6 +840,9 @@ class ChatController:
             ),
             scope=scope,
         )
+        if stop is not None and stop.stopped:
+            yield Result(self._stopped_before_answer(session, standalone, scope_view))
+            return
         docs = [doc for doc, _ in scored]
 
         # A5: the answer call carries the best-ranked passages that fit; a passage it cannot carry
@@ -913,12 +947,18 @@ class ChatController:
         full_answer = ""
         pre_answer_in = counter.input_tokens
         for tok in rag.stream_answer(
-            standalone, docs, counter=counter, llm=turn_llm, prompt=answer_prompt
+            standalone, docs, counter=counter, llm=turn_llm, prompt=answer_prompt, stop=stop
         ):
             full_answer += tok
             yield Token(tok)
-        # The answer has its last word, and the turn is not over: say what the wait is.
-        yield Step("Checking claims", "Checking the claims", phase="checking")
+        # Read once: from here on the answer is either whole or stopped.
+        stopped = stop is not None and stop.stopped
+        if stopped and not full_answer.strip():
+            yield Result(self._stopped_before_answer(session, standalone, scope_view))
+            return
+        if not stopped:
+            # The answer has its last word, and the turn is not over: say what the wait is.
+            yield Step("Checking claims", "Checking the claims", phase="checking")
         prompt_cut = (
             providers.prompt_cut_note(
                 counter.input_tokens - pre_answer_in,
@@ -926,7 +966,7 @@ class ChatController:
                     answer_prompt.format(context=format_docs_for_prompt(docs), question=standalone)
                 ),
             )
-            if providers.is_compatible(turn_provider)
+            if providers.is_compatible(turn_provider) and not stopped
             else None
         )
 
@@ -946,8 +986,9 @@ class ChatController:
                 model_name=model_name,
                 embedding_model=embedding_model,
                 top_k=knobs.top_k,
-                token_input=turn_in,
-                token_output=turn_out,
+                # A call cut short never reports its tokens: not recorded, rather than zero.
+                token_input=None if stopped else turn_in,
+                token_output=None if stopped else turn_out,
                 latency_ms=latency_ms,
                 session_id=session.session_id,
                 scope_view=scope_view,
@@ -962,6 +1003,7 @@ class ChatController:
                 template_hash=turn_template_hash(answer_prompt),
                 chat_mode=mode.name,
                 chat_mode_evaluated=mode.evaluated,
+                stopped=stopped,
             )
         )
         record_id = prov_out.record_id
@@ -971,15 +1013,19 @@ class ChatController:
         )
 
         sources_block = _sources_block(sources)
-        usage_block = self._usage_block(
-            full_answer, turn_in, turn_out, counter, provider=turn_provider, model=turn_model
+        usage_block = (
+            ""
+            if stopped
+            else self._usage_block(
+                full_answer, turn_in, turn_out, counter, provider=turn_provider, model=turn_model
+            )
         )
 
         # --- Chunk 2a: segment + eager-persist claims; surface flagged ones ---
         claim_review_block = ""
         flagged_claims: list[ClaimView] = []
         turn_claims: list[TurnClaim] = []
-        if record_id is not None:
+        if record_id is not None and not stopped:
             claim_review_block, flagged_claims, turn_claims = _build_claims_block(
                 record_id, full_answer, retrieved_chunks
             )
@@ -1012,12 +1058,13 @@ class ChatController:
                 reviewer_summary=reviewer_summary,
                 failure_tag=(review.failure_tag if review is not None else None),
                 citation_note=citation.note(),
-                token_input=turn_in,
-                token_output=turn_out,
+                token_input=None if stopped else turn_in,
+                token_output=None if stopped else turn_out,
                 latency_ms=latency_ms,
                 model_name=model_name,
                 embedding_model=embedding_model,
                 record_id=record_id,
+                stopped=stopped,
             ),
         )
 
@@ -1057,7 +1104,30 @@ class ChatController:
                 context=context_record.as_dict() if context_record is not None else None,
                 chat_mode=mode.name,
                 prompt_version=prov_out.prompt_version,
+                stopped=stopped,
             )
+        )
+
+    def _stopped_before_answer(
+        self, session: Session, standalone: str, scope: ScopeView | None
+    ) -> TurnResult:
+        """A turn stopped before its first word: there is no answer, so nothing is recorded and a
+        follow-up has nothing to remember."""
+        return TurnResult(
+            answer="",
+            mode="ai",
+            sources=[],
+            flagged_claims=[],
+            usage=UsageView(0, 0, session.counter.total(), None, _is_local(self.rag.provider)),
+            standalone_query=standalone,
+            record_id=None,
+            provenance_card_md="",
+            claim_review_md="",
+            sources_md="",
+            usage_md="",
+            citation_note_md="",
+            scope=scope,
+            stopped=True,
         )
 
     def _human_result(

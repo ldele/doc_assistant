@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-20 (A8b built: As built added; the spec's two sessions done); 2026-11-20 (A8a built: As built added; A8b to build); 2026-11-20 (accepted by the user as written, open question 1 as recommended; written from the approved wireframe and A8's four-question grill) · class: living -->
+<!-- status: active · updated: 2026-12-20 (Stop: what a stopped answer keeps); 2026-11-20 (A8b built: As built added; the spec's two sessions done); 2026-11-20 (A8a built: As built added; A8b to build); 2026-11-20 (accepted by the user as written, open question 1 as recommended; written from the approved wireframe and A8's four-question grill) · class: living -->
 
 # Spec — The chat interface pass: how a chat is set up, and what a turn shows (ROADMAP 103, sessions A8a and A8b)
 
@@ -349,3 +349,29 @@ fold. The words are `lib/chat/turnDetails.ts` (tested).
 unchanged. Driven over the scratch data home with a seeded chat (claims with decisions, a review, a
 records lookup, fitting counts) and a mocked live turn: `[s1]`, `[s7]`, `[s8]`, `[s10]`, both
 themes, the amber tooltip, a claim opening its passage, a records row opening its document.
+
+## Stop (2026-12-20)
+
+**Decision, the user's, 2026-12-20: a stopped answer is kept, marked stopped.** The words written by
+then and their sources are recorded (`answer_records.stopped`), and every place that shows the answer
+says it was stopped: the chat, a reopened chat, exports and the read surface. A follow-up remembers the
+words. Its claims are not segmented or checked and no reviewer is called. Not chosen: keeping it on
+screen only, and recording the question without its partial answer.
+
+- **Before the first word there is no answer**, so nothing is recorded or remembered. The question stays
+  on screen until the chat is left.
+- **The tokens of a stopped answer are recorded as unknown, not zero.** A call cut short never reports
+  them; the card says so, and that a provider may still bill the part it wrote.
+- **The model is cut off at once**, before its first word or between two: `answer/stopping.py` reads its
+  stream as an async task and cancels it, which closes the connection. The exception is a compatible
+  server (ADR-060), whose stream is read by a blocking client: it is closed at its next word.
+- **A rewrite or a search under way ends first.** The window does not wait for it: the turn ends on
+  screen at the press, and a question sent meanwhile starts when the engine is done.
+- **Once the last word is in, Stop is not offered.** What is left is the check of the claims.
+- **The question box is never locked.** Enter during an answer keeps the draft and says when it can go;
+  it does not queue it.
+- *Send* and *Stop* share one place, so a second press within 400 ms is ignored.
+
+**Gate.** `tests/unit/answer/test_stopping.py`, `tests/integration/services/test_stopped_turn.py`,
+`test_api_chat_sse.py` (the route), `lib/chat/turn.test.ts`. The text of an answer is the same with and
+without the stop signal (one prompt, temperature 0, a local model).

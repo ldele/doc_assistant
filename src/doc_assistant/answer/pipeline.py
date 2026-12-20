@@ -5,7 +5,7 @@ import re
 import sqlite3
 import threading
 from collections import OrderedDict
-from collections.abc import Generator, Iterator
+from collections.abc import AsyncIterator, Generator, Iterator
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -15,12 +15,14 @@ from langchain_classic.retrievers import EnsembleRetriever
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.retrievers import BaseRetriever
+from langchain_core.runnables import RunnableConfig
 from pydantic import ConfigDict
 from sentence_transformers import CrossEncoder
 
 from doc_assistant.answer import sparse_index
 from doc_assistant.answer.prompts import ANSWER_PROMPT, MULTI_QUERY_PROMPT, REWRITE_PROMPT
 from doc_assistant.answer.sparse_index import SparseIndex
+from doc_assistant.answer.stopping import StopSignal, stoppable
 from doc_assistant.chroma_read import get_all, iter_pages
 from doc_assistant.config import (
     BM25_WEIGHT,
@@ -820,23 +822,36 @@ class RAGPipeline:
         counter: Any = None,
         llm: Any | None = None,
         prompt: ChatPromptTemplate | None = None,
+        stop: StopSignal | None = None,
     ) -> Generator[str, None, None]:
         """Stream the answer over ``docs``. ``llm`` (ADR-011) pins the turn to a caller's
         snapshot of the generation model: this is a generator, so the chain binds lazily at
         the first token — without the pin, a concurrent ``set_chat_model`` landing between
         the caller's snapshot and that first token would stream on a model the caller never
         recorded. ``None`` = bind ``self.llm`` live (pre-ADR-011 behaviour). ``prompt`` (A7) is
-        the turn's chat-mode answer prompt; ``None`` = the default mode's ``ANSWER_PROMPT``."""
+        the turn's chat-mode answer prompt; ``None`` = the default mode's ``ANSWER_PROMPT``.
+        ``stop``: ends the stream and the model's work when it is asked for (`answer.stopping`);
+        the request sent is the same with or without it."""
         context = format_docs_for_prompt(docs)
         chain = (prompt if prompt is not None else ANSWER_PROMPT) | (
             llm if llm is not None else self.llm
         )
-        callbacks = [counter] if counter else []
-        for chunk in chain.stream(
-            {"context": context, "question": question},
-            config={"callbacks": callbacks},
-        ):
-            yield content_text(chunk.content) if hasattr(chunk, "content") else str(chunk)
+        asked = {"context": context, "question": question}
+        config: RunnableConfig = {"callbacks": [counter] if counter else []}
+
+        def words(chunk: Any) -> str:
+            return content_text(chunk.content) if hasattr(chunk, "content") else str(chunk)
+
+        if stop is None:
+            for chunk in chain.stream(asked, config=config):
+                yield words(chunk)
+            return
+
+        async def source() -> AsyncIterator[str]:
+            async for chunk in chain.astream(asked, config=config):
+                yield words(chunk)
+
+        yield from stoppable(source, stop)
 
     def chunk_count(self) -> int:
         return len(get_all(self.db, include=[])["ids"])

@@ -7,7 +7,9 @@ LLM, or network (cpc §13). Uses FastAPI's ``TestClient``.
 
 from __future__ import annotations
 
+import dataclasses
 import json
+import threading
 from collections.abc import Iterator
 
 from apps.api.main import create_app
@@ -93,6 +95,7 @@ class FakeController:
         overrides: object = None,
         scope_folder_ids: list[str] | None = None,
         mode_id: str | None = None,
+        stop: object = None,
     ) -> Iterator[object]:
         self.received_overrides.append(overrides)
         self.received_scopes.append(scope_folder_ids)
@@ -203,6 +206,7 @@ class _FailingController(FakeController):
         overrides: object = None,
         scope_folder_ids: list[str] | None = None,
         mode_id: str | None = None,
+        stop: object = None,
     ) -> Iterator[object]:
         yield Token("Partial ")
         if self.escapes:
@@ -346,3 +350,36 @@ def test_settings_post_still_writable_only_via_source_dir():
     client = _client()
     r = client.post("/api/settings", json={"source_dir": "/nonexistent/path/xyz"})
     assert r.status_code == 400  # rejected for not-a-directory, not for the shape
+
+
+def test_stop_ends_the_running_turn_with_its_result() -> None:
+    """``/api/chat/stop`` reaches the turn, whose own stream then ends with what it returns."""
+    answering = threading.Event()
+
+    class Slow(FakeController):
+        def handle_message(self, session, text, *, stop=None, **kw):  # type: ignore[no-untyped-def]
+            asked = threading.Event()
+            stop.on_stop(asked.set)
+            yield Token("Hello ")
+            answering.set()
+            assert asked.wait(10), "the stop never arrived"
+            yield Result(dataclasses.replace(_turn_result(), answer="Hello ", stopped=True))
+
+    client = _client(Slow())
+    body = {"text": "hi", "session_id": "s1"}
+    assert client.post("/api/chat/stop", json={"session_id": "s1"}).json() == {"stopping": False}
+    streamed: list[str] = []
+    turn = threading.Thread(
+        target=lambda: streamed.append(client.post("/api/chat", json=body).text), daemon=True
+    )
+    turn.start()
+    assert answering.wait(10)
+    other = client.post("/api/chat/stop", json={"session_id": "another chat"})
+    assert other.json() == {"stopping": False}
+    assert client.post("/api/chat/stop", json={"session_id": "s1"}).json() == {"stopping": True}
+    turn.join(10)
+    events = _parse_sse(iter(streamed[0].splitlines()))
+    assert [e["event"] for e in events] == ["token", "result", "done"]
+    assert json.loads(events[1]["data"])["stopped"] is True
+    # The turn is over, so there is nothing left to stop.
+    assert client.post("/api/chat/stop", json={"session_id": "s1"}).json() == {"stopping": False}

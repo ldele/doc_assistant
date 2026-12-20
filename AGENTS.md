@@ -26,10 +26,10 @@ Full stack + locked settings: `.claude/CONTEXT.md`.
 
 ## Coordination files (read in this order)
 
-> **All of these but the DEVLOG are local-only working state (ADR-029) — they are not in the repo.** On the dev machine
+> **All of these but the DEVLOG and the known issues are local-only working state (ADR-029) — they are not in the repo.** On the dev machine
 > they are exactly where this list says; in a fresh clone they do not exist, and this file's
 > Non-negotiables digest is what you get. See `docs/local-only.md`. They also have **no off-machine
-> copy** any more: back up `.claude/`, `docs/KNOWN_ISSUES.md`, `docs/FRICTION.md`, `docs/TICKETS.md`
+> copy** any more: back up `.claude/`, `docs/FRICTION.md`, `docs/TICKETS.md`
 > and `scripts/conventions.toml` (cpc's settings, ADR-073: without it the gates run on looser defaults)
 > yourself.
 
@@ -45,8 +45,9 @@ Open these only for the entry the digest sent you to, or when the task needs the
 
 - `docs/DEVLOG.md` (top entries — newest first) — per-change history. *(Lives in `docs/`, not `.claude/` — do not move or duplicate.)*
 - `docs/KNOWN_ISSUES.md` — open weaknesses, recurring failures, workarounds, plus a one-line
-  **Resolved** index; closed issues in full at `docs/archive/KNOWN_ISSUES-resolved-001.md`.
-  Local-only, like `.claude/` (gitignored by name since the cpc 1.22 move out of `.claude/`).
+  **Resolved** index; closed issues in full in `docs/archive/KNOWN_ISSUES-resolved-001.md` and `-002.md`.
+  **Public since ADR-074:** write each entry for a reader who has only the repository; private
+  figures, document names and unfixed security holes go in `.claude/KNOWN_ISSUES-private.md`.
 - `.claude/REVIEWS.md` — when each aspect (docs · backend · frontend · tests · cpc · UX/UI+MCP) was
   last reviewed as a whole, and what each pass did **not** cover. `never` is a legal value and the
   most useful one: it marks what nobody has read end to end.

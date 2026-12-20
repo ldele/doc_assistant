@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-26 (trap 7: the sandbox registry names a replaced WebView2; the harness repairs it); 2026-11-24 (Notes: the NSIS template is CLI 2.12.6's, re-taken with S-16); 2026-11-04 (trap 6: never open the run's log from the host while it runs; bind Ollama to the switch address, not 0.0.0.0; 2026-10-27: the backend ships as a folder, KI-73: 6–7 s to health against 38–72 s; 2026-10-26: trap 5: the gate asks as the installed window does, KI-67; 2026-09-16: RG-012 harness tracked at scripts/rg012/, three turns, two preflight checks; trap 1 now cites the general encoding rule) · class: runbook -->
+<!-- status: active · updated: 2026-12-20 (the known issues are public, ADR-074); 2026-11-26 (trap 7: the sandbox registry names a replaced WebView2; the harness repairs it); 2026-11-24 (Notes: the NSIS template is CLI 2.12.6's, re-taken with S-16); 2026-11-04 (trap 6: never open the run's log from the host while it runs; bind Ollama to the switch address, not 0.0.0.0; 2026-10-27: the backend ships as a folder, KI-73: 6–7 s to health against 38–72 s; 2026-10-26: trap 5: the gate asks as the installed window does, KI-67; 2026-09-16: RG-012 harness tracked at scripts/rg012/, three turns, two preflight checks; trap 1 now cites the general encoding rule) · class: runbook -->
 
 # Desktop packaging runbook (PR-M4)
 
@@ -302,7 +302,7 @@ bundled), or **(B)** inject runs but the anthropic SDK's httpx client ignores th
 - **Scope:** KI-9 (bundled weights + `HF_HUB_OFFLINE`) already removes all HuggingFace network when frozen,
   so KI-10's remaining scope is **only the outbound LLM call** — don't re-solve the HF side.
 
-Full issue history + root-cause lead: `.claude/KNOWN_ISSUES.md` KI-10.
+Full issue history + root-cause lead: [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) KI-10.
 
 ## Data directory (frozen builds)
 

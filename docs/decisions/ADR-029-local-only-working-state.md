@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-07-25 · class: append-only -->
+<!-- status: active · updated: 2026-12-20 · class: append-only -->
 
 # ADR-029 — Keep the working state local: what a public repo publishes (supersedes ADR-020)
 
@@ -149,3 +149,8 @@ Recorded here rather than by editing above, since this file is append-only.
    at embeddings that do not exist here. The corpus can only come across by copying `data/sources/` and
    re-ingesting. *Worth generalising: any backup plan for this project must name the Chroma path
    explicitly, or it silently backs up a corpus that cannot be restored.*
+
+## Amended 2026-12-20 by ADR-074
+
+`docs/KNOWN_ISSUES.md` is public again, written for a reader of the repository
+([ADR-074](ADR-074-the-known-issues-are-public.md)). The rest of this decision stands.

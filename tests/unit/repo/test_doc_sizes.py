@@ -34,8 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 CAPS: dict[str, int] = {
     # Rotated 2026-08-15 at 2,550 lines (8,244 -> archive-002). Busiest days add ~250 lines.
     "docs/DEVLOG.md": 4000,
-    # Local-only (ADR-029), in docs/ since cpc 1.22 (gitignored by name). Rotates resolved issues
-    # to docs/archive/KNOWN_ISSUES-resolved-NNN.md.
+    # Public since ADR-074. Rotates resolved issues to docs/archive/KNOWN_ISSUES-resolved-NNN.md.
     "docs/KNOWN_ISSUES.md": 1800,
     # Local-only. No archive yet; closed RG entries are the ones to move when this trips.
     ".claude/RIGOR_TODO.md": 1500,

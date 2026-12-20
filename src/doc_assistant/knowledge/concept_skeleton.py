@@ -2,7 +2,7 @@
 
 The curated-vocabulary + deterministic-skeleton redesign of Feature 7
 (``docs/archive/concept-graph-redesign.md``; supersedes the open-vocabulary PR-16
-``concept_graph.py``, ``.claude/KNOWN_ISSUES.md`` KI-7). The node vocabulary is
+``concept_graph.py``, ``docs/KNOWN_ISSUES.md`` KI-7). The node vocabulary is
 **user-curated** (``Concept`` / ``ConceptAlias``); presence and the edge skeleton are
 computed with **zero LLM** from that vocabulary plus the library's existing zero-LLM
 graphs (``Citation``, ``DocSimilarity``) and chunk-level co-occurrence. Every edge is

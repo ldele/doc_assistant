@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 (module paths, ADR-067); 2026-12-16 · class: living · tags: f7-trust · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f7-trust · template: 2.0.0 -->
 
 # FEATURE-005 — See how an answer was made, and judge its claims
 

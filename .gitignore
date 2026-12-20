@@ -36,9 +36,9 @@ build/
 # ⚠ Consequence: nothing here has an off-machine copy any more — back up .claude/ yourself.
 CLAUDE.local.md
 .claude/
-# cpc 1.22 (its ADR-077) moved these two out of .claude/: read when a task needs them, so they
-# sit in docs/. Still local working state (ADR-029), so ignored by name.
-docs/KNOWN_ISSUES.md
+# docs/KNOWN_ISSUES.md is tracked again since ADR-074; its private evidence stays in .claude/.
+# cpc 1.22 (its ADR-077) moved this one out of .claude/: read when a task needs it, so it sits in
+# docs/. Still local working state (ADR-029), so ignored by name.
 docs/FRICTION.md
 # The ticket ledger: reports to the owner, private like the known issues (2026-11-13). Public
 # reports go to GitHub issues. Its first two tickets stay in the history before that date.

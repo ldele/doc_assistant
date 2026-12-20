@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-23 (reporting a problem: paths in a console capture, S-10); 2026-11-01 (keys and models live in Provider & model; 2026-10-01: Windows text encoding: a third-party tool has the same default — the secret scanner skipped 47 files) · class: living -->
+<!-- status: active · updated: 2026-12-20 (the known issues are public, ADR-074); 2026-11-23 (reporting a problem: paths in a console capture, S-10); 2026-11-01 (keys and models live in Provider & model; 2026-10-01: Windows text encoding: a third-party tool has the same default — the secret scanner skipped 47 files) · class: living -->
 
 # Setup
 
@@ -35,7 +35,7 @@ the app naming the live source so the two cannot disagree silently. Details:
 [`QUICKSTART.md`](QUICKSTART.md) §2.
 
 **Use Python 3.12.** 3.14 is not yet supported at runtime (some native dependencies aren't
-cp314-stable; see `.claude/KNOWN_ISSUES.md` KI-2).
+cp314-stable; see [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) KI-2).
 
 **Why an `--extra`?** uv's `torch-backend` auto-detect is `uv pip`-only (a no-op for
 `uv lock`/`uv sync`/`uv run`), and two same-OS machines can't be distinguished by a lock marker,

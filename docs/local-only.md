@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-18 · class: living -->
+<!-- status: active · updated: 2026-12-20 · class: living -->
 
 # Local-only working docs
 
@@ -10,7 +10,7 @@ trade-offs (including this one — dangling links) are recorded in
 | Path | What it is |
 |---|---|
 | `.claude/CONTEXT.md` | Canonical facts: stack, locked settings, provider config, phase map, open questions. `AGENTS.md` carries the digest a reader needs. |
-| `docs/KNOWN_ISSUES.md` | Open weaknesses, recurring failures, workarounds (the `KI-nn` references). In `docs/` since cpc 1.22 (read when a task needs it), and gitignored by name. |
+| `.claude/KNOWN_ISSUES-private.md` | Private evidence behind some known issues, under the same numbers: figures and document names from a private library. The issues themselves are public in [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) since 2026-12-20 ([ADR-074](decisions/ADR-074-the-known-issues-are-public.md)). |
 | `docs/FRICTION.md` | One line the first time a tool or a rule got in the way. In `docs/` since cpc 1.22, and gitignored by name. |
 | `docs/TICKETS.md` | The ticket ledger (the `T-nnn` references): what the owner or another project reported, and the answer each is owed. Gitignored by name since 2026-11-13; a public report is a GitHub issue. T-001 and T-002 remain in the history before that date. |
 | `.claude/RIGOR_TODO.md` | Deferred-rigor tracker — validation debt on work believed correct (the `RG-nn` references). |
@@ -31,8 +31,9 @@ trade-offs (including this one — dangling links) are recorded in
 **What *is* the public record:** [`README.md`](../README.md) ·
 [`docs/decisions.md`](decisions.md) (the ADR index) · [`docs/specs/`](specs/) ·
 [`docs/DEVLOG.md`](DEVLOG.md) · [`docs/ROADMAP.md`](ROADMAP.md) ·
-[`docs/architecture.md`](architecture.md) · [`GLOSSARY.md`](../GLOSSARY.md).
+[`docs/architecture.md`](architecture.md) · [`docs/KNOWN_ISSUES.md`](KNOWN_ISSUES.md) ·
+[`GLOSSARY.md`](../GLOSSARY.md).
 
-A `KI-nn` or `RG-nn` citation you cannot resolve from a clone is one of these files, not a missing
-document. Where such an item is load-bearing for a decision, the ADR that cites it states the claim
+A `KI-nn` is in [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md). An `RG-nn` citation you cannot resolve from a
+clone is one of these files, not a missing document. Where such an item is load-bearing for a decision, the ADR that cites it states the claim
 it rests on in full.

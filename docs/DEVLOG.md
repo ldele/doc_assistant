@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 · class: append-only -->
+<!-- status: active · updated: 2026-12-20 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -47,6 +47,25 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-20 — The known issues are public (ADR-074)
+
+**What changed:** `docs/KNOWN_ISSUES.md` is tracked again, at the same path, rewritten for a reader who
+has only the repository. A private library's size, document names and subjects, local paths and one
+network address are out; the original text of each changed section is kept locally. Entries that still
+said "uncommitted" name their commit and release. `tests/unit/repo/test_known_issues.py` fails when a
+tracked file names a `KI-nn` with no entry, or when the file holds a personal path.
+
+**Why:** 372 tracked files name a known issue, and 61 of the 111 issues they name had no full account in
+a clone. Closed issues were already public, and each one risked carrying a private detail when it moved
+to the archive.
+
+**Rejected:** keeping it local; moving the issues to GitHub (the code says `KI-nn`, and a session reads
+the file offline); a generated short list beside a private full file.
+
+**Opens:** eight closed entries still in full move to archive 002 in a separate change. The test cannot
+recognise a document name in a sentence, so a new entry is read before its commit. Older specs and
+baselines still name the file's old place in `.claude/`.
 
 ## 2026-12-19 (5) — A text file is read in the encoding it was saved in
 

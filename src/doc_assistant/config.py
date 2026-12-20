@@ -463,7 +463,7 @@ REVIEWER_EVIDENCE_CHARS = int(os.getenv("REVIEWER_EVIDENCE_CHARS", "1500"))
 # (2026-07-07, KI-7 retirement): marker data now rests on the concept-skeleton's Node
 # A/B stance pass, not the retired open-vocabulary concept graph — see
 # docs/decisions/ADR-005-epistemics-markers-default-off.md (status note: superseded)
-# and .claude/KNOWN_ISSUES.md KI-7 (resolved). `EPISTEMICS_MARKERS_ENABLED=false`
+# and docs/KNOWN_ISSUES.md KI-7 (resolved). `EPISTEMICS_MARKERS_ENABLED=false`
 # still opts out for anyone who wants the byte-identical no-marker path.
 #
 # ⚠ FLIPPED BACK TO **false** 2026-08-03 (KI-33, ADR-040/ADR-041) — the same containment R7 used,

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -18,7 +18,7 @@ happens at 10x".
 | Raw dated measurement runs (append-only, never edited) | [`tests/eval/baselines/`](../tests/eval/baselines/) |
 | The enrichment layer's scale audit (hot paths, tuned constants) | [`archive/local/REVIEW_2026-07-19_scale-robustness.md`](archive/local/REVIEW_2026-07-19_scale-robustness.md) |
 | Why a given design was chosen | [`decisions.md`](decisions.md) (ADR index) |
-| Open weaknesses and measurement debt | `.claude/KNOWN_ISSUES.md` · `.claude/RIGOR_TODO.md` (local-only) |
+| Open weaknesses and measurement debt | [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) · `.claude/RIGOR_TODO.md` (local-only) |
 
 **Three rules for every number below.**
 

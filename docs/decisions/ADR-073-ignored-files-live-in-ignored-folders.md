@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-18 (proposed; point 1 and 2 accepted by the owner, point 2 built, uncommitted) · class: append-only -->
+<!-- status: active · updated: 2026-12-20 (the known issues are public, ADR-074); 2026-12-18 (proposed; point 1 and 2 accepted by the owner, point 2 built, uncommitted) · class: append-only -->
 
 # ADR-073 — What git ignores lives in folders git ignores whole
 
@@ -69,3 +69,8 @@ ignored whole, a new file is private or public by where it is created.
   `tools/conventions/`, and `[paths]` for every working doc. Both are asked of cpc; the rule is
   general enough to belong in cpc's standard, proposed to it the same day.
 - Links from tracked docs to moved private files still dangle in a clone, as ADR-029 accepts.
+
+## Note 2026-12-20
+
+Point 4 is answered for `docs/KNOWN_ISSUES.md`: it is public again rather than moved
+([ADR-074](ADR-074-the-known-issues-are-public.md)). The other files of point 4 are still open.

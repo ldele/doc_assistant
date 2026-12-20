@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 (the backend's modules in packages, ADR-067); 2026-12-19 (the Settings window and its nine pages; opening the library); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (High-level flow: what the SQLite store holds; chunks live only in Chroma); 2026-12-07 (High-level flow: the eight formats the reader takes); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
+<!-- status: active · updated: 2026-12-20 (the extraction cache names a file other than a PDF by its full name, KI-116); 2026-12-19 (the backend's modules in packages, ADR-067); 2026-12-19 (the Settings window and its nine pages; opening the library); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (High-level flow: what the SQLite store holds; chunks live only in Chroma); 2026-12-07 (High-level flow: the eight formats the reader takes); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
 
 # Architecture
 
@@ -300,8 +300,10 @@ the empty reply to a JSON-RPC notification, not a job.)
 
 ## Two-tier caching
 
-1. **Extraction cache** (`data/cache/*.md`): mirrors `data/sources/` structure.
-   Invalidated by file modification time. Skips re-extraction on unchanged files.
+1. **Extraction cache** (`data/cache/*.md`): mirrors `data/sources/` structure. A PDF's entry is
+   `<stem>.md`, any other file's `<name>.md` (`paper.html.md`), so two files with one stem never
+   share an entry (KI-116). Invalidated by file modification time and the extractor's fingerprint.
+   Skips re-extraction on unchanged files.
 2. **Embedding cache** (Chroma `doc_hash` metadata): invalidated by content hash.
    Skips re-embedding when content is unchanged.
 

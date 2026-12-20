@@ -593,6 +593,22 @@ def _extract_year(head: str, *, doi: str | None = None, text: str = "") -> int |
         return None
 
 
+#: A colon a sentence goes on from (``Garcia: the cafe``), and a sentence's closing stop after a
+#: lowercase word of four letters or more (``failed.``). A label's colon is followed by a capital
+#: (``Authors: Ada Quinn``); a name list's stops follow initials or ``et al.`` (KI-115).
+_COLON_THEN_WORD = re.compile(r":\s+(\w+)")
+_WORD_THEN_STOP = re.compile(r"(\w{4,})\.(?=\s|$)")
+
+
+def _has_sentence_mark(text: str) -> bool:
+    """A colon followed by a lowercase word, or a stop closing a lowercase word (KI-115)."""
+    if any(m.group(1)[0].islower() for m in _COLON_THEN_WORD.finditer(text)):
+        return True
+    return any(
+        m.group(1).isalpha() and m.group(1).islower() for m in _WORD_THEN_STOP.finditer(text)
+    )
+
+
 def _reads_as_prose(text: str) -> bool:
     """Does this line read as running text rather than a list of names (KI-89)?
 
@@ -607,7 +623,14 @@ def _reads_as_prose(text: str) -> bool:
     outnumber it and it opens with one. No word list, so no language or corpus is assumed; a
     journal name ("Proceedings of the National Academy of Sciences") has runs of two and is left
     to KI-54.
+
+    A line with a sentence mark (:func:`_has_sentence_mark`) is prose whatever its runs: "Quorvane
+    notes by Miller and Garcia: the cafe at Orleans measured 37 C, and estimates failed." has no
+    run longer than three and passed (KI-115). Measured 2026-12-20: no stored author changes on
+    the 52 public papers, the 32 public format files or the demo set.
     """
+    if _has_sentence_mark(text):
+        return True
     words = _WORD.findall(text)
     lowercase = [w[0].islower() for w in words]
     longest = run = 0

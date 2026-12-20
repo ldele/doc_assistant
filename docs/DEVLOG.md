@@ -48,6 +48,29 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-20 (5) — Each file keeps its own cached text; a sentence is not an author list (KI-116, KI-115)
+
+**What changed:** the extraction cache names every file but a PDF by its full name (`paper.html.md`),
+so `paper.html` and `paper.txt` no longer share an entry. The four readers that rebuilt the path share
+`cache.locate_cache`, and a re-read clears only the file's own entry. An author line with a sentence mark
+(a colon before a lowercase word, a stop after a lowercase word of four letters or more) reads as
+prose. A web page, Markdown, text or RTF document's title or authors stored as the reader before
+2026-12-19 damaged them ("Mller") is replaced by what its text now gives.
+
+**Why:** the installed-build walk of 2026-12-19 gave an HTML file the authors of the text file beside
+it, stored a sentence as the authors, and kept "Mller" after the encoding fix re-read the file.
+
+**Rejected:** the two fixes KI-116 named. A new path for every file re-reads every PDF; a longer path only
+for a shared stem makes a path depend on its neighbours. A word list for sentence marks (`et al.`
+aside): the length rule needs none. Replacing any stored value the new text does not give: a
+catalogue's spelling differs from the text without being wrong.
+
+**Measured:** no field changes on the 52 public papers, the 32 public format files, the demo set or a copy
+of the owner's library, and every stored cache path there comes out the same, so no PDF is re-read.
+
+**Opens:** each non-PDF file is read once more on updating, as KI-112 and the encoding fix already
+ask; the old shared entry stays on disk unused. A UTF-16 file's old values are not repaired this way.
+
 ## 2026-12-20 (4) — ADR-059's acceptance reaches `main`
 
 Written 2026-12-08 on a branch (`8600c63`, `5cffaef`) that was never merged, so `main` still

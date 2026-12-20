@@ -140,6 +140,100 @@ def test_a_library_file_keeps_the_mirror_cache_layout(tmp_path, monkeypatch):
     assert got == tmp_path / "cache" / "a" / "b.md"
 
 
+def test_two_files_with_one_name_and_two_formats_get_two_caches(tmp_path, monkeypatch):
+    """KI-116: `paper.html` and `paper.txt` both wrote `cache/paper.md`, so the last one read won.
+
+    The walk of 2026-12-19 gave an HTML file the authors of the text file beside it. A PDF and any
+    other format, or any two formats, must each get their own entry.
+    """
+    from doc_assistant import config
+    from doc_assistant.ingest.cache import get_cache_path
+    from doc_assistant.ingest.extractors import SUPPORTED_EXTENSIONS
+
+    monkeypatch.setattr(config, "DOCS_PATH", tmp_path / "sources")
+    monkeypatch.setattr(config, "CACHE_PATH", tmp_path / "cache")
+
+    paths = [get_cache_path(tmp_path / "sources" / f"paper{ext}") for ext in SUPPORTED_EXTENSIONS]
+    assert len(set(paths)) == len(SUPPORTED_EXTENSIONS)
+    assert get_cache_path(tmp_path / "sources" / "paper.html").name == "paper.html.md"
+    assert get_cache_path(tmp_path / "sources" / "a" / "paper.txt") == (
+        tmp_path / "cache" / "a" / "paper.txt.md"
+    )
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("paper.pdf", "paper.md"),  # the markdown file's cache is paper.md.md
+        ("notes.md.pdf", "notes.md"),  # a PDF whose name ends like another format's file
+        ("x.html.pdf", "x.html"),
+        ("paper.htm", "paper.html"),
+        ("Paper.PDF", "paper.txt"),
+    ],
+)
+def test_no_two_file_names_share_a_cache_entry(first, second, tmp_path, monkeypatch):
+    from doc_assistant import config
+    from doc_assistant.ingest.cache import get_cache_path
+
+    monkeypatch.setattr(config, "DOCS_PATH", tmp_path / "sources")
+    monkeypatch.setattr(config, "CACHE_PATH", tmp_path / "cache")
+
+    assert get_cache_path(tmp_path / "sources" / first) != get_cache_path(
+        tmp_path / "sources" / second
+    )
+
+
+@pytest.mark.parametrize("name", ["b.pdf", "B.PDF", "smith 2020.v2.pdf", "notes.pdf.pdf"])
+def test_a_pdf_keeps_the_cache_path_it_always_had(name, tmp_path, monkeypatch):
+    """No PDF is re-read for KI-116, except one whose name ends like another format's file."""
+    from doc_assistant import config
+    from doc_assistant.ingest.cache import get_cache_path
+
+    monkeypatch.setattr(config, "DOCS_PATH", tmp_path / "sources")
+    monkeypatch.setattr(config, "CACHE_PATH", tmp_path / "cache")
+
+    got = get_cache_path(tmp_path / "sources" / name)
+    assert got == tmp_path / "cache" / Path(name).with_suffix(".md")
+
+
+def test_a_file_beside_its_namesake_stays_fresh_and_keeps_its_own_text(tmp_path, monkeypatch):
+    """KI-116 end to end: both read, both fresh, each cache holding its own file's text."""
+    from doc_assistant import config
+    from doc_assistant.ingest.cache import get_cache_path, is_cache_fresh, load_or_extract
+
+    monkeypatch.setattr(config, "DOCS_PATH", tmp_path / "sources")
+    monkeypatch.setattr(config, "CACHE_PATH", tmp_path / "cache")
+    (tmp_path / "sources").mkdir()
+    html = tmp_path / "sources" / "fresh.html"
+    txt = tmp_path / "sources" / "fresh.txt"
+    html.write_text("<html><body><p>Words from the web page.</p></body></html>", encoding="utf-8")
+    txt.write_text("Words from the text file.", encoding="utf-8")
+
+    load_or_extract(html)
+    load_or_extract(txt)
+
+    assert "web page" in get_cache_path(html).read_text(encoding="utf-8")
+    assert "text file" in get_cache_path(txt).read_text(encoding="utf-8")
+    assert is_cache_fresh(html, get_cache_path(html))
+    assert is_cache_fresh(txt, get_cache_path(txt))
+
+
+def test_a_stored_path_from_another_computer_never_finds_a_namesakes_text(tmp_path, monkeypatch):
+    """A last step that looked up `<stem>.md` gave `paper.html` the text of `paper.pdf`."""
+    from doc_assistant import config
+    from doc_assistant.ingest.cache import locate_cache
+
+    monkeypatch.setattr(config, "DOCS_PATH", tmp_path / "sources")
+    monkeypatch.setattr(config, "CACHE_PATH", tmp_path / "cache")
+    (tmp_path / "cache").mkdir()
+    (tmp_path / "cache" / "paper.md").write_text("the PDF's text", encoding="utf-8")
+
+    assert locate_cache(None, r"D:\elsewhere\paper.html") is None
+    assert locate_cache(None, r"D:\elsewhere\paper.pdf") == tmp_path / "cache" / "paper.md"
+    (tmp_path / "cache" / "paper.html.md").write_text("the web page", encoding="utf-8")
+    assert locate_cache(None, r"D:\elsewhere\paper.html") == tmp_path / "cache" / "paper.html.md"
+
+
 def test_a_referenced_file_outside_the_library_still_resolves(tmp_path, monkeypatch):
     """AD3b regression guard: this raised ValueError, so a referenced file could not be ingested.
 

@@ -24,7 +24,12 @@ from typing import Any
 import structlog
 
 from doc_assistant import config
-from doc_assistant.ingest.extractors import IngestRefusedError, extract_to_markdown, ingest_refusal
+from doc_assistant.ingest.extractors import (
+    SUPPORTED_EXTENSIONS,
+    IngestRefusedError,
+    extract_to_markdown,
+    ingest_refusal,
+)
 from doc_assistant.ingest.fsutil import atomic_write_text
 
 log = structlog.get_logger(__name__)
@@ -34,14 +39,37 @@ log = structlog.get_logger(__name__)
 #: subdirectory so the referenced half of the cache is inspectable and deletable on its own.
 _REFERENCED_CACHE_DIR = "referenced"
 
+#: The extensions of every format but PDF. A PDF whose stem ends in one of them is named like them.
+_OTHER_FORMATS = frozenset(SUPPORTED_EXTENSIONS - {".pdf"})
+
+
+def _library_cache_name(original: Path) -> str:
+    """The cache file's name for a file in the library folder (KI-116).
+
+    A PDF keeps ``<stem>.md``, the name every cached PDF has had since 2026-06. Any other file is
+    ``<name>.md``, extension included: ``paper.html`` -> ``paper.html.md``. Before 2026-12-20 it
+    was ``paper.md`` too, so ``paper.html`` and ``paper.txt`` in one folder shared a cache entry
+    and the last one read won. A PDF whose stem ends in another format's extension
+    (``x.html.pdf``) takes its full name as well, or it would meet ``x.html``'s entry. The two
+    shapes cannot meet: a plain PDF's stem never ends in another format's extension, and every
+    full name does.
+    """
+    if (
+        original.suffix.lower() == ".pdf"
+        and Path(original.stem).suffix.lower() not in _OTHER_FORMATS
+    ):
+        return f"{original.stem}.md"
+    return f"{original.name}.md"
+
 
 def get_cache_path(original: Path) -> Path:
     """The cached ``.md`` for a source file, wherever that file lives (ADR-046, AD3b).
 
-    A file **under the library folder** keeps the mirror layout it has always had:
-    `data/sources/a/b.pdf` -> `data/cache/a/b.md`. That path is unchanged on purpose — every
-    already-extracted document depends on it, and moving it would silently re-extract the whole
-    corpus.
+    A file **under the library folder** keeps the mirror layout: `data/sources/a/b.pdf` ->
+    `data/cache/a/b.md`. A PDF's path is unchanged on purpose: every cached PDF depends on it, and
+    moving it would re-extract every PDF. Every other format keeps its extension in the name
+    (`a/b.html` -> `a/b.html.md`), so two files with one stem never share an entry (KI-116;
+    `_library_cache_name`).
 
     A **referenced** file lives anywhere on disk, so there is no relative path to mirror. Its
     cache is keyed by a digest of its case-normalised absolute path, which gives the three
@@ -62,7 +90,31 @@ def get_cache_path(original: Path) -> Path:
             usedforsecurity=False,
         ).hexdigest()[:16]
         return config.CACHE_PATH / _REFERENCED_CACHE_DIR / digest / f"{original.stem}.md"
-    return config.CACHE_PATH / relative.with_suffix(".md")
+    return config.CACHE_PATH / relative.parent / _library_cache_name(original)
+
+
+def locate_cache(source_cache: str | None, source_original: str) -> Path | None:
+    """Find a document's cached ``.md`` from its stored paths, or None. Never extracts.
+
+    Tried in order: the stored ``source_cache``; the path ``get_cache_path`` gives the source;
+    then a file of the cache's own name at the top of ``config.CACHE_PATH``, for paths stored on
+    another computer. That last step matches a whole cache name, never a bare stem, which would
+    find a namesake's text (KI-116).
+    """
+    candidates: list[Path] = []
+    if source_cache:
+        candidates.append(Path(source_cache))
+    if source_original:
+        original = Path(source_original)
+        candidates.append(get_cache_path(original))
+        flat = Path(source_original.replace("\\", "/"))
+        candidates.append(config.CACHE_PATH / _library_cache_name(flat))
+    if source_cache:
+        candidates.append(config.CACHE_PATH / Path(source_cache.replace("\\", "/")).name)
+    for path in candidates:
+        if path.exists():
+            return path
+    return None
 
 
 def _fingerprint_path(cached: Path) -> Path:

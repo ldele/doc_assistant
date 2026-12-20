@@ -887,31 +887,10 @@ class KeywordExtractionResult:
 
 def _find_cached_text(source_cache: str | None, source_original: str) -> str | None:
     """Locate a document's cached markdown (mirrors the extract_citations resolver)."""
-    from pathlib import Path
+    from doc_assistant.ingest.cache import locate_cache
 
-    from doc_assistant.config import CACHE_PATH, DOCS_PATH
-
-    if source_cache:
-        p = Path(source_cache)
-        if p.exists():
-            return p.read_text(encoding="utf-8")
-    original = Path(source_original)
-    if original.exists():
-        try:
-            relative = original.relative_to(DOCS_PATH)
-            derived = CACHE_PATH / relative.with_suffix(".md")
-            if derived.exists():
-                return derived.read_text(encoding="utf-8")
-        except ValueError:
-            pass
-    for candidate_path in (source_cache, source_original):
-        if not candidate_path:
-            continue
-        stem = Path(candidate_path.replace("\\", "/")).stem
-        derived = CACHE_PATH / f"{stem}.md"
-        if derived.exists():
-            return derived.read_text(encoding="utf-8")
-    return None
+    path = locate_cache(source_cache, source_original)
+    return path.read_text(encoding="utf-8") if path else None
 
 
 def load_document_texts(

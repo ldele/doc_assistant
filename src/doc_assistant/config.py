@@ -270,6 +270,14 @@ if RERANK_CANDIDATE_CAP < 2 * CANDIDATE_K:
         f"({2 * CANDIDATE_K}) or it would truncate the single-query default path"
     )
 
+# How many passages the cross-encoder scores in one group on the processor. Each group is padded
+# to its longest passage, so one long passage slows its whole group, and smaller groups waste
+# less. Measured 2026-12-20 (docs/performance.md, the reranker group size): 8 took 0.89 s per
+# question against 1.13 s at the library's default of 32, median over 12 questions x 3 passes,
+# same order in all 36, scores equal to 7e-7. A graphics card keeps the library's default.
+# Not a retrieval setting: it changes how the scores are computed, not what is ranked.
+RERANK_CPU_BATCH = 8
+
 # Hybrid-retrieval ensemble weight on the BM25 (sparse) arm; the vector (dense)
 # arm gets the complement (1 - BM25_WEIGHT), so the two always sum to 1.0. LOCKED
 # at 0.4 (vector 0.6) but "vibes-locked" — the split was never measured

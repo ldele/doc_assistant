@@ -48,6 +48,23 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-20 (8) — The reranker scores 8 passages at a time on the processor
+
+**What changed:** on the processor, `retrieve_with_scores` passes `batch_size=RERANK_CPU_BATCH` (8,
+`config.py`) to the cross-encoder; on a graphics card it keeps the library's 32. `_on_processor` reads
+the model's `device`, so the tests' fakes, which have none, are called as before. One test per device.
+
+**Why:** each group is padded to its longest passage, so one long passage slowed its whole group (the
+tail of (7)). Through the whole search, 12 questions, 3 passes a size, interleaved: 1.22 s at the
+median against 1.42 s, a pass in 14.8 s against 18.9 s. Same passages, same order, in every pass;
+scores within 3e-7 (`docs/performance.md`, per turn).
+
+**Rejected:** 8 on the graphics card too: one run favoured it (0.32 s against 0.44 s), but the card was
+busy with another program. 4 at a time: no faster than 8 (0.91 s against 0.89 s for the scoring).
+Sorting the passages by length before scoring would cut the padding too: not tried, 8 needs no reorder.
+
+**Opens:** a clean graphics card run decides whether 8 goes there as well.
+
 ## 2026-12-20 (7) — The search model loads while the question is typed
 
 **What changed:** when the question box goes from empty to not empty, the window sends

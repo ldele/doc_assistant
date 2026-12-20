@@ -388,3 +388,36 @@ def test_trace_records_the_fused_order_and_changes_nothing(
     assert trace["pre_rerank"] == ["f0.pdf", "f1.pdf", "f2.pdf"]
     assert [d.metadata["filename"] for d, _ in traced] == ["f2.pdf", "f1.pdf", "f0.pdf"]
     assert [(d.page_content, s) for d, s in traced] == [(d.page_content, s) for d, s in plain]
+
+
+# ---- the reranker's group size: 8 on the processor, the library's default elsewhere ----------
+
+
+class _DeviceReranker:
+    """Records how `predict` was called; `device` is what the cross-encoder reports."""
+
+    def __init__(self, device_type: str) -> None:
+        self.device = type("Device", (), {"type": device_type})()
+        self.kwargs: list[dict[str, object]] = []
+
+    def predict(self, pairs: list, **kwargs: object) -> list[float]:
+        self.kwargs.append(kwargs)
+        return [1.0 - i / 100 for i in range(len(pairs))]
+
+
+@pytest.mark.parametrize(("device_type", "expected"), [("cpu", {"batch_size": 8}), ("cuda", {})])
+def test_reranker_scores_in_small_groups_only_on_the_processor(
+    monkeypatch: pytest.MonkeyPatch, device_type: str, expected: dict[str, object]
+) -> None:
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_MULTI_QUERY", False)
+    monkeypatch.setattr("doc_assistant.answer.pipeline.USE_PARENT_CHILD", False)
+    rag = _bare_pipeline()
+    docs = _docs_for("a", 3)
+    rag.ensemble = RunnableLambda(lambda _q: docs)
+    reranker = _DeviceReranker(device_type)
+    rag.reranker = reranker
+
+    out = rag.retrieve_with_scores("q", top_k=5)
+
+    assert reranker.kwargs == [expected]
+    assert [doc.page_content for doc, _ in out] == [d.page_content for d in docs]

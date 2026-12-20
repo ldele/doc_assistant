@@ -35,6 +35,7 @@ from doc_assistant.config import (
     OLLAMA_HOST,
     PC_CHROMA_PATH,
     RERANK_CANDIDATE_CAP,
+    RERANK_CPU_BATCH,
     TOP_K,
     USE_MULTI_QUERY,
     USE_PARENT_CHILD,
@@ -216,6 +217,15 @@ class SparseRetriever(BaseRetriever):
 
     def _get_relevant_documents(self, query: str, *, run_manager: Any = None) -> list[Document]:
         return self.index.search(query, self.k, scope=self.scope)
+
+
+def _on_processor(model: object) -> bool:
+    """True when the cross-encoder runs on the processor, where small groups score faster.
+
+    A stand-in with no ``device`` (the tests' fakes) counts as not on the processor, so it is
+    called exactly as before.
+    """
+    return getattr(getattr(model, "device", None), "type", None) == "cpu"
 
 
 class RAGPipeline:
@@ -773,7 +783,10 @@ class RAGPipeline:
         # is what surfaced it — the eager attribute had been inferred as untyped, so this call site
         # was never checked at all. Runtime shape is unchanged.
         pairs = [[query, self._rerank_text(doc)] for doc in all_candidates]
-        scores = self.reranker.predict(pairs)  # type: ignore[arg-type]
+        if _on_processor(self.reranker):
+            scores = self.reranker.predict(pairs, batch_size=RERANK_CPU_BATCH)  # type: ignore[arg-type]
+        else:
+            scores = self.reranker.predict(pairs)  # type: ignore[arg-type]
         ranked: list[tuple[Document, float]] = sorted(
             zip(all_candidates, scores, strict=True),
             key=lambda x: x[1],

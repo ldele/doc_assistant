@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-20 (the reranker scores 8 passages at a time on the processor); 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -106,8 +106,14 @@ for other work, so the absolute times move by up to a factor of two between runs
 scoring and 0.2 s both searches. Scoring is slowed by padding: passages are scored 32 at a time, each
 padded to the longest of its batch, and one passage of 280 tokens among passages of about 100 doubles
 the time. Scoring 8 at a time takes 0.89 s instead of 1.13 s at the median (12 questions, 3 passes
-each); the order of the passages was the same in all 36, the scores differing by 7e-7 at most. **Not
-changed**: the scores are recorded with each answer.
+each); the order of the passages was the same in all 36, the scores differing by 7e-7 at most.
+
+**Changed the same day: 8 at a time on the processor** (`RERANK_CPU_BATCH`). Through the whole search
+(`retrieve_with_scores`), the same 12 questions, 3 passes a size, interleaved, in one engine: **1.22 s**
+at the median against 1.42 s at 32, a pass of the 12 in 14.8 s against 18.9 s. The same passages came
+back in the same order in every pass; the recorded scores move by 3e-7 at most. A graphics card keeps
+the library's 32: one run there also favoured 8 (0.32 s against 0.44 s for the scoring, same order in
+all 36), but the card was busy with another program, so it is not changed on that evidence.
 
 ### Ingest (per document)
 
@@ -507,6 +513,7 @@ money only. That distinction is what decides whether a knob is safe to expose (�
 | Knob | Default | Trades | Changeable today | Output-neutral |
 |---|---|---|---|---|
 | torch extra (`cu130` / `cpu`) | per machine | ~3x query, ~8x embed | install time (`uv sync --extra …`) | yes (numerically near-identical, not bit-identical) |
+| `RERANK_CPU_BATCH` | 8 (the processor only; a graphics card keeps 32) | about a fifth of each search on the processor vs nothing found | **not exposed** (constant in `config.py`) | **yes** (same order; scores move in the 7th decimal) |
 | reranker laziness | lazy, loaded when a question is begun | 4.4 s launch vs ~5 s for a first question typed at once | **not exposed** (hardcoded) | **yes** |
 | `_SCOPED_ENSEMBLE_CACHE_SIZE` | 4 | folder-switch latency vs RAM | **not exposed** (structural constant) | **yes** |
 | `MARKER_MAX_WORKERS` | 2 | table-extraction throughput vs CPU/RAM | env var | yes |

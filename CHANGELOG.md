@@ -28,6 +28,8 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **The first question after opening the app is answered sooner.** The model that ranks passages now
   loads while you type, not after you press Enter: about 3 seconds less to wait, once the question
   takes a few seconds to write. Opening the app takes as long as before.
+- **Searching is about a fifth quicker on a computer without a graphics card.** Passages are scored in
+  smaller groups; the same passages come back in the same order.
 - **The app says what it is doing while an answer is prepared.** A line under your question names each
   step: searching your documents, writing the answer, checking its claims. The documents found are
   listed under it, so there is something to read before the first word.

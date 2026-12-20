@@ -48,6 +48,37 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-20 (4) — ADR-059's acceptance reaches `main`
+
+Written 2026-12-08 on a branch (`8600c63`, `5cffaef`) that was never merged, so `main` still
+called ADR-059 proposed. The two ADR files come over as written, and the index rows by hand.
+ADR-059 gains a dated note, and the index and ROADMAP row 106 say what is built: layers (a)
+and (b), since 2026-12-09, behind a switch. The account of 2026-12-08, as written then:
+
+**What.** ADR-059 (every mention of a concept found in all its forms) is accepted, with the
+knowledge-layer grill's changes in a dated *Acceptance* section. Inflections and extraction damage
+(layers a and b) are built first. A paper's own short forms (layer c) wait for the paper glossary.
+The meaning verdict is one per document by default, uses no model, and can be undone. The view is
+named *Mentions*. ADR-058 stays proposed and held, with a dated note on choice 6. The note gives a
+trial in which five public papers got the same input, the same prompt (`kwscan-v1`) and the same
+checks from six readers: TF-IDF, Opus 5.5, Sonnet 5.5 and Haiku (both as Claude Code subagents),
+`qwen2.5:7b` and `llama3.1:8b`. The decisions index is updated.
+
+**Why.** The owner's direction is that a keyword they choose finds its mentions, and every later
+count rests on that finder. The trial showed that the chosen-keyword path needs no model, and that
+a model only proposes. In the trial, TF-IDF missed a main topic and filled one list with
+reference-list debris. The two local models gave vague terms or none, and llama hit its output cap
+on one paper. Haiku and Sonnet 5.5 read close to Opus.
+
+**Rejected.** Amending ADR-058's choice 6 to a paid model now: five papers is a development set, the
+agreement was measured against Opus's list rather than the owner's labels, and no paid call has
+run. A model for the meaning verdict: the grill chose the document's own keywords and concepts.
+
+**Opens.** Session 1 of the knowledge-layer plan: layer (a) in `concept_skeleton.form_matcher`,
+scored first on the synthetic measuring set (baseline recall 0.63, precision 0.75). Then the
+three-arm measurement for ADR-058 (TF-IDF, Haiku 5.5 through the API, `qwen2.5:7b`) on the 15
+seeded documents, once the owner's labels exist. *Mentions* goes into the GLOSSARY before session 4.
+
 ## 2026-12-20 (3) — The release preflight reads CI
 
 **What changed:** `scripts/release_preflight.py` has a `ci` check, written 2026-12-11 on a branch (`0f11516`)

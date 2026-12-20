@@ -1,8 +1,10 @@
-<!-- status: active · updated: 2026-10-24 · class: append-only -->
+<!-- status: active · updated: 2026-12-20 (the 2026-12-08 acceptance below reached `main` from a branch); 2026-12-08 (accepted, with the grill's changes: see Acceptance 2026-12-08); 2026-10-24 · class: append-only -->
 
 # ADR-059 — Every mention of a concept is found in all its forms, and says how it was found
 
-- **Status:** proposed (Claude Code, 2026-10-24). Not accepted, not built. The direction is the
+- **Status:** **accepted** (the owner, 2026-12-08, in the knowledge-layer grill), with the changes
+  in *Acceptance 2026-12-08* at the end, which replace choices 1 and 3 where they differ. Not built.
+  Proposed by Claude Code, 2026-10-24. The direction is the
   user's, 2026-10-24: *"if a user wants to focus on a specific concept or keyword, the system has to
   find reliably all instances of the keyword in all its forms (neuron, neurons, brain cell,
   n euron etc.). More than automatic keyword selection this feature is the most important."* The
@@ -158,3 +160,48 @@ too.
 - ⚠ Precision of the rule layers is unmeasured. The lin2021 case shows the plural rule finding a
   second meaning. That is decision 3's job, and decision 6 measures it.
 - ⚠ The other-words counts (90) mix exact and broad uses. They are proposals until you mark them.
+
+## Acceptance 2026-12-08: accepted, with the grill's changes
+
+The owner accepted this ADR in the knowledge-layer grill on 2026-12-08 (questions Q2, Q2a, Q2e, Q2g
+and Q2i of the decision ledger, `docs/plans/PLAN_knowledge-layer-next.md` §4, local-only). The six
+choices stand, except as follows.
+
+1. **Choice 1, the forms applied without asking.** Layers (a), inflections, and (b), extraction
+   damage, are built now. Layer (c), a document's own short forms, waits for the paper-glossary
+   decision (Q2j): ingest stores each paper's short-form pairs as a fact, and layer (c) reads that
+   table once it exists.
+2. **Choice 2, other words.** Unchanged, with the owner's answers named: *synonym* (it joins the
+   concept's forms), *broader* or *narrower* (a link), or *not this* (a stored rejection, so it is
+   not proposed again). Sources, in order: abbreviation pairs and the family detector's embedding
+   tier first, a model later. The reason, from the owner's own reading: *nerve cell* and *brain
+   cell* turned out narrower than *neuron*, not synonyms, so a silent merge would have been wrong.
+3. **Choice 3, meaning per mention: no model.** One meaning per document by default, and by
+   passage only in a document the owner marks *mixed*, with undo. The default is proposed from the
+   document's own keywords and concepts. Two meanings sharing a document are shown as a weak
+   relation, never counted. Verdicts are stored with undo, and RG-031 measures them on the owner's
+   marks.
+4. **Choice 4, the view.** It is named **Mentions**, and the name goes into the GLOSSARY first
+   (U-001). A wireframe comes before the view. Its doors are the concept panel, Manage keywords and
+   the Library's keyword chip; later, the chat's `#`.
+5. **Choice 5, where it runs.** On request, unchanged. KI-82 is fixed inside the finder, and
+   documents are shown a page at a time.
+6. **Choice 6, the measure.** RG-009 on *neuron*, *RAG* and *Cre*, unchanged, with its limit
+   stated: the private library has no complete hand-labelled truth, so recall is measured on
+   labelled samples there and on the public measuring sets (`local/knowledge-proving/`).
+
+**The model's place, confirmed the same day** (the plan's §7, after a five-paper extraction trial):
+finding a chosen keyword's mentions needs no model and no API key. A model only proposes (choice
+2's later source, and ADR-058's keywords), and nothing proposed counts until the owner marks it.
+
+**Built by** session 1 of the plan: layers (a) and (b), KI-82 and RG-009, each scored first on the
+synthetic measuring set. Its baseline with today's matcher: recall 0.63 (33 of 52 mentions),
+precision 0.75 (33 of 44), the gate failed on all three parts.
+
+## Note 2026-12-20: what is built
+
+The acceptance above reached `main` on 2026-12-20, from a branch. By then layers (a) and (b) were
+built, on 2026-12-09, behind a switch that is off by default: `form_matcher`'s `inflect` and
+`damage` in `knowledge/concept_skeleton.py` (`bd620554`, `43b4f106`). Presence does not use them
+yet, and the finder does not yet pass the synthetic measuring set (FEATURE-018). Layer (c), other
+words, meaning per document, the *Mentions* view and RG-009 are not built.

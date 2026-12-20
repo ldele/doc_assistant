@@ -48,6 +48,25 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-20 (3) — The release preflight reads CI
+
+**What changed:** `scripts/release_preflight.py` has a `ci` check, written 2026-12-11 on a branch (`0f11516`)
+and applied now. It asks `gh` for the runs on the commit being released and takes the newest of each
+workflow. A red run fails the preflight. A run still going, cancelled or skipped, an unpushed commit, a
+`gh` that is missing, signed out or hung, or an answer it cannot read, warns. Added while applying it: a
+green run that skipped jobs warns too, and names the command that runs them all.
+
+**Why:** CI went red at `f1340b9` before 0.8.1 and stayed red for three pushes nobody read; the bug reached
+the release build, where every PDF failed to index on a clean machine. The second half is because CI has run
+only the jobs a push's paths need since 2026-12-18: a docs-only commit on top of a red one is green. `680626a`
+is such a commit, green with no Python, Docker or frontend job run.
+
+**Rejected:** a warning on a red run, since nobody acted on the red run either. Reading the workflow `CI` by
+name only: a second workflow would not be seen. Walking back to the last commit that ran each job: more code
+than one manual run on the release commit, which also audits the dependencies on the day.
+
+**Opens:** a warning still lets the release go on; the runbook says to wait for green.
+
 ## 2026-12-20 (2) — Eight closed issues move to the archive (ADR-074 point 5)
 
 **What changed:** KI-57, 65, 91, 92, 93, 105, 106 and 112 leave `docs/KNOWN_ISSUES.md` for

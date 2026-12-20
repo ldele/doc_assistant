@@ -714,3 +714,231 @@ def test_a_release_with_only_its_own_tag_means_skip(repo: Path) -> None:
     """The first release, run after tagging: there is still nothing to be stale against."""
     _tagged_repo_with_checklists(repo)
     assert preflight.check_checklists_refreshed("1.0.0").status == preflight.SKIP
+
+
+# --- ci: the GitHub Actions state of HEAD (the 0.8.1 incident) -------------------------
+# `gh` is faked in every test: no network, and the answers are the shapes `gh run list --json`
+# printed for the real red run on f1340b9.
+
+SHA = "f1340b9128be68f2cb009b1d0d4dcf6e3628242d"  # pragma: allowlist secret
+
+
+def _gh_answers(
+    monkeypatch: pytest.MonkeyPatch,
+    runs: object = None,
+    *,
+    returncode: int = 0,
+    stdout: str | None = None,
+    stderr: str = "",
+    raises: type[BaseException] | None = None,
+    jobs: object = None,
+) -> list[tuple[str, ...]]:
+    """Make `preflight._gh` answer as told; returns the argument lists it was called with.
+
+    `jobs` is what `gh run view` answers for any run; by default, a run that skipped nothing but
+    the stand-in."""
+    calls: list[tuple[str, ...]] = []
+
+    def fake(*args: str) -> subprocess.CompletedProcess[str]:
+        calls.append(args)
+        if raises is FileNotFoundError:
+            raise FileNotFoundError("gh")
+        if raises is subprocess.TimeoutExpired:
+            raise subprocess.TimeoutExpired(["gh", *args], 60)
+        if args[:2] == ("run", "view"):
+            answer = {"jobs": jobs if jobs is not None else _jobs()}
+            return subprocess.CompletedProcess(["gh", *args], 0, json.dumps(answer), "")
+        out = stdout if stdout is not None else json.dumps(runs if runs is not None else [])
+        return subprocess.CompletedProcess(["gh", *args], returncode, out, stderr)
+
+    monkeypatch.setattr(preflight, "_gh", fake)
+    return calls
+
+
+def _jobs(*skipped: str) -> list[dict[str, str]]:
+    """A run's jobs as `gh run view --json jobs` gives them: a full run skips only the stand-in."""
+    names = ["Changed paths", "Lint / Type / Test / Security", "Docker — Headless API image"]
+    left_out = {*skipped, *([] if skipped else [preflight._CI_STAND_IN])}
+    return [
+        {"name": n, "conclusion": "skipped" if n in left_out else "success"}
+        for n in [*names, preflight._CI_STAND_IN]
+    ]
+
+
+def _ci_run(
+    conclusion: str = "success",
+    status: str = "completed",
+    name: str = "CI",
+    created: str = "2026-12-10T12:15:38Z",
+) -> dict[str, str]:
+    return {
+        "status": status,
+        "conclusion": conclusion if status == "completed" else "",
+        "name": name,
+        "url": f"https://github.com/o/r/actions/runs/{created}",
+        "createdAt": created,
+    }
+
+
+def test_a_red_ci_run_on_head_fails_the_preflight(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The 0.8.1 incident: f1340b9 was red, and nothing on the release path read it."""
+    calls = _gh_answers(monkeypatch, [_ci_run("failure")])
+    check = preflight.check_ci(SHA)
+    assert check.status == preflight.FAIL
+    assert "f1340b9" in check.detail and "CI" in check.detail
+    assert calls == [("run", "list", "--commit", SHA, "--json", preflight._CI_FIELDS)]
+
+
+def test_a_green_ci_run_on_head_passes(monkeypatch: pytest.MonkeyPatch) -> None:
+    _gh_answers(monkeypatch, [_ci_run("success")])
+    assert preflight.check_ci(SHA).status == preflight.OK
+
+
+@pytest.mark.parametrize("conclusion", ["timed_out", "startup_failure"])
+def test_a_run_that_timed_out_or_never_started_is_red(
+    conclusion: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _gh_answers(monkeypatch, [_ci_run(conclusion)])
+    assert preflight.check_ci(SHA).status == preflight.FAIL
+
+
+def test_a_green_rerun_supersedes_the_red_run_before_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The newest run per workflow decides, whatever order gh lists them in."""
+    runs = [
+        _ci_run("success", created="2026-12-10T13:00:00Z"),
+        _ci_run("failure", created="2026-12-10T12:00:00Z"),
+    ]
+    _gh_answers(monkeypatch, runs)
+    assert preflight.check_ci(SHA).status == preflight.OK
+    _gh_answers(monkeypatch, list(reversed(runs)))
+    assert preflight.check_ci(SHA).status == preflight.OK
+
+
+def test_a_red_newer_run_is_not_hidden_by_an_older_green_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _gh_answers(
+        monkeypatch,
+        [
+            _ci_run("success", created="2026-12-10T12:00:00Z"),
+            _ci_run("failure", created="2026-12-10T13:00:00Z"),
+        ],
+    )
+    assert preflight.check_ci(SHA).status == preflight.FAIL
+
+
+def test_one_red_workflow_fails_even_when_another_is_green(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _gh_answers(monkeypatch, [_ci_run("success", name="CI"), _ci_run("failure", name="CodeQL")])
+    check = preflight.check_ci(SHA)
+    assert check.status == preflight.FAIL and "CodeQL" in check.detail
+
+
+@pytest.mark.parametrize("status", ["in_progress", "queued", "waiting"])
+def test_a_run_still_going_warns_and_never_passes(
+    status: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _gh_answers(monkeypatch, [_ci_run(status=status)])
+    check = preflight.check_ci(SHA)
+    assert check.status == preflight.WARN and status in check.detail
+
+
+def test_a_red_workflow_fails_even_while_another_is_still_running(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _gh_answers(
+        monkeypatch, [_ci_run(status="in_progress", name="A"), _ci_run("failure", name="B")]
+    )
+    assert preflight.check_ci(SHA).status == preflight.FAIL
+
+
+@pytest.mark.parametrize("conclusion", ["cancelled", "skipped", "neutral", ""])
+def test_a_finished_run_that_did_not_succeed_is_never_a_pass(
+    conclusion: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _gh_answers(monkeypatch, [_ci_run(conclusion)])
+    assert preflight.check_ci(SHA).status == preflight.WARN
+
+
+def test_an_unpushed_commit_warns(monkeypatch: pytest.MonkeyPatch) -> None:
+    """gh answers an empty list, exit 0, for a commit GitHub has never seen."""
+    _gh_answers(monkeypatch, [])
+    check = preflight.check_ci(SHA)
+    assert check.status == preflight.WARN and "not pushed" in check.detail
+
+
+def test_a_missing_gh_warns_instead_of_crashing(monkeypatch: pytest.MonkeyPatch) -> None:
+    _gh_answers(monkeypatch, raises=FileNotFoundError)
+    check = preflight.check_ci(SHA)
+    assert check.status == preflight.WARN and "not installed" in check.detail
+
+
+def test_a_signed_out_gh_warns_and_says_why(monkeypatch: pytest.MonkeyPatch) -> None:
+    _gh_answers(
+        monkeypatch,
+        returncode=4,
+        stdout="",
+        stderr="To get started with GitHub CLI, please run:  gh auth login\n",
+    )
+    check = preflight.check_ci(SHA)
+    assert check.status == preflight.WARN
+    assert any("gh auth login" in n for n in check.notes)
+
+
+def test_a_hung_gh_warns(monkeypatch: pytest.MonkeyPatch) -> None:
+    _gh_answers(monkeypatch, raises=subprocess.TimeoutExpired)
+    assert preflight.check_ci(SHA).status == preflight.WARN
+
+
+@pytest.mark.parametrize("stdout", ["not json", '{"runs": []}', "[1, 2]"])
+def test_an_unreadable_gh_answer_warns(stdout: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    _gh_answers(monkeypatch, stdout=stdout)
+    assert preflight.check_ci(SHA).status == preflight.WARN
+
+
+def test_a_green_run_that_skipped_jobs_is_not_a_pass(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A docs-only commit is green with the Python job skipped, even on top of a red one."""
+    _gh_answers(monkeypatch, [_ci_run()], jobs=_jobs("Lint / Type / Test / Security"))
+    check = preflight.check_ci(SHA)
+    assert check.status == preflight.WARN and "1 job(s) skipped" in check.detail
+    assert any("Lint / Type / Test / Security" in n for n in check.notes)
+    assert any(preflight._CI_RUN_ALL in n for n in check.notes)
+
+
+@pytest.mark.parametrize("jobs", [[], ["not a job"], [{"name": "no conclusion"}]])
+def test_a_green_run_whose_jobs_cannot_be_read_warns(
+    jobs: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _gh_answers(monkeypatch, [_ci_run()], jobs=jobs)
+    check = preflight.check_ci(SHA)
+    assert check.status == preflight.WARN and "unread" in check.detail
+
+
+def test_the_stand_in_job_and_the_manual_run_exist_in_the_workflow() -> None:
+    """Renaming the job would make every full run warn; dropping the trigger, the advice fail."""
+    text = (preflight.ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert f"name: {preflight._CI_STAND_IN}\n" in text
+    assert "workflow_dispatch:" in text
+
+
+def test_ci_asks_about_head_when_no_commit_is_given(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The commit asked about is the one being released, read from git."""
+    monkeypatch.setattr(
+        preflight, "_run", lambda *args: SHA if args[:2] == ("git", "rev-parse") else ""
+    )
+    calls = _gh_answers(monkeypatch, [_ci_run("success")])
+    preflight.check_ci()
+    assert calls[0][3] == SHA
+
+
+def test_ci_runs_between_tree_clean_and_the_artifact_checks() -> None:
+    """Pinned so a reshuffle of `main` cannot quietly drop the check."""
+    import inspect
+
+    src = inspect.getsource(preflight.main)
+    assert (
+        src.index("check_tree_clean()")
+        < src.index("check_ci()")
+        < src.index("check_artifact_fresh(")
+    )

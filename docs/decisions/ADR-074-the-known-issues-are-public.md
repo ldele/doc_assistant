@@ -93,3 +93,8 @@ point 5 is a separate change.
 
 **What would reverse this:** entries becoming vague because their authors hold back. Then the full
 text goes back to the private file and option 4 applies.
+
+## As built, 2026-12-20
+
+Points 1 to 4 landed in `cb08629`. Point 5 followed the same day: the eight entries are in archive 002,
+word for word, and each row names what is left where something is.

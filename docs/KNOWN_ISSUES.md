@@ -82,73 +82,6 @@ coverage step reads it. A stale map sends new code to the wrong place; a layer b
 **Not part of this issue:** the same check lists functions with no caller; most are FastAPI
 route handlers.
 
-## KI-112 — five formats get a new extraction fingerprint in every process, so their caches never read fresh — FIXED 2026-12-14, committed in `801fb18`, not in a release yet (filed 2026-12-14 by the rerun of ADR-067's fingerprint simulation)
-
-**What happens.** `extraction_fingerprint` gave `.docx`, `.epub`, `.htm`, `.html` and `.odt` a
-different digest in two unchanged runs; `.pdf`, `.md`, `.rtf`, `.txt` and the whole-module one
-were stable. `is_cache_fresh` compares the stored digest with the running process's, so a cached
-document of those five formats reads as *changed* at the next start and is read again
-(`registry._cache_is_fresh`, `load_or_extract`). In 0.8.1 and 0.8.2.
-
-**Cause.** `_DOCX_SKIP`, `_ODT_SKIP` and `_NOTE_ROLES` (`extractors.py`, added with 0.8.1's
-format work) are frozensets of strings. The fingerprint hashed each one's `repr()`, and a set
-of strings iterates in a different order in every process (hash randomisation). `_stable_repr`
-guarded against memory addresses only.
-
-**Measured (2026-12-14, dev venv).** Two fresh processes, hashed inputs diffed for `.docx` and
-`.html`: one line differs in each, the frozenset. **Not verified:** the installed build (whether
-its interpreter randomises hashes was not checked) and what the window shows for such a document.
-
-**Fixed (2026-12-14, committed in `801fb18`).** `_stable_repr` writes a set with its elements sorted, also
-inside a tuple or a list; a value holding no set keeps its text. Under hash seeds 0, 1 and 2 all
-ten digests are equal, and `.pdf`, `.md`, `.rtf`, `.txt` and the whole-module one are the digests
-they were. The five formats' digests change once, so each such document is read once more.
-Tests: `test_a_set_constant_is_hashed_in_sorted_order`,
-`test_two_equal_sets_in_different_orders_hash_alike` (both fail without the fix).
-
-**Must not be undone.** A constant the fingerprint hashes must render the same in every process:
-a new unordered type (a `dict` of sets, a custom container) needs its own branch in `_stable_repr`.
-A two-process test would catch any such case, and was left out for its cost (17 s a process, the
-`ingest` import).
-
-## KI-106 — Settings › General, opened before the engine answers, shows the update switch off and the version unknown — FIXED 2026-12-11, committed in `74874df`, in the 0.8.2 build (filed 2026-12-11 by the owner, on 0.8.1)
-
-**What happens.** General draws at once since KI-93, but its *Updates* part and *Export all
-conversations* read everything from the engine (`/api/updates`, the conversations in
-`library.db`). Until the engine answers, *Check for updates automatically* is drawn **unchecked**
-whatever was saved (`update?.auto_check_enabled ?? false`), the status reads *version unknown
-until the first check* although the window knows its own version, and *Check now* and *Export*
-look ready but fail when pressed.
-
-**Why it matters.** A switch drawn off when it is on is a small lie (ADR-044: never guess a
-state), and buttons that fail on a cause the window already knows read as faults.
-
-**Fixed (2026-12-11, committed in `74874df`; not driven in the installed 0.8.2).** The version comes from the shell (`appVersion`, allowed by
-`core:app:default`); the switch is disabled with *This setting is shown once the engine has
-started*; *Check now* and *Export* are disabled while the engine is **starting** (`shell.status`
-`connecting`), with hover text saying they wait. An engine that went down after starting keeps
-*Check now* pressable, so KI-100's *Couldn't check* still replaces the last verdict. Seen in the
-dev preview before and after the engine came up (2026-12-11); the shell's version shows only in
-the installed window.
-
-## KI-105 — *Open the release page* does nothing in the installed app — FIXED 2026-12-11, committed in `74874df`, in the 0.8.2 build (filed 2026-12-11 by the owner, on 0.8.1)
-
-**What happens.** After *Check now* finds a newer version, the button is a plain
-`<a href={update.release_url} target="_blank">` (`screens/settings/General.svelte:166`). The
-Tauri window opens no new window for it and holds no permission to open an address in the
-browser (`src-tauri/capabilities/default.json`: no shell or opener permission, on purpose since
-KI-73), so the press does nothing. The address itself is right.
-
-**Why no check saw it.** The dev build runs in a browser, where the link opens; the walkthrough's
-update rows check the three states, not the link; it is the only link in the app that leaves it.
-
-**Fixed (2026-12-11, committed in `74874df`; seen in the installed 0.8.2, Windows Sandbox, 2026-12-12).** Not the opener plugin first planned: a command of the app's
-own, `open_release_page` (`src-tauri/src/lib.rs`), opens the address the window sends only when it
-is one of this repository's release pages, and the latest-release page otherwise (`release_page`,
-two Rust tests), through the `open` crate already in the build. No crate and no window permission
-were added. The button calls it (`lib/core/tauri.ts` `openReleasePage`) and, if the browser
-cannot be started, says so with the address.
-
 ## KI-104 — a document's main keywords move when other documents are added, and a third to a half are wrong — OPEN (filed 2026-12-08)
 
 **What happens.** The main keywords stored for each document (`knowledge/keywords.py`
@@ -281,103 +214,6 @@ the gap as it is; the baseline's `qwen-7b-v1` column carries it.
 for a compatible server that states none, the floor of 8,192 tokens, said on the answer. That does
 not reach this cut: Ollama's `/v1` keeps about 2,048 whatever the app fits to, because the request
 still sets no window. Still open, with the same three routes.
-
-## KI-93 — Settings shows nothing until the engine is online, and does not fill when it comes up — FIXED 2026-11-12 in `7b133971`, shipped in 0.8.0 (filed 2026-11-12)
-
-**Resolution (2026-11-12).** The drawer renders its rail and pane at once.
-General and Getting started need no `/api/settings`; the three sections that do say *Waiting for
-the engine*, and the read is made again when `shell.status` turns `ready`, so the open page fills
-in place (DEVLOG 2026-11-12). Checked in the dev preview with the engine cut off in the page and
-let back, and in an installed build on 2026-12-19: *Provider & model* worked before the library had
-opened.
-
-**What happens.** In the installed 0.7.3 the engine takes tens of seconds to start. Settings opened
-in that time showed *Loading…* or *Couldn't load settings: TypeError: Failed to fetch* in place of
-the whole drawer, the appearance switch included, and stayed that way after the engine answered:
-it had to be closed and reopened. Reported from the 0.7.3 walkthrough.
-
-**Cause.** `screens/settings/Settings.svelte` called `getSettings()` once at opening and put the
-rail and every section behind its answer. The library, chat list and graph already show the last
-session while the engine starts (`lib/core/lastSession.ts`); Settings was left out of that.
-
-**Where it sits.** This is the window half of ADR-062 choice 8's third bullet (accepted
-2026-11-12). The engine half, the engine answering first so Provider & model works within
-seconds, is ROADMAP row 100.
-
-**Must not be undone:** the retry tracks `shell.status` only. Tracking `settings` or `loading`
-too makes a read that fails on a running engine loop.
-
-## KI-92 — a worker pool that breaks while jobs are being submitted escapes into ingest, and the test that meets it fakes a frozen build whose children all die — FIXED 2026-11-11 in `2f25d9e7`, shipped in 0.8.0 (filed 2026-11-11)
-
-**Resolution (2026-11-11).** `warm_extraction_cache` guards the whole pool
-block: a failure of the pool itself (a break at `submit`, or a child that cannot start) logs
-`extraction_warmup_pool_failed` and returns, counting every document it did not finish as failed,
-for the serial pass to do. Tests use a stub pool, so nothing races a real child:
-`test_a_pool_that_breaks_while_jobs_are_submitted_is_not_fatal` breaks at the first, second and
-third `submit` (all three failed before the fix), and the frozen-guard test asserts that a pool is
-started, no longer a pool whose children all die. 20 worker tests and 81 ingest integration tests
-pass. Whether CI's Linux runner stays green on it is for the next runs to show.
-
-**What happens.** `tests/unit/ingest/test_ingest_workers.py::test_the_frozen_guard_can_be_lifted_deliberately`
-fails now and then on CI's Linux runner with `BrokenProcessPool` and passes on a re-run: twice so
-far, run 40041172523 on `344b3d6` and run 43070327008 on `a8408c0` (the `v0.7.3` commit, which
-changed only the CHANGELOG; 3,226 passed, 1 failed). Never seen on Windows.
-
-**Cause, measured.** The test sets `sys.frozen = True` in an ordinary interpreter. With that flag,
-`multiprocessing`'s spawn starts each child as `python --multiprocessing-fork …`, an option only a
-frozen entry point's `freeze_support()` understands, so **every child exits at once** (a probe on
-this machine: 10 pools of 2 workers, 30 of 30 jobs broken, 0 run). The test still passes when the
-break reaches `fut.result()`, which `warm_extraction_cache` catches; it fails when the break lands
-first and the next `pool.submit` raises, which nothing catches (CI log: `workers.py:174`, the
-`futures = {pool.submit(...)}` line). Which one comes first is timing, so the test is intermittent.
-
-**Two things wrong.** (1) The product: `warm_extraction_cache` promises that "if it fails
-wholesale, ingest is merely as slow as it was yesterday", but a pool that breaks during submission
-(a child killed for memory, say) raises out of the warm-up into the ingest run. (2) The test cannot
-show what it is named for: no child ever runs, so it asserts only that a pool was asked for.
-
-**Fix direction.** Guard the whole pool block, not only `fut.result()`: a `BrokenProcessPool` at
-submit or later logs `extraction_warmup_worker_died` and returns what was done, leaving the rest
-to the serial pass. A test that breaks the pool at submit deterministically (a stub executor whose
-`submit` raises) and checks the warm-up returns. The frozen-guard test keeps its point (the
-environment variable lifts the guard) without real children: assert the pool is constructed, with
-the executor stubbed, as `test_the_pool_spawns_and_never_forks` already does.
-
-## KI-91 — every release marks every PDF *changed*, because the app's own version is in the PDF extraction fingerprint — FIXED 2026-11-11 in `1966ece1`, shipped in 0.8.0 (filed 2026-11-11)
-
-**Resolution (2026-11-11).** `_extraction_closure` now treats a class written
-in `extractors` as code: `_class_parts` walks its methods (and those of any base written there)
-like the module's functions, hashes its class-level values as constants, and adds only a foreign
-base's package to the module list. `doc_assistant` is out of every fingerprint. Measured: the PDF
-fingerprint moved once (`72f4aab8da6266fa` → `b4d61cccbf2cbc78`) and the eight other formats kept
-theirs; the PDF closure now holds six methods of the three KI-64 classes. Two guard tests in
-`tests/unit/ingest/test_extraction_cache_fingerprint.py`, both failing before the fix: no format moves
-with `doc_assistant.__version__`, and an edit to `_CellTextOfBlocks.__call__` moves `.pdf` and no
-other. The second failure was a hole of its own: an edit to the KI-64 wrappers between releases
-went unseen, hidden only because each release moved the version. The 0.8.0 upgrade still marks
-every PDF *changed*, once; the CHANGELOG says so.
-
-**What happens.** After any upgrade, Settings → Documents lists every PDF as *changed*, and a
-Re-index offers to read them all again, though no PDF extraction changed. Found 2026-11-11 by the
-0.7.2 → 0.7.3 upgrade run in the sandbox: 4 of 5 documents *changed* (the 4 PDFs; the text file
-stayed *ingested*), where the checklist and the 0.7.3 CHANGELOG say nothing is read again. Every
-record came across intact; the documents stay searchable as they are.
-
-**Cause.** `ingest/cache.py::_extraction_closure` maps any class a reached function names to its
-package and hashes that package's version, which is right for an imported library
-(`BeautifulSoup`). The KI-64 ligature fix (2026-10-14) added two classes *defined in*
-`extractors.py`, `_CellTextOfTextPage` and `_CellTextOfBlocks`, referenced from
-`_keep_ligature_letters_in_table_cells`. Their package is `doc_assistant`, so `doc_assistant=<app
-version>` entered the PDF fingerprint: `8a0b69a5c6bf59a0` at v0.7.2 and `72f4aab8da6266fa` at HEAD,
-same interpreter, and the only input that differs is that one module line. So every release since
-0.7.0 has done this; the 0.7.1 → 0.7.2 upgrade expected a re-read anyway (ADR-056), which hid it.
-
-**Fix direction.** A class defined in `extractors` is code, not a dependency: walk its methods
-like the module's functions (their bytecode, the constants and modules they reach) and never add
-`doc_assistant` to the module list; a guard test that the PDF fingerprint does not move with
-`doc_assistant.__version__`, plus one that a change to such a class's method does move it (KI-40
-must not come back). The fix itself moves the PDF fingerprint once more, so the upgrade it ships in
-still marks every PDF *changed*; only later upgrades stop.
 
 ## KI-90 — the installed engine keeps no log, so a one-off engine error cannot be read afterwards — OPEN (filed 2026-11-11)
 
@@ -579,33 +415,6 @@ form and what changed about it are not. Release checklist §4 row 97 asks for bo
 the notice. Found by the 0.7.0 pre-launch check (2026-10-26). **Fix (not built):** carry the changed
 forms in `GraphStaleness` and list them after the concept ("<concept>: added *<form>* (broad)").
 
-## KI-65 — a wiki topic's prompt grows with its size, and a local model silently cuts it: the note then describes the last few papers — RESOLVED 2026-10-18 (found 2026-10-17 measuring RG-018)
-
-**Resolution (2026-10-18):** fixed in `828fddc`, merged by PR 12 (`2925fff`), CI green — DEVLOG
-2026-10-18. The prompt is bounded by `WIKI_CONTEXT_TOKENS` (8,192): a large topic is summarised
-from a fixed hash sample of its members and its note says so ("written from N of M papers");
-Ollama gets `num_ctx` from the model's own context length. Checked live on three models: ~6,300
-tokens sent for the largest topic, no truncation in the server log. **Left:** a topic past the
-sample still leaves papers out; RG-018's coherence re-measure. The body below is the filed report.
-
-**What happens.** `wiki.summarize_cluster` (`src/doc_assistant/knowledge/wiki.py:479`) sends every
-member's title, keywords and two 300-character excerpts in one prompt, about 175 tokens per
-document, with no budget. `llm.OllamaClient` sets no `num_ctx`, so Ollama uses its VRAM-based
-default (4,096 tokens on the machine measured) and drops the front of a longer prompt. Nothing
-reaches the app: the call succeeds and the note is written.
-
-**Measured 2026-10-17** (`tests/eval/baselines/wiki_clustering_2026-10-17.md` §3): the largest topic
-sent 15,245 tokens; Ollama logged `truncating input prompt limit=2050 prompt=15245`, which keeps
-roughly the last dozen documents of the material. The note was titled after one of those and read as
-if the topic were that one paper. A topic past about 20 documents loses material on that model and
-machine.
-
-**Workaround (before the fix):** read the Sources list, not the summary.
-
-**Fix as first proposed:** bound the material per call (sample members, or summarise in stages) and
-pass `num_ctx` from the model's own context length; the shared LLM-budget policy KI-19 asks for
-covers the call count, this is the size of each call.
-
 ## KI-59 — the bibliography cut drops everything after the References heading: about a quarter of what it removes is appendices, methods and late-emitted sections — OPEN (found 2026-10-01 while measuring body-only presence)
 
 **What happens.** `keywords.strip_reference_section` (`src/doc_assistant/knowledge/keywords.py:511-534`)
@@ -716,40 +525,6 @@ by the release's full gate. Fixed by listing the file in `SHIPPED_PATHS` (DEVLOG
 
 **Do not undo:** the `gh run list` line in the keypoint. If `gh` is unavailable offline, the floor
 fails — that is the honest state ("you do not know if `main` is green"), not a bug to suppress.
-
-## KI-57 — a page marker can carry the *previous* page's text, so a page-level jump lands one page early — FIXED 2026-11-28 in `23de7a0a` (ADR-068 point 4), shipped in 0.8.1 (found 2026-09-01 by ROADMAP 18)
-
-**Fixed:** a page byte-identical to the one before it is read again from its text layer. A library's
-caches get it at their next re-read.
-
-**Found by building the source viewer**, which is the first thing in the app to put the cache's
-idea of a page next to the actual page of the PDF. Nothing before it had any reason to compare the
-two.
-
-**What happens.** `extract_pdf_pymupdf` writes `<!-- page:N -->` and then appends
-`pymupdf4llm.to_markdown(pages=[N-1])` (`src/doc_assistant/ingest/extractors.py:97-101`). For a small
-number of pages the appended text is **the previous page's**, byte-identical to the segment before
-it — so the cache contains page N-1 twice and page N not at all, and every consumer that resolves a
-character offset to a page (`ingest.chunking.extract_chunk_metadata`, and now
-`library.source_view.page_for_offset`) reports N for text that is visibly on N-1.
-
-**Measured 2026-09-01, read-only, $0** — cache page segments compared against the PDF's own text
-layer by word overlap. It is rare, and it clusters: in one scanned book every misaligned page was an
-**exact duplicate** of the page before it, which is a mechanism, not a coincidence.
-
-**It is not the text-layer recovery, despite the obvious suspicion.** The scanned book is one of the
-documents `_recover_lost_page` was built for (DEVLOG 2026-08-07), so the recovery path was the first
-hypothesis — but the other documents it recovers are **clean**. Whatever produces the duplicate is in
-`pymupdf4llm.to_markdown(pages=[...])` or in how a page that returns nothing is handled, and it has
-not been isolated.
-
-**What must not be concluded from this.** The marker layout itself is sound: the rule "the last
-marker at or before the offset" is correct; what was occasionally wrong is the *text placed under a
-marker*. Do not "fix" this by changing the offset-to-page rule — that would break nearly every page to
-patch a few.
-
-**Detector:** a page segment byte-identical to the one before it is the cheap, exact signal. It found
-every case in that book with no false positives, and needs no PDF comparison at all.
 
 ## KI-54 — the title picker chooses a bare journal name over the paper's own title — OPEN (filed 2026-08-30; rare, not systemic)
 
@@ -1394,6 +1169,14 @@ Full accounts (symptom, cause, workaround, fix, guard test, pointers) live verba
 split ADR-022 applied to the decisions monolith. Each row keeps the two things that still bite:
 **what the trap was**, and **what now keeps it fixed** (undo that, and the issue returns).
 
+- **KI-112** (found and fixed 2026-12-14 in `801fb18`, not in a release yet) — DOCX, EPUB, HTML and ODT documents read as *changed* at every start, because the extraction fingerprint hashed the `repr()` of a set, whose order differs in every process. `_stable_repr` (`ingest/cache.py`) writes a set with its elements sorted. A constant the fingerprint hashes must render the same in every process: a new unordered type needs its own branch there. `test_a_set_constant_is_hashed_in_sorted_order` guards it. Full account in archive 002.
+- **KI-106** (found and fixed 2026-12-11 in `74874df`, 0.8.2) — before the engine answered, Settings › General drew the update switch off and the version unknown, whatever was saved. The version now comes from the shell, and what needs the engine is disabled and says it waits. Keep *Check now* pressable once an engine that had started goes down, or KI-100 returns. Left: not driven in the installed build. `updates.test.ts` guards the wording. Full account in archive 002.
+- **KI-105** (found and fixed 2026-12-11 in `74874df`, seen fixed in the installed 0.8.2) — *Open the release page* did nothing in the installed app, because the window may not open an address in the browser. The app's own command `open_release_page` (`src-tauri/src/lib.rs`) opens this repository's release pages and nothing else. Do not widen it or add an opener permission; two Rust tests guard which address it opens. Full account in archive 002.
+- **KI-93** (found and fixed 2026-11-12 in `7b133971`, 0.8.0) — Settings stayed on *Loading…* or an error when opened before the engine answered. It now draws at once and reads again when `shell.status` turns `ready`. The retry must track `shell.status` only: tracking `settings` or `loading` too makes a read that fails on a running engine loop. Full account in archive 002.
+- **KI-92** (found and fixed 2026-11-11 in `2f25d9e7`, 0.8.0) — a worker pool that broke while jobs were being submitted raised out of the optional warm-up into the ingest run. `warm_extraction_cache` guards the whole pool block, not only `fut.result()`, and leaves the rest to the serial pass. Tests use a stub pool: a real one under a faked frozen build has children that all die. `test_a_pool_that_breaks_while_jobs_are_submitted_is_not_fatal` guards it. Full account in archive 002.
+- **KI-91** (found and fixed 2026-11-11 in `1966ece1`, 0.8.0) — every release marked every PDF *changed*, because a class defined in `extractors` put the app's own version in the PDF fingerprint. Such a class is now hashed as code. `doc_assistant` must never enter a fingerprint's module list, and an edit to such a class must still move it; two tests in `test_extraction_cache_fingerprint.py` guard both. Full account in archive 002.
+- **KI-65** (found 2026-10-17, fixed 2026-10-18 in `828fddc`) — a large wiki topic's prompt outgrew a local model's window, which cut it without an error, so the note described the last few papers. The prompt is bounded by `WIKI_CONTEXT_TOKENS`, a large topic is summarised from a fixed sample, and its note says how many papers it read. Keep the sample spread over the topic, not a block at either end. Left: a topic past the sample still leaves papers out; RG-018's re-measure. `test_wiki_budget.py` guards it. Full account in archive 002.
+- **KI-57** (found 2026-09-01, fixed 2026-11-28 in `23de7a0a`, 0.8.1) — a page marker could carry the previous page's text, so a jump to a page landed one early. A page byte-identical to the one before is read again from the PDF's text layer (`ingest/reading.py`). Do not change the rule that maps an offset to a page: the marker was right, the text under it was wrong. Why the reader repeats a page is not known. `test_a_page_repeating_the_one_before_is_read_again_from_the_pdf` guards it. Full account in archive 002.
 - **KI-111** (2026-12-12, fixed same day in `a733989` and `07db4aa`, shipped in 0.8.2) — a records answer counts *chunks* differently from the status bar. In full: `docs/archive/KNOWN_ISSUES-resolved-002.md`.
 - **KI-110** (2026-12-12, fixed same day in `d42df6a`, shipped in 0.8.2) — the stored title *PASSAGE RE RANKING WITH BERT* has lost its hyphen. In full: `docs/archive/KNOWN_ISSUES-resolved-002.md`.
 - **KI-109** (2026-12-12, fixed same day in `49df609`, shipped in 0.8.2) — after a run that held only scans, *Re-index* estimates *0.0 s per document*. In full: `docs/archive/KNOWN_ISSUES-resolved-002.md`.

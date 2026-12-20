@@ -48,6 +48,18 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-20 (2) — Eight closed issues move to the archive (ADR-074 point 5)
+
+**What changed:** KI-57, 65, 91, 92, 93, 105, 106 and 112 leave `docs/KNOWN_ISSUES.md` for
+`docs/archive/KNOWN_ISSUES-resolved-002.md`, word for word. Each leaves a row in the index with the trap,
+the fix that must stay and the test that guards it.
+
+**Why:** the public file should show what is still open. All eight fixes are committed.
+
+**Rejected:** moving KI-99 with them: its fix shipped, but an error at start still blanks the window.
+
+**Opens:** KI-65 and KI-106 each keep one unfinished point, named in their rows.
+
 ## 2026-12-20 — The known issues are public (ADR-074)
 
 **What changed:** `docs/KNOWN_ISSUES.md` is tracked again, at the same path, rewritten for a reader who

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-06 (As built: ROADMAP 110 piece (d), one dialog frame, no literal colours, the shared stylesheet; piece (c), hover text on every button and the 50 other titles sorted; piece (b), the roles across the app, the five confirms and two more; piece (a), the fill pair, the tooltip and the checks, with the counts corrected; accepted as proposed: all eight choices; revised while proposed: choices 6 to 8 and three checks that fail, from the user's words of 2026-11-06; 2026-11-05: proposed, the two select bars built to it) · class: append-only -->
+<!-- status: active · updated: 2026-12-20 (Added: the press, and closing without a fade; 2026-11-06: As built: ROADMAP 110 piece (d), one dialog frame, no literal colours, the shared stylesheet; piece (c), hover text on every button and the 50 other titles sorted; piece (b), the roles across the app, the five confirms and two more; piece (a), the fill pair, the tooltip and the checks, with the counts corrected; accepted as proposed: all eight choices; revised while proposed: choices 6 to 8 and three checks that fail, from the user's words of 2026-11-06; 2026-11-05: proposed, the two select bars built to it) · class: append-only -->
 
 # ADR-063 — A button's look says what it does: four action roles, and a delete always asks first
 
@@ -419,3 +419,21 @@ rule; piece (c) or (d) decides each: on the screen, or the tooltip on a focusabl
   button looks check 1 cannot see, the staged bar's *Clear*, and the × in *Manage folders*.
   `.iconbtn` (10 files) looks the same as `btn btn-quiet btn-icon`; moving it is the same kind of
   sweep as the copies and is left with them.
+
+## Added 2026-12-20 — the press, and closing without a fade
+
+The roles above say how a button looks at rest and under the pointer, not while it is held. Measured on
+the built app, four of five controls looked the same held as hovered. The user asked for the review's
+suggestions 2 and 3 to be built, and the second adds to this record:
+
+- **One press for every button.** `app.css` lays `--pressed` (14 % of `--fg`: darker in the light theme,
+  lighter in the dark one) over whatever fill the button has, while it is down. Tabs, tiles and rows are
+  buttons, so the one rule covers them, and no role changes. It carries the only `!important` of the
+  roles, because a component's own `:hover` fill would otherwise win under the pointer.
+- **The exception** is the window's own controls (ADR-065), which draw the platform's press: they set
+  `--pressed` to transparent.
+- **A dialog closes at once.** `shell/Dialog.svelte` keeps its opening fade or slide and drops the
+  closing one, for every shape.
+- **Enforced by** a sixth check in `ui-rules.test.ts`: the rule is in `app.css`, and the only `:active`
+  styles in components are the ones it lists (two resize handles, the graph's hand, the window's
+  controls).

@@ -27,6 +27,7 @@
     conversationsLoaded,
     liveSessionId,
     viewingSessionId,
+    openingSessionId = null,
     onNew,
     onDefaults,
     folders = [],
@@ -44,6 +45,8 @@
     conversationsLoaded: boolean
     liveSessionId: string
     viewingSessionId: string | null
+    /** A chat pressed and still being read: marked at once, before it is on screen. */
+    openingSessionId?: string | null
     onNew: () => void
     /** Opens *New chat defaults* (A8a, W2). */
     onDefaults: () => void
@@ -319,7 +322,7 @@
 
   // The row shown in the main pane: the viewed chat, or the live chat when nothing is being viewed.
   function isActive(sid: string): boolean {
-    return viewingSessionId === null ? sid === liveSessionId : sid === viewingSessionId
+    return sid === (openingSessionId ?? viewingSessionId ?? liveSessionId)
   }
 </script>
 
@@ -858,6 +861,7 @@
     padding-inline: 0.5rem;
   }
   .rowmain {
+    border-radius: 7px; /* the shape of its press (app.css), inside the row's own corner */
     text-align: left;
     font: inherit;
     cursor: pointer;

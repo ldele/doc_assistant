@@ -19,6 +19,13 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **The app keeps your place.** Going back from a document, or to another tab and back, returns the
+  Library to where you had scrolled, for each folder and layout. The document you just read is marked
+  for a moment, and the keyboard is on it. A chat comes back where you left it, and a past chat opens
+  at its latest question instead of at the end of the answer.
+- **A press shows at once.** Every button, tab, tile and row darkens while it is held. A past chat is
+  marked in the list as soon as you press it; the app says so when it is slow to open, and says when
+  it could not be opened, with *Try again*. Settings and the other dialogs close without a fade.
 - **Settings is a window of its own.** It opens over the app instead of sliding out of the side, and
   can be moved and resized. It has nine pages in groups, with *Storage*, *Letter spacing* and
   *Updates* on pages of their own, and a search that finds a setting by what it does.

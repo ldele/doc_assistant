@@ -151,7 +151,7 @@
     resetComposer,
     resetTurnIds,
     setPinned,
-    useChatAutoscroll,
+    useChatScroll,
   } from './lib/chat/chat.svelte'
   import {
     archiveConversation,
@@ -162,6 +162,8 @@
     renameConversation,
     restoreConversations,
   } from './lib/chat/conversations.svelte'
+  import { createOpener, type Opening } from './lib/chat/opener'
+  import { chatKey, forgetPlace } from './lib/shell/places'
   import { tooltip } from './lib/shell/tooltip'
   import {
     closeContinue,
@@ -190,6 +192,18 @@
   let switchAsked = $state<string | null>(pendingLibrarySwitch())
   let viewing = $state<string | null>(null)
   let viewedConvo = $state<ConversationDetail | null>(null)
+  // A past chat pressed and not on screen yet: its row is marked at once, and the chat pane says
+  // when it is slow or could not be read (lib/chat/opener.ts).
+  let opening = $state<Opening | null>(null)
+  const opener = createOpener(getConversation, (o) => (opening = o))
+  const openingChat = $derived(
+    opening && (opening.slow || opening.failed)
+      ? {
+          title: conversations.list.find((c) => c.session_id === opening?.id)?.title ?? '',
+          failed: opening.failed,
+        }
+      : null,
+  )
   // Resume (fresh-context): a reopened past chat the user chose to *continue*. Its chat.turns render
   // read-only above the composer for reference; `chat.sessionId` is switched to it so new chat.turns thread
   // to the same conversation and persist. The in-memory backend session starts fresh (empty
@@ -295,10 +309,9 @@
     shell.sidebarOpen = false
   }
   useGraphHygiene() // intra-domain: a rebuild can drop the selected concept
-  // Chat transcript autoscroll. `viewing` is passed as a getter because it is conversation-view
-  // state owned here, and the effect must re-run when it changes (opening a past chat scrolls
-  // to the bottom too).
-  useChatAutoscroll(() => viewing)
+  // Where the chat transcript stands. Getters, because both are conversation-view state owned here
+  // and the effects must re-run when they change.
+  useChatScroll(() => viewing, () => resumedHistory !== null)
 
   // Taxonomy view (docs/specs/feature-taxonomy-view.md, ADR-028 2b). A dedicated modal that renders
   // the curated field forest + *places* concepts/documents onto it. App owns the data; Taxonomy
@@ -686,6 +699,7 @@
   async function send(): Promise<void> {
     const text = chat.input.trim()
     if (!text || chat.sending) return
+    opener.cancel() // a past chat arriving now would take the new question off the screen
     chat.input = ''
     resetComposer()
     setPinned(true) // chat.sending jumps the reader to their own new turn
@@ -775,6 +789,7 @@
   // chat.overrides (ADR-010) are left as-is: a deliberate sandbox setting, not conversation state.
   function newConversation(): void {
     if (chat.sending) return
+    opener.cancel()
     chat.turns = []
     chat.activeCitation = null
     chat.compareResult = null
@@ -813,6 +828,7 @@
         folder_ids: setup.continueFolders,
         carry: setup.continueCarry,
       })
+      opener.cancel()
       chat.turns = []
       chat.activeCitation = null
       chat.compareResult = null
@@ -850,6 +866,8 @@
     // A8a, open question 1: the chat's memory starts with its own exchanges (fitted by A5),
     // superseding the resume spec's decision 1. A failure leaves the memory empty, as before.
     const sid = viewing
+    opener.cancel()
+    forgetPlace(chatKey(sid)) // continuing starts at the end, not where the reading stopped
     void resumeChat(sid).catch((e) => console.error('resume failed', e))
     resumedHistory = viewedConvo
     setup.live = viewedConvo.setup
@@ -874,20 +892,18 @@
     shell.sidebarOpen = false
     chat.activeCitation = null
     if (sid === chat.sessionId) {
-      viewing = null
-      viewedConvo = null
+      backToCurrent()
       return
     }
-    try {
-      viewedConvo = await getConversation(sid)
-      viewing = sid
-      setPinned(true)
-    } catch (e) {
-      console.error('open conversation failed', e)
-    }
+    const found = await opener.open(sid)
+    if (!found) return
+    chat.activeCitation = null
+    viewedConvo = found
+    viewing = sid
   }
 
   function backToCurrent(): void {
+    opener.cancel()
     viewing = null
     viewedConvo = null
     chat.activeCitation = null
@@ -957,6 +973,7 @@
 
   function openDocument(id: string): void {
     libraryDocId = id
+    library.openedFrom = null // the Library sets it, when a tile was the way in
     shell.sidebarOpen = false
   }
 
@@ -1142,6 +1159,7 @@
     conversationsLoaded={conversations.loaded}
     liveSessionId={chat.sessionId}
     viewingSessionId={viewing}
+    openingSessionId={opening && !opening.failed ? opening.id : null}
     onNew={newConversation}
     onDefaults={() => {
       void loadDefaults(false)
@@ -1325,6 +1343,11 @@
           {viewing}
           {viewedConvo}
           {resumedHistory}
+          {openingChat}
+          onRetryOpening={() => {
+            if (opening) void openConversation(opening.id)
+          }}
+          onDismissOpening={opener.cancel}
           folders={folders.list}
           {libraryCount}
           modes={setup.modes}

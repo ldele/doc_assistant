@@ -5,6 +5,7 @@
 //   3. a literal colour (hex, rgb(), hsl()) appears in a component's styles (tokens live in app.css);
 //   4. a component draws a modal dialog of its own (the frame is shell/Dialog.svelte);
 //   5. a style rule is written word for word in more than one component (shared.css takes it).
+// Plus a sixth, for the press: app.css draws every button held down, so no component draws its own.
 // Plus two with no allow-list: a `<button>` never carries the native `title` (the tooltip replaces
 // it, WCAG 2.2 SC 1.4.13), and an icon-only one has an `aria-label`. Reads the source tree as text;
 // it imports nothing from the app.
@@ -311,6 +312,26 @@ test('5. a rule is written once: copies between components only fall (shared.css
       `goes in shared.css (ADR-063 choice 8). Some copies:\n${sample}`,
   )
   assert.ok(total >= COPIED_RULES.count, `${total} copied rules, listed ${COPIED_RULES.count}: lower COPIED_RULES.count`)
+})
+
+/** Not buttons of the app: what is dragged stays lit (two handles, the graph's hand), and the
+ *  window's own controls draw the platform's press (ADR-065). */
+const OWN_PRESS = [
+  'App.svelte: .resizer:active',
+  'screens/chat/SourcePanel.svelte: .resize-handle:active',
+  'screens/graph/ConceptPanel.svelte: .graph:active',
+  'shell/WindowControls.svelte: .wc-btn:active',
+  'shell/WindowControls.svelte: .wc-close:active',
+]
+
+test('6. a button held down looks pressed, and app.css alone draws it (every button gets it)', () => {
+  const app = readFileSync(join(SRC, 'app.css'), 'utf-8')
+  assert.match(app, /\nbutton:active:not\(:disabled\),[^{]*\{[^}]*var\(--pressed\)/)
+  const own = [...source].flatMap(([f, text]) =>
+    [...styleOf(text).matchAll(/[^\s,{}]*:active\b[^\s,{}]*/g)]
+      .map((m) => `${f}: ${m[0]}`),
+  )
+  assert.deepEqual(own, OWN_PRESS)
 })
 
 test('a <button> never carries the native title (the tooltip replaces it)', () => {

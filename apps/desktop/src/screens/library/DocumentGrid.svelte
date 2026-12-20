@@ -21,6 +21,7 @@
     keywordsOf = (d) => d.keywords,
     selectMode = false,
     selectedIds = [],
+    returnedId = null,
     onPick,
     onOpenDocument,
   }: {
@@ -36,6 +37,8 @@
     // family renders as its single canonical chip. Defaults to the raw list, which is what keeps
     // the no-families path byte-identical — App passes `familyUnitsOf(familyCanonicalMap(...))`.
     keywordsOf?: (d: LibraryDocument) => string[]
+    /** The document just read: its tile is marked for a moment. */
+    returnedId?: string | null
     /** A click that selects: `shift` asks for the range from the last pick (`selection.ts`). */
     onPick: (id: string, shift: boolean) => void
     onOpenDocument: (id: string) => void
@@ -137,6 +140,8 @@
         <button
           class="tilebody"
           class:selected={isSel}
+          class:returned={returnedId === d.id}
+          data-doc={d.id}
           onmousedown={noTextSelect}
           onclick={(e) => onBodyClick(d.id, e)}
           type="button"
@@ -198,6 +203,8 @@
         <button
           class="rowbody"
           class:selected={isSel}
+          class:returned={returnedId === d.id}
+          data-doc={d.id}
           class:selmode={selectMode}
           onmousedown={noTextSelect}
           onclick={(e) => onBodyClick(d.id, e)}
@@ -301,6 +308,26 @@
   .rowbody.selected {
     border-color: var(--accent);
     box-shadow: 0 0 0 1px var(--accent);
+  }
+  /* The document just read, on the way back to its list. An outline, so nothing moves, and inside
+     the tile, because the list clips what passes its edge; it fades on its own, and with reduced motion it stays until the mark is taken away. */
+  .returned {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    animation: fade-mark 1.6s ease-in forwards;
+  }
+  @keyframes fade-mark {
+    60% {
+      outline-color: var(--accent);
+    }
+    to {
+      outline-color: transparent;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .returned {
+      animation: none;
+    }
   }
   .selbox {
     display: inline-flex;

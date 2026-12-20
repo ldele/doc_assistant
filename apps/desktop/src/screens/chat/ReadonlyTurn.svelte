@@ -55,7 +55,7 @@
   }
 </script>
 
-<div class="turn">
+<div class="turn" data-exchange>
   <div class="you">
     <span class="who">You</span>
     <p>{question}</p>

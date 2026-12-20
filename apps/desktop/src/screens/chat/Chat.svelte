@@ -36,6 +36,10 @@
     viewing: string | null
     viewedConvo: ConversationDetail | null
     resumedHistory: ConversationDetail | null
+    /** A past chat that is slow to open, or could not be: the chat on screen stays until then. */
+    openingChat: { title: string; failed: boolean } | null
+    onRetryOpening: () => void
+    onDismissOpening: () => void
     folders: LibraryFolder[]
     libraryCount: number
     modes: ChatMode[]
@@ -64,7 +68,7 @@
     onOpenRecord: (kind: 'document' | 'folder' | 'concept', id: string) => void
   }
   let {
-    viewing, viewedConvo, resumedHistory, folders, libraryCount, modes,
+    viewing, viewedConvo, resumedHistory, openingChat, onRetryOpening, onDismissOpening, folders, libraryCount, modes,
     startModeId = $bindable(), startFolders = $bindable(), startNotice, savedNote,
     liveSetup, carried,
     hasRetrievalOverride,
@@ -92,6 +96,19 @@
   // panel uses so the two surfaces can never disagree about what is left.
   const setupSteps = $derived(outstandingSteps(shell.setup))
 </script>
+
+{#if openingChat}
+  {@const name = openingChat.title ? `“${openingChat.title}”` : 'this chat'}
+  <p class="opening" class:failed={openingChat.failed} role="status">
+    {#if openingChat.failed}
+      <span class="openingtext">Could not open {name}</span>
+      <button class="btn" onclick={onRetryOpening} type="button" use:tooltip={'Open this chat again'}>Try again</button>
+      <button class="btn btn-quiet btn-icon" onclick={onDismissOpening} type="button" aria-label="Dismiss" use:tooltip={'Put this message away'}><Icon name="x" size={14} /></button>
+    {:else}
+      <span class="openingtext">Opening {name}…</span>
+    {/if}
+  </p>
+{/if}
 
 <section class="conversation" bind:this={chat.convoEl} onscroll={onConvoScroll}>
   {#if viewing && viewedConvo}
@@ -329,6 +346,32 @@
     cursor: pointer;
     padding: 0;
     text-decoration: underline;
+  }
+  /* A past chat on its way, or one that could not be read. */
+  .opening {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-2) var(--space-3);
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--fg-2);
+    font-size: var(--text-sm);
+  }
+  .opening.failed {
+    border-color: var(--warn-border);
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+  }
+  .openingtext {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   /* Resume banner: tinted with the accent so "continuing" reads distinct from "viewing". */
   .readonly-note.resumed {

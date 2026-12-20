@@ -48,6 +48,46 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-20 (4) — The Library and the chats keep the reader's place
+
+**What changed:** `lib/shell/places.ts` remembers, for the session, how far each list was scrolled: one
+Library folder in one layout and order, or one chat. `use:keepPlace` puts a list back there, and waits
+for content that arrives late (the Summary). On the way back from a document, `Library.svelte` moves the
+focus to the tile it was opened from and marks it for 1.6 s; the focus stays put when the reader pressed
+the top bar or the folder list. A past chat opens at its latest question, or at the very top when it has
+one. The live chat still follows a streaming answer, and no longer scrolls a past chat that is on screen
+meanwhile. The start screen is read from its top: the old autoscroll opened it part-way down in a small
+window.
+
+**Why:** a tab change takes the whole screen down, so every list came back at its top, with the focus on
+nothing (interface review, 2026-12-20). Checked in the built app with a script, over the demo library
+(28 public papers) and 2,000 made-up documents, at 1400, 640 and 375 px, light and dark: each list came
+back to the pixel (571 px in the grid, 131 px in a chat; both were 0 before).
+
+**Rejected:** keeping all three screens mounted and hiding two, which keeps every place for free but
+leaves their effects and, on a large library, thousands of tiles alive. Saving places across launches: a
+fresh start begins at the top, as with the open Chunks block.
+
+**Opens:** a document's own page still opens at its top. ROADMAP 105 can take it.
+
+## 2026-12-20 (3) — Every press answers at once (ADR-063, note of the day)
+
+**What changed:** one rule in `app.css` tints every button while it is held (`--pressed`), so tabs, tiles
+and rows have it too; a sixth check in `ui-rules.test.ts` keeps components from drawing their own. A past
+chat's row is marked on the press. A line appears when the chat takes over 150 ms, and a failure is
+shown with *Try again*; it used to reach only the developer console. When two chats are pressed in a
+row, the last one wins: the slower answer used to (`lib/chat/opener.ts`). Dialogs close at once.
+
+**Why:** four of five controls looked the same held as hovered, a slow chat showed nothing until it was
+loaded, and closing Settings took 164 ms. Now all the controls tried differ while held (9 kinds, both
+themes), the row is marked within 7 ms with 300 ms added to the request, and Settings is gone in 1 to
+4 ms.
+
+**Rejected:** a pressed look per role (`.btn-primary:active` and so on): most rows and tiles are plain
+buttons with no role, and each would need its own rule.
+
+**Opens:** nothing.
+
 ## 2026-12-20 (2) — Eight closed issues move to the archive (ADR-074 point 5)
 
 **What changed:** KI-57, 65, 91, 92, 93, 105, 106 and 112 leave `docs/KNOWN_ISSUES.md` for

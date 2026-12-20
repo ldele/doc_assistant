@@ -28,6 +28,10 @@ export const library = $state({
    *  component leaves the loading line up forever (svelte-check catches exactly this). */
   loaded: false,
 
+  /** The tile the open document was opened from, and the list it is in (`libraryKey`), so going
+   *  back ends on it. `null` when it was opened from a chat, the search or a link. */
+  openedFrom: null as { id: string; list: string } | null,
+
   /** *Edit metadata* (ADR-013): the document it edits; `null` while closed. */
   editingId: null as string | null,
   /** *Delete this document?* (ADR-014, ADR-046): the document it asks about, and whether the

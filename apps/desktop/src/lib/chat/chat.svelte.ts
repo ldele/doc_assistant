@@ -11,6 +11,7 @@
 // `chat.taEl?.focus()`. Keeping them module-level is what let the pane be extracted at all.
 
 import type { CompareResult, RagOverrides, TurnResult } from '../core/types'
+import { END, chatKey, openingPlace, placeOf, rememberPlace } from '../shell/places'
 
 export interface TurnState {
   id: number
@@ -72,11 +73,22 @@ export function setPinned(v: boolean): void {
   pinned = v
 }
 
+/** The chat on screen, as `places.ts` keys it, and whether it is a past one. Set by the hook. */
+let shownKey = ''
+let shownPast = false
+
 // A reader who has scrolled up to re-read is no longer pinned; snap back on once they return to
-// the bottom (small slack so it engages just before the exact edge).
+// the bottom (small slack so it engages just before the exact edge). Either way the place is
+// remembered, for the next time this chat is on screen.
 export function onConvoScroll(): void {
-  if (!chat.convoEl) return
-  pinned = chat.convoEl.scrollHeight - chat.convoEl.scrollTop - chat.convoEl.clientHeight < 80
+  const el = chat.convoEl
+  if (!el) return
+  if (shownPast) {
+    rememberPlace(shownKey, el.scrollTop)
+    return
+  }
+  pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+  rememberPlace(shownKey, pinned ? END : el.scrollTop)
 }
 
 // Grow the composer with its content up to a cap, then let it scroll. Reset to the base height
@@ -90,19 +102,42 @@ export function resetComposer(): void {
   if (chat.taEl) chat.taEl.style.height = 'auto'
 }
 
-// Keep the newest content in view as tokens stream in / a turn is added / a chat is opened — but
-// only when the reader is pinned to the bottom.
+/** Put a chat that just came on screen where the reader left it. */
+function openAtPlace(el: HTMLElement, past: boolean): void {
+  const left = placeOf(shownKey)
+  if (past) {
+    const top = el.getBoundingClientRect().top - el.scrollTop
+    const turns = [...el.querySelectorAll('[data-exchange]')]
+    el.scrollTop = left ?? openingPlace(turns.map((t) => t.getBoundingClientRect().top - top))
+  } else if (left !== null && left !== END) {
+    pinned = false
+    el.scrollTop = left
+  }
+}
+
+// Where the transcript stands: each chat opens where the reader left it, a past chat not yet read
+// this session opens at its latest question, and the live chat keeps the newest content in view as
+// tokens stream in or a turn is added, but only while the reader is pinned to the bottom.
 //
-// `viewing` is passed as a getter, not a value: it is conversation-view state owned by App, and
-// the effect must re-run when it changes (opening a past chat scrolls to the bottom too). Called
-// once from App's script — `$effect` needs an active effect context and cannot run at module top
-// level.
-export function useChatAutoscroll(viewing: () => string | null): void {
+// The arguments are getters, not values: both are conversation-view state owned by App, and the
+// effects must re-run when they change. `continuing` is true when the live chat shows a past one's
+// exchanges above it; without them or a turn of its own, the pane holds the start screen, which is
+// read from the top. Called once from App's script: `$effect` needs an active effect context and
+// cannot run at module top level.
+export function useChatScroll(viewing: () => string | null, continuing: () => boolean): void {
+  $effect(() => {
+    const el = chat.convoEl
+    const past = viewing()
+    shownKey = chatKey(past ?? chat.sessionId)
+    shownPast = past !== null
+    if (el) openAtPlace(el, shownPast)
+  })
   $effect(() => {
     const last = chat.turns[chat.turns.length - 1]
     void last?.answer
-    void chat.turns.length
-    void viewing()
-    if (pinned && chat.convoEl) chat.convoEl.scrollTop = chat.convoEl.scrollHeight
+    const started = chat.turns.length > 0 || continuing()
+    if (started && viewing() === null && pinned && chat.convoEl) {
+      chat.convoEl.scrollTop = chat.convoEl.scrollHeight
+    }
   })
 }

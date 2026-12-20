@@ -88,6 +88,8 @@
     typeof window === 'undefined' ||
     !window.matchMedia ||
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Only the opening moves. Closing is at once: the reader has finished with the dialog, and a fade
+  // kept the screen behind it out of reach for 150 ms more.
   const duration = $derived(!motion || shape === 'card' ? 0 : shape === 'side' ? 180 : 150)
 
   function enter(node: Element): ReturnType<typeof fly> {
@@ -174,7 +176,7 @@
   style:z-index={layer}
   onclick={() => !locked && onClose()}
   role="presentation"
-  transition:fade={{ duration }}
+  in:fade={{ duration }}
 ></div>
 
 <div
@@ -199,7 +201,7 @@
   tabindex="-1"
   bind:this={frame}
   onkeydown={onFrameKey}
-  transition:enter
+  in:enter
 >
   {#if shape === 'window'}
     <!-- Moving it is a pointer's convenience: it opens in the middle, whole and usable, so no key

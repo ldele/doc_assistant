@@ -102,6 +102,10 @@
   --graph-edge: color-mix(in srgb, var(--fg) 18%, transparent);
   --graph-node-stroke: color-mix(in srgb, var(--fg) 32%, transparent);
 
+  /* Laid over a button while it is held down. The same trick: darker in the light theme, lighter in
+     the dark one. */
+  --pressed: color-mix(in srgb, var(--fg) 14%, transparent);
+
   /* Scrollbars, same color-mix trick — one declaration, both themes. Until 2026-08-05 the app
      shipped no scrollbar styling at all, so every scrolling pane drew the raw OS bar: a bright
      grey slab against the dark reading surface, the loudest thing on the page next to prose that
@@ -301,6 +305,16 @@
 
 body {
   margin: 0;
+}
+
+/* Every button answers the press itself, the moment it is down: tabs, tiles and rows are buttons
+   too, so this one rule covers them (ADR-063, the note of 2026-12-20). A tint is laid over whatever
+   fill the button has, so no component writes a pressed look of its own. `!important` because a
+   component's own `:hover` background would otherwise win while the pointer is down. */
+button:active:not(:disabled),
+a.btn:active,
+summary:active {
+  background-image: linear-gradient(var(--pressed), var(--pressed)) !important;
 }
 
 /* Action roles (ADR-063, GLOSSARY U-003). A button's look says what kind of thing it does, the

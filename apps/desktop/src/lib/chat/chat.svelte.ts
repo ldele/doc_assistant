@@ -29,6 +29,9 @@ export const chat = $state({
   sending: false,
   /** Enter was pressed meanwhile: say that the draft is kept and when it can go. */
   held: false,
+  /** Sent before the engine could answer (the library still opening): the question stays in the
+   *  box and goes by itself once the engine is ready (App's `useWaitingQuestion`, lib/chat/waiting.ts). */
+  waiting: false,
 
   /** ADR-010: the RAG-sandbox overrides for this app session. In-memory only — a fresh launch
    *  always starts from {} (locked defaults), never persisted to disk. */

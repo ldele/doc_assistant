@@ -167,6 +167,7 @@
   } from './lib/chat/conversations.svelte'
   import { createOpener, type Opening } from './lib/chat/opener'
   import { readStep } from './lib/chat/steps'
+  import { sendsNow } from './lib/chat/waiting'
   import { chatKey, forgetPlace } from './lib/shell/places'
   import { tooltip } from './lib/shell/tooltip'
   import {
@@ -744,6 +745,12 @@
       chat.held = true
       return
     }
+    // The engine cannot take it yet: keep it, say so, and send it when it can (the effect below).
+    if (shell.status !== 'ready') {
+      chat.waiting = true
+      return
+    }
+    chat.waiting = false
     opener.cancel() // a past chat arriving now would take the new question off the screen
     chat.input = ''
     resetComposer()
@@ -756,6 +763,13 @@
     running = run
     chat.taEl?.focus() // the next question can be written meanwhile
   }
+
+  // A question sent before the library was open goes once it is; emptying the box withdraws it.
+  $effect(() => {
+    if (!chat.waiting) return
+    if (chat.input.trim() === '') chat.waiting = false
+    else if (sendsNow(chat.waiting, shell.status, chat.input, chat.sending)) untrack(send)
+  })
 
   async function answer(run: Run, text: string, before: Promise<void>): Promise<void> {
     const { turn, sid } = run

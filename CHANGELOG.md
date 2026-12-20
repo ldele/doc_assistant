@@ -50,7 +50,8 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **You can set up a model while the library is still opening.** The engine now answers within a few
   seconds of launch; *Provider & model* and *Updates* work at once, and the rest fills in when the
   library is open. A library that cannot be opened no longer stops the engine: the app says why, and
-  *Open another library…* still works.
+  *Open another library…* still works. A question sent before the library is open stays in the box,
+  says so, and is sent by itself once it is open.
 - **More documents get their DOI, year and authors when indexed.** The DOI is also read from the foot
   of the first page or a line repeated across pages, a version-of-record date gives the year, and a
   paper's own citation settles who its authors are. **On updating:** a blank is filled by

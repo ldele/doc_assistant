@@ -2,7 +2,7 @@
 // Pairs with apps/api/routers/chat.py and apps/api/models/chat.py; see
 // docs/architecture.md, section "apps/ — the domain spine".
 
-import { API_BASE, apiFetch } from './_base'
+import { API_BASE, apiFetch, errorDetail } from './_base'
 import type {
   Decision,
   RagOverrides,
@@ -40,7 +40,9 @@ export async function* streamChat(
     }),
     signal,
   })
-  if (!r.ok || !r.body) throw new Error(`chat failed: ${r.status}`)
+  // A refused turn says the engine's reason ("Your library is still opening."), not its code.
+  if (!r.ok) throw new Error(await errorDetail(r, 'chat'))
+  if (!r.body) throw new Error(`chat failed: ${r.status}`)
 
   const reader = r.body.getReader()
   const decoder = new TextDecoder()

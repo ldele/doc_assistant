@@ -21,6 +21,7 @@
   import ChatLine from './ChatLine.svelte'
   import { autogrow, chat, onConvoScroll } from '../../lib/chat/chat.svelte'
   import { canStop } from '../../lib/chat/turn'
+  import { waitingNote } from '../../lib/chat/waiting'
   import { shell } from '../../lib/shell/shell.svelte'
   import { outstandingSteps } from '../../lib/settings/setup'
   import type {
@@ -233,6 +234,9 @@
   {/if}
 </section>
 
+{#if chat.waiting && !chat.held && !viewing}
+  <p class="held muted" role="status">{waitingNote(shell.status)}</p>
+{/if}
 {#if chat.held && !viewing}
   <p class="held muted" role="status">
     Your question is kept. Send it when this answer ends{stoppable ? ', or stop the answer first' : ''}.

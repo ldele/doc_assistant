@@ -48,6 +48,24 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-20 (10) — A question sent while the library opens waits for it
+
+**What changed:** `send` keeps the question in the box when the engine is not ready (`chat.waiting`),
+and the box says so (`waitingNote`, `lib/chat/waiting.ts`, tested). An effect in `App.svelte` sends it
+once the status is ready (`sendsNow`); emptying the box withdraws it. A refused turn now shows the
+engine's reason (`errorDetail`), not *chat failed: 503*.
+
+**Why:** since the engine answers before the library is open (2026-12-19 (2)), nothing stopped a question
+in that window, and it failed with a status code (seen while testing (9)). Driven on a restarted engine:
+held with the note, sent 19.8 s later as one `POST /api/chat`, answered; a withdrawn one sent nothing.
+
+**Rejected:** refusing Send until ready: the question is already written, and the user would have to
+watch for the moment (inform, don't block). Sending it again on the 503: the engine says when it is
+ready, so the window waits for that instead of retrying blind.
+
+**Opens:** an engine that stops after it was ready is not noticed by the window: a question then fails
+with the status code the test server gives (500 here).
+
 ## 2026-12-20 (9) — A source opens beside the answer, and its passage ends on a sentence
 
 **What changed:** on a window 1,100 px wide or more, `SourcePanel` (`docked`) is a column in the chat's

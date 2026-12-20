@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (Added: the press, and closing without a fade; 2026-11-06: As built: ROADMAP 110 piece (d), one dialog frame, no literal colours, the shared stylesheet; piece (c), hover text on every button and the 50 other titles sorted; piece (b), the roles across the app, the five confirms and two more; piece (a), the fill pair, the tooltip and the checks, with the counts corrected; accepted as proposed: all eight choices; revised while proposed: choices 6 to 8 and three checks that fail, from the user's words of 2026-11-06; 2026-11-05: proposed, the two select bars built to it) · class: append-only -->
+<!-- status: active · updated: 2026-12-20 (Amended: a source opens beside the answer on a wide window; Added: the press, and closing without a fade; 2026-11-06: As built: ROADMAP 110 piece (d), one dialog frame, no literal colours, the shared stylesheet; piece (c), hover text on every button and the 50 other titles sorted; piece (b), the roles across the app, the five confirms and two more; piece (a), the fill pair, the tooltip and the checks, with the counts corrected; accepted as proposed: all eight choices; revised while proposed: choices 6 to 8 and three checks that fail, from the user's words of 2026-11-06; 2026-11-05: proposed, the two select bars built to it) · class: append-only -->
 
 # ADR-063 — A button's look says what it does: four action roles, and a delete always asks first
 
@@ -437,3 +437,22 @@ suggestions 2 and 3 to be built, and the second adds to this record:
 - **Enforced by** a sixth check in `ui-rules.test.ts`: the rule is in `app.css`, and the only `:active`
   styles in components are the ones it lists (two resize handles, the graph's hand, the window's
   controls).
+
+## Amended 2026-12-20 — a source opens beside the answer on a wide window
+
+Choice 8 put every side panel on the one dialog frame, the source panel among them. As a dialog it dims
+the window and covers the right of the answer, often part of the sentence being checked, and a second
+citation cannot be clicked until it is closed (interface review, 2026-12-20, suggestion 6). The user
+accepted this amendment the same day:
+
+- **On a window 1,100 px wide or more, a source is a column, not a dialog.** It is the chat area's last
+  part, beside the answer: nothing is dimmed, the answer narrows to fit and stays readable and
+  clickable, and a click on another citation shows its source in the same column. *Tab* moves between
+  the answer and the column; *Esc* closes the column unless a dialog is open above it or the focus is in
+  a field, and focus goes back to the citation that opened it. The column keeps the panel's resize
+  handle and remembered width, up to 45 % of the window.
+- **Below 1,100 px** the answer and a source do not both fit, and the source stays the `side` dialog of
+  choice 8. A window resized across the line moves an open source from one to the other.
+- **Where:** `screens/chat/SourcePanel.svelte` (`docked`), mounted by `App.svelte` in the chat's
+  viewport. The list of open dialogs (`lib/shell/dialogs.ts`) is how the column knows a dialog is above
+  it.

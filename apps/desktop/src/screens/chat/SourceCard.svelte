@@ -3,6 +3,7 @@
   import { figureUrl } from '../../lib/core/api'
   import Icon from '../../shell/Icon.svelte'
   import ChunkContextView from './ChunkContextView.svelte'
+  import Passage from './Passage.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
@@ -62,7 +63,7 @@
   {#if source.figure_id}
     <img class="figure" src={figureUrl(source.figure_id)} alt={`figure for source ${source.n}`} />
   {/if}
-  <p class="excerpt">{source.excerpt}</p>
+  <Passage text={source.excerpt} raw={(source.addressed_to_ai?.length ?? 0) > 0} />
   <!-- ROADMAP 19. Only offered when the citation carries a `chunk_key`: without one there is
        nothing to locate, and a dead control is worse than none. A figure source has no position
        in the text either — its place is the page image, which is ROADMAP 18. -->
@@ -141,13 +142,5 @@
     margin-top: 0.5rem;
     border-radius: 6px;
     border: 1px solid var(--border);
-  }
-  .excerpt {
-    margin: 0.4rem 0 0;
-    font-size: 0.86rem;
-    color: var(--fg-2);
-    white-space: pre-wrap;
-    font-family: var(--font-serif);
-    line-height: 1.55;
   }
 </style>

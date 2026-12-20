@@ -239,7 +239,7 @@ screen takes only `Icon`, `Dialog` and `ConfirmDialog` from `shell/`.
 | *New chat defaults* · *Continue in a new chat* (both with *Answer as*) | the ⚙ beside *New chat* · *Continue in a new chat…*, `/mode <name>` | `NewChatDefaults.svelte` · `ContinueInANewChat.svelte` · `ModeChoice.svelte` |
 | an answer and its parts (claims coloured in `Markdown`; *How this answer was made*; *What the answer carried*; *What it looked up*) | | `Turn`, `ReadonlyTurn`, `ScopeChip`, `Markdown`, `Provenance`, `CarriedCard`, `RecordsCard`, `ClaimReview`, `SourceEvaluation` |
 | the comparison | *Test override* | `CompareCard.svelte` |
-| a citation's source | an answer's [n] | `SourcePanel`, `SourceCard`, `ChunkContextView` |
+| a citation's source: a column beside the answer from 1,100 px, a side panel below (ADR-063, amended 2026-12-20); its passage as formatted text | an answer's [n] | `SourcePanel`, `SourceCard`, `Passage`, `ChunkContextView` |
 | **Library tab** | top bar | `screens/library/` |
 | the tab, the empty Library · the header bar and the select bar · the grid or list · the keyword filter strip · the library summary | *Library* · *Select* · · · the layout toggle's *Summary* | `Library.svelte` · `HeaderBar.svelte` · `DocumentGrid.svelte` · `FilterStrip.svelte` · `Summary.svelte` |
 | Library navigation (the sidebar rail) | sidebar, Library | inside `shell/Sidebar.svelte`: its styles are the frame's tree rows and filter (ADR-064 choice 6) |

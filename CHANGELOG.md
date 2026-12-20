@@ -28,6 +28,10 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **The first question after opening the app is answered sooner.** The model that ranks passages now
   loads while you type, not after you press Enter: about 3 seconds less to wait, once the question
   takes a few seconds to write. Opening the app takes as long as before.
+- **A citation's source opens beside the answer** on a window 1,100 pixels wide or more, with nothing
+  dimmed: the cited sentence stays in view, and another citation can be clicked without closing the
+  first. On a narrower window it is the panel over the answer, as before. The passage reads as
+  formatted text and ends at the end of a sentence rather than inside a word.
 - **Searching is about a fifth quicker on a computer without a graphics card.** Passages are scored in
   smaller groups; the same passages come back in the same order.
 - **The app says what it is doing while an answer is prepared.** A line under your question names each

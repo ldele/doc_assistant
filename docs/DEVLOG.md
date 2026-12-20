@@ -48,6 +48,29 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-20 (9) — A source opens beside the answer, and its passage ends on a sentence
+
+**What changed:** on a window 1,100 px wide or more, `SourcePanel` (`docked`) is a column in the chat's
+viewport, not a dialog: nothing dimmed, the answer narrows, another [n] swaps the column, *Esc* or x
+closes it and focus goes back to the citation. Below 1,100 px it is the side dialog as before. ADR-063
+is amended for it. `Passage.svelte` draws the passage through `Markdown.svelte` as `plain`, so the app
+keeps its one `{@html}` (S-3, guarded by a test): stricter sanitizing (links and pictures dropped), no
+citation buttons. It shows the text as stored when it holds text addressed to an AI, so formatting
+cannot hide it. The engine
+cuts passages with `passage_excerpt`: at a sentence's or paragraph's end, else a whole word and *…*;
+400 characters kept with the answer and exported (was 300), 800 shown (was 800 and a broken word).
+
+**Why:** interface review, 2026-12-20, suggestion 6: the panel covered the sentence being checked, and
+a passage showed `## **7 Conclusion**` and stopped mid-word. At 1400 px, [3] then [1] without closing:
+the column swapped, the sentence stayed in view, the heading read as a heading. Driven at 1024 and 375
+px, light and dark, by keyboard, with Settings open above the column.
+
+**Rejected:** keeping the dialog and only removing the dimming: a citation behind it still could not be
+clicked. Cutting in the window only: a long first sentence left nothing.
+
+**Opens:** a question sent while the engine is still opening the library fails with "chat failed: 503"
+(seen while testing this, not caused by it).
+
 ## 2026-12-20 (8) — The reranker scores 8 passages at a time on the processor
 
 **What changed:** on the processor, `retrieve_with_scores` passes `batch_size=RERANK_CPU_BATCH` (8,

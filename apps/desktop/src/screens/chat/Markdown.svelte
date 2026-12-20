@@ -26,6 +26,9 @@
   // markdown answer needs is a form control or a style block, so those go too — they are the
   // spoofing half of S2. Citation buttons are added after this, by linkifyCitations, on the DOM.
   const SANITIZE = { FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select'] }
+  // A passage of a document (`plain`) is read, not followed: its links and pictures go too, their
+  // text stays.
+  const PASSAGE_SANITIZE = { FORBID_TAGS: [...SANITIZE.FORBID_TAGS, 'a', 'img', 'iframe'] }
   let {
     source = '',
     onCitationClick,
@@ -34,6 +37,7 @@
     claims = [],
     activeClaimKey = null,
     onClaimClick,
+    plain = false,
   }: {
     source?: string
     onCitationClick?: (n: number) => void
@@ -46,8 +50,12 @@
     claims?: ClaimMark[]
     activeClaimKey?: string | null
     onClaimClick?: (key: string) => void
+    /** A cited passage rather than an answer (Passage.svelte): no citation buttons, and the
+     *  stricter sanitizing above. A paper's own "[5, 2, 35]" are its references, not ours. */
+    plain?: boolean
   } = $props()
-  const html = $derived(DOMPurify.sanitize(marked.parse(source, { async: false }), SANITIZE))
+  const rules = $derived(plain ? PASSAGE_SANITIZE : SANITIZE)
+  const html = $derived(DOMPurify.sanitize(marked.parse(source, { async: false }), rules))
 
   let el = $state<HTMLDivElement | null>(null)
 
@@ -58,6 +66,7 @@
     void html
     if (!el) return
     defuseLinks(el, allowedLinks)
+    if (plain) return
     linkifyCitations(el)
     syncActiveCitation(el, activeCitationN)
   })

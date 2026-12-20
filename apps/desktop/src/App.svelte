@@ -422,6 +422,21 @@
     return passagesFor(found, ns)
   })
 
+  // On a wide window a source opens as a column beside the answer, so the cited sentence stays in
+  // view and another citation can be clicked (ADR-063, amended 2026-12-20); below this width there
+  // is no room for both, and it stays the side panel over the answer.
+  const SOURCE_COLUMN_MIN_WINDOW = 1100
+  let wideWindow = $state(false)
+  $effect(() => {
+    const query = window.matchMedia(`(min-width: ${SOURCE_COLUMN_MIN_WINDOW}px)`)
+    wideWindow = query.matches
+    const onChange = (e: MediaQueryListEvent) => (wideWindow = e.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  })
+  const sourceOpen = $derived(chat.activeCitation !== null && activeSources.length > 0)
+  const sourceDocked = $derived(sourceOpen && wideWindow && shell.mode === 'chat')
+
 
   // Re-pull /api/health after an ingest so the header chunk count + the empty-corpus banner
   // reflect the new corpus (the backend rebuilds the controller before reporting "done").
@@ -1328,7 +1343,7 @@
   ></div>
 
   <div class="content">
-    <div class="viewport">
+    <div class="viewport" class:docked={sourceDocked}>
     <main class:wide={shell.mode === 'library' || shell.mode === 'graph'}>
       {#if lastSession && shell.status !== 'ready'}
         <p class="last-session" role="status">
@@ -1415,6 +1430,14 @@
         />
       {/if}
     </main>
+    {#if sourceDocked}
+      <SourcePanel
+        docked
+        sources={activeSources}
+        onClose={() => (chat.activeCitation = null)}
+        onOpenInDocument={openCitationInDocument}
+      />
+    {/if}
     </div>
   </div>
   </div>
@@ -1452,7 +1475,7 @@
   />
 {/if}
 
-{#if chat.activeCitation && activeSources.length > 0}
+{#if sourceOpen && !wideWindow}
   <SourcePanel
     sources={activeSources}
     onClose={() => (chat.activeCitation = null)}
@@ -1681,6 +1704,13 @@
     display: flex;
     justify-content: center;
     overflow: hidden;
+  }
+  /* The source column is the viewport's last item, flush right; the answer keeps the rest,
+     centred in it. */
+  .viewport.docked main {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-inline: auto;
   }
   /* ---- AD1 accept surface ---- */
   .dropveil {

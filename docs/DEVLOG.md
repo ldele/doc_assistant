@@ -48,6 +48,28 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-20 (7) — The search model loads while the question is typed
+
+**What changed:** when the question box goes from empty to not empty, the window sends
+`POST /api/chat/prepare` (`useSearchReady`), and `ChatController.prepare_search` starts loading the
+reranker on a thread. The route answers at once. The pipeline loads it under a lock, so a question sent
+before the load ends waits for that load instead of starting a second one. It is asked once a question
+and the engine decides: nothing is loaded for an empty library, or when it is in memory. That also covers
+the load after an indexing, which builds a new pipeline. A load that fails is logged, and the question
+tries again and reports it.
+
+**Why:** the reranker was left out of launch to save 4.4 s, so the first question paid for it (interface
+review, 2026-12-20). In fresh engines on the processor, from sent to found: 8.96 s before, 5.82 s when
+typing took 6 s (median of 8 each), no gain when it took 1 s. Launch is unchanged and the passages and
+scores are identical. In the window, one load for the first question and none for the second.
+
+**Rejected:** loading after launch, in the background: every launch would pay 506 MB and some seconds of
+processor for a session that may only read the library. Loading when the box is focused: the app
+focuses it itself, as on *New chat*, with no question in view.
+
+**Opens:** the rest of the wait is scoring, slowed by padding (`docs/performance.md`, per turn). Smaller
+batches gain about a fifth with the same order, and change the recorded scores in the seventh decimal.
+
 ## 2026-12-20 (6) — An answer can be stopped, and the question box stays open
 
 **What changed:** *Send* becomes *Stop* while an answer is written. `POST /api/chat/stop` sets the turn's

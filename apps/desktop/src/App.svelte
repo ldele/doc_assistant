@@ -154,6 +154,7 @@
     resetTurnIds,
     setPinned,
     useChatScroll,
+    useSearchReady,
   } from './lib/chat/chat.svelte'
   import {
     archiveConversation,
@@ -315,6 +316,7 @@
   // Where the chat transcript stands. Getters, because both are conversation-view state owned here
   // and the effects must re-run when they change.
   useChatScroll(() => viewing, () => resumedHistory !== null)
+  useSearchReady(() => shell.status === 'ready')
 
   // Taxonomy view (docs/specs/feature-taxonomy-view.md, ADR-028 2b). A dedicated modal that renders
   // the curated field forest + *places* concepts/documents onto it. App owns the data; Taxonomy

@@ -4,6 +4,7 @@ import hashlib
 import re
 import sqlite3
 import threading
+import time
 from collections import OrderedDict
 from collections.abc import AsyncIterator, Generator, Iterator
 from pathlib import Path
@@ -220,6 +221,8 @@ class SparseRetriever(BaseRetriever):
 class RAGPipeline:
     _llm_lock = threading.Lock()
     """One answer model is built or swapped at a time (:attr:`llm`)."""
+    _reranker_lock = threading.Lock()
+    """The reranker is loaded once, however many ask for it at once (:attr:`reranker`)."""
 
     def __init__(self, *, bm25_weight: float | None = None) -> None:
         weights = resolve_ensemble_weights(bm25_weight)
@@ -552,20 +555,32 @@ class RAGPipeline:
         does in its lifespan, before any question exists — does not pay the weight load. Callers
         still read ``self.reranker``, so the seam is invisible to them; a test stubbing the
         reranker can keep assigning to it (the setter below) or set ``_reranker`` directly.
-        """
-        if self._reranker is None:
-            log.info("loading_reranker")
-            from doc_assistant.providers.embeddings import RERANKER_ID, RERANKER_REVISION
 
-            self._reranker = CrossEncoder(
-                RERANKER_ID, revision=RERANKER_REVISION, **_sigmoid_activation_kwarg()
-            )
-        return self._reranker
+        Under a lock, because the app starts the load while a question is being typed
+        (``ChatController.prepare_search``): a question sent before it ends waits for that load
+        instead of starting a second one.
+        """
+        with self._reranker_lock:
+            if self._reranker is None:
+                log.info("loading_reranker")
+                from doc_assistant.providers.embeddings import RERANKER_ID, RERANKER_REVISION
+
+                started = time.monotonic()
+                self._reranker = CrossEncoder(
+                    RERANKER_ID, revision=RERANKER_REVISION, **_sigmoid_activation_kwarg()
+                )
+                log.info("reranker_loaded", seconds=round(time.monotonic() - started, 1))
+            return self._reranker
 
     @reranker.setter
     def reranker(self, value: CrossEncoder) -> None:
         """Kept so existing code (and tests) can inject a fake by plain assignment."""
         self._reranker = value
+
+    @property
+    def reranker_loaded(self) -> bool:
+        """Whether the cross-encoder is in memory. Reading it never loads it."""
+        return self._reranker is not None
 
     @property
     def llm(self) -> Any:

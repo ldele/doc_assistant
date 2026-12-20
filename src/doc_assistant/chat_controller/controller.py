@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import threading
 import time
 from collections.abc import Iterator
 from datetime import datetime, timezone
@@ -149,6 +150,8 @@ class ChatController:
     the original UI handler did; no UI-framework import."""
 
     def __init__(self, rag: RAGPipeline | None = None) -> None:
+        self._preparing: threading.Thread | None = None
+        self._preparing_lock = threading.Lock()
         if rag is not None:
             self.rag = rag  # test seam (cpc §13) — a fake; never carries a persisted selection
         else:
@@ -238,6 +241,31 @@ class ChatController:
             _ = self.rag.llm
         except Exception as e:
             log.warning("chat_model_not_prepared", error=str(e))
+
+    def prepare_search(self) -> bool:
+        """Start loading the model that ranks passages, for a question being typed.
+
+        It takes seconds to load, and is left out of launch for that reason
+        (``docs/performance.md``), so without this the first question waits for it. Returns at
+        once; True when a load was started. Nothing is loaded for an empty library, which has no
+        passage to rank. Best-effort: a load that fails is tried again by the question itself,
+        which reports it.
+        """
+        with self._preparing_lock:
+            under_way = self._preparing is not None and self._preparing.is_alive()
+            if under_way or self.rag.reranker_loaded or self.chunk_count() == 0:
+                return False
+            self._preparing = threading.Thread(
+                target=self._load_reranker, name="prepare-search", daemon=True
+            )
+            self._preparing.start()
+            return True
+
+    def _load_reranker(self) -> None:
+        try:
+            _ = self.rag.reranker
+        except Exception as e:
+            log.warning("search_not_prepared", error=str(e))
 
     def compare_retrieval(
         self,

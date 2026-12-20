@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -85,7 +85,29 @@ measured ~35 s against ~2.4 s warm. That is the file cache, not the code.
 | Ensemble (both arms + fusion) | 162 ms | 228 ms |
 | **`retrieve_with_scores` (retrieve + rerank + parent expand)** | **279 ms** on disk · 336 ms in RAM | 907 ms (in RAM) |
 | ⇒ cross-encoder rerank + expand, by difference | ~134 ms (45%) | ~680 ms (75%) |
-| **First question of a session pays, on top** | **~5.0-5.3 s** | ~3.7 s |
+| **First question of a session pays, on top** (nothing since 2026-12-20, if it took a few seconds to type) | **~5.0-5.3 s** | ~3.7 s |
+
+**The reranker loads while the question is typed, measured 2026-12-20.** Seconds from the question
+being sent to the passages found, each in a fresh engine (development, CPU only), the same question
+on the 28 public papers, eight runs an arm, the arms interleaved:
+
+| | Median | Range |
+|---|---:|---|
+| Loaded by the question, as before | 8.96 | 8.34-12.09 |
+| Loading began 6 s before | **5.82** | 5.20-8.83 |
+| Loading began 1 s before | 8.92 | 7.84-22.08 |
+
+So a question typed in a second gains nothing that shows. The engine was ready after 18 s in every
+arm, and the passages and scores of four questions are identical to the code before. Once loaded, the
+first question costs what the next ones do (2.8, 2.8 and 2.4 s in one engine). The machine was in use
+for other work, so the absolute times move by up to a factor of two between runs.
+
+**Where the rest goes (CPU).** Of that question's 4.4 s after the load, 4.2 s is the reranker's
+scoring and 0.2 s both searches. Scoring is slowed by padding: passages are scored 32 at a time, each
+padded to the longest of its batch, and one passage of 280 tokens among passages of about 100 doubles
+the time. Scoring 8 at a time takes 0.89 s instead of 1.13 s at the median (12 questions, 3 passes
+each); the order of the passages was the same in all 36, the scores differing by 7e-7 at most. **Not
+changed**: the scores are recorded with each answer.
 
 ### Ingest (per document)
 
@@ -365,7 +387,7 @@ Every row is a trade, not a free win. This is the section to read before "improv
 
 | Optimisation | Bought | Cost / trade | Shape at scale | Off switch |
 |---|---|---|---|---|
-| **Lazy reranker** (2026-07-28) | **4.4 s off every launch** | The **first question is ~5.0-5.3 s slower** (re-measured today on `cu130`; the recorded 3.7 s was a CPU figure — loading onto the GPU is slower, scoring is ~5x faster once warm). The +506 MB also arrives at first question, not at launch | Neutral: model weights are a constant | None. Hardcoded property; a knob candidate |
+| **Lazy reranker** (2026-07-28) | **4.4 s off every launch** | The **first question is ~5.0-5.3 s slower** (re-measured today on `cu130`; the recorded 3.7 s was a CPU figure — loading onto the GPU is slower, scoring is ~5x faster once warm). The +506 MB also arrives at first question, not at launch. **Since 2026-12-20 both come when the question is begun** (`POST /api/chat/prepare`), so a question that takes a few seconds to type no longer waits | Neutral: model weights are a constant | None. Hardcoded property; a knob candidate |
 | **CUDA wheel** (`cu130`, 2026-07-29) | Query **3.1x**, embed **8.3x**, re-embed 17 min → 2.1 min | **Launch ~0.4 s worse** (CUDA context buys nothing there). Per-machine venv discipline: the frozen sidecar build needs a **CPU** sync first (KI-3), so **the shipped binary is CPU** and a tester sees the CPU column, not this one | Helps the per-turn constant and the embed slope. **Does nothing for extraction**, the dominant ingest cost | `uv sync --extra cpu` |
 | **BM25 snapshot** (ADR-035, 2026-07-29) — **retired 2026-08-01, ADR-038** | Launch BM25 stage **2.7x** (interleaved A/B) | **40 MB on disk** (85 MB before KI-32 step 1) duplicating chunk text already in Chroma; the first launch after an ingest pays the write (~0.3 s); a `pickle` file in the data home | **Lowered the constant, kept the O(corpus) slope.** Deleted with the arm it cached | — (gone) |
 | **Scoped-ensemble LRU** (4 entries, RH1) | Alternating between folders stops rebuilding BM25 every turn | Up to 4 subset indexes held in RAM. Scoped BM25 scores against **subset statistics**, so scoped and unscoped scores are not comparable (RG-020) | Each entry is subset-sized, so it inherits the same memory shape | None (structural constant) |
@@ -485,7 +507,7 @@ money only. That distinction is what decides whether a knob is safe to expose (�
 | Knob | Default | Trades | Changeable today | Output-neutral |
 |---|---|---|---|---|
 | torch extra (`cu130` / `cpu`) | per machine | ~3x query, ~8x embed | install time (`uv sync --extra …`) | yes (numerically near-identical, not bit-identical) |
-| reranker laziness | lazy | 4.4 s launch vs ~5 s first answer | **not exposed** (hardcoded) | **yes** |
+| reranker laziness | lazy, loaded when a question is begun | 4.4 s launch vs ~5 s for a first question typed at once | **not exposed** (hardcoded) | **yes** |
 | `_SCOPED_ENSEMBLE_CACHE_SIZE` | 4 | folder-switch latency vs RAM | **not exposed** (structural constant) | **yes** |
 | `MARKER_MAX_WORKERS` | 2 | table-extraction throughput vs CPU/RAM | env var | yes |
 | `MAX_VLM_CALLS_PER_DOC` | 30 | figure descriptions vs **API spend** | env var | no (changes derived data) |

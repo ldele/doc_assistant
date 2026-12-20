@@ -153,6 +153,14 @@ def stop_chat(request: Request, body: StopRequest) -> dict[str, bool]:
     return {"stopping": session is not None and session.stop_turn()}
 
 
+@router.post("/api/chat/prepare")
+def prepare_chat(request: Request) -> dict[str, bool]:
+    """A question is being typed: load what its search needs. Answers at once; ``loading`` is
+    false when there is nothing to load."""
+    controller: ChatController = request.app.state.controller
+    return {"loading": controller.prepare_search()}
+
+
 @router.post("/api/compare")
 def compare_route(request: Request, body: CompareRequest) -> CompareResultPayload:
     """A/B-compare retrieval (U6): run ``text`` under the locked defaults (A) and the session

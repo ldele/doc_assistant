@@ -79,6 +79,11 @@ export async function stopChat(sessionId: string): Promise<void> {
   })
   if (!r.ok) throw new Error(`stop failed: ${r.status}`)
 }
+/** A question is being written: let the engine load what its search needs. It answers at once. */
+export async function prepareSearch(): Promise<void> {
+  const r = await apiFetch(`${API_BASE}/api/chat/prepare`, { method: 'POST' })
+  if (!r.ok) throw new Error(`prepare failed: ${r.status}`)
+}
 export async function adjudicate(
   claimId: string,
   decision: Decision,

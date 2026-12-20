@@ -10,6 +10,7 @@
 // them, and App's own handlers (`newConversation`, `resumeConversation`) still call
 // `chat.taEl?.focus()`. Keeping them module-level is what let the pane be extracted at all.
 
+import { prepareSearch } from '../core/api'
 import type { CompareResult, RagOverrides } from '../core/types'
 import { END, chatKey, openingPlace, placeOf, rememberPlace } from '../shell/places'
 import type { TurnState } from './turn'
@@ -108,6 +109,17 @@ function openAtPlace(el: HTMLElement, past: boolean): void {
     pinned = false
     el.scrollTop = left
   }
+}
+
+/** Ask the engine to get its search ready as each question is begun: the model that ranks passages
+ *  takes seconds to load, and is not in memory after a launch or an indexing. Asked once a question,
+ *  because the engine knows whether it is loaded. Called once from App's script, like the hook below. */
+export function useSearchReady(open: () => boolean): void {
+  const drafting = $derived(chat.input.trim() !== '')
+  $effect(() => {
+    // Nothing to tell the reader if it fails: the question then loads it, as before.
+    if (drafting && open()) void prepareSearch().catch(() => {})
+  })
 }
 
 // Where the transcript stands: each chat opens where the reader left it, a past chat not yet read

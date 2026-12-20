@@ -383,3 +383,16 @@ def test_stop_ends_the_running_turn_with_its_result() -> None:
     assert json.loads(events[1]["data"])["stopped"] is True
     # The turn is over, so there is nothing left to stop.
     assert client.post("/api/chat/stop", json={"session_id": "s1"}).json() == {"stopping": False}
+
+
+def test_prepare_says_whether_a_load_was_started() -> None:
+    class Ready(FakeController):
+        asked = 0
+
+        def prepare_search(self) -> bool:
+            self.asked += 1
+            return self.asked == 1
+
+    client = _client(Ready())
+    assert client.post("/api/chat/prepare").json() == {"loading": True}
+    assert client.post("/api/chat/prepare").json() == {"loading": False}

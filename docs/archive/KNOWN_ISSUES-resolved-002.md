@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-10 · class: disposable -->
+<!-- status: archived · updated: 2026-12-19 · class: disposable -->
 
 # KNOWN ISSUES — resolved (archive 002)
 
@@ -1157,3 +1157,89 @@ reaches a library at its next re-read (the PDF fingerprint changed).
 **What keeps it fixed:** the gate `_SCAN_TEXT_OVER_IMAGE_MIN` and the tests in
 `tests/unit/test_extractor_ocr_beside_text_layer.py` (a made scan reads each line once; one with
 no text layer is still OCR'd; a figure's label does not trigger the mask).
+
+## KI-111 — a records answer counts *chunks* differently from the status bar — FIXED 2026-12-12, committed in `a733989` and `07db4aa`, in the 0.8.2 build (filed 2026-12-12 by the 0.8.1 walk, in Windows Sandbox by UI automation)
+
+**What happens.** Asked *How many documents are in my library?*, the records answer read *10
+documents, 221 chunks* while the status bar read *581 chunks* and the Library summary *221
+passages*. Two different counts carry the word *chunks*.
+
+**Why it matters.** A person comparing the two reads one of them as wrong. Not a data fault: 221
+is the passages, 581 what the search index stores.
+
+**Fixed (2026-12-12, committed in `a733989` and `07db4aa`; seen in the installed 0.8.2 (records answer and document page; the grid and delete sentence not driven)).** The records answers and `/library` say *passages*
+(`query_router.py`, `commands.py`). The status bar still says *chunks* for what the search index
+stores, which `GLOSSARY.md` U-010 now pins. The Library grid and list, the document page's count and the *Remove from
+library* sentence, which printed the passage count as chunks, say *passages* since 2026-12-12
+(committed in `07db4aa`).
+
+## KI-110 — the stored title *PASSAGE RE RANKING WITH BERT* has lost its hyphen — FIXED 2026-12-12, committed in `d42df6a`, in the 0.8.2 build (filed 2026-12-12 by the 0.8.1 walk, in Windows Sandbox by UI automation)
+
+**What happens.** `reranking_bert_nogueira_2019.pdf`, indexed fresh on 0.8.1, gets the title
+*PASSAGE RE RANKING WITH BERT*; the page prints *PASSAGE RE-RANKING WITH BERT*.
+It is older than 0.8.1.
+
+**Why it matters.** The title shows in the grid, in chat's cited-documents line and in exports.
+*Edit metadata* corrects one document; the extraction is unmeasured (one paper seen).
+
+**Where to look.** The title read at indexing (the path of ADR-049 and KI-54), on a title in
+capitals with a hyphen. How many titles lose one is not counted.
+
+**Cause and count (2026-12-12).** The extractor reads the heading as `## - PASSAGE RE RANKING WITH
+BERT`: the PDF draws the hyphen apart and it lands at the front, where `_clean_markdown` drops it
+as a list glyph. 1 of the 52 public papers.
+
+**Fixed (2026-12-12, committed in `d42df6a`; seen in the installed 0.8.2, Windows Sandbox, 2026-12-12).** `_restore_displaced_hyphen` (`metadata_extractor.py`): the
+hyphen goes back between the one pair of title words the document's text hyphenates; with no
+such pair, or two, the title stays as read. A stored title is kept (ADR-013): a title stored
+before the fix needs *Edit metadata*.
+
+## KI-109 — after a run that held only scans, *Re-index* estimates *0.0 s per document* — FIXED 2026-12-12, committed in `49df609`, in the 0.8.2 build (filed 2026-12-12 by the 0.8.1 walk, in Windows Sandbox by UI automation)
+
+**What happens.** *Retry the 3 that failed* ran two scans with no text and one unreadable file.
+The next *Re-index this folder?* said *Measured on this computer: 0.0 s per document on the last
+run (2 documents)*, and *It should take under a minute*.
+
+**Why it matters.** The estimate is taken from a run in which nothing was read, so it is not a
+measurement of indexing. Follows from KI-107: the scans count as documents of the run.
+KI-107's fix (2026-12-12) changed the chip and the message only.
+
+**Fixed (2026-12-12, committed in `49df609`; seen in the installed 0.8.2, Windows Sandbox, 2026-12-12).** Only a document read into passages is timed and counted
+(`measures_speed`, `ingest/estimate.py`); a run with none records nothing. A 0.0 s figure already
+stored stays until the next run that reads a document.
+
+**Where to look.** `measuredLine` (`apps/desktop/src/lib/settings/reindex.ts`) and the timing the
+engine keeps for the last run.
+
+## KI-108 — a failed file's reason shows its path with doubled backslashes — FIXED 2026-12-12, committed in `a733989`, in the 0.8.2 build (filed 2026-12-12 by the 0.8.1 walk, in Windows Sandbox by UI automation)
+
+**What happens.** On the indexing screen, an unreadable PDF reads *Could not read it: Failed to
+open file 'C:\\Users\\…\\sources\\broken_scan.pdf'.*, each backslash twice.
+
+**Why it matters.** The sentence is for a person, and the path in it cannot be pasted as it
+stands. The text is the reader's own error message, passed through.
+
+**Where to look.** `src/doc_assistant/ingest/__init__.py:426` (`reason = f"Could not read it:
+{reason}"`): the reason is an exception's text holding a quoted path.
+
+**Fixed (2026-12-12, committed in `a733989`; seen in the installed 0.8.2, Windows Sandbox, 2026-12-12).** `short_reason` (`ingest/run.py`) halves the backslashes of
+a quoted stretch when every run of them is doubled; a path already as typed is left alone.
+
+## KI-107 — a scan with no text counts as *new* and as *failed* in the same run — FIXED 2026-12-12, committed in `a733989`, in the 0.8.2 build (filed 2026-12-12 by the 0.8.1 walk, in Windows Sandbox by UI automation)
+
+**What happens.** A 9-file run whose list shows 6 *Added* and 3 *Failed* (one unreadable file, two
+scans with *No text found*) ends with the status chip *Indexing done · 8 new · 3 failed*, and the
+run's message *indexed 8 new, 0 unchanged, 1 errors*. A retry of the three says *indexed 2 new*.
+The two scans become documents with 0 chunks, and are counted as added and as failed.
+
+**Why it matters.** 8 and 3 do not add up to 9, and the chip disagrees with the list under it.
+Nothing is lost or hidden: the list, the document page and the Library summary each say the scans
+gave no text.
+
+**Where to look.** `apps/api/services.py:285` (the message, from `tally`) against the per-file
+states of `/api/ingest/status` `counts` (`added` 6, `failed` 3). Related: KI-46 (a zero-chunk
+document).
+
+**Fixed (2026-12-12, committed in `a733989`; seen in the installed 0.8.2, Windows Sandbox, 2026-12-12).** The chip (`addedCount`, `lib/core/ingest.ts`) and the
+message (`apps/api/services.py`) read the per-file counts. The tally itself is unchanged, by
+design (`outcome_of`), so `added` and `errors` in the status still count a scan as added.

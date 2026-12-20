@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-16 · class: living · tags: f10-platform · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-19 (module paths, ADR-067); 2026-12-16 · class: living · tags: f10-platform · template: 2.0.0 -->
 
 # FEATURE-024 — Hear that a new version exists
 

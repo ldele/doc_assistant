@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-16 · class: living · tags: f1-ingestion · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-19 (module paths, ADR-067); 2026-12-16 · class: living · tags: f1-ingestion · template: 2.0.0 -->
 
 # FEATURE-012 — Re-run one part of a document's reading
 

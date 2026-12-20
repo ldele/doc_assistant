@@ -22,7 +22,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
 from doc_assistant import chat_controller
-from doc_assistant.chat_controller import ChatController, RagOverrides, Result, Session
+from doc_assistant.chat_controller import ChatController, RagOverrides, Result, Session, Step
 from doc_assistant.db import session as session_mod
 from doc_assistant.db.models import AnswerRecord, Base
 from doc_assistant.db.models import Document as DocRow
@@ -186,6 +186,22 @@ def test_scoped_turn_resolves_membership_records_and_announces(monkeypatch, temp
         "concept": None,
         "doc_count": 2,
     }
+
+
+def test_the_search_step_counts_the_scope_not_the_library(monkeypatch, temp_db) -> None:
+    """The waiting line says "Searching 2 documents": the folder's, never the whole library's."""
+    monkeypatch.setattr(chat_controller.controller, "answer_record_question", lambda t: None)
+    folder_id = _folder_with("a.pdf", "b.pdf")
+    controller = ChatController(rag=FakeRAG())
+
+    def searched(scope_folder_ids: list[str] | None) -> int | None:
+        events = controller.handle_message(Session(), "q?", scope_folder_ids=scope_folder_ids)
+        return next(
+            e.scope_documents for e in events if isinstance(e, Step) and e.phase == "searching"
+        )
+
+    assert searched([folder_id]) == 2
+    assert searched(None) is None
 
 
 def test_human_mode_scoped_turn_also_announces_and_records(monkeypatch, temp_db) -> None:

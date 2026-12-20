@@ -48,6 +48,26 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-20 (5) — A turn says what it is doing
+
+**What changed:** `Step` carries a `phase` (`reading`, `searching`, `found`, `checking`), the number of
+documents in the chat's folders, and, for `found`, the documents the passages come from, sent once the
+passages that do not fit the model's window are gone, so the list matches the sources. `reading` is now
+sent before a follow-up's rewrite, not after it. `checking` is new: it goes out after the last word,
+before the claims are checked and the reviewer may run. The wire model is `StepPayload`; the words are
+`lib/chat/steps.ts`'s, and `TurnProgress.svelte` shows them under the question with the documents found,
+until the first word and again after the last one. The composer's turning ring moved to `shared.css`.
+
+**Why:** the engine sent "Found N relevant passages" and the window ignored it, so the longest wait in
+the app showed a blinking cursor (interface review, 2026-12-20). Nothing arrives sooner. One run on the
+28 public papers with a local model (`llama3.1:8b`, not yet loaded): the first word came at 36.0 s and
+the documents found at 6.6 s. With a scripted engine the line changed within 10 ms of each step being
+sent. Checked at 1400 and 375 px, light and dark, plus a failed turn, a records answer, nothing found and
+a step without a phase, at 640 px.
+
+**Rejected:** showing the engine's own `status` text, which puts the reader's words in the backend and
+cannot name the documents as the Library does. A progress bar: no step knows how long it will take.
+
 ## 2026-12-20 (4) — The Library and the chats keep the reader's place
 
 **What changed:** `lib/shell/places.ts` remembers, for the session, how far each list was scrolled: one

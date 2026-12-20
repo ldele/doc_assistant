@@ -42,6 +42,7 @@ from doc_assistant.chat_controller.helpers import (
     _build_source_views,
     _export_sources,
     _format_provenance_card,
+    _found_documents,
     _is_local,
     _no_sources_answer,
     _ProvenanceInputs,
@@ -788,11 +789,17 @@ class ChatController:
                 reserve=reserve,
             )
         if rewrite_fit is not None and not rewrite_fit.skipped and rewrite_fit.messages:
+            yield Step("Understanding context", "Reading the question", phase="reading")
             standalone = rag.rewrite(user_question, rewrite_fit.messages, counter=counter)
-            yield Step("Understanding context", f"Searching for: {standalone}")
         else:
             standalone = user_question
 
+        yield Step(
+            "Searching documents",
+            f"Searching for: {standalone}",
+            phase="searching",
+            scope_documents=scope_view.doc_count if scope_view is not None else None,
+        )
         scored = rag.retrieve_with_scores(
             standalone,
             top_k=knobs.top_k,
@@ -802,8 +809,6 @@ class ChatController:
             ),
             scope=scope,
         )
-        yield Step("Searching documents", f"Found {len(scored)} relevant passages")
-
         docs = [doc for doc, _ in scored]
 
         # A5: the answer call carries the best-ranked passages that fit; a passage it cannot carry
@@ -822,6 +827,14 @@ class ChatController:
             if answer_fit.passages_dropped or answer_fit.top_passage_clipped:
                 scored = [(d, scored[i][1]) for i, d in enumerate(answer_fit.docs)]
                 docs = list(answer_fit.docs)
+        # After the fit: the documents named here are the ones the answer is written from.
+        yield Step(
+            "Searching documents",
+            f"Found {len(scored)} relevant passages",
+            phase="found",
+            passages=len(scored),
+            documents=_found_documents(scored),
+        )
         # A8a: how many carried exchanges the rewrite call held, recorded beside A5's counts.
         carried = chat_setup.carried_held(
             session.carried_messages,
@@ -904,6 +917,8 @@ class ChatController:
         ):
             full_answer += tok
             yield Token(tok)
+        # The answer has its last word, and the turn is not over: say what the wait is.
+        yield Step("Checking claims", "Checking the claims", phase="checking")
         prompt_cut = (
             providers.prompt_cut_note(
                 counter.input_tokens - pre_answer_in,

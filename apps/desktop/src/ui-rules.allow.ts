@@ -63,8 +63,9 @@ export const MODAL_FRAMES: Record<string, Allowed> = {
  *  need a rule moves it to shared.css. 211 on 2026-11-06; 179 after piece (d) the same day, which
  *  moved the dialog frame's copies (backdrop, frame, title, head, buttons) and the plainest `.muted`;
  *  178 on 2026-11-20 (A7b), when both turns' `.scopechip` moved into `ScopeChip.svelte`; 118 on
- *  2026-12-19, when the Settings pages were built from shared rows (`.set-*`). */
+ *  2026-12-19, when the Settings pages were built from shared rows (`.set-*`);
+ *  117 on 2026-12-20, when the composer's turning ring moved. */
 export const COPIED_RULES: Allowed = {
-  count: 118,
+  count: 117,
   why: 'ratchet, 2026-11-06: the copies left after ROADMAP 110 (d); a change that touches a copy moves it to shared.css',
 }

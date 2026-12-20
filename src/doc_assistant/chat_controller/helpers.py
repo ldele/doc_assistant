@@ -15,6 +15,7 @@ from langchain_core.documents import Document
 from doc_assistant import app_settings
 from doc_assistant.answer.pipeline import format_citation
 from doc_assistant.answer.retrieval_scope import scope_dict, scope_label, scope_summary
+from doc_assistant.chat_controller.events import FoundDocument
 from doc_assistant.chat_controller.session import RagOverrides, _TurnKnobs
 from doc_assistant.chat_controller.views import (
     ClaimView,
@@ -553,6 +554,20 @@ def _build_retrieved_chunks(
             )
         )
     return chunks
+
+
+def _found_documents(scored: list[tuple[Document, float]]) -> list[FoundDocument]:
+    """The documents the passages come from, each once, in the order of its best passage."""
+    found: dict[str, FoundDocument] = {}
+    for doc, _score in scored:
+        document_id = doc.metadata.get("document_id") or None
+        filename = doc.metadata.get("filename") or "unknown"
+        seen = found.setdefault(
+            str(document_id or filename),
+            FoundDocument(str(document_id) if document_id else None, filename, 0),
+        )
+        seen.passages += 1
+    return list(found.values())
 
 
 def _build_source_views(

@@ -10,13 +10,15 @@
 // them, and App's own handlers (`newConversation`, `resumeConversation`) still call
 // `chat.taEl?.focus()`. Keeping them module-level is what let the pane be extracted at all.
 
-import type { CompareResult, RagOverrides, TurnResult } from '../core/types'
+import type { CompareResult, RagOverrides, TurnResult, TurnStep } from '../core/types'
 import { END, chatKey, openingPlace, placeOf, rememberPlace } from '../shell/places'
 
 export interface TurnState {
   id: number
   question: string
   answer: string
+  /** What the engine last said it is doing (lib/chat/steps.ts words it). */
+  step: TurnStep | null
   result: TurnResult | null
   streaming: boolean
   error: string | null
@@ -135,6 +137,7 @@ export function useChatScroll(viewing: () => string | null, continuing: () => bo
   $effect(() => {
     const last = chat.turns[chat.turns.length - 1]
     void last?.answer
+    void last?.step // its line and the documents found take room too
     const started = chat.turns.length > 0 || continuing()
     if (started && viewing() === null && pinned && chat.convoEl) {
       chat.convoEl.scrollTop = chat.convoEl.scrollHeight

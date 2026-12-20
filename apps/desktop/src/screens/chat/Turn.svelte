@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { TurnResult } from '../../lib/core/types'
+  import type { TurnResult, TurnStep } from '../../lib/core/types'
   import Markdown from './Markdown.svelte'
   import ClaimReview from './ClaimReview.svelte'
   import Provenance from './Provenance.svelte'
@@ -7,6 +7,8 @@
   import Icon from '../../shell/Icon.svelte'
   import ScopeChip from './ScopeChip.svelte'
   import RecordsCard from './RecordsCard.svelte'
+  import TurnProgress from './TurnProgress.svelte'
+  import { showsStep } from '../../lib/chat/steps'
   import { usageLabel } from '../../lib/chat/usage'
   import { CITED_TOOLTIP, WEAK_TOOLTIP, claimKind } from '../../lib/chat/claims'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -15,6 +17,7 @@
     question,
     answer,
     result,
+    step = null,
     streaming = false,
     error = null,
     onCitationClick,
@@ -26,6 +29,8 @@
     question: string
     answer: string
     result: TurnResult | null
+    /** What the turn is doing now, until its result is in. */
+    step?: TurnStep | null
     streaming?: boolean
     error?: string | null
     onCitationClick?: (n: number) => void
@@ -123,7 +128,9 @@
       {/if}
     {:else}
       <Markdown source={answer} allowedLinks={[]} />
-      {#if streaming}<span class="cursor">▍</span>{/if}
+      {#if streaming}
+        {#if showsStep(step, answer)}<TurnProgress {step} />{:else}<span class="cursor">▍</span>{/if}
+      {/if}
     {/if}
   </div>
 </div>

@@ -31,6 +31,27 @@
   color: var(--fg-2);
 }
 
+/* Work under way: a small turning ring in the colour of the text beside it. */
+.spinner {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
 /* The parts of a chat's setup dialogs (A8a: New chat defaults, Continue in a new chat). */
 .setup-sub {
   margin: 0 0 var(--space-2);

@@ -19,6 +19,9 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **The app says what it is doing while an answer is prepared.** A line under your question names each
+  step: searching your documents, writing the answer, checking its claims. The documents found are
+  listed under it, so there is something to read before the first word.
 - **The app keeps your place.** Going back from a document, or to another tab and back, returns the
   Library to where you had scrolled, for each folder and layout. The document you just read is marked
   for a moment, and the keyboard is on it. A chat comes back where you left it, and a past chat opens

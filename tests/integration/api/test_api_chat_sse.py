@@ -17,6 +17,7 @@ from doc_assistant import __version__
 from doc_assistant.chat_controller import (
     ClaimView,
     Failure,
+    FoundDocument,
     Result,
     SourceView,
     Step,
@@ -95,7 +96,13 @@ class FakeController:
     ) -> Iterator[object]:
         self.received_overrides.append(overrides)
         self.received_scopes.append(scope_folder_ids)
-        yield Step("Searching documents", "Found 1 passage")
+        yield Step(
+            "Searching documents",
+            "Found 1 passage",
+            phase="found",
+            passages=1,
+            documents=[FoundDocument("d1", "a.pdf", 1)],
+        )
         yield Token("Hello ")
         yield Token("world [1].")
         yield Result(_turn_result())
@@ -163,6 +170,16 @@ def test_chat_streams_sse_events_in_order():
     # token order preserved
     tokens = [e["data"] for e in events if e["event"] == "token"]
     assert "".join(tokens) == "Hello world [1]."
+    # the step says what the turn is doing, and what the search found
+    step = json.loads(next(e for e in events if e["event"] == "step")["data"])
+    assert step == {
+        "name": "Searching documents",
+        "status": "Found 1 passage",
+        "phase": "found",
+        "scope_documents": None,
+        "passages": 1,
+        "documents": [{"document_id": "d1", "filename": "a.pdf", "passages": 1}],
+    }
     # the result event carries a valid TurnResult payload
     result = next(e for e in events if e["event"] == "result")
     payload = json.loads(result["data"])

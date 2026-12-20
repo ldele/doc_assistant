@@ -163,6 +163,7 @@
     restoreConversations,
   } from './lib/chat/conversations.svelte'
   import { createOpener, type Opening } from './lib/chat/opener'
+  import { readStep } from './lib/chat/steps'
   import { chatKey, forgetPlace } from './lib/shell/places'
   import { tooltip } from './lib/shell/tooltip'
   import {
@@ -709,6 +710,7 @@
         id: nextTurnId(),
         question: text,
         answer: '',
+        step: null,
         result: null,
         streaming: true,
         error: null,
@@ -722,7 +724,7 @@
         else if (ev.event === 'result') chat.turns[idx].result = JSON.parse(ev.data) as TurnResult
         // The turn stopped: the API's sentence names the engine that failed.
         else if (ev.event === 'error') chat.turns[idx].error = ev.data
-        // `step` events are advisory; ignored for now.
+        else if (ev.event === 'step') chat.turns[idx].step = readStep(ev.data) ?? chat.turns[idx].step
       }
       const t = chat.turns[idx]
       // A stream that ends with nothing said used to leave the question alone on screen.

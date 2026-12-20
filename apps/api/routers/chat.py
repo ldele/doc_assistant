@@ -9,7 +9,6 @@ lookups. The ``_sse``/``_event_stream`` helpers live here because only this surf
 from __future__ import annotations
 
 import asyncio
-import json
 import threading
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -24,6 +23,7 @@ from apps.api.models.chat import (
     AdjudicateRequest,
     ChatRequest,
     ExportRequest,
+    StepPayload,
     TurnResultPayload,
 )
 from apps.api.models.compare import CompareRequest, CompareResultPayload
@@ -51,9 +51,7 @@ def _sse(event: object) -> ServerSentEvent | None:
     if isinstance(event, Token):
         return ServerSentEvent(event="token", data=event.text)
     if isinstance(event, Step):
-        return ServerSentEvent(
-            event="step", data=json.dumps({"name": event.name, "status": event.status})
-        )
+        return ServerSentEvent(event="step", data=StepPayload.from_step(event).model_dump_json())
     if isinstance(event, Result):
         return ServerSentEvent(
             event="result",

@@ -213,6 +213,7 @@
         question={t.question}
         answer={t.answer}
         result={t.result}
+        step={t.step}
         streaming={t.streaming}
         error={t.error}
         onCitationClick={(n) => citation(String(t.id), n)}
@@ -439,23 +440,5 @@
   .send {
     min-width: 4.4rem;
     justify-content: center;
-  }
-  .spinner {
-    width: 0.95em;
-    height: 0.95em;
-    border: 2px solid var(--accent-fg);
-    border-top-color: transparent;
-    border-radius: 50%;
-    animation: spin 0.6s linear infinite;
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .spinner {
-      animation: none;
-    }
   }
 </style>

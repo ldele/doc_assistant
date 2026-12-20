@@ -68,6 +68,10 @@
         Open another library…
       </button>
     {/if}
+  {:else if shell.startupPhase === 'lost'}
+    <span class="status-meta err" title="The app keeps asking on its own and carries on when the engine answers. If it does not come back, restart the app.">
+      the engine stopped answering — retrying. Restart the app if it does not come back.
+    </span>
   {:else if shell.startupPhase === 'connecting'}
     <span class="status-meta">starting the engine…</span>
   {:else if shell.startupPhase === 'slow'}

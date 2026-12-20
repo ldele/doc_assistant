@@ -52,6 +52,9 @@ The engineering record is finer-grained than this file: per-change entries live 
   library is open. A library that cannot be opened no longer stops the engine: the app says why, and
   *Open another library…* still works. A question sent before the library is open stays in the box,
   says so, and is sent by itself once it is open.
+- **The app notices when its engine stops.** Within 15 seconds the status bar says the engine stopped
+  answering, a question sent meanwhile waits in the box, and the app carries on by itself if the
+  engine comes back. Before, the status bar stayed green and every action failed.
 - **More documents get their DOI, year and authors when indexed.** The DOI is also read from the foot
   of the first page or a line repeated across pages, a version-of-record date gives the year, and a
   paper's own citation settles who its authors are. **On updating:** a blank is filled by

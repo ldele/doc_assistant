@@ -145,7 +145,7 @@
   import Indexing from './shell/Indexing.svelte'
   import LibrarySwitchFailed from './shell/LibrarySwitchFailed.svelte'
   import { clearLibrarySwitch, pendingLibrarySwitch } from './lib/core/tauri'
-  import { OPENING_POLL_MS, backoffDelayMs, snapshotLine, startupPhase } from './lib/shell/startup'
+  import { HEARTBEAT_MS, OPENING_POLL_MS, backoffDelayMs, silentPhase, snapshotLine, startupPhase } from './lib/shell/startup'
   import {
     chat,
     freshSessionId,
@@ -460,6 +460,7 @@
   // FOCUS_RECHECK_MS; the probe asks only servers on this computer.
   let lastSetupProbe: number | null = null
   function onWindowFocus(): void {
+    void checkEngine()
     if (engineAnswers() && recheckDue(lastSetupProbe, Date.now())) void refreshSetup()
   }
 
@@ -643,14 +644,20 @@
   // launch indistinguishable from a broken install and unrecoverable without a relaunch. It now
   // backs off and keeps going; `startupPhase` only changes what the status bar SAYS. Timing and
   // thresholds are in the pure, tested `startup.ts`.
-  $effect(() => {
-    let cancelled = false
+  //
+  // The same loop runs again when a ready engine stops answering (`hadAnswered`): the window says the
+  // engine was lost, keeps asking, and goes back to ready, re-reading its lists, when it returns.
+  // One loop at a time: starting one ends the one before.
+  let watching = 0
+  function watchEngine(hadAnswered: boolean): void {
+    const me = ++watching
+    const cancelled = () => me !== watching
     const startedAt = Date.now()
     void (async () => {
-      for (let attempt = 0; !cancelled; attempt++) {
+      for (let attempt = 0; !cancelled(); attempt++) {
         try {
           const h = await getHealth()
-          if (cancelled) return
+          if (cancelled()) return
           if (isOpening(h)) {
             // The engine is there and its library is not open yet (ADR-062 choice 8). Provider
             // setup works from here on, so it is read at once; the rest waits for the library.
@@ -686,20 +693,49 @@
           }
           return
         } catch {
-          if (cancelled) return
+          if (cancelled()) return
           shell.opening = null
-          const phase = startupPhase(Date.now() - startedAt)
+          const phase = silentPhase(Date.now() - startedAt, hadAnswered)
           shell.startupPhase = phase
-          // 'stalled' shows the fault colour, but the loop does NOT end — if the backend turns up
-          // at minute three, the app goes ready by itself.
-          shell.status = phase === 'stalled' ? 'down' : 'connecting'
+          // 'stalled' and 'lost' show the fault colour, but the loop does NOT end — if the backend
+          // turns up at minute three, the app goes ready by itself.
+          shell.status = phase === 'stalled' || phase === 'lost' ? 'down' : 'connecting'
           await new Promise((r) => setTimeout(r, backoffDelayMs(attempt)))
         }
       }
     })()
+  }
+  $effect(() => {
+    untrack(() => watchEngine(false))
     return () => {
-      cancelled = true
+      watching++ // ends the loop
     }
+  })
+
+  // Is the ready engine still there? Asked every HEARTBEAT_MS while the window is in view, when it
+  // comes back to the front, and when a turn fails. One that does not answer, or answers that its
+  // library is opening again (a restarted engine), is lost: watchEngine takes over.
+  async function checkEngine(): Promise<void> {
+    if (shell.status !== 'ready') return
+    try {
+      const h = await getHealth()
+      if (!isOpening(h)) {
+        shell.health = h
+        return
+      }
+    } catch {
+      // not answering: lost, below
+    }
+    if (shell.status !== 'ready') return
+    shell.status = 'down'
+    shell.startupPhase = 'lost'
+    watchEngine(true)
+  }
+  $effect(() => {
+    const id = setInterval(() => {
+      if (!document.hidden) void checkEngine()
+    }, HEARTBEAT_MS)
+    return () => clearInterval(id)
   })
 
   // A8a: a folder deleted after it was chosen stays in the choice and resolves to nothing; the
@@ -796,7 +832,10 @@
         openContinue(sid, setup.live, offer.mode_id)
       }
     } catch (e) {
-      if (!turn.stopped) turn.error = String(e)
+      if (!turn.stopped) {
+        turn.error = String(e)
+        void checkEngine() // a failed turn may be the first sign the engine has gone
+      }
     } finally {
       turn.streaming = false
       if (running === run) {

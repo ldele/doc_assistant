@@ -48,6 +48,25 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-20 (11) — The window notices an engine that stops (KI-79, first item)
+
+**What changed:** `App.svelte`'s readiness loop is `watchEngine(hadAnswered)`, which can run again. A
+`checkEngine` asks `/api/health` every `HEARTBEAT_MS` (15 s) while the window is in view, when it comes
+to the front, and after a failed turn; an engine that does not answer, or is opening its library again,
+is lost: status `down`, phase `lost` (`silentPhase`, `lib/shell/startup.ts`, tested), and the loop
+watches until it is back, then re-reads the lists. The status bar says *the engine stopped answering —
+retrying*, and (10)'s hold keeps a question sent meanwhile.
+
+**Why:** the window polled health only until the first answer, so a stopped engine left the bar green
+and every action failing (KI-79, the 0.7.0 walkthrough). Driven: the engine stopped at ready was noticed
+in 14.6 s; a question sent then was held with the *not answering* note; on restart the bar went through
+the library's opening and the question was sent and answered.
+
+**Rejected:** watching only on failure: the question that discovers the loss fails first. A shorter
+heartbeat: 15 s already beats a person noticing, and costs one local count.
+
+**Opens:** a panel opened while the engine is lost still shows *Failed to fetch* (KI-79's polish).
+
 ## 2026-12-20 (10) — A question sent while the library opens waits for it
 
 **What changed:** `send` keeps the question in the box when the engine is not ready (`chat.waiting`),

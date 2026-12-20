@@ -63,11 +63,23 @@ export function snapshotLine(opening: LibraryOpening | null): string {
     : `${shown} while the engine starts. Changes work once it is ready.`
 }
 
-export type StartupPhase = 'connecting' | 'slow' | 'stalled'
+/** `lost`: the engine had answered and has stopped (a crash, a killed process). The window keeps
+ *  asking, as at launch, and goes back to ready by itself if it returns. */
+export type StartupPhase = 'connecting' | 'slow' | 'stalled' | 'lost'
+
+/** While the engine is ready and the window is in view, how often to ask whether it still answers.
+ *  Without it, an engine that stopped was noticed only by the next question failing. The request
+ *  goes to this computer and reads a count. */
+export const HEARTBEAT_MS = 15_000
 
 /** What to tell the user, given how long the backend has been silent. */
 export function startupPhase(elapsedMs: number): StartupPhase {
   if (elapsedMs >= STALLED_MS) return 'stalled'
   if (elapsedMs >= FIRST_LAUNCH_HINT_MS) return 'slow'
   return 'connecting'
+}
+
+/** The same, for an engine that is silent: one that had answered before is `lost`, not starting. */
+export function silentPhase(elapsedMs: number, hadAnswered: boolean): StartupPhase {
+  return hadAnswered ? 'lost' : startupPhase(elapsedMs)
 }

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 · class: living -->
+<!-- status: active · updated: 2026-12-21 · class: living -->
 
 # KNOWN ISSUES
 
@@ -17,7 +17,7 @@ size, document name or subject of a private library, no personal path, no accoun
 file in `tests/eval/baselines/` already publishes may be quoted, with its path. An unfixed security
 hole is not described here until its fix is released.
 
-## KI-116 — two files in one folder with the same name and different extensions share one cached text — FIXED 2026-12-20, not committed yet (filed 2026-12-19 by Claude Code, from the sandbox walk of the `ec6ab1e` build)
+## KI-116 — two files in one folder with the same name and different extensions share one cached text — FIXED 2026-12-20 in `41a8765` (filed 2026-12-19 by Claude Code, from the sandbox walk of the `ec6ab1e` build)
 
 **What happens.** For a file in the library folder, `get_cache_path` (`src/doc_assistant/ingest/cache.py:65`)
 replaces the extension with `.md`, so `paper.html` and `paper.txt` both write `cache/paper.md`. The last
@@ -46,7 +46,7 @@ the file's own entry, not a stored path a namesake may now own. Guards: `test_no
 (`tests/unit/ingest/test_extraction_cache_fingerprint.py`). **Left:** the old shared entry stays on disk
 as an unused file.
 
-## KI-115 — a sentence that names people is stored as the authors, and a re-read does not correct it — FIXED 2026-12-20, not committed yet (filed 2026-12-19 by Claude Code, same walk)
+## KI-115 — a sentence that names people is stored as the authors, and a re-read does not correct it — FIXED 2026-12-20 in `41a8765` (filed 2026-12-19 by Claude Code, same walk)
 
 **What happens.** Two parts, both seen in the installed build on short test files:
 

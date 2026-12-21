@@ -54,6 +54,7 @@ Open these only for the entry the digest sent you to, or when the task needs the
 
 Reference: `docs/ROADMAP.md` · `docs/architecture.md` · `docs/decisions/` (ADRs — living index
 `docs/decisions.md`, ADR-022) · `docs/specs/` · `GLOSSARY.md` (pinned vocabulary) ·
+`docs/extraction-passes.md` (what each indexing pass does, its constants and known limits) ·
 `docs/performance.md` (cost/scale record + the optimisation trade-off ledger; quality lives in
 `evals/README.md`) · `docs/knowledge-layer.md` (**what the concept graph / gaps / epistemics are
 for, and which of their signals are trustworthy — read before believing any marker**) ·

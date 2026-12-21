@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 (files not saved in UTF-8 keep their accents); 2026-12-10 (a body line opening with `#` stays text: five false headings gone); 2026-12-08 (DOCX italic subsections: headings 0.78 to 0.84); 2026-12-08 (EPUB contents pages left out: furniture 0.80 to 0.64); 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
+<!-- status: active · updated: 2026-12-21 (the plain-text limit as it is since 2026-12-19); 2026-12-19 (files not saved in UTF-8 keep their accents); 2026-12-10 (a body line opening with `#` stays text: five false headings gone); 2026-12-08 (DOCX italic subsections: headings 0.78 to 0.84); 2026-12-08 (EPUB contents pages left out: furniture 0.80 to 0.64); 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
 
 # Text formats — HTML, EPUB, DOCX, ODT
 
@@ -153,8 +153,8 @@ before and after run so far it moved the same way as the full set on every colum
   paragraphs and cannot match a grid that is there.
 - **ODT furniture 0.34** is almost all one file (1.00) whose running-header string also appears
   in its body; one other keeps 3% of its furniture strings.
-- **Plain text is read as UTF-8 with undecodable bytes dropped**, silently: a Latin-1 `.txt`
-  loses its accented letters. Not measured.
+- **Plain text that is not UTF-8 is read as Windows-1252**, a guess made silently: a Latin-1 `.txt`
+  keeps its accented letters, a file in another script comes out as wrong letters. Not measured.
 
 **Of the measure:**
 

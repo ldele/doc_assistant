@@ -15,7 +15,7 @@
   `source_view` (ADR-050) · `spacing` (ADR-056); `reingest` per part (ADR-048). It and
   `chat_controller/` re-export flat from `__init__`; ADR-067's new packages re-export nothing.
 - `db/` — SQLAlchemy models + session + **additive** migrations. `ingest/` — extract → markdown →
-  chunk → embed → store (locked) + `extractors`, registry, cache, figures, tables, metadata. `eval/` — the harness.
+  chunk → embed → store (locked) + `extractors`, registry, cache, figures, tables, metadata: **`docs/extraction-passes.md`** lists each pass's constants and limits. `eval/` — the harness.
   `adapters/` — optional registry producers, never a dependency (ADR-049): `catalogue` neutral,
   `zotero` the one module allowed to know a vendor schema.
 - `knowledge/` — corpus-derived sidecars: keywords/families, concept skeleton (Node A/B) + curation,

@@ -48,6 +48,28 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-21 (5) — The extraction passes are written down
+
+**What changed:** a new page, `docs/extraction-passes.md`: the eleven passes a file goes through when
+it is indexed, each with what goes in, what comes out, its constants and its known limits, and one
+public paper followed through them. `tests/unit/repo/test_extraction_passes_doc.py` compares every
+constant on the page with the code, and fails when a pass names a number the page does not list.
+Linked from `AGENTS.md`, the backend's `CLAUDE.md` and `docs/architecture.md`. Corrected on the way:
+the stored record and the health signals in `docs/architecture.md`, a note on
+`docs/figures-and-tables.md` that it is design history, the plain-text limit in
+`evals/ingestion/text-formats.md`, and two known issues still marked "not committed yet".
+
+**Why:** the 0.9.0 plan asks for it. The rules were only in the code and spread over the log,
+and two pages described passes that ADR-070 and ADR-071 replaced.
+
+**Rejected:** generating the page from the code: a constant's purpose and a pass's limits are not in
+it. Checking the words as well: nothing can. Repeating the measured scores: they are in
+`evals/ingestion/`, and a second copy goes stale.
+
+**Opens:** a year in the file's name replaces an arXiv number printed in the paper, against the rule
+stated above that code (`metadata_extractor.extract_metadata`); on the page as a limit, not fixed.
+The plan's other half, splitting the large `ingest/` modules by job, waits for the owner's decision.
+
 ## 2026-12-21 (4) — The security policy links the threat model by its full address
 
 **What changed:** the threat model link in `.github/SECURITY.md` is absolute, on `main`.

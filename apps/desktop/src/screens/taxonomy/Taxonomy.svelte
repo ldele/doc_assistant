@@ -115,8 +115,10 @@
   {:else if view && view.fields.length === 0}
     <div class="empty">
       <span class="state-mark"><Icon name="folder" size={26} /></span>
-      <strong>No fields seeded yet</strong>
-      <p>Run <code>scripts/seed_taxonomy --apply</code> to load the ANZSRC field trunk.</p>
+      <!-- Reached only when the field check could not answer: with none loaded, the doors hide
+           (interface review item 9). Loading them from the app is a later piece. -->
+      <strong>No research fields yet</strong>
+      <p>The list of research fields is not loaded in this library, and the app cannot load it yet.</p>
     </div>
   {:else if view}
     <div class="cols">
@@ -218,12 +220,6 @@
   }
   .empty strong {
     color: var(--fg);
-  }
-  .empty code {
-    font-size: 0.85em;
-    background: var(--surface-2);
-    padding: 0.05rem 0.3rem;
-    border-radius: 4px;
   }
   .state-mark {
     color: var(--fg-2);

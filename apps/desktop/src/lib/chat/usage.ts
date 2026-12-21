@@ -28,9 +28,9 @@ export function usageLabel(usage: UsageLike | null): string {
   // ADR-060: a provider Provenote has no price for says who bills, never a guessed cost. Its
   // token counts are whatever the server reported, and none reads as not reported, not as zero.
   if (usage.billing) {
-    const counted = total === 0 ? 'tokens not reported' : `${total.toLocaleString()} tokens`
+    const counted = total === 0 ? 'tokens not reported' : `${total.toLocaleString('en-US')} tokens`
     return `${counted} · ${usage.billing.replace(/\.$/, '')}`
   }
   const spend = usage.is_local ? 'local' : usage.cost_usd != null ? `$${usage.cost_usd.toFixed(4)}` : 'n/a'
-  return `${total.toLocaleString()} tokens · ${spend}`
+  return `${total.toLocaleString('en-US')} tokens · ${spend}`
 }

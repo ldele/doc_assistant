@@ -567,3 +567,12 @@ export function filterByQuery<T>(items: T[], query: string, textOf: (item: T) =>
   if (q === '') return items
   return items.filter((i) => textOf(i).toLowerCase().includes(q))
 }
+
+/**
+ * A line of facts about a document, `pdf · 2017 · 15 pages`: the present parts, one ` · ` between
+ * each. Built here rather than in markup because Svelte 5 drops the space that opens an `{#if}`
+ * block, which wrote `pdf· 2017· 15 pages` (interface review item 9).
+ */
+export function metaLine(parts: (string | null | undefined | false)[]): string {
+  return parts.filter((p): p is string => typeof p === 'string' && p.trim() !== '').join(' · ')
+}

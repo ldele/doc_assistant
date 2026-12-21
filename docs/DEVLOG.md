@@ -48,6 +48,30 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-21 (4) — Eight visible slips fixed
+
+**What changed:** the document page's Back takes the quiet icon role; it had no border or background
+of its own, so the browser drew its grey box. Taxonomy's two doors (the Graph rail's row, a
+concept's *Place*) show only once the engine says fields exist (`checkTaxonomyFields`), so a new
+library no longer reaches a page that names a script. The keyword row says `keyword in 0 docs`
+beside the Graph's `19 docs`. Every count names `en-US` (25 calls; `counts.test.ts` fails a bare
+`toLocaleString()`), so the status bar's 6'850 is 6,850 like the Summary. Meta lines are joined in
+code (`metaLine`, the chat row's `rowMeta`): Svelte 5 drops the space that opens an `{#if}`, which
+wrote `pdf· 2017`. Settings' backdrop covers the top bar like every window's. Manage files has one
+primary, and *Ingest selected* is *Index selected*. The empty Graph promises no time, and with no
+documents says why there is nothing to build, the rail too. `ui-rules.test.ts` fails a `<button>`
+that no class or container styles; it flags HEAD's Back.
+
+**Why:** interface review 2026-12-20, item 9. The user chose to hide the Taxonomy doors (a load
+button is a later piece, it needs the seed in the engine), English counts, and, once told the
+window buttons were ADR-065 choice 6, to keep that choice: Settings now follows it.
+
+**Rejected:** doors shown until the check answers: they flashed and vanished on every new library.
+A shared count helper: plain modules cannot import a sibling at run time here.
+
+**Opens:** loading the research fields from the app (seed into `src/`, a route, the data file in
+the installer).
+
 ## 2026-12-21 (3) — Colour marks what needs attention
 
 **What changed:** a cited sentence in an answer reads plain and turns lilac under the pointer, on

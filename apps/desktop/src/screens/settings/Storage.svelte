@@ -102,7 +102,7 @@
     <div class="set-row" data-set="contents">
       <div class="set-what"><span class="set-name">Documents</span></div>
       <div class="set-control">
-        {corpus.documents.toLocaleString()} documents · {corpus.chunks.toLocaleString()} chunks
+        {corpus.documents.toLocaleString('en-US')} documents · {corpus.chunks.toLocaleString('en-US')} chunks
       </div>
     </div>
     <div class="set-row" data-set="disk">

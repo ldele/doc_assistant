@@ -20,6 +20,7 @@
   import Icon from '../../shell/Icon.svelte'
   import ConceptPanel from './ConceptPanel.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
+  import { library } from '../../lib/library/documents.svelte'
 
   let {
     graph,
@@ -54,7 +55,8 @@
      *  "curate the vocabulary" and "edit this concept" are different intents, and a call
      *  site passing `('', '')` is the kind of thing that survives long enough to mislead. */
     onCurateVocabulary: () => void
-    onPlaceConcept: (conceptId: string, label: string) => void
+    /** `null` unless Taxonomy has fields: the Place button is hidden (interface review item 9). */
+    onPlaceConcept: ((conceptId: string, label: string) => void) | null
     onSelectConcept: (id: string) => void
     loadPresence: (conceptId: string) => Promise<ConceptPresence[]>
     /** A concept reached by the vocabulary search that is not a graph node (ADR-053): the
@@ -146,13 +148,22 @@
     <div class="state">
       <span class="state-mark"><Icon name="waypoints" size={28} /></span>
       <strong>No concept graph yet</strong>
-      <p class="muted">
-        The graph maps how the concepts in your library connect, and surfaces which are backed by
-        only one source. Building it is a local, offline pass (~7&nbsp;seconds).
-      </p>
-      <button class="btn btn-primary" onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph from your library and your keywords. A few seconds, no model.'}>
-        {rebuilding ? 'Building…' : 'Build the graph'}
-      </button>
+      <!-- No time is promised: the build's length grows with the library (interface review item 9:
+           "~7 seconds" showed over an empty one). With no documents there is nothing to build. -->
+      {#if library.loaded && documents.length === 0}
+        <p class="muted">
+          The graph maps how the concepts in your library connect. Your library has no documents
+          yet, so there is nothing to build it from: add documents in the Library first.
+        </p>
+      {:else}
+        <p class="muted">
+          The graph maps how the concepts in your library connect, and surfaces which are backed by
+          only one source. Building it runs on this computer, without a model.
+        </p>
+        <button class="btn btn-primary" onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph from your library and your keywords. No model.'}>
+          {rebuilding ? 'Building…' : 'Build the graph'}
+        </button>
+      {/if}
     </div>
   {:else if graph.nodes.length === 0}
     <!-- Built, and empty. Distinct from the branch above, and the distinction is the whole point:

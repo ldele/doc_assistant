@@ -306,6 +306,13 @@
     return () => window.removeEventListener('pointerdown', onDown)
   })
 
+  // The row's second line, one spaced dot between its parts. In markup, Svelte 5 dropped the space
+  // that opens an `{#if}`, which wrote `1 turn· Demo corpus` (interface review item 9).
+  function rowMeta(c: ConversationSummary): string {
+    const turns = `${c.turn_count.toLocaleString('en-US')} turn${c.turn_count === 1 ? '' : 's'}`
+    return [relTime(c.last_at), turns, labelLine(c.labels)].filter(Boolean).join(' · ')
+  }
+
   function relTime(iso: string): string {
     const then = new Date(iso).getTime()
     if (Number.isNaN(then)) return ''
@@ -449,7 +456,7 @@
         <span class="pickbody">
           <span class="title">{c.title}</span>
           <span class="rowmeta">
-            <span>{relTime(c.last_at)} · {c.turn_count} turn{c.turn_count === 1 ? '' : 's'}{#if labelLine(c.labels)} · {labelLine(c.labels)}{/if}</span>
+            <span>{rowMeta(c)}</span>
           </span>
         </span>
       </button>
@@ -477,7 +484,7 @@
         <span class="title">{c.title}</span>
         <span class="rowmeta">
           {#if c.session_id === liveSessionId}<span class="dot" title="Current chat" aria-hidden="true"></span>{/if}
-          <span class="metatext">{relTime(c.last_at)} · {c.turn_count} turn{c.turn_count === 1 ? '' : 's'}{#if labelLine(c.labels)} · {labelLine(c.labels)}{/if}</span>
+          <span class="metatext">{rowMeta(c)}</span>
         </span>
       </button>
       <div class="rowactions">

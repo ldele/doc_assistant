@@ -13,7 +13,7 @@
   import { untrack } from 'svelte'
   import { listWindow, scrollToShow } from '../../lib/library/virtual'
   import type { LibraryDocument } from '../../lib/core/types'
-  import { authorLabel, docLabel, orderedUnits } from '../../lib/library/library'
+  import { authorLabel, docLabel, metaLine, orderedUnits } from '../../lib/library/library'
   import { openDeleteDocument, openEditMetadata, revealDoc } from '../../lib/library/documents.svelte'
   import { openManageFoldersForDoc } from '../../lib/library/folders.svelte'
   import Icon from '../../shell/Icon.svelte'
@@ -249,7 +249,7 @@
           <span class="byline">{byline(d)}</span>
           <span class="meta">
             {#if d.page_count != null}<span>{d.page_count} pages</span>{/if}
-            {#if d.chunk_count != null}<span>{d.chunk_count.toLocaleString()} passages</span>{/if}
+            {#if d.chunk_count != null}<span>{d.chunk_count.toLocaleString('en-US')} passages</span>{/if}
             {#if addedShort(d.added_at)}<span>Added {addedShort(d.added_at)}</span>{/if}
           </span>
           <!-- Keyword row: always reserves two lines (below), so tiles are a uniform height even
@@ -314,10 +314,13 @@
           <span class="rowmeta">
             {#if authorLabel(d)}<span class="rowauthor">{authorLabel(d)}</span>{/if}
             <span
-              >{d.format}{#if d.year != null} · {d.year}{/if}{#if d.page_count != null}
-                · {d.page_count} pages{/if}{#if d.chunk_count != null}
-                · {d.chunk_count.toLocaleString()} passages{/if}{#if addedShort(d.added_at)}
-                · Added {addedShort(d.added_at)}{/if}</span
+              >{metaLine([
+                d.format,
+                d.year != null && String(d.year),
+                d.page_count != null && `${d.page_count.toLocaleString('en-US')} pages`,
+                d.chunk_count != null && `${d.chunk_count.toLocaleString('en-US')} passages`,
+                addedShort(d.added_at) && `Added ${addedShort(d.added_at)}`,
+              ])}</span
             >
           </span>
         </button>

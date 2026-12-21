@@ -53,7 +53,7 @@
 
 <div class="libnav">
   {#if libraryDocId !== null || libraryCollection.kind !== 'all'}
-    <button class="libback" onclick={onLibraryBack} aria-label="Back" use:tooltip={'Go back to where you were in the library'}>
+    <button class="btn btn-quiet btn-icon" onclick={onLibraryBack} aria-label="Back" type="button" use:tooltip={'Go back to where you were in the library'}>
       <Icon name="arrow-left" size={15} />
     </button>
   {/if}
@@ -265,16 +265,6 @@
     padding: var(--space-2) 0;
     border-bottom: 1px solid var(--border);
     min-height: 2.4rem;
-  }
-  .libback {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    padding: 0.28rem 0.5rem;
-    color: var(--fg-2);
-  }
-  .libback:hover {
-    color: var(--fg);
   }
   .crumbs {
     flex: 1;

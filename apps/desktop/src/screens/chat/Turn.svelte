@@ -126,7 +126,7 @@
       {#if usage && !stopped}
         <div
           class="usage"
-          title={`in ${usage.turn_input.toLocaleString()} · out ${usage.turn_output.toLocaleString()} · session ${usage.session_total.toLocaleString()} tokens`}
+          title={`in ${usage.turn_input.toLocaleString('en-US')} · out ${usage.turn_output.toLocaleString('en-US')} · session ${usage.session_total.toLocaleString('en-US')} tokens`}
         >
           {usageText}
         </div>

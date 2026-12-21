@@ -43,7 +43,8 @@
     chatRail?: Snippet | null
     graphRail?: Snippet | null
     onSelectCollection: (c: LibraryCollection) => void
-    onOpenTaxonomy: () => void
+    /** Opens Taxonomy; `null` unless it has fields, which hides its row (interface review item 9). */
+    onOpenTaxonomy: (() => void) | null
     onClose?: () => void
   } = $props()
 
@@ -187,12 +188,14 @@
     <!-- Taxonomy (ADR-028 2b) — a dedicated field-forest modal; an action, not a filter, so no
          active/count. Parked in a pinned footer *outside* the scrolling rail: it is a destination
          rather than an index entry, so it should not drift away as the concept list scrolls. -->
-    <div class="railfoot">
-      <button class="treerow" onclick={onOpenTaxonomy} type="button" use:tooltip={'Open Taxonomy: organise concepts and documents into research fields'}>
-        <span class="treeicon"><Icon name="tag" size={14} /></span>
-        <span class="treelabel">Taxonomy</span>
-      </button>
-    </div>
+    {#if onOpenTaxonomy}
+      <div class="railfoot">
+        <button class="treerow" onclick={onOpenTaxonomy} type="button" use:tooltip={'Open Taxonomy: organise concepts and documents into research fields'}>
+          <span class="treeicon"><Icon name="tag" size={14} /></span>
+          <span class="treelabel">Taxonomy</span>
+        </button>
+      </div>
+    {/if}
   {/if}
 </aside>
 

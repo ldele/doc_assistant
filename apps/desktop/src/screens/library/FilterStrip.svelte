@@ -44,7 +44,7 @@
           </button>
         {/each}
       </div>
-      <span class="count">{resultCount.toLocaleString()} doc{resultCount === 1 ? '' : 's'}</span>
+      <span class="count">{resultCount.toLocaleString('en-US')} doc{resultCount === 1 ? '' : 's'}</span>
       <button class="clear" onclick={onClear} type="button" use:tooltip={'Stop filtering by keyword and show every document'}>Clear</button>
     {/if}
   </div>

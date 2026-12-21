@@ -10,8 +10,10 @@
   // (lib/shell/dialogs.ts) decides which one *Esc* closes and puts a dialog opened from another
   // above it.
   //
-  // A `window` opens in the middle, under the top bar, which on Windows is the app's own title bar
-  // and stays usable. Its strip carries `label` and the close button; a double-click on the strip
+  // A `window` opens in the middle, under the top bar, which on Windows is the app's own title bar.
+  // Its backdrop covers the bar, window controls included, as every dialog's does (ADR-065 choice 6,
+  // kept by the user on 2026-12-21: until then this one shape left the bar usable, interface review
+  // item 9). Its strip carries `label` and the close button; a double-click on the strip
   // puts it back in the middle at its first size. Where it may go is lib/shell/windowFrame.ts.
   import type { Snippet } from 'svelte'
   import { onDestroy, tick } from 'svelte'
@@ -171,7 +173,6 @@
 
 <div
   class="scrim"
-  class:below-bar={shape === 'window'}
   bind:this={scrim}
   style:z-index={layer}
   onclick={() => !locked && onClose()}
@@ -285,9 +286,6 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     box-shadow: var(--shadow-2);
-  }
-  .below-bar {
-    top: var(--topbar-h, 0px);
   }
   .window {
     inset: var(--topbar-h, 0px) 0 0;

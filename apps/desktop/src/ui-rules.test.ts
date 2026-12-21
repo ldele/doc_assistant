@@ -6,8 +6,9 @@
 //   4. a component draws a modal dialog of its own (the frame is shell/Dialog.svelte);
 //   5. a style rule is written word for word in more than one component (shared.css takes it).
 // Plus a sixth, for the press: app.css draws every button held down, so no component draws its own.
-// Plus two with no allow-list: a `<button>` never carries the native `title` (the tooltip replaces
-// it, WCAG 2.2 SC 1.4.13), and an icon-only one has an `aria-label`. Reads the source tree as text;
+// Plus three with no allow-list: a `<button>` never carries the native `title` (the tooltip replaces
+// it, WCAG 2.2 SC 1.4.13), an icon-only one has an `aria-label`, and every one is styled, so none
+// shows the browser's own grey box (interface review item 9). Reads the source tree as text;
 // it imports nothing from the app.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -182,6 +183,89 @@ export function unnamedIconButtons(text: string): number[] {
     if (inner.replace(/<Icon\b[^>]*\/>/g, '').trim() === '') {
       out.push(markup.slice(0, m.index).split('\n').length)
     }
+  }
+  return out
+}
+
+/**
+ * What some rule in `css` gives its own background or border, so that a `<button>` it reaches is
+ * styled: one reached by none shows the browser's grey box with a black edge (interface review
+ * item 9: the document page's Back). `classes`: a class in the last compound of a selector
+ * (`.bar .x:hover` styles `.x`). `containers`: for a selector ending in the element, `.set-choice
+ * button`, the class of the element it must sit in; a bare `button` rule gives `*`.
+ */
+export function resetting(css: string): { classes: Set<string>; containers: Set<string> } {
+  const classes = new Set<string>()
+  const containers = new Set<string>()
+  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) {
+    if (!/(?:^|;)\s*(?:background(?:-color)?|border)\s*:/.test(m[2])) continue
+    for (const sel of m[1].split(',')) {
+      const parts = sel.trim().replace(/:global\(([^)]*)\)/g, '$1').split(/[\s>+~]+/)
+      const last = parts[parts.length - 1]
+      for (const c of last.matchAll(/\.([\w-]+)/g)) classes.add(c[1])
+      if (!/^button(?![\w-])/.test(last)) continue
+      if (parts.length === 1) containers.add('*')
+      const ancestor = [...parts[parts.length - 2]?.matchAll(/\.([\w-]+)/g) ?? []].pop()
+      if (ancestor) containers.add(ancestor[1])
+    }
+  }
+  return { classes, containers }
+}
+
+/** The static class names a tag carries: `class="a {x ? 'b' : ''}"` gives `a`, and `class:on={…}`
+ *  gives `on`; `null` when the whole class is an expression (it cannot be read). */
+export function staticClasses(tag: string): string[] | null {
+  const out: string[] = []
+  const quoted = tag.match(/\sclass="([^"]*)"/)
+  if (quoted) out.push(...quoted[1].replace(/\{[^}]*\}/g, ' ').split(/\s+/).filter(Boolean))
+  else if (/\sclass=\{/.test(tag)) return null
+  for (const d of tag.matchAll(/\sclass:([\w-]+)/g)) out.push(d[1])
+  return out
+}
+
+/** The spans of markup inside an element carrying class `name`: from its opening tag to the close
+ *  that balances it (same tag name, nested ones counted). */
+function spansOf(markup: string, name: string): [number, number][] {
+  const out: [number, number][] = []
+  for (const m of markup.matchAll(/<([a-z][\w-]*)(?=[\s>/])/g)) {
+    const end = tagEnd(markup, m.index + 1)
+    if (end < 0) continue
+    const classes = staticClasses(markup.slice(m.index, end + 1)) ?? []
+    if (!classes.includes(name)) continue
+    const t = m[1]
+    let depth = 1
+    const re = new RegExp(`<(/?)${t}(?=[\\s>/])`, 'g')
+    re.lastIndex = end + 1
+    let close = markup.length
+    for (let n = re.exec(markup); n; n = re.exec(markup)) {
+      depth += n[1] ? -1 : 1
+      if (depth === 0) {
+        close = n.index
+        break
+      }
+    }
+    out.push([m.index, close])
+  }
+  return out
+}
+
+/** Lines of the `<button>`s that nothing styles: no class with a background or border of its own
+ *  (in the component, shared.css or app.css), and inside no element a `… button` rule reaches. */
+export function unstyledButtons(text: string, globalCss: string): number[] {
+  const global = resetting(globalCss)
+  const own = resetting(styleOf(text))
+  const classes = new Set([...global.classes, ...own.classes])
+  const containers = [...new Set([...global.containers, ...own.containers])]
+  const markup = markupOf(text)
+  const spans = containers.filter((c) => c !== '*').flatMap((c) => spansOf(markup, c))
+  const out: number[] = []
+  for (const m of markup.matchAll(/<button(?=[\s>/])/g)) {
+    const end = tagEnd(markup, m.index + 1)
+    if (end < 0) continue
+    const found = staticClasses(markup.slice(m.index, end + 1))
+    if (found === null || containers.includes('*') || found.some((c) => classes.has(c))) continue
+    if (spans.some(([a, b]) => m.index > a && m.index < b)) continue
+    out.push(markup.slice(0, m.index).split('\n').length)
   }
   return out
 }
@@ -373,4 +457,18 @@ test('the scanner reads a tag past an arrow function and a quoted ">"', () => {
   assert.deepEqual(rulesOf('<style>a { color: red;  margin: 0 }\n@media (x) { a {margin:0;color:red;} }</style>'), [
     'a {color: red; margin: 0}',
   ])
+})
+
+test('every <button> is styled: a role, or a class of its own with a background or border', () => {
+  const globalCss = readFileSync(join(SRC, 'app.css'), 'utf-8') + readFileSync(join(SRC, 'shared.css'), 'utf-8')
+  const bad = [...source].flatMap(([f, text]) => unstyledButtons(text, globalCss).map((l) => `${f}:${l}`))
+  assert.deepEqual(bad, [], 'give it a role from app.css (btn, btn-quiet, ...) or style its class')
+  const sample = [
+    '<button class="back" onclick={go}>Back</button>',
+    '<button class="btn" onclick={go}>Save</button>',
+    '<div class="pick"><button onclick={go}>A</button></div>',
+    '<button onclick={go}>B</button>',
+    '<style>.back { padding: 0 } .pick button { border: none }</style>',
+  ].join('\n')
+  assert.deepEqual(unstyledButtons(sample, '.btn { border: 1px solid }'), [1, 4])
 })

@@ -7,6 +7,7 @@
   // It reads the document summary the Library list already holds (`doc`) rather than the chunk
   // payload — the same fields, without the text, so opening a document fetches no chunk bytes.
   import type { LibraryDocument } from '../../lib/core/types'
+  import { metaLine } from '../../lib/library/library'
 
   let {
     doc,
@@ -20,10 +21,12 @@
   <h2>{doc?.title ?? doc?.filename ?? 'Document'}</h2>
   {#if doc}
     <p class="metaline">
-      {#if doc.title}<span>{doc.filename}</span><span>·</span>{/if}
-      <span>{doc.format}</span>
-      {#if doc.page_count != null}<span>· {doc.page_count} pages</span>{/if}
-      {#if doc.health}<span>· {doc.health}</span>{/if}
+      {metaLine([
+        doc.title && doc.filename,
+        doc.format,
+        doc.page_count != null && `${doc.page_count.toLocaleString('en-US')} pages`,
+        doc.health,
+      ])}
     </p>
     {#if doc.authors}<p class="metaextra"><strong>Authors</strong> {doc.authors}</p>{/if}
     {#if doc.year != null}<p class="metaextra"><strong>Year</strong> {doc.year}</p>{/if}

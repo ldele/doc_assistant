@@ -22,8 +22,8 @@ function found(over: Partial<LibraryInspection> = {}): LibraryInspection {
 }
 
 test('the summary says how much a library holds and whether it can be searched', () => {
-  // Numbers in the reader's own format: this machine may print 5'700 or 5 700.
-  const n = (5700).toLocaleString()
+  // Grouped in English on every machine (interface review item 9), where it once printed 5'700.
+  const n = '5,700'
   assert.equal(inspectionSummary(found()), `36 documents · ${n} chunks, searchable with bge-base`)
   assert.equal(
     inspectionSummary(found({ documents: 1, chunks: 0 })),

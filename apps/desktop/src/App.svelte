@@ -84,6 +84,7 @@
     useGraphHygiene,
   } from './lib/graph/graph.svelte'
   import {
+    checkTaxonomyFields,
     closeTaxonomy,
     openTaxonomy,
     selectTaxonomyField,
@@ -91,6 +92,7 @@
     taxonomyAddEdge,
     taxonomyAttachDocument,
     taxonomyDetachDocument,
+    taxonomyDoors,
     taxonomyRemoveEdge,
   } from './lib/library/taxonomy.svelte'
   import { closeRerun, rerun } from './lib/library/reingest.svelte'
@@ -691,6 +693,7 @@
             if (restoredDocuments) void refreshDocuments()
             if (restoredGraph || shell.mode === 'graph') void loadConceptGraph()
           }
+          if (shell.mode === 'graph') void checkTaxonomyFields()
           return
         } catch {
           if (cancelled()) return
@@ -1071,6 +1074,7 @@
       if (!library.loaded) void refreshDocuments()
       // Before the engine answers, a load would only fail; the readiness gate loads it then.
       if (!graphLoaded() && shell.status === 'ready') void loadConceptGraph()
+      if (shell.status === 'ready') void checkTaxonomyFields()
     }
   }
 
@@ -1384,7 +1388,7 @@
     {chatRail}
     {graphRail}
     onSelectCollection={selectCollection}
-    onOpenTaxonomy={() => openTaxonomyView()}
+    onOpenTaxonomy={taxonomyDoors() ? () => openTaxonomyView() : null}
     onClose={() => (shell.sidebarOpen = false)}
   />
   <div
@@ -1443,7 +1447,7 @@
           }}
           onManageConcept={manageConcept}
           onCurateVocabulary={curateVocabulary}
-          onPlaceConcept={(id) => openTaxonomyView(id)}
+          onPlaceConcept={taxonomyDoors() ? (id) => openTaxonomyView(id) : null}
           onSelectConcept={selectGraphConcept}
           loadPresence={getConceptPresence}
           offGraphConcept={graph.offGraph}

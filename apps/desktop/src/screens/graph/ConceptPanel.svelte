@@ -65,7 +65,8 @@
     panY: number
     onOpenDocument: (docId: string) => void
     onManageConcept: (conceptId: string, label: string) => void
-    onPlaceConcept: (conceptId: string, label: string) => void
+    /** `null` unless Taxonomy has fields: the Place button is hidden (interface review item 9). */
+    onPlaceConcept: ((conceptId: string, label: string) => void) | null
     onSelectConcept: (id: string) => void
     /** Open a passage where it was written — the path a chat citation takes. */
     onOpenPassage: (chunkKey: string) => void
@@ -289,14 +290,16 @@
         >
           <Icon name="pencil" size={13} /> Edit
         </button>
-        <button
-          class="btn"
-          onclick={() => onPlaceConcept(selectedNode.id, selectedNode.label)}
-          type="button"
-          use:tooltip={'Place this concept in the field taxonomy'}
-        >
-          <Icon name="tag" size={13} /> Place
-        </button>
+        {#if onPlaceConcept}
+          <button
+            class="btn"
+            onclick={() => onPlaceConcept?.(selectedNode.id, selectedNode.label)}
+            type="button"
+            use:tooltip={'Place this concept in the field taxonomy'}
+          >
+            <Icon name="tag" size={13} /> Place
+          </button>
+        {/if}
       </div>
     </div>
 

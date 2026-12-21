@@ -59,6 +59,6 @@ export function removeOnlyDetail(doc: Pick<LibraryDocument, 'chunk_count'>): str
   const n = doc.chunk_count ?? 0
   // The verb agrees too: "Its 1 passage leave the search index" is the kind of sentence that makes a
   // confirm dialog look machine-generated at exactly the moment it is asking for trust.
-  const passages = n > 0 ? ` Its ${n.toLocaleString()} ${n === 1 ? 'passage leaves' : 'passages leave'} the search index.` : ''
+  const passages = n > 0 ? ` Its ${n.toLocaleString('en-US')} ${n === 1 ? 'passage leaves' : 'passages leave'} the search index.` : ''
   return `The file stays where it is.${passages}`
 }

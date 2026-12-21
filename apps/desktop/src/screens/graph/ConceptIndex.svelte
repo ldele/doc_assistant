@@ -13,6 +13,7 @@
   import GapList from './GapList.svelte'
   import Icon from '../../shell/Icon.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
+  import { library } from '../../lib/library/documents.svelte'
 
   let {
     nodes,
@@ -121,7 +122,12 @@
   {:else if graphError}
     <p class="railstate muted">Couldn’t load the concept graph.</p>
   {:else if !built}
-    <p class="railstate muted">No concept graph yet. Build it from the main panel.</p>
+    <!-- With no documents the main panel offers no build (interface review item 9). -->
+    <p class="railstate muted">
+      {library.loaded && library.list.length === 0
+        ? 'No concept graph yet: the library has no documents.'
+        : 'No concept graph yet. Build it from the main panel.'}
+    </p>
   {:else if nodes.length === 0}
     <!-- Built and empty. Without this the rail renders its filter box over an empty list and says
          "No concepts match", blaming a query the user never typed. The main panel carries the

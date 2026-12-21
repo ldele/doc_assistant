@@ -58,8 +58,8 @@
     const kept = c.added + c.unchanged
     const left = c.waiting + c.reading
     return (
-      `Indexing ends after the document in progress. The ${kept.toLocaleString()} finished ` +
-      `stay in your library and the next run skips them. The ${left.toLocaleString()} not yet ` +
+      `Indexing ends after the document in progress. The ${kept.toLocaleString('en-US')} finished ` +
+      `stay in your library and the next run skips them. The ${left.toLocaleString('en-US')} not yet ` +
       `indexed can be indexed later with "Index the remaining".`
     )
   })
@@ -233,7 +233,7 @@
             onclick={() => chooseGroup(chip.group)}
             use:tooltip={'Show only these files in the list'}
           >
-            {chip.label} <span class="n">{chip.count.toLocaleString()}</span>
+            {chip.label} <span class="n">{chip.count.toLocaleString('en-US')}</span>
           </button>
         {/each}
       </div>
@@ -270,7 +270,7 @@
       {/each}
       {#if rows.length < inGroup}
         <button class="btn more" onclick={() => (limit += PAGE)} use:tooltip={'List more files'}>
-          Show {Math.min(PAGE, inGroup - rows.length).toLocaleString()} more of {inGroup.toLocaleString()}
+          Show {Math.min(PAGE, inGroup - rows.length).toLocaleString('en-US')} more of {inGroup.toLocaleString('en-US')}
         </button>
       {/if}
     </div>

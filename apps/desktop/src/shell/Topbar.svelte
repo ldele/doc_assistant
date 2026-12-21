@@ -39,8 +39,8 @@
     onExport,
   }: Props = $props()
 
-  // The bar's height, for what opens under it: a movable window leaves the bar usable
-  // (shell/Dialog.svelte, shape `window`).
+  // The bar's height, for what opens under it: a movable window opens below the bar, which its
+  // backdrop still covers (shell/Dialog.svelte, shape `window`).
   let height = $state(0)
   $effect(() => {
     document.documentElement.style.setProperty('--topbar-h', `${height}px`)
@@ -265,7 +265,7 @@
   .menu-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 60; /* above a movable window, which leaves this bar usable */
+    z-index: 60; /* above the dialogs' layers (from 40) */
   }
   .appmenu {
     position: absolute;

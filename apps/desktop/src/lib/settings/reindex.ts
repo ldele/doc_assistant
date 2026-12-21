@@ -30,7 +30,7 @@ export function formatDuration(seconds: number | null): string | null {
 }
 
 function plural(n: number, one: string, many: string): string {
-  return `${n.toLocaleString()} ${n === 1 ? one : many}`
+  return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 }
 
 /** One line per kind of file, in the order the run treats them. Empty kinds are left out. */

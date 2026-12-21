@@ -23,6 +23,11 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **A round of small fixes.** The document page's Back button looks like the app's other buttons.
+  Numbers are written the same way everywhere (6,850). Lines like *pdf · 2017 · 15 pages* are evenly
+  spaced. Settings dims the top bar like every other window. *Ingest selected* is now *Index
+  selected*. The Taxonomy entry and a concept's *Place* show only once research fields are loaded,
+  and the empty Graph no longer promises a time or offers a build with no documents.
 - **Colour now marks what needs checking.** A cited sentence in an answer reads as plain text and
   turns lilac when you point at it or open its source; a sentence citing a weak passage stays amber.
   Keyword tags are grey and the side lists' group names are plain text, so titles come first, and

@@ -52,7 +52,7 @@
        keeps polling through every one of these states. -->
   {#if shell.status === 'ready' && shell.health}
     <span class="status-meta">
-      {shell.health.chunk_count.toLocaleString()} chunks · {shell.health.model} · {shell.health.embedding_model}
+      {shell.health.chunk_count.toLocaleString('en-US')} chunks · {shell.health.model} · {shell.health.embedding_model}
     </span>
     {#if down}
       <span class="status-meta err">{down}</span>

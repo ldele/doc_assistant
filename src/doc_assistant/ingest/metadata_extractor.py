@@ -64,6 +64,11 @@ _YEAR_MONTH = re.compile(
 # underscore is a word character, so `\b` missed the id in "arxiv_2610.40685.pdf".
 _ARXIV_ID = re.compile(r"(?<![A-Za-z0-9.])(\d{2})(\d{2})\.\d{4,5}(?:v\d+)?(?![A-Za-z0-9])")
 
+# The stamp arXiv prints on a paper: number, version, subject ("arXiv:1706.03762v7 [cs.CL]"). A
+# citation gives the number without the version and the subject together, so the stamp dates this
+# paper and a bare number may be another's.
+_ARXIV_STAMP = re.compile(r"arXiv:\s*\d{4}\.\d{4,5}v\d+\s*\[[A-Za-z.\-]+\]", re.IGNORECASE)
+
 # Journal-header patterns ("J. Physiol. (1952) 117, 500-544").
 # IGNORECASE is load-bearing, not cosmetic: `_is_skippable_heading` lowercases before testing, so
 # an anchored `^[A-Z]` never matched and this rule was **dead code**. It went unnoticed because the
@@ -523,7 +528,8 @@ def _doi_year(doi: str | None) -> int | None:
 
 
 def _has_authoritative_year(head: str, doi: str | None, text: str = "") -> bool:
-    """Did the document *state* its year (publication keyword or DOI), rather than us infer it?
+    """Did the document *state* its year (publication keyword, DOI, or arXiv's stamp above the
+    abstract), rather than us infer it?
 
     The dividing line for whether a filename year may override the head (KI-26).
     """
@@ -532,6 +538,7 @@ def _has_authoritative_year(head: str, doi: str | None, text: str = "") -> bool:
         or _YEAR_PUBLISHED.search(head) is not None
         or _YEAR_SUBMITTED.search(head) is not None
         or _doi_year(doi) is not None
+        or _ARXIV_STAMP.search(_front_matter(head)) is not None
         or stated_year(text) is not None
     )
 
@@ -914,8 +921,8 @@ def extract_metadata(markdown: str, *, filename: str | None = None) -> DocMetada
     year = arxiv_year if arxiv_year is not None else year_from_head
     # A filename year outranks a *loose* head year for the same reason (KI-26): the head tier that
     # can be wrong is the unkeyworded one, and the filename is at least a claim about this file.
-    # It never overrides the keyword/arXiv/DOI tiers — `_extract_year` returns those, and they are
-    # statements the document makes about itself.
+    # It never overrides a keyword, a DOI or arXiv's own stamp: those are statements the document
+    # makes about itself. A bare arXiv number is not one, it may be a cited paper's.
     if year is None or (arxiv_year is None and not _has_authoritative_year(head, doi, markdown)):
         from_filename = _year_from_filename(filename)
         if from_filename is not None:

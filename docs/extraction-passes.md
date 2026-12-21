@@ -339,7 +339,8 @@ edit always wins (ADR-013, ADR-049).
   date; *published* or *©* in the head; an arXiv number in the head; a year inside the DOI; a dated
   copyright or publication line anywhere; a month and year above the abstract; *received* or
   *accepted*; a loose year above the abstract. A year in the file's name replaces the ones that
-  are guesses: the month and year, and the loose year.
+  are guesses: the month and year, the loose year, and an arXiv number that is not arXiv's own
+  stamp above the abstract (`arXiv:1706.03762v7 [cs.CL]`), since it may be a cited paper's.
 - **DOI:** the head's, else the one the journal prints on its pages.
 
 | Constant | Value | What it is for |
@@ -354,8 +355,8 @@ edit always wins (ADR-013, ADR-049).
 
 - **A journal's bare name can be taken as the title** (KI-54).
 - **A preprint that prints its venue's year is given that year.**
-- **A year in the file's name also replaces an arXiv number printed in the paper**, which the code
-  means to trust more: a 2017 preprint saved as `name_2019.pdf` is given 2019.
+- **arXiv's stamp is lost from a PDF**: it is printed up the margin and does not reach the text. So
+  a 2017 preprint saved as `name_2019.pdf` is given 2019; saved as a web page, it is given 2017.
 - **A title under 10 characters is skipped**, and the next heading is taken instead.
 - **A stored value is not replaced by a better one** on a re-read. The *Metadata* part of
   *Re-run…* replaces it, but only with something: a value the reader no longer finds stays (KI-89).

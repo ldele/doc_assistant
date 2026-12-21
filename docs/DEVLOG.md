@@ -48,6 +48,26 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-21 (6) — arXiv's own stamp beats a year in the file's name
+
+**What changed:** `metadata_extractor._has_authoritative_year` counts arXiv's stamp
+(`arXiv:1706.03762v7 [cs.CL]`) printed above the abstract as the paper stating its date, so a year in
+the file's name no longer replaces it. Three guard cases in two tests.
+
+**Why:** the comment above that code said a file name never overrides an arXiv number, and it did
+(found while writing `docs/extraction-passes.md`).
+
+**Measured:** old code against new on the 314 distinct extracted texts of the public papers. Under
+their own names: no change. Renamed `name_1999`: the 3 pages saved from arXiv go from 1999 to their
+right year, nothing else moves. In all 33 public PDFs that carry the stamp, it is printed up the
+margin and never reaches the text, so this helps HTML only; the page says so.
+
+**Rejected:** counting any arXiv number near the top: a cited paper's would then beat a right file
+name, the KI-26 fault again.
+
+**Opens:** with no year in the file's name, a cited number in the head can still date a paper; not
+seen in the public texts. Reading the stamp from a PDF's margin would fix the PDF case.
+
 ## 2026-12-21 (5) — The extraction passes are written down
 
 **What changed:** a new page, `docs/extraction-passes.md`: the eleven passes a file goes through when

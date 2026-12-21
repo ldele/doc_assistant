@@ -43,6 +43,7 @@ The engineering record is finer-grained than this file: per-change entries live 
   **On updating:** every file that is not a PDF is listed as *changed* once; PDFs are not re-read.
 - **A sentence that names people is no longer stored as the authors** (KI-115).
 - **An editor's name is no longer stored as the author** of a paper that prints its editor first.
+- **A page saved from arXiv gets the year on arXiv's stamp**, not a year in the file's name.
 - **A DOI broken across two lines of a PDF is stored whole.** A paper that wraps its DOI after a
   dot was stored with the DOI cut there, when the paper prints it whole elsewhere, as PLOS does
   on each page. **On updating:** re-run the metadata of such a document to store it whole.

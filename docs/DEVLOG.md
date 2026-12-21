@@ -48,6 +48,23 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-21 (2) — A security policy for reporters, in `.github/SECURITY.md`
+
+**What changed:** `.github/SECURITY.md` says how to report a vulnerability (GitHub's private
+reporting form, not a public issue), what a report should give, that only the latest release is
+fixed, and links the threat model in `docs/security.md` for scope. `docs/security.md` points at it.
+
+**Why:** with no policy file, GitHub showed `docs/security.md` as the repository's policy: the whole
+working record, open findings included, and no way to report. GitHub reads `.github/` first. Found by
+the same claude-skills `security-guide` replay as S26.
+
+**Rejected:** renaming or moving `docs/security.md`, which 67 tracked files outside the archives cite, code comments and the release runbook among them.
+An email address in the file: the private form needs none and keeps the address off a public page.
+A response time in days: one maintainer, so the file promises a reply, not a deadline.
+
+**Opens:** the form works only once private vulnerability reporting is on (repository Settings →
+Code security); it was off on 2026-12-21.
+
 ## 2026-12-21 — A chat's id names a file only if it is a plain token (S26)
 
 **What changed:** `services/export.py` checks a session id against letters, digits, `-` and `_`

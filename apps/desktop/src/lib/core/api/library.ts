@@ -68,7 +68,7 @@ export interface DeleteResult {
  *
  * Defaults to the safe branch, matching the server (ADR-046 §2 amended ADR-014, which used to bin
  * the source unconditionally). The caller is asserting it showed the user the real path before
- * passing true — `LibraryDocument.source_path` is there so it can.
+ * passing true — `getSourceDocumentView`'s `path` is the file the delete bins, so it can.
  */
 export async function deleteDocument(docId: string, deleteFile = false): Promise<DeleteResult> {
   const q = deleteFile ? '?delete_file=true' : ''

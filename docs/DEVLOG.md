@@ -48,6 +48,28 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-21 (2) — The Library holds at 10,000 documents
+
+**What changed:** the engine's `list_documents` reads columns and three grouped link queries through
+the connection, not 10,000 ORM objects with their collections: **7.2 s → 0.5 s** at 10,000
+documents, 1.47 → 0.07 s at 2,000, the same output on four test libraries (HEAD's module against
+the new one, every filter). The list no longer carries the file path (a fifth of its bytes); the
+delete dialog asks `/source`, which resolves the file the way the delete does. The grid and the
+list draw only the tiles near the view (`virtual.ts`): every tile is one height, so the scroll
+position says which. Going back reveals the tile by index. The list is held in a raw signal: through
+`$state`'s proxies the search, facet and sort passes took 196 ms instead of 57.
+
+**Why:** interface review 2026-12-20, item 7. Measured at 10,000 (2,000): opening the Library
+**1,988 → 20 ms** (366 → 20), back from a document 1,914 → 18, clearing the search 1,982 → 49,
+scrolling 20 long tasks → 0. The one task over 50 ms left is the list's first arrival, 64 ms once a
+window, at 10,000.
+
+**Rejected:** paging the list from the engine: the facets, counts and sorts read the whole list, so
+each would need a route. Keeping the path and fetching only keywords later: the facets need them.
+
+**Opens:** the list's first arrival is 6 MB at 10,000; dropping keywords from it needs the facets
+counted by the engine.
+
 ## 2026-12-21 (1) — The known-issues file holds open issues only
 
 **What changed:** `docs/KNOWN_ISSUES.md` went from 1,331 lines to 755. The resolved index moved to

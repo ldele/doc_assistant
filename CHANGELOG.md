@@ -23,6 +23,9 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **The Library stays quick with thousands of documents.** At 10,000 documents it opens in a fiftieth
+  of a second instead of two seconds, and scrolls and filters without pauses. The delete dialog
+  looks up the file's location when it opens.
 - **The question box stays open while an answer is written**, so the next question can be drafted
   meanwhile. Pressing Enter keeps the draft and says when it can be sent.
 - **The first question after opening the app is answered sooner.** The model that ranks passages now

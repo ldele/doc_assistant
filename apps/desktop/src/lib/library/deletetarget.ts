@@ -38,14 +38,15 @@ export function shortenPath(path: string, max = 56): string {
 /**
  * The sentence under "Also delete the file", or `null` when there is no path to name.
  *
- * `null` is a real case — a row whose `source_path` was never recorded — and the caller must then
- * *not* offer the destructive option, rather than offer it with a vague label. Refusing to name
- * the target is refusing the guarantee the ADR asked for.
+ * `path` is the file the delete would bin: `/source`'s, resolved the way the delete resolves it.
+ * `null` is a real case — a file the library cannot find, or may not touch — and the caller must
+ * then *not* offer the destructive option, rather than offer it with a vague label. Refusing to
+ * name the target is refusing the guarantee the ADR asked for.
  */
-export function deleteFileDetail(doc: Pick<LibraryDocument, 'source_path'>): string | null {
-  const path = doc.source_path?.trim()
-  if (!path) return null
-  return `Moves ${shortenPath(path)} to your Recycle Bin.`
+export function deleteFileDetail(path: string | null): string | null {
+  const p = path?.trim()
+  if (!p) return null
+  return `Moves ${shortenPath(p)} to your Recycle Bin.`
 }
 
 /**

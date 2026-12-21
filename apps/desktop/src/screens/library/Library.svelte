@@ -117,6 +117,7 @@
   // for a moment, so the reader sees where they are in the list.
   const MARK_MS = 1600
   let listEl = $state<HTMLElement | null>(null)
+  let grid = $state<ReturnType<typeof DocumentGrid> | null>(null)
   let returnedId = $state<string | null>(null)
   let unmark: ReturnType<typeof setTimeout> | undefined
   let reading: string | null = null
@@ -136,7 +137,17 @@
     clearTimeout(unmark)
     unmark = setTimeout(() => (returnedId = null), MARK_MS)
     await tick()
-    const tile = listEl?.querySelector<HTMLElement>(`[data-doc="${CSS.escape(id)}"]`)
+    // The grid draws only the tiles near the view: a tile out of it is brought in, and the list
+    // may still be measuring its rows, so a few tries are given (timers, not animation frames,
+    // which stop in a window in the background).
+    let tile: HTMLElement | null = null
+    for (let attempt = 0; attempt < 20 && tile === null; attempt++) {
+      tile = listEl?.querySelector<HTMLElement>(`[data-doc="${CSS.escape(id)}"]`) ?? null
+      if (tile === null) {
+        grid?.reveal(id)
+        await new Promise((done) => setTimeout(done, 16))
+      }
+    }
     if (!tile) return
     // A tile the reader pressed is where they left it; one reached another way may be out of view.
     if (from === null) tile.scrollIntoView({ block: 'nearest' })
@@ -260,6 +271,8 @@
             </div>
           {:else}
             <DocumentGrid
+              bind:this={grid}
+              scroller={listEl}
               documents={visibleDocs}
               view={libPrefs.view}
               activeKeywords={libraryKeywords}

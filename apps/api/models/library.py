@@ -51,8 +51,8 @@ class LibraryDocumentPayload(BaseModel):
     tags: list[str]
     keywords: list[str]
     added_at: datetime | None
-    #: The file's real location — the delete dialog names it before offering to bin it (ADR-046).
-    source_path: str | None = None
+    # No file path: it was a fifth of the list at 10,000 documents and only the delete dialog read
+    # it. The dialog asks `/source`, whose `path` is the file a delete would bin (ADR-046 §2).
 
     @classmethod
     def from_summary(cls, s: DocumentSummary) -> LibraryDocumentPayload:
@@ -72,7 +72,6 @@ class LibraryDocumentPayload(BaseModel):
             tags=list(s.tags),
             keywords=list(s.keywords),
             added_at=_as_utc(s.added_at) if s.added_at is not None else None,
-            source_path=s.source_path,
         )
 
 

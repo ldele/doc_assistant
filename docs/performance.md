@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (the reranker scores 8 passages at a time on the processor); 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-21 (the Library list drawn near the view); 2026-12-20 (the reranker scores 8 passages at a time on the processor); 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -404,6 +404,7 @@ Every row is a trade, not a free win. This is the section to read before "improv
 | **Deduplicated parent text** (KI-32 step 1, 2026-07-30) | Heap **265 → 195 MB (1.36x)**, snapshot **85 → 40 MB (2.1x)**, retrieval **identical** | A per-turn lookup instead of a carried string, and a second place the parent text can come from (metadata first, then the map). Snapshot payload v2, so an existing snapshot is rebuilt once | Cuts the per-document term ~26%: the wall moves ~3,700 → ~5,000 documents on 16 GB. **Does not change the shape** | None (the map *is* the corpus now) |
 | **Sparse arm on disk** (ADR-036 / KI-32 step 2, 2026-07-30; sole arm since ADR-038) | Heap **195 → 21 MB (8.8x, no corpus resident)**, construction **4.53 → 2.79 s**, sparse query **66.6 → 27.4 ms**, per turn **336 → 279 ms** | **Retrieval changes**: FTS5's BM25 (k1=1.2, no IDF floor) is not `rank_bm25`'s. Re-measured on the private 35-case set (2026-08-01): **post-rerank recall identical**, pre-rerank +0.0147 to the on-disk arm — but **9 of 35 queries return a different evidence set**. Plus a 41 MB on-disk artifact | **Changes the shape.** Memory stops scaling with the corpus altogether; launch keeps an O(corpus) id scan | — (no fallback since ADR-038; a failed build is vector-only and reported) |
 | **A page's drawings read once** (ADR-071's table finder, 2026-12-02) | The table splice **18.4 → 8.6 s** over the 52 public papers (median **0.18 → 0.11 s** a paper, slowest **4.7 → 1.3 s**), **the same output on every one of 1,057 pages**, gated and ungated | One re-read of every PDF: the finder's bytecode is in the PDF fingerprint (0.9.0 pays it once either way, `6f75916` had moved it). A chart's strokes are counted by MuPDF's rule written out, which two tests pin to PyMuPDF's own | **Lowers the constant per page, keeps the slope:** what is left is `get_drawings` itself, linear in a page's drawings | None: the output is identical, so there is nothing to turn off |
+| **The Library list drawn near the view** (2026-12-21, interface review item 7) | Engine list **7.2 → 0.5 s** at 10,000 documents (1.47 → 0.07 s at 2,000), the same output; opening the Library **1,988 → 20 ms**, scrolling with no task over 50 ms | Rows read as columns, not ORM objects: a new field is added in two places. Only tiles near the view exist, so a find-in-page misses the rest and going back reveals a tile by index. The delete dialog makes one request for the path | Drawing is bounded by the window; the list's first arrival still grows with the library (6 MB, 64 ms at 10,000) | — |
 | **Test schema copied, suite on processes** (2026-12-04) | Serial suite **16 min 56 s → 7 min 09 s**, six processes **2 min 40 s**, the same counts | Test databases come from a per-process template, not a fresh build: a test of `create_all` itself must opt out (`DOC_TESTS_REAL_CREATE_ALL=1`), and six processes hold up to ~12 GB of memory | The copy is constant per test whatever the schema grows to; processes are bounded by memory, not cores | `DOC_TESTS_REAL_CREATE_ALL=1`; `just test` stays serial |
 
 **The meta-trade worth naming.** The first four of these lowered a *constant* on the launch path.
@@ -503,6 +504,21 @@ letter-spacing count stays in the one route. **The finding this measurement was 
 the unfiltered document list, unchanged here, takes 6.5 s and 4.2 MB at the contract's size, and the
 Library pane waits for it on opening. Paging that list is not built; recorded in §6.
 
+**Re-measured 2026-12-21** (interface review item 7), on a copy of a 2,000-document test library
+grown to 10,000 (150,000 keyword links), by `local/uiprobe/lib7.mjs` in a headless browser against
+a production build. The list route is now 0.76–0.90 s and 6.0 MB over HTTP (0.29 s, 1.2 MB at
+2,000). In the window, before → after, ms:
+
+| Action | 2,000 | 10,000 |
+|---|---:|---:|
+| Library tab, first time | 448 → 45 | 2,309 → 68 |
+| Chat → Library | 366 → 20 | 1,988 → 20 |
+| Back from a document | 358 → 18 | 1,914 → 18 |
+| Clear the search | 300 → 17 | 1,982 → 49 |
+| Scroll 20 × 700 px, tasks over 50 ms | 0 → 0 | 20 → 0 |
+
+The one task over 50 ms left is the list's first arrival at 10,000 (64 ms).
+
 ---
 
 ## 4. The knobs — what can be changed, and what it costs
@@ -573,10 +589,9 @@ settings stay locked.
   measuring run is `scan_trial.py haiku` on the five trial papers (about $0.01, blocked
   2026-12-08 by an empty credit balance) plus five figures through `describe_figures`. Thinking
   tokens on Haiku 5.5 are the largest unknown.
-- **The Library pane loads the whole document list, 6.5 s and 4.2 MB at 10,000 documents**
-  (measured 2026-11-05 on an invented library, §3). Nothing pages it; the grid, the rail's counts
-  and the search all read that one list. Measured over HTTP only; how long the grid then takes to
-  render 10,000 tiles was not measured.
+- **The Library pane still loads the whole document list once a window: 0.8 s and 6 MB at 10,000
+  documents** (re-measured 2026-12-21, §3; it was 6.5 s). Drawing is now bounded by the window.
+  Nothing pages the list: the facets, counts and sorts read all of it in the window.
 - **Launch was never re-measured end to end after the BM25 snapshot landed**, nor after the on-disk
   arm replaced it. Construction alone is measured (4.53 → 2.79 s); the whole-launch figure of record
   is still 12.10 s from before both.

@@ -24,12 +24,7 @@ export interface LibraryDocument {
   tags: string[]
   keywords: string[]
   added_at: string | null // ISO 8601
-  /**
-   * Where the file actually is. The delete dialog must *name* it before offering to bin it
-   * (ADR-046 §2) — "…from C:\Users\…\Zotero\storage\ABC123", not an abstract
-   * "the file". Null only for a row whose source path was never recorded.
-   */
-  source_path: string | null
+  // No file path: the delete dialog asks `/source` for the file a delete would bin (ADR-046 §2).
 }
 export interface LibraryChild {
   child_index: number

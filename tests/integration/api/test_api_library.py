@@ -108,6 +108,8 @@ def test_library_endpoints(temp_db: None) -> None:
     # --- list: archived excluded, ordered by filename ---
     docs = client.get("/api/library/documents").json()
     assert [d["filename"] for d in docs] == ["a.pdf", "b.pdf"]
+    # No file path on a row: the delete dialog asks `/source`, which names the file a delete bins.
+    assert all("source_path" not in d for d in docs)
 
     # --- detail: chunks grouped into ordered parent blocks ---
     detail = client.get(f"/api/library/documents/{id_a}").json()

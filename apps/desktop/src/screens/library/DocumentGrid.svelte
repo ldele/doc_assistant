@@ -6,6 +6,12 @@
   // Edit metadata / Reveal in file explorer / Add to folder… / Delete, mirroring the conversation
   // ⋯ menu in Sidebar. The menu is the door to those dialogs, so it opens them through
   // `documents.svelte.ts` and `folders.svelte.ts` (ADR-064 choice 5).
+  //
+  // Only the tiles near the view are drawn (`virtual.ts`, the interface review's item 7): drawing
+  // all of them froze the window for 2 s on every opening at 10,000 documents. Every tile and row is
+  // one height, so the scroll position says which are on screen; padding stands for the rest.
+  import { untrack } from 'svelte'
+  import { listWindow, scrollToShow } from '../../lib/library/virtual'
   import type { LibraryDocument } from '../../lib/core/types'
   import { authorLabel, docLabel, orderedUnits } from '../../lib/library/library'
   import { openDeleteDocument, openEditMetadata, revealDoc } from '../../lib/library/documents.svelte'
@@ -22,6 +28,7 @@
     selectMode = false,
     selectedIds = [],
     returnedId = null,
+    scroller = null,
     onPick,
     onOpenDocument,
   }: {
@@ -39,12 +46,89 @@
     keywordsOf?: (d: LibraryDocument) => string[]
     /** The document just read: its tile is marked for a moment. */
     returnedId?: string | null
+    /** The element that scrolls the list, whose position says which tiles to draw. */
+    scroller?: HTMLElement | null
     /** A click that selects: `shift` asks for the range from the last pick (`selection.ts`). */
     onPick: (id: string, shift: boolean) => void
     onOpenDocument: (id: string) => void
   } = $props()
 
   const CHIP_CAP = 6 // chips shown before "+N" — enough to fill the reserved two-line keyword row
+
+  // --- What is drawn: the slice near the view, measured from what was drawn last.
+  let outer = $state<HTMLElement | null>(null)
+  let inner = $state<HTMLElement | null>(null)
+  let columns = $state(1)
+  let pitch = $state<number | null>(null)
+  let viewTop = $state(0)
+  let viewHeight = $state(0)
+  const cols = $derived(view === 'grid' ? columns : 1)
+  // A screen drawn above and below the view, so a fast scroll or a Tab finds the next tile there.
+  const win = $derived(listWindow(documents.length, cols, pitch, viewTop, viewHeight, viewHeight || 800))
+  const shown = $derived(documents.slice(win.start, win.end))
+
+  /** The list's top in the scroller's content coordinates: the same at any scroll position. */
+  function listTop(): number {
+    if (!outer || !scroller) return 0
+    return outer.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+  }
+  function readView(): void {
+    if (!scroller) return
+    viewTop = scroller.scrollTop - listTop()
+    viewHeight = scroller.clientHeight
+  }
+  // The column count the grid settled on, and one row's height with its gap, from the drawn rows.
+  function readLayout(): void {
+    if (!inner) return
+    const cs = getComputedStyle(inner)
+    const settled = view === 'grid' ? cs.gridTemplateColumns.split(' ').filter(Boolean).length || 1 : 1
+    if (settled !== columns) columns = settled
+    const rows = Math.ceil((win.end - win.start) / settled)
+    if (rows < 1) return
+    const gap = parseFloat(cs.rowGap) || 0
+    const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)
+    const measured = (inner.clientHeight - pad + gap) / rows
+    if (measured > 0 && (pitch === null || Math.abs(measured - pitch) > 0.5)) pitch = measured
+  }
+  $effect(() => {
+    const s = scroller
+    if (!s) return
+    // Read at once, not on the next animation frame: scroll events already come once a frame,
+    // and a frame never comes to a window in the background, whose list then stopped following.
+    const onScroll = (): void => readView()
+    const sizes = new ResizeObserver(() => {
+      readView()
+      readLayout()
+    })
+    s.addEventListener('scroll', onScroll, { passive: true })
+    sizes.observe(s)
+    if (inner) sizes.observe(inner)
+    untrack(readView)
+    return () => {
+      s.removeEventListener('scroll', onScroll)
+      sizes.disconnect()
+    }
+  })
+  // After each draw: what was drawn says how tall a row is.
+  $effect(() => {
+    void shown
+    void inner
+    untrack(readLayout)
+  })
+
+  /**
+   * Bring a document's tile into the drawn part, scrolled to the nearest edge. False when the
+   * document is not in this list or no row has been measured yet: the caller tries a frame later.
+   */
+  export function reveal(id: string): boolean {
+    const i = documents.findIndex((d) => d.id === id)
+    if (i < 0 || pitch === null || !scroller) return false
+    if (i >= win.start && i < win.end) return true
+    const to = scrollToShow(i, cols, pitch, viewTop, viewHeight)
+    if (to !== null) scroller.scrollTop = to + listTop()
+    readView()
+    return true
+  }
 
   // NULL metadata is omitted, never shown blank (L1's honest-empty rule).
   function addedShort(iso: string | null): string | null {
@@ -132,8 +216,9 @@
 </script>
 
 {#if view === 'grid'}
-  <div class="grid">
-    {#each documents as d (d.id)}
+  <div class="vlist" bind:this={outer} style:padding-top="{win.padTop}px" style:padding-bottom="{win.padBottom}px">
+  <div class="grid" bind:this={inner}>
+    {#each shown as d (d.id)}
       {@const units = tileUnits(d)}
       {@const isSel = selectMode && selectedIds.includes(d.id)}
       <div class="tile" class:menuopen={openMenuFor === d.id}>
@@ -195,9 +280,11 @@
       </div>
     {/each}
   </div>
+  </div>
 {:else}
-  <div class="rows">
-    {#each documents as d (d.id)}
+  <div class="vlist" bind:this={outer} style:padding-top="{win.padTop}px" style:padding-bottom="{win.padBottom}px">
+  <div class="rows" bind:this={inner}>
+    {#each shown as d (d.id)}
       {@const isSel = selectMode && selectedIds.includes(d.id)}
       <div class="row" class:menuopen={openMenuFor === d.id}>
         <button
@@ -246,6 +333,7 @@
         {/if}
       </div>
     {/each}
+  </div>
   </div>
 {/if}
 

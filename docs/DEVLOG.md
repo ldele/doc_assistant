@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 · class: append-only -->
+<!-- status: active · updated: 2026-12-21 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -47,6 +47,30 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-21 (1) — The known-issues file holds open issues only
+
+**What changed:** `docs/KNOWN_ISSUES.md` went from 1,331 lines to 755. The resolved index moved to
+`docs/archive/KNOWN_ISSUES-INDEX.md`. Eighteen entries were cut to about 25 lines (what happens,
+cause, workaround, real fix, do not undo), their text at `b4e390c` moved word for word to the new
+`docs/archive/KNOWN_ISSUES-history-001.md`. Headings that said FIXED or CLOSED beside an open part
+now name only that part (KI-43, 45, 58, 87, 99). KI-26 is resolved, what it left open being the
+floor it describes, and moved verbatim to archive 002. KI-54 and KI-89 now name the extraction
+report's flags (`6dbcd39`). Two tests in `tests/unit/repo/test_known_issues.py` hold the shape (an
+entry within 30 lines, no heading the digest reads as closed); both fail on the old file. The size
+cap drops from 1,800 to 1,100.
+
+**Why:** the owner found the file too big and asked that resolved issues leave it. The digest
+counted six open issues closed because of one word in their headings, so KI-45's open half was in
+no session's start-up reading. cpc's card asks for ~250 tokens an entry; nothing checked it.
+
+**Rejected:** running `cpc-rotate --file known-issues --write`, which writes its index rows into
+the live file and would move a "PART 1 FIXED …" entry whole; closed issues are moved by hand until
+cpc answers. Deleting the history: it is still the evidence behind each entry.
+
+**Opens:** four reports for cpc, for the owner to file: status words in headings, the length
+check, the index's place, and each open issue named on the roadmap or deferred (27 of 39 were not).
+`.claude/KNOWN_ISSUES-private.md` keeps the old shape.
 
 ## 2026-12-20 (11) — The window notices an engine that stops (KI-79, first item)
 

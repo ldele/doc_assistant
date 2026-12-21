@@ -44,8 +44,9 @@ Every session reads these four, after this file (cpc 1.22: `.claude/` is what ev
 Open these only for the entry the digest sent you to, or when the task needs them:
 
 - `docs/DEVLOG.md` (top entries — newest first) — per-change history. *(Lives in `docs/`, not `.claude/` — do not move or duplicate.)*
-- `docs/KNOWN_ISSUES.md` — open weaknesses, recurring failures, workarounds, plus a one-line
-  **Resolved** index; closed issues in full in `docs/archive/KNOWN_ISSUES-resolved-001.md` and `-002.md`.
+- `docs/KNOWN_ISSUES.md` — open weaknesses, recurring failures and workarounds, **open issues only**,
+  about 25 lines each; an entry's dated story in `docs/archive/KNOWN_ISSUES-history-001.md`, closed
+  issues in `docs/archive/KNOWN_ISSUES-resolved-001.md`/`-002.md` with one row each in `KNOWN_ISSUES-INDEX.md`.
   **Public since ADR-074:** write each entry for a reader who has only the repository; private
   figures, document names and unfixed security holes go in `.claude/KNOWN_ISSUES-private.md`.
 - `.claude/REVIEWS.md` — when each aspect (docs · backend · frontend · tests · cpc · UX/UI+MCP) was

@@ -1,8 +1,8 @@
-<!-- status: archived · updated: 2026-12-20 · class: disposable -->
+<!-- status: archived · updated: 2026-12-21 · class: disposable -->
 
 # KNOWN ISSUES — resolved (archive 002)
 
-Closed entries moved **verbatim** out of `.claude/KNOWN_ISSUES.md` on 2026-09-10, and KI-48 on 2026-09-16 (the file's own shape rule: open issues in full, closed ones as one-line index rows). Same split as archive 001. Numbering is global and never reused. KI-60 (last entry) was filed and closed on 2026-10-01; its account here is the closed one, with the measurements taken after the fix. The last eight (KI-112, 106, 105, 93, 92, 91, 65, 57) came on 2026-12-20, word for word from the public file (ADR-074 point 5).
+Closed entries moved **verbatim** out of `.claude/KNOWN_ISSUES.md` on 2026-09-10, and KI-48 on 2026-09-16 (the file's own shape rule: open issues in full, closed ones as one-line index rows). Same split as archive 001. Numbering is global and never reused. KI-60 (last entry) was filed and closed on 2026-10-01; its account here is the closed one, with the measurements taken after the fix. The last eight (KI-112, 106, 105, 93, 92, 91, 65, 57) came on 2026-12-20, word for word from the public file (ADR-074 point 5). KI-26, the last entry, came on 2026-12-21, when the live file took its open-only shape.
 
 ## KI-52 — deleting a document from the Library left its registry row behind, so the app reported a file as *missing* that the user deleted through the app — **FIXED 2026-08-28**
 
@@ -1468,3 +1468,46 @@ patch a few.
 
 **Detector:** a page segment byte-identical to the one before it is the cheap, exact signal. It found
 every case in that book with no false positives, and needs no PDF comparison at all.
+
+## KI-26 — document metadata extraction: banner titles and wrong years — LARGELY FIXED (2026-07-25)
+
+- **What it was.** Three title faults: an access banner or other page furniture above the title
+  taken as the title (`OPEN ACCESS`, `Disclaimer`, `Graphical abstract`); the author line taken as
+  the title; and no title found at all in old scans. And a worse fault, because it is silently
+  *wrong* rather than missing: the year of a *cited* paper taken as the document's own
+  (`dpr_karpukhin_2020.pdf` recorded as 2012).
+- **Where it bites:** everywhere a title is the document's identity — the Library list, the
+  Connections panel, citations, and taxonomy auto-propose, which classified documents on the string
+  "OPEN ACCESS" and still returned a confident field. A wrong year can invert a direction verdict,
+  because `superseded_trend` is derived from the median year per side (G3/G6).
+- **Six fixes, each a different failure shape, each with a guard test**
+  (`tests/unit/ingest/test_metadata_extractor.py`, +11):
+  1. **Page furniture as title** — `OPEN ACCESS`, `Disclaimer`, `Graphical abstract`,
+     `ORIGINAL ARTICLE` … are headings *above* the title in publisher front matter. Added to
+     `_SKIP_HEADINGS` (exact-match only, so "Meta-analysis of X" is untouched).
+  2. **Frontiers title recovery** — the real title is in the self-citation block, so it is *read
+     back* rather than guessed: `(YYYY) <title> _Journal_`.
+  3. **Author line as title** — the title is a **bold line**, the authors are the **heading**;
+     preferring headings picked the authors. Now **position beats markup level**. *No capitalisation
+     heuristic can do this — it flags "Attention Is All You Need"; order separates them cleanly.*
+  4. **In-text citation years** — the loose scan ran over the whole head and read a *cited* paper's
+     year (DPR → 2012). It is now bounded to the front matter (cut at abstract/introduction).
+  5. **Tier order + reach** — `published`/`copyright`/`©` now outrank `received`/`accepted`
+     (submission ≠ publication), the keyword window may cross a line break (PMC manuscripts wrap),
+     a **journal running header** (`… VOL. 51, NO. 7, JULY 2004`) is a tier, and a **filename year**
+     fills in below all of them — but never overrides a date the document states about itself.
+  6. **Dead code found in passing** — `_JOURNAL_HEADER` was anchored `^[A-Z]` while
+     `_is_skippable_heading` lowercases first, so the journal-citation skip **never fired**; the old
+     H1-over-H2 preference had been masking it. Its own test (`test_title_prefers_h1_over_h2`) is
+     what caught the regression when that preference was removed.
+- **Still open (the honest floor).** Old scans (`mdl_tutorial_grunwald_2004.pdf`, for one) have **no
+  title anywhere in their extracted markdown**; `None` is the right answer, and the year comes from
+  the filename. A title stored before the fixes keeps its old value, because the runner will not
+  overwrite a value with `None`: correct it in the Library metadata editor (ADR-013), which survives
+  re-ingest. Books, lectures and primers that never state a year have none.
+- **2026-12-02:** a stale title is now *seen*: the record's `title_is_boilerplate` warning names a
+  stored machine title the extractor would skip, with *Re-run… > Metadata* as its fix. The extractor
+  also skips PubMed Central's manuscript banners and a bare link.
+- **Retained for the next reader:** *a wrong year is worse than a missing one* — it is shown in the
+  source-evaluation strip as fact and can invert a direction verdict. The tier order encodes that:
+  every tier above the loose scan is a statement the document makes about *itself*.

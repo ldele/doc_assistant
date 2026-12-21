@@ -18,6 +18,12 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 KNOWN_ISSUES = "docs/KNOWN_ISSUES.md"
 
 CITED = re.compile(r"\bKI-\d+\b")
+# The live file holds open issues only, each about 25 lines (its Shape paragraph, 2026-12-21).
+# The cap counts the heading and the pointer to the entry's history, not blank lines at its end.
+ENTRY_MAX_LINES = 30
+# What cpc's digest reads as a closed status anywhere in a heading (`cpc/_rating.py`, STATUS_RE):
+# one of these in an open entry's heading hides it from every session's start-up reading.
+CLOSED_WORD = re.compile(r"\b(?:RESOLVED|FIXED|CLOSED|WONTFIX)\b", re.IGNORECASE)
 # The three shapes an entry takes: a section, a bullet row of the index, a table row of the index.
 ENTRY = re.compile(r"^(?:#{2,3} |- \*\*|\| \[)(KI-\d+)\b", re.MULTILINE)
 # A home directory on Windows, macOS or Linux, or any other absolute Windows path.
@@ -103,3 +109,50 @@ def test_an_entry_is_read_in_each_of_its_shapes() -> None:
     text = "## KI-1 — a\n- **KI-2** (b)\n| [KI-3](x.md) | c |\nsee KI-4 for the rest\n"
 
     assert entries(text) == {"KI-1", "KI-2", "KI-3"}
+
+
+def sections(text: str) -> list[list[str]]:
+    """Return a known-issues file's `## ` sections, each as its lines without trailing blanks."""
+    out: list[list[str]] = []
+    for line in text.splitlines():
+        if line.startswith("## "):
+            out.append([])
+        if out:
+            out[-1].append(line)
+    for lines in out:
+        while lines and not lines[-1].strip():
+            lines.pop()
+    return out
+
+
+def long_entries(text: str) -> dict[str, int]:
+    """Return the heading start and line count of each section over `ENTRY_MAX_LINES`."""
+    return {s[0][:40]: len(s) for s in sections(text) if len(s) > ENTRY_MAX_LINES}
+
+
+def closed_headings(text: str) -> list[str]:
+    """Return the section headings that cpc's digest would read as a closed issue."""
+    return [s[0][:60] for s in sections(text) if CLOSED_WORD.search(s[0])]
+
+
+def test_an_open_entry_stays_short() -> None:
+    assert not long_entries(_read(KNOWN_ISSUES)), (
+        f"over {ENTRY_MAX_LINES} lines: move the story to docs/archive/KNOWN_ISSUES-history-NNN.md"
+    )
+
+
+def test_no_heading_reads_as_closed() -> None:
+    assert not closed_headings(_read(KNOWN_ISSUES)), (
+        "a closed issue moves to the archive; an open one names only what is still open"
+    )
+
+
+def test_a_long_entry_and_a_closed_heading_are_seen() -> None:
+    text = (
+        "## KI-1 — a — FIXED 2026-01-01\n"
+        + "line\n" * ENTRY_MAX_LINES
+        + "\n\n## KI-2 — b — OPEN\nx\n"
+    )
+
+    assert list(long_entries(text).values()) == [ENTRY_MAX_LINES + 1]
+    assert closed_headings(text) == ["## KI-1 — a — FIXED 2026-01-01"]

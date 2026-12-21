@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (module paths, ADR-067); 2026-12-12 (0.8.2 refresh: §2 re-read against the diff since v0.8.1, one new window command, `open_release_page`, limited to the release pages; no new route, window sink or capability); 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
+<!-- status: active · updated: 2026-12-21 (S26 closed: a chat's id names a file only if it is a plain token); 2026-12-20 (module paths, ADR-067); 2026-12-12 (0.8.2 refresh: §2 re-read against the diff since v0.8.1, one new window command, `open_release_page`, limited to the release pages; no new route, window sink or capability); 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
 
 # Security
 
@@ -106,6 +106,10 @@ Each line is a control as it stands, with the test that pins it where one exists
   `test_chunk_context.py`.
 - **The selective-ingest route validates its keys.** `ingest/registry.py` rejects absolute paths,
   `..`, unknown suffixes and unknown keys by name, after normalising backslashes.
+- **A chat's id names a file only if it is a plain token** (S26). The id comes from the client, and
+  the export and the session log put it in a file name: `services/export.py` takes letters, digits,
+  `-` and `_` (1 to 128), and writes only a plain name that resolves inside the exports folder. The
+  export route answers anything else with a 400; the session log is skipped. `test_export.py`.
 
 **What reaches a model (T1, T6)**
 
@@ -321,3 +325,4 @@ One line per finding; the account is the DEVLOG entry of that date.
 | S21 | A chunk's stored cache path was read outside the library | A8′ | 2026-11-23 |
 | S22 | MCP answered a wrongly typed argument with a server error | A8′ | 2026-11-23 |
 | S17 | CI installed the latest uv, and the workflow had no `permissions:` | S-15 | 2026-11-27 |
+| S26 | A chat's id from the client went into the export's and the session log's file names unchecked | none (found by an outside review) | 2026-12-21 |

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 · class: append-only -->
+<!-- status: active · updated: 2026-12-21 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -17,8 +17,8 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > T-003), and check a new archive's title (cpc 1.12.0 titles every new one "archive 001"). A day may
 > be split across two files at the cut. Every archived heading is listed in
 > [`docs/archive/DEVLOG-INDEX.md`](archive/DEVLOG-INDEX.md). Older entries, newest-first, unedited:
-> **2026-12-04 (7) → 2026-12-07 (6)** in [`docs/archive/DEVLOG-archive-012.md`](archive/DEVLOG-archive-012.md)
-> (rotated 2026-12-08: 11 entries) ·
+> **2026-12-04 (7) → 2026-12-19** in [`docs/archive/DEVLOG-archive-012.md`](archive/DEVLOG-archive-012.md)
+> (rotated 2026-12-08: 11 entries, and 2026-12-21: 11 more) ·
 > **2026-11-20 (3) → 2026-12-04 (6)** in [`docs/archive/DEVLOG-archive-011.md`](archive/DEVLOG-archive-011.md)
 > (rotated 2026-11-27: 12 entries, 2026-11-30: 12 more, 2026-12-04: 11 more, and 2026-12-07: 11 more) ·
 > **2026-11-05 (3) → 2026-11-20 (2)** in [`docs/archive/DEVLOG-archive-010.md`](archive/DEVLOG-archive-010.md)
@@ -47,6 +47,30 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-21 — A chat's id names a file only if it is a plain token (S26)
+
+**What changed:** `services/export.py` checks a session id against letters, digits, `-` and `_`
+(1 to 128) before it goes into a file name (`check_session_id`), and writes only a plain file name
+that resolves inside the exports folder (`_target`); both raise `UnsafeExportName`, a `ValueError`.
+`ChatController.export_conversation` checks the id before reading the transcript, `POST /api/export`
+answers the refusal with a 400, and the session log, already a sidecar that never breaks a turn, is
+skipped. `docs/security.md` gains the control in §2 and S26 in §8.
+
+**Why:** the id comes from the client (`/api/chat` and `/api/export` take it from the body), and
+`<id>-<flavour>.md` and `session-<id>.jsonl` were joined onto the exports folder unchecked, so an id
+like `../x` wrote outside it. Found by the claude-skills `security-guide` replay of 2026-12 (its T-049).
+
+**Rejected:** replacing the unsafe characters, which gives two chats one file and hides the refusal.
+A pattern on the API models: the library is where the name is built, and a script or the MCP path
+calls it too. Checking only the resolved path: on Linux `a\b` and `C:x` are ordinary names, so the
+allow-list is what makes the rule the same on every OS.
+
+**Measured:** every id stored in the working library (about 230 chats in `answer_records` and
+`conversation_meta`) fits the pattern, so no existing chat loses its export.
+
+**Opens:** `sessions.get_or_create` still keeps an in-memory session for a refused id until the
+engine restarts; nothing is written for it.
 
 ## 2026-12-20 (5) — Each file keeps its own cached text; a sentence is not an author list (KI-116, KI-115)
 
@@ -247,226 +271,3 @@ read a 200 as *ready to answer*); a second process (two ports and two tokens for
 
 **Opens:** the rest of ADR-062 (the shell's own screen and log, fault kinds, safe start, Repair),
 and a run of the installed build.
-
-## 2026-12-19 — Settings is a window, not a side drawer
-
-**What changed:** Settings opens as a window over the app that moves, resizes and re-centres
-(`Dialog` with `shape="window"`, `lib/shell/windowFrame.ts`), with a grouped rail of nine pages and
-a search that opens a setting by what it does (`lib/settings/sections.ts`). *Storage* and *Updates*
-are new pages, *Letter spacing* left *Documents*, and `ProviderAndModel.svelte` went into
-`ProviderSetup.svelte`. The documents folder is called that, and the open library has its own page
-(KI-87, in part). Three states that misled are fixed: a provider that has not been checked no longer
-gets a green tick, updates not yet checked no longer read as a failed check, and the Chat tab no
-longer flashes *Two steps to get started* while the engine starts.
-
-**Why:** the owner asked for it: the drawer was hard to use and tied to the side of the window.
-
-**Verified** in the browser preview over a scratch library: every page, search, drag, resize, close,
-light, dark, 700 and 375 px, while the library opens and with one that cannot open. Not driven in
-the installed window.
-
-**Opens:** KI-87's folder picker; the wireframe for Settings was not redrawn.
-
-## 2026-12-18 (4) — cpc re-vendored from the v2.0.0 tag
-
-**What changed:** `tools/conventions/` re-vendored from cpc's `v2.0.0` tag (`317a3a2`), by
-`cpc-init --root .` from a clone at the tag, with `python -B`: 1.30.0+14.ga697f61 → 2.0.0, 111
-modules, nothing laid. `_VERSION` reads `2.0.0`. `cpc-generate --write` refreshed the digest. The
-version lines in `.claude/CONTEXT.md` and the `scripts/conventions.toml` header now name the tag.
-No module is listed under `[vendor] patched`, so nothing was re-applied.
-
-**Why:** the 2.0.0 cut was tagged; this checkout had held a pre-2.0.0 master drop since
-2026-12-16, rehearsed on a scratch clone (rounds 12–14).
-
-**Rejected:** a worktree in cpc's checkout (cpc is read-only here) and a `git archive` export (the
-template report needs the history).
-
-**Gates, same verdicts as the 42e9c5e rehearsal:** `docs_check --strict`, `integrity_check` (1273
-files), `init_check`, `generate --check`, `coupling_check` OK; `run.py gates` 2/2;
-`test_api_check --strict` the known 31 errors; `verdict-diff --base a697f61` +0/−0.
-`cpc-init` left the untracked `scripts/conventions.toml` alone and did not mention it (ADR-073).
-
-**Opens:** the template report lists 12 changed templates, none laid as a file that updates; take
-by hand only if wanted (`templates/conventions.toml`, `docs/REVIEWS.md`, `docs/security.md`).
-`cpc-drift` still lists 14 settings passed over and 12 laid documents with no `template:` stamp.
-
-## 2026-12-18 (3) — CI runs the jobs a push's paths need, and everything weekly
-
-**What.** `.github/workflows/ci.yml` gains a `changes` job that reads the paths a push changed
-(plain `git diff` against the previous commit) and gates the four jobs on them: Python on `src/`,
-`apps/api/`, `tests/`, `scripts/`, `evals/` and the lock files; frontend on `apps/desktop/`; the
-Rust audit on `src-tauri/`; Docker on what the image copies. A change under `.github/` runs all.
-A push the Python job skips runs a new `docs` job instead: the two doc tests and the secret scan,
-with only pytest and detect-secrets at `uv.lock`'s versions. A weekly run (Mondays) and a manual
-one run everything, as do a new branch and a force push.
-
-**Why.** Every push ran all four jobs, 4–6 minutes, a one-line doc change included (the owner:
-"having CI running for all this is a bit weird"). The weekly run keeps what the always-on audits
-gave: the Vite advisory was found by a Python-only commit's run.
-
-**Rejected.** A workflow-wide `paths-ignore` for docs: it skips the doc tests and the secret scan,
-which a document change can fail. A third-party path-filter action: one more thing to trust.
-
-**Opens.** No branch rule requires a job by name today; one added later must name jobs that always
-run (`changes`), or a skipped job blocks it.
-
-## 2026-12-18 (2) — KNOWN_ISSUES's size cap reads the file where it is
-
-**What.** `tests/unit/test_doc_sizes.py` caps `docs/KNOWN_ISSUES.md` at 1,800 lines; it named
-`.claude/KNOWN_ISSUES.md`, where the file was before cpc 1.22 moved it.
-
-**Why.** The old path made the cap skip as "not present" on the dev machine too, so it had not run
-since the move. It passes today at 1,786 lines: the next resolved batch should rotate.
-
-**Rejected.** Raising the cap for headroom.
-
-**Opens.** None.
-
-## 2026-12-18 — cpc's settings file is local-only (ADR-073)
-
-**What.** `scripts/conventions.toml` is untracked and gitignored in place. ADR-073 (proposed;
-points 1 and 2 accepted by the owner) sets the rule behind it: a file git ignores lives under a
-folder git ignores whole. `test_doc_sizes.py` skips its comparison with the file when the file is
-absent; `docs/local-only.md` and `scripts/CLAUDE.md` say where it went.
-
-**Why.** The file is read only by cpc, which is private, and it named cpc's tickets, migrations
-and the owner's dated approvals; the push owner check's lines of 2026-12-17 put one more on
-GitHub. Every other cpc file was already ignored.
-
-**Rejected.** Moving it into `tools/conventions/` today: cpc reads it only from `scripts/` (asked
-of cpc on 2026-12-18). Rewriting history to remove the old versions.
-
-**Opens.** ADR-073 points 3 to 5: the file's final place, the private working docs inside `docs/`,
-the private eval set inside `tests/eval/`.
-
-## 2026-12-17 (2) — Vite 6.4.6, for a critical advisory that turned CI red
-
-**What.** `apps/desktop/package-lock.json` moves `vite` from 6.4.5 to 6.4.6 (`npm audit fix`,
-inside `package.json`'s `^6.0.0`; no other package moved). GHSA-p4f5-76q4-ffq7, critical: a
-development server exposed to the network permits remote code execution, in 4.0.0 to 6.4.5.
-
-**Why.** CI's `npm audit --audit-level=high` failed on `fc35505`, whose own change is Python only:
-the advisory was published after `4c02272`'s green run.
-
-**Rejected.** Vite 7: a major version for a fix the 6 line carries.
-
-**Opens.** None in the app: the installed build serves built files, never Vite's server, so only
-a machine running `npm run dev` with the server exposed was open.
-
-## 2026-12-17 — U01's DOI rejoined across its line break; DOIs scored
-
-**What.** `metadata_extractor._extract_doi` takes the whole text and, when a DOI ends at a dot
-followed by a break read as a space (`10.1371/journal. pone.0359542`), joins the two halves if
-the document prints the joined DOI unbroken elsewhere. Three unit tests from U01's real shape: the
-join, a cut DOI with no whole copy left cut, a whole DOI followed by a sentence left alone. The
-`metadata-and-warnings` measure gains a DOI tally against `evals/ingestion/truth/metadata/dois.yaml`
-(OpenAlex's DOI for the 52 public papers, from the cached records; colbert's printed SIGIR DOI as
-its other version). A fresh index at `4c02272` plus this change: 13 of 13 read DOIs right (was
-12 and U01 cut), 39 blank; titles, authors, years and warnings unchanged.
-
-**Why.** The 0.9.0 plan's *The DOI cut short (small)*: U01 stored `10.1371/journal`.
-
-**Rejected.** Joining whatever follows the dot: `10.1038/nrn3901. The authors` would become
-`nrn3901.The`. Widening the pattern to take spaces: the same fault, everywhere.
-
-**Opens.** A DOI that wraps and is printed nowhere else stays cut. 39 papers print no DOI in the
-first 3,000 characters; reading one further in is not this change. The reference-list reader
-(`ingest/citations.py`) has its own DOI pattern; whether its entries wrap the same way was not
-checked. The new tests fail on `HEAD`'s reader (U01's shape gives `10.1371/journal`).
-
-## 2026-12-16 — cpc re-vendored at `a697f61`; a feature file for every screen
-
-**What.** `tools/conventions/` holds cpc `1.30.0+14.ga697f61`, re-vendored with `python -B` from
-cpc's checkout (`c0fef3b` before). `.gitattributes` gains the two `merge=union` lines and
-`.claude/.gitignore` `worktrees/`, which `cpc-drift` named; `* text=auto eol=lf` stays out, its
-reason beside the stamp. The feature files' and the glossary's `updated:` dates moved to the day
-they were committed (rule 12). FEATURE-004 to 026 written, one per user-facing capability the
-concept map and the screens table list; each test they cite was checked to exist. Gates exit 0
-after; `cpc-verdict-diff --base c0fef3b` +0/−0.
-
-**Why.** cpc's second round: check four fixes from the first trial, and cover the app with
-feature files.
-
-**Rejected.** A file for what only a `scripts/` runner reaches (wiki, BibTeX, the demo corpus,
-the gap and `is_a` proposers) or no person uses in the app (the eval harness, the CLI). Figures
-measured on the private library, left out of these public files.
-
-Then, at the owner's ask: files renamed verb-first (`FEATURE-NNN-<verb>-<object>`), tagged by
-roadmap area, indexed in `docs/features/README.md` with the naming rule and the selection steps;
-`[features] linked_from` names the index, so rule 24b holds it complete.
-
-**Opens.** 31 Surface rows are uncertain and 25 name no test.
-
-## 2026-12-15 — cpc re-vendored at master `c0fef3b`, before the 2.0.0 tag; three feature files
-
-**What.** `tools/conventions/` holds cpc `1.30.0+8.gc0fef3b` (1.29.1 before), from a worktree of
-cpc master, `cpc-init --root .`; nothing laid. A trial the owner approved; re-vendor from the
-`v2.0.0` tag once cut. Done per the migration notes: digest regenerated; `## When it applies` in
-`GLOSSARY.md` and the north star; `AGENTS.md` names `tools/conventions/standard/CONVENTIONS.md`
-(in an existing line: the note's sentence put the entry context over its 9,000-token cap);
-`cpc-template: 2.0.0` stamps in five laid files. `--add feature` laid the template; FEATURE-001
-to 003 written from it. Gates exit 0 before and after; `cpc-verdict-diff --base v1.29.1` +0/−0.
-
-**Why.** cpc asked for one real project on the new drop before cutting 2.0.0.
-
-`[features] check` is on (the owner, same day), `linked_from` empty.
-
-**Rejected.** Merging template differences before stamping, the 14 laid settings, the pre-push
-hook: the owner's choices.
-
-**Opens.** The stamps hide the five files' differences from `cpc-drift` until a template moves.
-
-
-**What.** `ingest/cache.py` `_stable_repr` writes a set with its elements sorted, also inside a
-tuple or a list (`_holds_a_set`, `_ordered_repr`). Two tests in
-`tests/unit/test_extraction_cache_fingerprint.py`, both failing without it.
-
-**Why.** Rerunning ADR-067's fingerprint simulation, two unchanged processes disagreed on
-`.docx`, `.epub`, `.htm`, `.html` and `.odt`. Three frozensets of strings added with 0.8.1
-(`_DOCX_SKIP`, `_ODT_SKIP`, `_NOTE_ROLES`) were hashed by their `repr()`, whose order follows
-the process's hash seed, so those formats' caches read stale at every start. After the fix, all
-ten digests are equal under hash seeds 0, 1 and 2, and the five that were stable are unchanged.
-The simulation itself still gives the ADR's result: the move changes `.pdf` and the whole-module
-digest, 2 of 10.
-
-**Rejected.** Sorting inside every `repr()` the fingerprint takes: it would rewrite values that
-are stable today and re-read every PDF once for nothing. A two-process test in the suite: 17 s a
-process for the `ingest` import; the order is forced in one process instead (0 and 8 share a
-slot in a small set). Turning the three constants into tuples: the next set would bring it back.
-
-**Opens.** The five formats are read once more after this. Not verified: whether the installed
-build randomises hashes, so whether 0.8.1 and 0.8.2 users saw it. A constant of another
-unordered type would need its own branch.
-
-## 2026-12-12 (7) — 0.8.2's chat and stage records
-
-**What.** `tests/eval/baselines/release_0.8.2_chat_2026-12-12.md`: the five chat families, two
-local models, three trials, from a fresh clone of `4bc6074`, paired per case against 0.8.1's
-runs in one store. A `## 0.8.2` section in `stage_profile_public_2026-11-24.md`.
-`evals/retrieval-and-answers.md` § The chat benchmark carries the new figures.
-
-**Why.** The runbook records both for every release, so the next one has a point to measure
-against. 0.8.2 changes nothing on the answer path and builds the same index (same digest), so
-the run also shows how far two runs of the same code differ.
-
-**Rejected.** Carrying 0.8.1's figures over as "unchanged by construction": cheaper, but the
-runbook asks for a run, and a carried figure would hide a packaging or lock-file effect.
-Leaving out the one *measured drop* (qwen's citation coverage on conversations, interval ending
-at -0.001) because no code change explains it: it is reported as the rule words it.
-
-**Opens.** Whether that drop stays at the next release's pairing. The papers were copied from
-an earlier public home and checked against the manifest, not downloaded again.
-
-## 2026-12-12 (6) — Version 0.8.2
-
-**What.** The nine version strings read 0.8.2 (three of them re-locked by uv, npm and cargo).
-`CHANGELOG.md` gets a dated `[0.8.2]` section with a lead, an *Install* note and *Known limits*.
-`docs/security.md` §2 names the window's new command, `open_release_page` (KI-105).
-
-**Why.** The owner asked to start 0.8.2 once the 0.8.1 walk's five findings were fixed.
-
-**Rejected.** An *Install* note about documents listed as *changed*: nothing under `extractors`
-or the cache changed since v0.8.1, so no stored document goes out of date.
-
-**Opens.** The build from this commit, the clean-machine gate, the upgrade from 0.8.1, and the
-runbook's chat-quality and stage records for the release.

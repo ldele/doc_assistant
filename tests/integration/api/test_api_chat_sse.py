@@ -243,6 +243,22 @@ def test_export_empty_session_is_400():
     assert r.status_code == 400
 
 
+def test_export_unsafe_session_id_is_400():
+    # The controller refuses an id that cannot name a file (export.UnsafeExportName); the route
+    # answers 400 with the reason, never a 500.
+    from doc_assistant.services.export import UnsafeExportName
+
+    class RefusingController(FakeController):
+        def export_conversation(self, session: object, *, dev: bool) -> tuple[str, object]:
+            raise UnsafeExportName("session id '../x' cannot name an export file")
+
+    r = _client(RefusingController()).post(
+        "/api/export", json={"session_id": "../x", "dev": False}
+    )
+    assert r.status_code == 400
+    assert "cannot name an export file" in r.json()["detail"]
+
+
 def test_figure_served_and_missing(tmp_path, monkeypatch):
     # The /api/figures route lives in the chat router (APIRouter split), so its
     # load_figure_image_paths reference is patched there, not on apps.api.main.

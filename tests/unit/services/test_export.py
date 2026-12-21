@@ -9,10 +9,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from doc_assistant.services.export import (
     ExportSource,
     ExportTurn,
+    UnsafeExportName,
     append_log_event,
+    check_session_id,
     log_event,
     render_conversation_markdown,
     render_turn_markdown,
@@ -130,6 +134,45 @@ def test_write_markdown(tmp_path: Path):
     p = write_markdown("out.md", "# hi\n", export_dir=tmp_path)
     assert p == tmp_path / "out.md"
     assert p.read_text(encoding="utf-8") == "# hi\n"
+
+
+# The session id comes from the client and goes into file names: one that is not a plain
+# token must be refused before anything is written (the T-049 security replay).
+_BAD_SESSION_IDS = ["", "../evil", "..", "a/b", "a\\b", "C:evil", "/abs", "a b", "a.b", "x" * 129]
+
+
+@pytest.mark.parametrize("sid", ["1734790000000-k3x9qa", "S1", "chat_2-a", "x" * 128])
+def test_check_session_id_accepts_stored_shapes(sid: str):
+    assert check_session_id(sid) == sid
+
+
+@pytest.mark.parametrize("sid", _BAD_SESSION_IDS)
+def test_check_session_id_refuses_unsafe(sid: str):
+    with pytest.raises(UnsafeExportName):
+        check_session_id(sid)
+
+
+@pytest.mark.parametrize("sid", _BAD_SESSION_IDS)
+def test_append_log_event_refuses_unsafe_session_id(tmp_path: Path, sid: str):
+    root = tmp_path / "exports"
+    with pytest.raises(UnsafeExportName):
+        append_log_event(sid, {"a": 1}, export_dir=root)
+    assert [p for p in tmp_path.rglob("*") if p != root] == []  # nothing written anywhere
+
+
+@pytest.mark.parametrize("name", ["", "..", "../out.md", "sub/out.md", "sub\\out.md", "C:out.md"])
+def test_write_markdown_refuses_a_name_outside_the_dir(tmp_path: Path, name: str):
+    root = tmp_path / "exports"
+    with pytest.raises(UnsafeExportName):
+        write_markdown(name, "# hi\n", export_dir=root)
+    assert [p for p in tmp_path.rglob("*") if p != root] == []
+
+
+def test_write_markdown_refuses_an_absolute_path(tmp_path: Path):
+    root = tmp_path / "exports"
+    with pytest.raises(UnsafeExportName):
+        write_markdown(str(tmp_path / "out.md"), "# hi\n", export_dir=root)
+    assert not (tmp_path / "out.md").exists()
 
 
 def test_append_log_event_jsonl_appends_and_stamps(tmp_path: Path):

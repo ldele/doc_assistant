@@ -184,7 +184,10 @@ def export(request: Request, body: ExportRequest) -> FileResponse:
     # in-memory store, but export sources from the durable transcript by id. An id with no
     # persisted turns falls through to the "nothing to export" 400 below.
     session = sessions.get_or_create(body.session_id)
-    message, path = controller.export_conversation(session, dev=body.dev)
+    try:
+        message, path = controller.export_conversation(session, dev=body.dev)
+    except ValueError as e:  # export.UnsafeExportName: the id cannot name a file
+        raise HTTPException(status_code=400, detail=str(e)) from e
     if path is None:  # nothing to export yet
         raise HTTPException(status_code=400, detail=message)
     return FileResponse(str(path), media_type="text/markdown", filename=path.name)

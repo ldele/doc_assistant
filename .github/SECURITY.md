@@ -7,11 +7,12 @@ machine, reads your documents and talks to the model provider you choose.
 
 ## Reporting a vulnerability
 
-Report it privately, through GitHub:
-[**Report a vulnerability**](https://github.com/ldele/doc_assistant/security/advisories/new).
-Please do not open a public issue, discussion or pull request for it.
+Please do not post the details in public. Instead,
+[open an issue](https://github.com/ldele/doc_assistant/issues/new) titled *Security report*,
+with no details and no contact details in it. The reply on that issue arranges a private way to
+send the report, and the issue is then closed.
 
-A useful report gives:
+Once the details are in private, a useful report gives:
 
 - the version (Settings → Updates, or the installer's file name) and your operating system;
 - what an attacker needs: a document in the library, a web page open in your browser, another

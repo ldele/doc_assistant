@@ -48,6 +48,21 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-21 (3) — The security policy reports through an issue, not the private form
+
+**What changed:** `.github/SECURITY.md` asks a reporter to open an issue titled *Security report*
+with no details and no contact details; the reply there arranges a private way to send the report.
+This replaces the link to GitHub's private reporting form that (2) used.
+
+**Why:** private vulnerability reporting is off, and the owner keeps it off for now (2026-12-21), so
+the form link led a reporter to a page that does not exist.
+
+**Rejected:** an email address in the file, which would sit on a public page. Asking the reporter
+how to reach them in the issue, which would put their contact in public.
+
+**Opens:** turning private reporting on (repository Settings → Code security) lets the reporting
+paragraph link the form again.
+
 ## 2026-12-21 (2) — A security policy for reporters, in `.github/SECURITY.md`
 
 **What changed:** `.github/SECURITY.md` says how to report a vulnerability (GitHub's private

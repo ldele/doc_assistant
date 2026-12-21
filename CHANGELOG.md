@@ -23,6 +23,10 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **Colour now marks what needs checking.** A cited sentence in an answer reads as plain text and
+  turns lilac when you point at it or open its source; a sentence citing a weak passage stays amber.
+  Keyword tags are grey and the side lists' group names are plain text, so titles come first, and
+  both now meet the 4.5:1 contrast the app holds to.
 - **The Library stays quick with thousands of documents.** At 10,000 documents it opens in a fiftieth
   of a second instead of two seconds, and scrolls and filters without pauses. The delete dialog
   looks up the file's location when it opens.

@@ -48,6 +48,30 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-21 (3) — Colour marks what needs attention
+
+**What changed:** a cited sentence in an answer reads plain and turns lilac under the pointer, on
+keyboard focus and while its passage is open; a weak one stays amber. A claim crossing bold text or
+a citation is several spans, so a delegated `pointerover` lights them as one sentence
+(`Markdown.svelte`). Keyword tags are grey (`--fg-2` on `--surface-2`), the active filter's tag
+keeps the accent. The group names in the side lists (Pinned, Recent, Folders, Types, Added) are
+plain text: one rule in `shared.css` where two components wrote the same lavender tab, so the
+copied-rule ratchet falls 117 → 116. `--lavender` had no other use and is gone.
+`theme-contrast.test.ts` now pins `--fg-2` at 4.5:1 or more on `--bg`, `--surface` and
+`--surface-2` in all four theme blocks.
+
+**Why:** interface review 2026-12-20, item 8. In a well-cited answer nearly every sentence was
+lilac, so the colour singled nothing out; the tags out-drew the titles and read 3.9:1 in the light
+theme, the labels 4.1:1, under ADR-063's 4.5. G4 of the chat-interface-pass spec is amended by the
+user's choice today (cited = plain until pointed at); what each colour means is unchanged. A sweep
+of every visible text element (Chat with a past answer, Library grid, both side lists, light and
+dark, 1400 px) found none under 4.5:1.
+
+**Rejected:** CSS `:hover` alone: it lights one piece of a split sentence. A lighter lilac kept on
+every sentence: still colour on all of them.
+
+**Opens:** the three-answer before/after comparison the review asks of the user.
+
 ## 2026-12-21 (2) — The Library holds at 10,000 documents
 
 **What changed:** the engine's `list_documents` reads columns and three grouped link queries through

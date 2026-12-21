@@ -1,4 +1,4 @@
-// The highlight token against each theme's page and text, read from app.css itself, so a change
+// The highlight token and the secondary text against each theme's grounds, read from app.css itself, so a change
 // of value is judged by its ratio and not by eye (0.8.0 walk, item 6: a weak claim and the cited
 // passage were near invisible in the dark theme, --warn-bg at 1.2:1 off the page).
 
@@ -32,6 +32,20 @@ for (const t of THEMES) {
     const v = tokens(t.selector)
     assert.ok(v['--mark-bg'] && v['--fg'], 'the block defines --mark-bg and --fg')
     assert.ok(contrastRatio(v['--fg'], v['--mark-bg']) >= 7, `--fg on --mark-bg below 7:1`)
+  })
+}
+
+// The quiet text of a list: a keyword tag (--fg-2 on --surface-2) and a group's name in a side list
+// (--fg-2 on the rail's --surface or the page). ADR-063 asks 4.5:1; the lavender they replaced
+// read 3.9:1 and 4.1:1 in the light theme (interface review item 8, 2026-12-21).
+for (const t of THEMES) {
+  test(`${t.name}: secondary text reads at 4.5:1 on every ground it sits on`, () => {
+    const v = tokens(t.selector)
+    for (const ground of ['--bg', '--surface', '--surface-2']) {
+      assert.ok(v['--fg-2'] && v[ground], `the block defines --fg-2 and ${ground}`)
+      const r = contrastRatio(v['--fg-2'], v[ground])
+      assert.ok(r >= 4.5, `--fg-2 on ${ground} is ${r.toFixed(2)}:1, below 4.5:1`)
+    }
   })
 }
 

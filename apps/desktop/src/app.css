@@ -31,7 +31,6 @@
   --danger-fill-fg: #ffffff;
   --accent-wordmark: #5946d6;
   --danger: #c0392b;
-  --lavender: #6f62c9;
   --warn-fg: #8a5300;
   --warn-bg: #fbeecb;
   /* A highlight under text: a weak claim, the cited passage in its context (0.8.0 walk, item 6).
@@ -148,7 +147,6 @@
   --danger-fill-fg: #ffffff;
   --accent-wordmark: #a596ff;
   --danger: #f2857a;
-  --lavender: #b0a4ff;
   --warn-fg: #efc06a;
   --warn-bg: #2f2712;
   --mark-bg: #54421a;
@@ -191,7 +189,6 @@
   --danger-fill-fg: #ffffff;
   --accent-wordmark: #5946d6;
   --danger: #c0392b;
-  --lavender: #6f62c9;
   --warn-fg: #8a5300;
   --warn-bg: #fbeecb;
   --mark-bg: #fbeecb;
@@ -238,7 +235,6 @@
     --danger-fill-fg: #ffffff;
     --accent-wordmark: #a596ff;
     --danger: #f2857a;
-    --lavender: #b0a4ff;
     --warn-fg: #efc06a;
     --warn-bg: #2f2712;
     --mark-bg: #54421a;

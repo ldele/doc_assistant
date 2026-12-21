@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (Stop: what a stopped answer keeps); 2026-11-20 (A8b built: As built added; the spec's two sessions done); 2026-11-20 (A8a built: As built added; A8b to build); 2026-11-20 (accepted by the user as written, open question 1 as recommended; written from the approved wireframe and A8's four-question grill) · class: living -->
+<!-- status: active · updated: 2026-12-21 (G4 amended: a cited sentence is plain until pointed at); 2026-12-20 (Stop: what a stopped answer keeps); 2026-11-20 (A8b built: As built added; the spec's two sessions done); 2026-11-20 (A8a built: As built added; A8b to build); 2026-11-20 (accepted by the user as written, open question 1 as recommended; written from the approved wireframe and A8's four-question grill) · class: living -->
 
 # Spec — The chat interface pass: how a chat is set up, and what a turn shows (ROADMAP 103, sessions A8a and A8b)
 
@@ -47,7 +47,7 @@ exchanges. Each turn shows its cited claims, what it looked up, and what it carr
 | G1 | The build | Two sessions, one PR each: **A8a** how a chat is set up, **A8b** what a turn shows | — |
 | G2 | `/mode <name>` in an open chat | Changes nothing, and answers by opening *Continue in a new chat* prefilled with that mode. `/mode` alone lists the modes and names the chat's own. An open chat never changes mode | a person needs one chat to change mode for a reason carry-over cannot serve |
 | G3 | How much a new chat carries | The whole old chat, one tickbox (*Carry this chat's exchanges*). A5's fitting keeps what the window allows, newest first, and *What the answer carried* says how many made it. **The drawing's "last 4" is replaced** | carrying a long chat makes answers measurably worse on the eval's conversation family |
-| G4 | What the claim colours mean | Lilac: the sentence cites a passage (click opens it). Amber: it cites one that ranked low for the question, worded that way. Uncited sentences stay plain. **The drawing's amber key ("the reviewer did not find it in its source") is replaced**: the app runs no such check | the reviewer, or a later check, does verify a claim against its passage; then a third state can say so |
+| G4 | What the claim colours mean | **Amended 2026-12-21 by the user** (interface review item 8): a cited sentence reads plain, and turns lilac under the pointer, on keyboard focus and while its passage is open, because in a well-cited answer a lilac ground on nearly every sentence singled nothing out. What each colour means is unchanged. As first decided: Lilac: the sentence cites a passage (click opens it). Amber: it cites one that ranked low for the question, worded that way. Uncited sentences stay plain. **The drawing's amber key ("the reviewer did not find it in its source") is replaced**: the app runs no such check | the reviewer, or a later check, does verify a claim against its passage; then a third state can say so |
 
 Fixed without a question (stated during the grill, not objected to):
 
@@ -134,8 +134,9 @@ Fixed without a question (stated during the grill, not objected to):
 
 - The answer's sentences are matched to its stored claims by text, in order. A claim that is not
   found in the rendered text is not highlighted, and nothing is guessed.
-- `ok` with a citation: lilac, clickable, and opens its first cited passage in the source panel,
-  where that passage is marked. The open one is dark lilac. `weak`: amber, also clickable, with a
+- `ok` with a citation: plain until pointed at (G4 as amended 2026-12-21), then lilac, the whole
+  sentence at once; clickable, and opens its first cited passage in the source panel, where that
+  passage is marked. The open one is dark lilac. `weak`: amber, also clickable, with a
   tooltip "Cites a passage that ranked low for this question". `unsupported`: plain. The flagged
   list under the answer stays as it is.
 - Evidence-only turns (row 40) and records answers have no claims, and show none.

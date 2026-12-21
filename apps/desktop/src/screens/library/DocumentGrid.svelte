@@ -516,10 +516,13 @@
     overflow: hidden;
     align-content: flex-start;
   }
+  /* Grey, so the title is what the eye finds first (interface review item 8, 2026-12-21): the
+     lavender tags out-drew the titles and read 3.9:1 in the light theme. --fg-2 on --surface-2 is
+     4.9:1 there and 5.4:1 in the dark one (theme-contrast.test.ts). */
   .kw {
     font-size: 0.64rem;
-    color: var(--lavender);
-    background: color-mix(in srgb, var(--lavender) 12%, transparent);
+    color: var(--fg-2);
+    background: var(--surface-2);
     border-radius: 5px;
     padding: 0.05rem 0.35rem;
     max-width: 100%;
@@ -528,8 +531,6 @@
     text-overflow: ellipsis;
   }
   .kw.more {
-    color: var(--fg-2);
-    background: var(--surface-2);
     flex: none;
   }
   /* The active keyword filter — surfaced first + filled so the reason a doc is listed is obvious. */

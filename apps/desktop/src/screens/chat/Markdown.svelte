@@ -81,6 +81,7 @@
     if (marks.length > 0 && !el.querySelector('.claim')) {
       for (const t of tips) t.destroy?.()
       tips = highlightClaims(el, marks)
+      litKey = null
     }
   })
   onDestroy(() => {
@@ -156,11 +157,33 @@
     const node = el
     node.addEventListener('click', onClick)
     node.addEventListener('keydown', onKey)
+    node.addEventListener('pointerover', onOver)
+    node.addEventListener('pointerleave', onLeave)
     return () => {
       node.removeEventListener('click', onClick)
       node.removeEventListener('keydown', onKey)
+      node.removeEventListener('pointerover', onOver)
+      node.removeEventListener('pointerleave', onLeave)
     }
   })
+
+  // A claim that crosses bold or italic text is several spans; under the pointer they light as one
+  // sentence (G4, amended 2026-12-21), which CSS :hover on one span cannot do.
+  let litKey: string | null = null
+  function light(key: string | null): void {
+    if (key === litKey || !el) return
+    litKey = key
+    for (const span of el.querySelectorAll<HTMLElement>('.claim')) {
+      span.classList.toggle('lit', key !== null && span.dataset.claim === key)
+    }
+  }
+  function onOver(e: PointerEvent): void {
+    const claim = (e.target as HTMLElement).closest('.claim') as HTMLElement | null
+    light(claim?.dataset.claim ?? null)
+  }
+  function onLeave(): void {
+    light(null)
+  }
 
   function hasAncestorMatching(node: Node, root: HTMLElement, pred: (e: HTMLElement) => boolean): boolean {
     let p: Node | null = node.parentNode
@@ -297,15 +320,17 @@
     color: var(--fg-2);
     font-size: 0.85em;
   }
-  /* A8b, G4: lilac = cites a well-ranked passage; amber = cites one that ranked low; the open
-     one is the darker lilac. Tokens only, so both themes follow. */
+  /* A8b, G4 (amended 2026-12-21): a cited sentence reads plain and shows its lilac only under the
+     pointer, on keyboard focus and while its passage is open, so the colour that stays on the page
+     is amber, the claim worth checking. Tokens only, so both themes follow. */
   .md :global(.claim) {
     border-radius: 3px;
     cursor: pointer;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
-  .md :global(.claim.cited) {
+  .md :global(.claim.cited.lit),
+  .md :global(.claim.cited:focus-visible) {
     background: color-mix(in srgb, var(--accent) 14%, transparent);
   }
   .md :global(.claim.cited.active) {

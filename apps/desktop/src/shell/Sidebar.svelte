@@ -318,18 +318,6 @@
     color: var(--accent);
     background: var(--surface-2);
   }
-  /* Lavender "tab" labels for Pinned / Recent — grouped + legible (user request). */
-  .section-header {
-    align-self: flex-start;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--lavender);
-    background: color-mix(in srgb, var(--lavender) 14%, transparent);
-    border-radius: 6px;
-    margin: 0.55rem 0.1rem 0.3rem;
-    padding: 0.16rem 0.5rem;
-  }
   /* Library nav tree (L4): single-line rows — icon · label · doc count. */
   .treerow {
     font: inherit;

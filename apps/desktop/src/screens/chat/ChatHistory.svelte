@@ -769,18 +769,6 @@
     padding: 0.6rem;
     line-height: 1.4;
   }
-  /* Lavender "tab" labels for Pinned / Recent — grouped + legible (user request). */
-  .section-header {
-    align-self: flex-start;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--lavender);
-    background: color-mix(in srgb, var(--lavender) 14%, transparent);
-    border-radius: 6px;
-    margin: 0.55rem 0.1rem 0.3rem;
-    padding: 0.16rem 0.5rem;
-  }
   /* Chat row: a container (main button + hover-revealed pin + ⋯). */
   .convrow {
     display: flex;

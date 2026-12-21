@@ -66,6 +66,6 @@ export const MODAL_FRAMES: Record<string, Allowed> = {
  *  2026-12-19, when the Settings pages were built from shared rows (`.set-*`);
  *  117 on 2026-12-20, when the composer's turning ring moved. */
 export const COPIED_RULES: Allowed = {
-  count: 117,
+  count: 116,
   why: 'ratchet, 2026-11-06: the copies left after ROADMAP 110 (d); a change that touches a copy moves it to shared.css',
 }

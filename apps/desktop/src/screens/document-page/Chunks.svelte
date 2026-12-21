@@ -211,6 +211,7 @@
   .blocktoggle {
     background: none;
     border: none;
+    min-height: 24px;
     padding: 0;
     font: inherit;
     color: var(--fg);

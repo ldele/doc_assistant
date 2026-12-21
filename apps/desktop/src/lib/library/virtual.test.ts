@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { FIRST_DRAW, listWindow, scrollToShow } from './virtual.ts'
+import { FIRST_DRAW, gridStep, listWindow, scrollToShow } from './virtual.ts'
 
 test('an empty list draws nothing', () => {
   assert.deepEqual(listWindow(0, 4, 100, 0, 800, 800), { start: 0, end: 0, padTop: 0, padBottom: 0 })
@@ -60,4 +60,27 @@ test('an item in view needs no scroll', () => {
 test('an item above the view is brought to its top, one below to its bottom', () => {
   assert.equal(scrollToShow(0, 4, 100, 500, 400), 0)
   assert.equal(scrollToShow(40, 4, 100, 0, 400), 1000 + 100 - 400) // row 10
+})
+
+test('arrows step one item or one row, and never off the list', () => {
+  // 10 items, 4 to a row: rows 0-3, 4-7, 8-9.
+  assert.equal(gridStep(5, 10, 4, 'ArrowRight'), 6)
+  assert.equal(gridStep(5, 10, 4, 'ArrowLeft'), 4)
+  assert.equal(gridStep(5, 10, 4, 'ArrowDown'), 9)
+  assert.equal(gridStep(6, 10, 4, 'ArrowDown'), null) // no item under it
+  assert.equal(gridStep(2, 10, 4, 'ArrowUp'), null)
+  assert.equal(gridStep(9, 10, 4, 'ArrowRight'), null)
+  assert.equal(gridStep(0, 10, 4, 'ArrowLeft'), null)
+  assert.equal(gridStep(5, 10, 4, 'Home'), 0)
+  assert.equal(gridStep(5, 10, 4, 'End'), 9)
+  assert.equal(gridStep(9, 10, 4, 'End'), null)
+  assert.equal(gridStep(5, 10, 4, 'Enter'), null)
+})
+
+test('a single column takes Up and Down only', () => {
+  assert.equal(gridStep(3, 10, 1, 'ArrowDown'), 4)
+  assert.equal(gridStep(3, 10, 1, 'ArrowUp'), 2)
+  assert.equal(gridStep(3, 10, 1, 'ArrowRight'), null)
+  assert.equal(gridStep(3, 10, 1, 'ArrowLeft'), null)
+  assert.equal(gridStep(0, 0, 1, 'ArrowDown'), null)
 })

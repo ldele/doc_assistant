@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import type {
     ChatSetup,
     ConversationDetail,
@@ -172,6 +172,8 @@
   import { sendsNow } from './lib/chat/waiting'
   import { chatKey, forgetPlace } from './lib/shell/places'
   import { tooltip } from './lib/shell/tooltip'
+  import { keyAction, takesText } from './lib/shell/keys'
+  import { openCount } from './lib/shell/dialogs'
   import {
     closeContinue,
     loadDefaults,
@@ -1151,20 +1153,61 @@
     openDocument(found.document_id)
     sourceJump = { docId: found.document_id, page: found.page, nonce: ++sourceJumpNonce }
   }
-  // Cmd/Ctrl-K toggles the overlay (spec A2). preventDefault so the browser's own find/location
-  // bar never steals it; toggling closed is why it's not just `openSearch()`.
+  // At launch the question box takes focus, once, if nothing else has it: asking is what the app
+  // opens for, and it took 29 presses of Tab to reach (interface review item 10).
+  let launchFocused = false
+  $effect(() => {
+    const ta = chat.taEl
+    if (launchFocused || !ta) return
+    launchFocused = true
+    const free = document.activeElement === null || document.activeElement === document.body
+    if (shell.mode === 'chat' && free) ta.focus()
+  })
+
+  // Ctrl+2 leaves the focus nowhere (the chat box it was in is gone), and the arrow keys need a
+  // document to start from: the first one in view takes it. Not when something already has it.
+  function focusLibraryList(): void {
+    const at = document.activeElement
+    if (at !== null && at !== document.body) return
+    const tiles = [...document.querySelectorAll<HTMLElement>('.library [data-doc]')]
+    const inView = tiles.find((t) => t.getBoundingClientRect().bottom > 0 && t.getBoundingClientRect().top >= 0)
+    ;(inView ?? tiles[0])?.focus({ preventScroll: true })
+  }
+
+  // The app's keys (interface review item 10; which press is which job, and when one is left alone,
+  // is `lib/shell/keys.ts`). Cmd/Ctrl-K toggles the search overlay (spec A2) and Cmd/Ctrl-, Settings,
+  // where most desktop apps keep them; preventDefault so the webview's own find bar or new window
+  // never takes a press that is ours.
   function onGlobalKey(e: KeyboardEvent): void {
-    if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
-      e.preventDefault()
+    if (e.defaultPrevented) return
+    const action = keyAction(e, {
+      typing: takesText(document.activeElement),
+      overlay: openCount() > 0 || shell.appMenuOpen || document.querySelector('[role="menu"]') !== null,
+      onDocument: shell.mode === 'library' && libraryDocId !== null,
+    })
+    if (action === null) return
+    e.preventDefault()
+    if (action === 'search') {
       if (shell.searchOpen) closeSearch()
       else openSearch()
-    }
-    // Ctrl/Cmd-, is where most desktop apps keep their settings.
-    if ((e.metaKey || e.ctrlKey) && e.key === ',') {
-      e.preventDefault()
+    } else if (action === 'settings') {
       shell.appMenuOpen = false
       shell.showSettings = !shell.showSettings
-    }
+    } else if (action === 'tab-chat') {
+      selectMode('chat')
+      void tick().then(() => chat.taEl?.focus())
+    } else if (action === 'tab-library') {
+      selectMode('library')
+      void tick().then(focusLibraryList)
+    } else if (action === 'tab-graph') selectMode('graph')
+    else if (action === 'new-chat') {
+      if (shell.mode !== 'chat') selectMode('chat')
+      newConversation()
+      // From another tab the composer mounts on the next render, not this one.
+      void tick().then(() => chat.taEl?.focus())
+    } else if (action === 'back') navBack()
+    else if (action === 'forward') navForward()
+    else if (action === 'leave-document') libraryBack()
   }
 
   // The two dialogs a tile's ⋯ menu opens (`documents.svelte.ts` holds their state and Edit

@@ -612,6 +612,7 @@
     color: var(--accent);
     cursor: pointer;
     font: inherit;
+    min-height: 24px;
     padding: 0;
   }
   .linkish.small {

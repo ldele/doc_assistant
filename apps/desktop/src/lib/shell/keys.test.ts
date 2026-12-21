@@ -1,0 +1,61 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+
+import { keyAction, takesText, type KeyContext, type KeyPress } from './keys.ts'
+
+const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({
+  key,
+  ctrlKey: false,
+  metaKey: false,
+  altKey: false,
+  shiftKey: false,
+  ...mods,
+})
+const idle: KeyContext = { typing: false, overlay: false, onDocument: false }
+
+test('Ctrl or ⌘ with 1, 2, 3 changes tab, and N starts a new chat, even while typing', () => {
+  const typing = { ...idle, typing: true }
+  assert.equal(keyAction(press('1', { ctrlKey: true }), typing), 'tab-chat')
+  assert.equal(keyAction(press('2', { metaKey: true }), idle), 'tab-library')
+  assert.equal(keyAction(press('3', { ctrlKey: true }), idle), 'tab-graph')
+  assert.equal(keyAction(press('n', { ctrlKey: true }), typing), 'new-chat')
+  assert.equal(keyAction(press('N', { ctrlKey: true }), idle), 'new-chat')
+  assert.equal(keyAction(press('N', { ctrlKey: true, shiftKey: true }), idle), null)
+  assert.equal(keyAction(press('4', { ctrlKey: true }), idle), null)
+})
+
+test('nothing but search and Settings fires under an open window or menu', () => {
+  const overlay = { ...idle, overlay: true, onDocument: true }
+  assert.equal(keyAction(press('k', { ctrlKey: true }), overlay), 'search')
+  assert.equal(keyAction(press(',', { ctrlKey: true }), overlay), 'settings')
+  assert.equal(keyAction(press('1', { ctrlKey: true }), overlay), null)
+  assert.equal(keyAction(press('Escape'), overlay), null)
+  assert.equal(keyAction(press('ArrowLeft', { altKey: true }), overlay), null)
+})
+
+test('Alt+Left and Alt+Right walk the history; Esc leaves a document; neither while typing', () => {
+  assert.equal(keyAction(press('ArrowLeft', { altKey: true }), idle), 'back')
+  assert.equal(keyAction(press('ArrowRight', { altKey: true }), idle), 'forward')
+  assert.equal(keyAction(press('Escape'), { ...idle, onDocument: true }), 'leave-document')
+  assert.equal(keyAction(press('Escape'), idle), null)
+  const typing = { typing: true, overlay: false, onDocument: true }
+  assert.equal(keyAction(press('ArrowLeft', { altKey: true }), typing), null)
+  assert.equal(keyAction(press('Escape'), typing), null)
+  assert.equal(keyAction(press('ArrowLeft'), idle), null)
+})
+
+test('AltGr (Ctrl+Alt) is a character, never a shortcut', () => {
+  assert.equal(keyAction(press('k', { ctrlKey: true, altKey: true }), idle), null)
+})
+
+test('a text field takes typed keys; a checkbox or a button does not', () => {
+  const el = (tag: string, attrs: Record<string, string> = {}, editable = false): Element =>
+    ({ tagName: tag, getAttribute: (n: string) => attrs[n] ?? null, isContentEditable: editable }) as unknown as Element
+  assert.equal(takesText(el('TEXTAREA')), true)
+  assert.equal(takesText(el('INPUT')), true)
+  assert.equal(takesText(el('INPUT', { type: 'search' })), true)
+  assert.equal(takesText(el('INPUT', { type: 'checkbox' })), false)
+  assert.equal(takesText(el('BUTTON')), false)
+  assert.equal(takesText(el('DIV', {}, true)), true)
+  assert.equal(takesText(null), false)
+})

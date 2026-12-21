@@ -48,6 +48,29 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-21 (5) — The keyboard does the common jobs
+
+**What changed:** the question box takes the focus at launch (it took 29 Tabs) and after Ctrl+1
+or Ctrl+N. New keys, mapped in `lib/shell/keys.ts` (tested): Ctrl+1/2/3 the tabs, Ctrl+N a new
+chat, Alt+←/→ the history, Esc off a document. None fires while typing (bar the Ctrl ones) or
+under a window or menu. Each is in its button's hover text and in *Keyboard shortcuts*. In the
+Library the arrows move between documents (`gridStep`, tested; the windowed grid draws the next
+one first), Ctrl+2 focuses the first in view, and Shift+F10 opens a tile's ⋯. A document's ⋯ and
+a chat's pin and ⋯ show on keyboard focus; the six menus share `use:menuKeys` (first item
+focused, arrows, Tab and Esc close, focus back on the button). Controls under 24 px (ADR-063)
+were raised: switches, the status bar's buttons, fold headings, the keyword rows' icons, list
+link-buttons; copied rules 116 → 114.
+
+**Why:** interface review 2026-12-20, item 10; the keyboard part of KI-79 (ROADMAP 105 keeps
+the rest of the Library pass).
+
+**Rejected:** `:focus-within` for the row actions (a click kept them up: DEVLOG archive 001); `display: none` until focus, which Tab skipped for a moment between title and pin, so they
+are clipped or transparent instead. A size test now: measuring needs a browser driver, which
+item 18 brings; the sweep is kept in `local/uiprobe/small-targets.js` until then (owner's call).
+
+**Opens:** with a hover text up, the first Esc in a menu closes the text and the second the menu
+(the tooltip rule). Ctrl+N inside the installed window is not yet tried.
+
 ## 2026-12-21 (4) — Eight visible slips fixed
 
 **What changed:** the document page's Back takes the quiet icon role; it had no border or background

@@ -23,6 +23,11 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **The keyboard does the common jobs.** The question box is ready to type in at launch. Ctrl+1, 2
+  and 3 change tab, Ctrl+N starts a new chat, Alt+Left and Alt+Right go back and forward, and Esc
+  leaves a document. In the Library the arrow keys move between documents, and a document's ⋯ menu
+  and a chat's pin and ⋯ can be reached by Tab. Every menu now works with the arrow keys, and small
+  buttons are at least 24 pixels high.
 - **A round of small fixes.** The document page's Back button looks like the app's other buttons.
   Numbers are written the same way everywhere (6,850). Lines like *pdf · 2017 · 15 pages* are evenly
   spaced. Settings dims the top bar like every other window. *Ingest selected* is now *Index

@@ -271,6 +271,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
     padding: 0.2rem;
     border: none;
     background: none;
@@ -319,6 +321,7 @@
     background: none;
     border: none;
     cursor: pointer;
+    min-height: 24px;
     padding: 0;
     text-align: left;
   }
@@ -402,6 +405,7 @@
     color: var(--fg-2);
     background: var(--bg);
     border: none;
+    min-height: 24px;
     padding: 0.05rem 0.4rem;
   }
   .segbtn + .segbtn {
@@ -430,6 +434,9 @@
     margin-left: 0.3rem;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
     padding: 0.1rem;
     border: none;
     background: none;

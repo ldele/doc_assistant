@@ -15,6 +15,7 @@
   import appMark from '../assets/brand/app-mark.png'
   import WindowControls from './WindowControls.svelte'
   import { tooltip } from '../lib/shell/tooltip'
+  import { menuKeys } from '../lib/shell/menu'
 
   interface Props {
     canBack: boolean
@@ -65,7 +66,7 @@
       >
       {#if shell.appMenuOpen}
         <div class="menu-backdrop" onclick={() => (shell.appMenuOpen = false)} role="presentation"></div>
-        <div class="appmenu" role="menu">
+        <div class="appmenu" role="menu" use:menuKeys={() => (shell.appMenuOpen = false)}>
           <!-- The add-documents action lives in the Library header row (2026-08-24), where it sits
                with the other document actions. This entry is what keeps it reachable from Chat —
                without it, moving the button out of the toolbar would cost that reach entirely. -->
@@ -135,7 +136,7 @@
       onclick={onNavBack}
       disabled={!canBack}
       aria-label="Back"
-      use:tooltip={'Go back to the screen before this one'}
+      use:tooltip={'Go back to the screen before this one (Alt+←)'}
       type="button"><Icon name="arrow-left" size={16} /></button
     >
     <button
@@ -143,7 +144,7 @@
       onclick={onNavForward}
       disabled={!canForward}
       aria-label="Forward"
-      use:tooltip={'Go forward again'}
+      use:tooltip={'Go forward again (Alt+→)'}
       type="button"><Icon name="arrow-right" size={16} /></button
     >
   </div>
@@ -158,7 +159,7 @@
       aria-selected={shell.mode === 'chat'}
       aria-label="Chat"
       onclick={() => onSelectMode('chat')}
-      use:tooltip={'Ask questions of your documents'}
+      use:tooltip={'Ask questions of your documents (Ctrl/⌘ 1)'}
       type="button"><Icon name="message-square" size={15} /><span class="tb-modelabel">Chat</span></button
     >
     <button
@@ -168,7 +169,7 @@
       aria-selected={shell.mode === 'library'}
       aria-label="Library"
       onclick={() => onSelectMode('library')}
-      use:tooltip={'Browse and manage your documents'}
+      use:tooltip={'Browse and manage your documents (Ctrl/⌘ 2)'}
       type="button"><Icon name="library" size={15} /><span class="tb-modelabel">Library</span></button
     >
     <!-- Hidden for 0.6 — see core/features.ts GRAPH_TAB_ENABLED for why, and to bring it back. -->
@@ -180,7 +181,7 @@
         aria-selected={shell.mode === 'graph'}
         aria-label="Graph"
         onclick={() => onSelectMode('graph')}
-        use:tooltip={'See how the concepts in your library connect'}
+        use:tooltip={'See how the concepts in your library connect (Ctrl/⌘ 3)'}
         type="button"><Icon name="waypoints" size={15} /><span class="tb-modelabel">Graph</span></button
       >
     {/if}

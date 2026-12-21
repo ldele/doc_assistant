@@ -364,6 +364,7 @@
     border: none;
     color: var(--accent);
     cursor: pointer;
+    min-height: 24px;
     padding: 0;
     text-decoration: underline;
   }

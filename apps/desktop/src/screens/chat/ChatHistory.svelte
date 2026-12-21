@@ -12,6 +12,7 @@
   import Icon from '../../shell/Icon.svelte'
   import { isSelectClick, pick, selectAllLabel, selectAllOrNone } from '../../lib/shell/selection'
   import { tooltip } from '../../lib/shell/tooltip'
+  import { menuKeys } from '../../lib/shell/menu'
   import { listConversations } from '../../lib/core/api'
   import {
     GROUP_KEYS,
@@ -363,7 +364,7 @@
         type="button"><Icon name="arrow-up-down" size={15} /></button
       >
       {#if sortOpen}
-        <div class="sortmenu" role="menu">
+        <div class="sortmenu" role="menu" use:menuKeys={() => (sortOpen = false)}>
           {#each SORT_KEYS as k}
             <button
               class="sortitem"
@@ -546,7 +547,7 @@
        each rail opens with the same slim row idiom instead of a chunky filled button. -->
   {#if !selectMode}
     <div class="newrow">
-      <button class="treerow" onclick={onNew} type="button" use:tooltip={'Start an empty conversation, from the New chat defaults'}>
+      <button class="treerow" onclick={onNew} type="button" use:tooltip={'Start an empty conversation, from the New chat defaults (Ctrl/⌘ N)'}>
         <span class="treeicon"><Icon name="plus" size={14} /></span>
         <span class="treelabel">New chat</span>
       </button>
@@ -586,7 +587,7 @@
 
 {#if openMenuFor && menuConvo}
   <div class="menu-backdrop" onclick={closeMenu} role="presentation"></div>
-  <div class="menu" style="left: {menuPos.x}px; top: {menuPos.y}px" role="menu">
+  <div class="menu" style="left: {menuPos.x}px; top: {menuPos.y}px" role="menu" use:menuKeys={closeMenu}>
     <button class="menuitem" role="menuitem" onclick={menuPin} type="button" use:tooltip={menuConvo.pinned ? 'Move this chat back among the others' : 'Keep this chat in the pinned section at the top'}>
       <Icon name="pin" size={14} /> {menuConvo.pinned ? 'Unpin' : 'Pin'}
     </button>
@@ -886,17 +887,31 @@
     outline: none;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
   }
-  /* Actions show only on mouse hover, or while this row's menu is open (item 6: no focus-within). */
+  /* Actions show on mouse hover, while this row's menu is open, or while a key has put the focus
+     in the row (interface review item 10). Not `:focus-within`: a click leaves the focus there and
+     kept the icons up after it (item 6); `:focus-visible` is set by keys only. Hidden by clipping,
+     not `display: none`: between leaving the title and reaching the pin, nothing in the row has
+     the focus for a moment, and a hidden-by-display pin could not take it, so Tab skipped it. */
   .rowactions {
-    display: none;
+    display: flex;
     align-items: center;
     gap: 0.05rem;
     padding-right: 0.25rem;
     flex: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .convrow:hover .rowactions,
+  .convrow:has(:focus-visible) .rowactions,
   .convrow.menuopen .rowactions {
-    display: flex;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
   }
   .act {
     font: inherit;

@@ -64,3 +64,24 @@ export function scrollToShow(
 function clamp(n: number, lo: number, hi: number): number {
   return Math.min(Math.max(n, lo), hi)
 }
+
+/**
+ * Where an arrow key moves the focus in a list of `count` items laid out `cols` to a row
+ * (interface review item 10): Left/Right one item, Up/Down one row, Home/End the ends. Null when
+ * the key is not one of these, or the move would leave the list, so the press is not taken. A
+ * single column (the list view) answers only Up, Down, Home and End.
+ */
+export function gridStep(index: number, count: number, cols: number, key: string): number | null {
+  if (count <= 0 || index < 0 || index >= count) return null
+  const c = Math.max(1, cols)
+  let to: number
+  if (key === 'ArrowRight' && c > 1) to = index + 1
+  else if (key === 'ArrowLeft' && c > 1) to = index - 1
+  else if (key === 'ArrowDown') to = index + c
+  else if (key === 'ArrowUp') to = index - c
+  else if (key === 'Home') to = 0
+  else if (key === 'End') to = count - 1
+  else return null
+  if (to < 0 || to >= count || to === index) return null
+  return to
+}

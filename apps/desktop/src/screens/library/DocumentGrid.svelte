@@ -10,8 +10,8 @@
   // Only the tiles near the view are drawn (`virtual.ts`, the interface review's item 7): drawing
   // all of them froze the window for 2 s on every opening at 10,000 documents. Every tile and row is
   // one height, so the scroll position says which are on screen; padding stands for the rest.
-  import { untrack } from 'svelte'
-  import { listWindow, scrollToShow } from '../../lib/library/virtual'
+  import { tick, untrack } from 'svelte'
+  import { gridStep, listWindow, scrollToShow } from '../../lib/library/virtual'
   import type { LibraryDocument } from '../../lib/core/types'
   import { authorLabel, docLabel, metaLine, orderedUnits } from '../../lib/library/library'
   import { openDeleteDocument, openEditMetadata, revealDoc } from '../../lib/library/documents.svelte'
@@ -19,6 +19,7 @@
   import Icon from '../../shell/Icon.svelte'
   import { isSelectClick } from '../../lib/shell/selection'
   import { tooltip } from '../../lib/shell/tooltip'
+  import { menuKeys } from '../../lib/shell/menu'
 
   let {
     documents,
@@ -165,7 +166,10 @@
       closeMenu()
       return
     }
-    const r = (ev.currentTarget as HTMLElement).getBoundingClientRect()
+    openMenuAt(id, ev.currentTarget as HTMLElement)
+  }
+  function openMenuAt(id: string, anchor: HTMLElement): void {
+    const r = anchor.getBoundingClientRect()
     // Height is hardcoded here — bump both numbers whenever a menu item is added or removed.
     const flip = r.bottom + 128 > window.innerHeight
     menuPos = { x: Math.max(8, r.right - 196), y: flip ? Math.max(8, r.top - 120) : r.bottom + 4 }
@@ -173,6 +177,29 @@
   }
   function closeMenu(): void {
     openMenuFor = null
+  }
+  // Keys on a document (interface review item 10): arrows move to the next one, a row at a time
+  // up and down in the grid; the drawn part follows, since the list draws only what is near the
+  // view. Shift+F10 or the menu key opens its ⋯ menu.
+  async function onBodyKey(id: string, e: KeyboardEvent): Promise<void> {
+    const body = e.currentTarget as HTMLElement
+    if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+      if (selectMode) return
+      e.preventDefault()
+      const act = body.parentElement?.querySelector<HTMLElement>('.tileact, .rowact')
+      openMenuAt(id, act ?? body)
+      return
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+    const to = gridStep(documents.findIndex((d) => d.id === id), documents.length, cols, e.key)
+    if (to === null) return
+    e.preventDefault()
+    const next = documents[to].id
+    reveal(next)
+    await tick()
+    const target = outer?.querySelector<HTMLElement>(`[data-doc="${CSS.escape(next)}"]`)
+    if (target) target.focus()
+    else requestAnimationFrame(() => outer?.querySelector<HTMLElement>(`[data-doc="${CSS.escape(next)}"]`)?.focus())
   }
   // One handler for a tile and a row: in select mode every click picks; outside it, a plain click
   // opens the document and a Shift- or Ctrl/Cmd-click picks (and so starts select mode).
@@ -229,6 +256,7 @@
           data-doc={d.id}
           onmousedown={noTextSelect}
           onclick={(e) => onBodyClick(d.id, e)}
+          onkeydown={(e) => onBodyKey(d.id, e)}
           type="button"
           use:tooltip={selectMode ? `${isSel ? 'Deselect' : 'Select'} ${d.filename}` : `Open ${d.filename}`}
           aria-label={docLabel(d)}
@@ -295,6 +323,7 @@
           class:selmode={selectMode}
           onmousedown={noTextSelect}
           onclick={(e) => onBodyClick(d.id, e)}
+          onkeydown={(e) => onBodyKey(d.id, e)}
           type="button"
           use:tooltip={selectMode ? `${isSel ? 'Deselect' : 'Select'} ${d.filename}` : `Open ${d.filename}`}
           aria-label={docLabel(d)}
@@ -342,7 +371,7 @@
 
 {#if openMenuFor && menuDoc}
   <div class="menu-backdrop" onclick={closeMenu} role="presentation"></div>
-  <div class="menu" style="left: {menuPos.x}px; top: {menuPos.y}px" role="menu">
+  <div class="menu" style="left: {menuPos.x}px; top: {menuPos.y}px" role="menu" use:menuKeys={closeMenu}>
     <button class="menuitem" role="menuitem" onclick={menuEdit} type="button" use:tooltip={'Change the title, authors or year shown for this document'}>
       <Icon name="pencil" size={14} /> Edit metadata
     </button>
@@ -542,13 +571,20 @@
     background: var(--accent);
     font-weight: 600;
   }
-  /* The ⋯ action — hidden until the tile is hovered or its menu is open (mirrors Sidebar). */
+  /* The ⋯ action: hidden until the tile is hovered, its menu is open, or a key has put the focus
+     on the tile (interface review item 10; `:focus-visible`, which a click does not set, so the
+     mouse sees no change). Shift+F10 or the menu key opens it from the tile too. Hidden by
+     transparency, not `display: none`, so Tab can still land on it from the tile. */
   .tileact,
   .rowact {
     position: absolute;
-    display: none;
+    display: inline-flex;
+    opacity: 0;
+    pointer-events: none;
     align-items: center;
     justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
     padding: 0.15rem;
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -566,10 +602,13 @@
     border-color: var(--accent);
   }
   .tile:hover .tileact,
+  .tile:has(:focus-visible) .tileact,
   .tile.menuopen .tileact,
   .row:hover .rowact,
+  .row:has(:focus-visible) .rowact,
   .row.menuopen .rowact {
-    display: inline-flex;
+    opacity: 1;
+    pointer-events: auto;
   }
   /* List view — the stacked title+meta row idiom the old rail used. */
   .rows {

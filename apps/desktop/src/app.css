@@ -313,6 +313,11 @@ summary:active {
   background-image: linear-gradient(var(--pressed), var(--pressed)) !important;
 }
 
+/* A fold's heading is a control too, so it gets ADR-063's 24 px target, as every button does. */
+summary {
+  min-height: 24px;
+}
+
 /* Action roles (ADR-063, GLOSSARY U-003). A button's look says what kind of thing it does, the
    same on every screen: `btn` alone is an ordinary action, `btn-primary` the one action a screen
    or a mode is for (Done, which ends a mode, is one), `btn-quiet` a helper that changes only what

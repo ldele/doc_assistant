@@ -128,6 +128,7 @@
   .doclink {
     background: none;
     border: none;
+    min-height: 24px;
     padding: 0;
     font: inherit;
     font-size: 0.85rem;

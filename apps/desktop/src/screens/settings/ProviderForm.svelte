@@ -788,6 +788,7 @@
   }
   .sends summary {
     cursor: pointer;
+    line-height: 24px;
   }
   .sends ul {
     margin: 0.3rem 0 0;

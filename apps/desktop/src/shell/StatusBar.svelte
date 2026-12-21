@@ -136,6 +136,7 @@
   /* The bar is one thin line, so its one button is sized to the line's text. */
   .check {
     font-size: var(--text-meta);
+    min-height: 24px;
     padding: 0 var(--space-2);
   }
 </style>

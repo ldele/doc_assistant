@@ -48,6 +48,17 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-21 (4) — The security policy links the threat model by its full address
+
+**What changed:** the threat model link in `.github/SECURITY.md` is absolute, on `main`.
+
+**Why:** GitHub shows the file on the repository's policy page (`/security/policy`), where it turned
+the relative link into an address with no branch name, a 404. Seen on the live page after the push.
+
+**Rejected:** dropping the link and naming the file in words: a reporter needs the scope.
+
+**Opens:** nothing.
+
 ## 2026-12-21 (3) — The security policy reports through an issue, not the private form
 
 **What changed:** `.github/SECURITY.md` asks a reporter to open an issue titled *Security report*

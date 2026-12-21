@@ -31,5 +31,6 @@ Fixes land in the next release only. Earlier releases get no patches: update to 
 
 The attackers the app defends against, and what it leaves out on purpose (encryption at rest, a
 hostile model provider, several users on one server), are set out in the
-[threat model](../docs/security.md#1--threat-model). A report about something listed there as
-out of scope or by design is still welcome if it shows a cost the note does not state.
+[threat model](https://github.com/ldele/doc_assistant/blob/main/docs/security.md#1--threat-model).
+A report about something listed there as out of scope or by design is still welcome if it shows a
+cost the note does not state.

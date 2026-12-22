@@ -70,6 +70,27 @@ formula with prefixed tags (`m:math`) came out as a line per symbol.
 **Opens:** the rule was written after reading the three files it helps; a new document is the real
 test. A changed string inside a reader is invisible to the extraction fingerprint, which hashes
 bytecode: the parser's name is a constant for that reason, and other literals are still exposed.
+## 2026-12-22 — Only the reference list is cut; what follows it is read
+
+**What changed:** `knowledge/reference_section.py` finds a document's reference list section by
+section: the list and its back matter go, an appendix or a late conclusion stays, and a run of
+entries left under a later heading goes too. The keyword extractor, the definition scan and the
+written-form vote all read through it. `definitions.body_pieces` maps the kept parts onto the
+chunks, so *Where it occurs* no longer files an appendix mention under *references*.
+
+**Why:** KI-59, the first half of ROADMAP row 95. The old cut dropped everything after the heading,
+and missed every list whose heading came before the halfway mark.
+
+**Measured** (`tests/eval/baselines/reference_cut_2026-12-22.md`): 52 public papers, 756,253 → 566,753
+characters removed, references left in the text 383 → 165, no body text lost against the publishers'
+XML of 18. Definition candidates: none lost.
+
+**Rejected:** ending the cut at the next heading, the fix KI-59 proposed: a page read out of order
+leaves most of a list under *Conclusion*. Importing the reference parser: its package loads the
+embedding stack, so the entry rule is a copy that a test holds to the parser.
+
+**Opens:** the second half, presence on body text. An appendix of sample output now feeds the
+keywords: one paper's are French words from its translations.
 
 ## 2026-12-21 (6) — arXiv's own stamp beats a year in the file's name
 

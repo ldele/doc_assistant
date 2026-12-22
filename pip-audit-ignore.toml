@@ -116,3 +116,27 @@ langgraph-sdk (a client for a LangGraph server; none is used) and langsmith (its
 nothing here sets LANGSMITH_TRACING or LANGCHAIN_TRACING_V2, so langchain never builds a \
 tracer). The latest orjson (3.13.0) is affected: no fixed release exists."""
 reverse_if = "LangSmith tracing is turned on, a Chroma server or HttpClient or a LangGraph server client is used, or code here imports orjson; or a fixed orjson is released (then upgrade)."
+
+[[ignore]]
+id = "CVE-2026-137940"  # GHSA-rr9w-vmjp-9cg9
+package = "pillow"
+reviewed = "2026-12-22"
+why = """A crash (no data read or changed) when PIL.ImageMath divides, or takes a remainder, by -1 \
+over a 32-bit integer image, which a crafted TIFF can carry. ImageMath is not used by src/, apps/ \
+or scripts/, nor by any other package installed here (searched 2026-12-22), and loading the API, \
+the answer pipeline and the PDF extractors does not import it. The latest pillow (13.0.0) is \
+affected: no fixed release exists."""
+reverse_if = "Code here or a dependency uses PIL.ImageMath; or a fixed pillow is released (then upgrade)."
+
+[[ignore]]
+id = "CVE-2026-145808"  # GHSA-p9cj-vqc4-6qf6
+package = "transformers"
+reviewed = "2026-12-22"
+why = """Server-side only: the model server started by `transformers serve` lets an unauthenticated \
+client load any model, which can exhaust memory and, with trust_remote_code, run that model's code. \
+Nothing in src/, apps/ or scripts/ starts that server or sets trust_remote_code. transformers runs \
+in-process, under sentence-transformers, for the embedding model and the reranker, and \
+transformers.cli is not imported. The fix (5.25.0) needs huggingface-hub 2 and Python 3.11, and \
+changes the library that runs both search models, so it is an upgrade to measure on the eval \
+harness, not a patch."""
+reverse_if = "Anything runs `transformers serve` or imports transformers.cli.serving; or transformers is upgraded to 5.25.0 or later (then delete this)."

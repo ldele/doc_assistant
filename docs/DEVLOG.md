@@ -51,6 +51,20 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-22 (8) — Two advisories reviewed: pillow and transformers
+
+**What changed:** `pip-audit-ignore.toml` gains CVE-2026-137940 (pillow, a crash in `ImageMath`) and
+CVE-2026-145808 (transformers, its `transformers serve` model server). Neither part is used or
+loaded here; each entry says what would change that.
+
+**Why:** both are new, and the audit failed CI on a branch that touched no dependency.
+
+**Rejected:** upgrading transformers now. The fixed 5.25.0 needs huggingface-hub 2 and Python 3.11
+(the project declares 3.10), and it runs both search models: retrieval has to be measured before and
+after.
+
+**Opens:** that upgrade, as its own change with an eval run.
+
 ## 2026-12-22 (7) — A test no longer watches other runs' directories
 
 **What changed:** `test_a_run_whose_config_was_imported_first_is_refused` checks that a refused run

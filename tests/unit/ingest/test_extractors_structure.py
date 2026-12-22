@@ -13,6 +13,8 @@ from __future__ import annotations
 import zipfile
 from pathlib import Path
 
+import pytest
+
 from doc_assistant.ingest.extractors import (
     STYLED_HEADING_MAX_WORDS,
     extract_docx,
@@ -326,15 +328,19 @@ def test_docx_reads_content_controls_but_not_the_contents_page(tmp_path: Path) -
     assert extract_docx(path) == "Text in a template field."
 
 
-def _docx_bold_lines(path: Path, *, with_a_styled_heading: bool) -> Path:
+def _docx_bold_lines(path: Path, *, styled_headings: int) -> Path:
     from docx import Document
 
     doc = Document()
-    if with_a_styled_heading:
-        doc.add_heading("A styled heading", level=1)
+    # A caption and a whole paragraph in a heading style are text: they never count as headings.
+    doc.add_heading("Table 1. Values by group", level=2)
+    doc.add_heading(" ".join(["word"] * (STYLED_HEADING_MAX_WORDS + 1)), level=3)
+    for n in range(styled_headings):
+        doc.add_heading(f"Styled heading {n + 1}", level=1)
     doc.add_paragraph().add_run("Methods").bold = True
     doc.add_paragraph("Body text of the section.")
     doc.add_paragraph().add_run("Figure 1").bold = True  # a caption label
+    doc.add_paragraph().add_run("Table SPM.1. Objectives").bold = True  # a report's own numbers
     doc.add_paragraph().add_run("Thank you!").bold = True  # an exclamation, not a title
     mixed = doc.add_paragraph()
     mixed.add_run("Partly bold").bold = True
@@ -344,18 +350,26 @@ def _docx_bold_lines(path: Path, *, with_a_styled_heading: bool) -> Path:
 
 
 def test_docx_with_no_heading_style_reads_its_bold_lines_as_headings(tmp_path: Path) -> None:
-    md = extract_docx(_docx_bold_lines(tmp_path / "a.docx", with_a_styled_heading=False))
-    assert md.split("\n\n") == [
+    md = extract_docx(_docx_bold_lines(tmp_path / "a.docx", styled_headings=0))
+    assert md.split("\n\n")[2:] == [
         "## Methods",
         "Body text of the section.",
         "Figure 1",
+        "Table SPM.1. Objectives",
         "Thank you!",
         "Partly bold lead-in",
     ]
 
 
-def test_docx_with_heading_styles_leaves_its_bold_lines_as_text(tmp_path: Path) -> None:
-    md = extract_docx(_docx_bold_lines(tmp_path / "a.docx", with_a_styled_heading=True))
+def test_docx_with_one_styled_heading_still_reads_its_bold_lines(tmp_path: Path) -> None:
+    """One styled heading divides nothing: the bold lines are the document's sections."""
+    md = extract_docx(_docx_bold_lines(tmp_path / "a.docx", styled_headings=1))
+    headings = [part for part in md.split("\n\n") if part.startswith("#")]
+    assert headings == ["# Styled heading 1", "## Methods"]
+
+
+def test_docx_divided_by_heading_styles_leaves_its_bold_lines_as_text(tmp_path: Path) -> None:
+    md = extract_docx(_docx_bold_lines(tmp_path / "a.docx", styled_headings=2))
     assert "\n\nMethods\n\n" in md and "## Methods" not in md
 
 
@@ -391,14 +405,19 @@ def test_docx_with_no_bold_sections_leaves_its_italic_lines_as_text(tmp_path: Pa
     assert md.startswith("Genotyping\n\n")
 
 
-def test_odt_with_no_heading_style_reads_its_bold_lines_as_headings(tmp_path: Path) -> None:
+@pytest.mark.parametrize(("styled_headings", "is_heading"), [(0, True), (1, True), (2, False)])
+def test_odt_reads_bold_lines_as_headings_unless_its_styles_divide_it(
+    tmp_path: Path, styled_headings: int, is_heading: bool
+) -> None:
     from odf.style import Style, TextProperties
-    from odf.text import P, Span
+    from odf.text import H, P, Span
 
     def build(doc) -> None:  # type: ignore[no-untyped-def]
         bold = Style(name="Strong", family="text")
         bold.addElement(TextProperties(fontweight="bold"))
         doc.automaticstyles.addElement(bold)
+        for n in range(styled_headings):
+            doc.text.addElement(H(outlinelevel=1, text=f"Styled {n + 1}"))
         heading = P()
         heading.addElement(Span(stylename=bold, text="Results"))
         doc.text.addElement(heading)
@@ -409,8 +428,8 @@ def test_odt_with_no_heading_style_reads_its_bold_lines_as_headings(tmp_path: Pa
         doc.text.addElement(mixed)
 
     md = extract_odt(_odt(tmp_path / "a.odt", build))
-    assert md.split("\n\n") == [
-        "## Results",
+    assert md.split("\n\n")[styled_headings:] == [
+        "## Results" if is_heading else "Results",
         "Body text of the section.",
         "Note that this is prose.",
     ]
@@ -558,6 +577,21 @@ def test_epub_numbers_its_tables_across_documents(tmp_path: Path) -> None:
     md = extract_epub(path)
     assert "<!-- table-extracted-by: epub table=1 -->" in md
     assert "<!-- table-extracted-by: epub table=2 -->" in md
+
+
+@pytest.mark.filterwarnings("error::bs4.XMLParsedAsHTMLWarning")
+def test_epub_chapters_are_parsed_as_xml(tmp_path: Path) -> None:
+    """A formula written with a namespace prefix is one formula, not a line per symbol; and what an
+    XML parser would drop or stop at (a named entity, an unclosed tag) is still read."""
+    body = (
+        "<h2>Energy</h2><p>Here <m:math xmlns:m='http://www.w3.org/1998/Math/MathML'>"
+        "<m:mi>q</m:mi><m:mo>=</m:mo><m:mn>2</m:mn></m:math> holds.</p>"
+        "<p>caf&eacute;&nbsp;&mdash; first<br>second<p>The end &amp; after"
+    )
+    md = extract_epub(_epub(tmp_path / "a.epub", [("One", body)], [0]))
+    assert "Here q = 2 holds." in md
+    assert "caf\u00e9\u00a0\u2014 first" in md
+    assert "second" in md and "The end & after" in md
 
 
 # --- contents pages written into a book (the cleaning plan, next 1) --------------------------- #

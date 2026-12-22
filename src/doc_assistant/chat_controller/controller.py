@@ -346,7 +346,10 @@ class ChatController:
         Sources from the **durable ``AnswerRecord`` transcript** by ``session_id`` — so a
         reopened or resumed past chat exports the same as a live one (the earlier turns live
         only in the store). The in-memory ``export_turns`` are richer (reviewer, figures,
-        citation audit), so the dev bundle prefers them when this is a live session."""
+        citation audit), so the dev bundle prefers them when this is a live session.
+
+        Raises ``export.UnsafeExportName`` when the session id cannot name a file."""
+        export.check_session_id(session.session_id)  # it names the file below
         in_memory = session.export_turns
         durable = conversations.conversation_export_turns(session.session_id)
         turns = in_memory if (dev and in_memory) else (durable or in_memory)

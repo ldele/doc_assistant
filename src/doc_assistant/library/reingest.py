@@ -645,9 +645,9 @@ def _rerun_text(doc: _DocRow) -> tuple[str, str]:
             # ADR-061 choice 4: the stored cache names another library's file (a copy, or a
             # moved library). Deleting it would reach outside this one.
             return "error", "the cached text is outside this library, so it was left alone"
-        cached = kept
-    else:
-        cached = get_cache_path(source)
+    # This file's own entry, not the stored path: one stored before KI-116's fix can name the
+    # entry a namesake now owns (`paper.md`, once shared by `paper.html` and `paper.pdf`).
+    cached = get_cache_path(source)
     for path in (cached, _fingerprint_path(cached)):
         try:
             if path.exists():

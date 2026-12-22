@@ -31,6 +31,8 @@ from dataclasses import dataclass
 
 import structlog
 
+from doc_assistant.knowledge.reference_section import REFERENCE_SECTION_MIN_POSITION, body_spans
+
 log = structlog.get_logger(__name__)
 
 # Tech-token aware: keeps internal +/- so "bm25", "cross-encoder", "gpt-4", "specter2"
@@ -94,26 +96,6 @@ _WEB_ADDRESS = re.compile(
     r"|\b(?:[a-z0-9-]+\.)+(?:org|com|net|edu|gov|int|io|ai|info)\b(?:/\S*)?",
     re.IGNORECASE,
 )
-
-#: Headings that begin a bibliography. Matched as a *whole line* only, so the word appearing
-#: mid-sentence never triggers a cut.
-#:
-#: The emphasis markers are load-bearing, not defensive: a first pass without them fired on only
-#: **25 of 97** documents, because PyMuPDF4LLM's dominant rendering is ``## **References**`` (32
-#: of the sampled headings) with ``_REFERENCES_`` behind it. Matching the plain form alone would
-#: have looked like a working fix while missing three quarters of the corpus.
-_REFERENCE_HEADING = re.compile(
-    r"^[ \t]*#{0,6}[ \t]*(?:\d+\.?[ \t]*)?[*_]{0,2}[ \t]*"
-    r"(?:references|bibliography|works[ \t]+cited|literature[ \t]+cited)"
-    r"[ \t]*[*_]{0,2}[ \t]*:?[ \t]*$",
-    re.IGNORECASE | re.MULTILINE,
-)
-
-#: **Structural, not corpus-tuned.** A bibliography sits in the back of a document; requiring the
-#: heading past the halfway mark is what stops a paper that merely *discusses* references early
-#: from having its body amputated. Cheap insurance against the one catastrophic failure this
-#: function has available to it.
-REFERENCE_SECTION_MIN_POSITION = 0.5
 
 #: English function words + academic-paper boilerplate. Kept deliberately compact — the
 #: user still curates (a Keyword is a *candidate only*, redesign Decision 1); over-pruning
@@ -542,7 +524,7 @@ def suppress_nested(scored: list[ScoredKeyword], *, top_k: int) -> list[ScoredKe
 def strip_reference_section(
     text: str, *, min_position: float = REFERENCE_SECTION_MIN_POSITION
 ) -> str:
-    """Cut everything from a ``References`` / ``Bibliography`` heading to the end of the document.
+    """``text`` without its reference list and the back matter after it; the rest is kept.
 
     **This is D4's real fix, and it is deliberately structural.** Author surnames dominate keyword
     output because a bibliography repeats fifty of them, several times each — not because surnames
@@ -551,18 +533,16 @@ def strip_reference_section(
     That matters: ``cajal``, ``cre``, ``dbs``, ``16p11`` and ``c57bl`` are real vocabulary in this
     corpus and have twice been mistaken for noise.
 
-    Only a **whole-line** heading counts, and only past ``min_position`` of the way through, so a
-    document that discusses references in prose cannot lose its body. Returns ``text`` unchanged
-    when no qualifying heading exists — including for any document with no bibliography at all.
+    What is cut, and what follows the list and stays (an appendix, methods), is
+    :func:`reference_section.reference_spans`'s to say (KI-59). ``text`` comes back unchanged when
+    no references heading qualifies, a document with no bibliography included.
     """
-    if not text:
+    spans = body_spans(text, min_position=min_position)
+    if spans == [(0, len(text))] or not text:
         return text
-    cutoff = int(min_position * len(text))
-    for match in _REFERENCE_HEADING.finditer(text):
-        if match.start() >= cutoff:
-            log.debug("reference_section_stripped", cut_at=match.start(), total=len(text))
-            return text[: match.start()]
-    return text
+    kept = "\n".join(text[start:end] for start, end in spans)
+    log.debug("reference_section_stripped", removed=len(text) - len(kept), total=len(text))
+    return kept
 
 
 def tokenize(text: str) -> list[str]:
@@ -887,31 +867,10 @@ class KeywordExtractionResult:
 
 def _find_cached_text(source_cache: str | None, source_original: str) -> str | None:
     """Locate a document's cached markdown (mirrors the extract_citations resolver)."""
-    from pathlib import Path
+    from doc_assistant.ingest.cache import locate_cache
 
-    from doc_assistant.config import CACHE_PATH, DOCS_PATH
-
-    if source_cache:
-        p = Path(source_cache)
-        if p.exists():
-            return p.read_text(encoding="utf-8")
-    original = Path(source_original)
-    if original.exists():
-        try:
-            relative = original.relative_to(DOCS_PATH)
-            derived = CACHE_PATH / relative.with_suffix(".md")
-            if derived.exists():
-                return derived.read_text(encoding="utf-8")
-        except ValueError:
-            pass
-    for candidate_path in (source_cache, source_original):
-        if not candidate_path:
-            continue
-        stem = Path(candidate_path.replace("\\", "/")).stem
-        derived = CACHE_PATH / f"{stem}.md"
-        if derived.exists():
-            return derived.read_text(encoding="utf-8")
-    return None
+    path = locate_cache(source_cache, source_original)
+    return path.read_text(encoding="utf-8") if path else None
 
 
 def load_document_texts(

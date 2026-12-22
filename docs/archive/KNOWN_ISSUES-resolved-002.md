@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-21 · class: disposable -->
+<!-- status: archived · updated: 2026-12-22 · class: disposable -->
 
 # KNOWN ISSUES — resolved (archive 002)
 
@@ -1511,3 +1511,60 @@ every case in that book with no false positives, and needs no PDF comparison at 
 - **Retained for the next reader:** *a wrong year is worse than a missing one* — it is shown in the
   source-evaluation strip as fact and can invert a direction verdict. The tier order encodes that:
   every tier above the loose scan is a statement the document makes about *itself*.
+
+## KI-116 — two files in one folder with the same name and different extensions share one cached text — FIXED 2026-12-20 in `41a8765` (filed 2026-12-19 by Claude Code, from the sandbox walk of the `ec6ab1e` build)
+
+**What happens.** For a file in the library folder, `get_cache_path` (`src/doc_assistant/ingest/cache.py:65`)
+replaces the extension with `.md`, so `paper.html` and `paper.txt` both write `cache/paper.md`. The last
+one read wins. In the walk, `fresh_1252.html` was given the authors line of `fresh_1252.txt`.
+
+**What it touches.** Everything that reads the cached text: metadata at indexing (seen), and by the code
+keywords, the document page and the Library summary (not driven). The losing file reads *changed* after
+every scan, and re-reading it moves the problem to the other. **The search passages are right**: each format has its
+own fingerprint, so one file is never indexed with the other's text (four pairs of formats checked).
+
+**Not affected:** referenced files (their cache path is a digest of the whole path). The code line dates
+from 2026-06-26, so 0.8.2 has it too (by the code; not driven there).
+
+**A fix to weigh.** Changing every path would re-read every library once. Giving an extension-bearing path
+only to a file whose stem is shared keeps the others, but the path then depends on its neighbours.
+
+**The fix (2026-12-20), neither of those.** A PDF keeps `<stem>.md`; every other format keeps its
+extension in the name, `paper.html` -> `paper.html.md` (`cache._library_cache_name`). A PDF whose stem
+ends in another format's extension (`x.html.pdf`) takes its full name too, so the two shapes cannot
+meet. No PDF is re-read: every stored cache path in the public set, the demo set and a copy of the
+owner's library comes out the same. Each other file is read once more on updating. The readers that
+rebuilt the path themselves (keywords, the citation, metadata and table runners) now share
+`cache.locate_cache`, whose last step matches a whole cache name, never a bare stem; a re-read clears
+the file's own entry, not a stored path a namesake may now own. Guards: `test_no_two_file_names_share_a_cache_entry`,
+`test_a_pdf_keeps_the_cache_path_it_always_had`, `test_a_file_beside_its_namesake_stays_fresh_and_keeps_its_own_text`
+(`tests/unit/ingest/test_extraction_cache_fingerprint.py`). **Left:** the old shared entry stays on disk
+as an unused file.
+
+## KI-115 — a sentence that names people is stored as the authors, and a re-read does not correct it — FIXED 2026-12-20 in `41a8765` (filed 2026-12-19 by Claude Code, same walk)
+
+**What happens.** Two parts, both seen in the installed build on short test files:
+
+- **A sentence passes as an author list.** `_reads_as_prose` (`src/doc_assistant/ingest/metadata_extractor.py`)
+  rejects a line only when it holds three lowercase words in a row, so "Quorvane notes by Miller and Garcia:
+  the cafe at Orleans measured 37 C, and estimates failed." is stored as the authors. What is left of KI-89.
+- **A value taken from badly decoded text stays.** The encoding fix (DEVLOG 2026-12-19 (5)) re-reads the
+  file and its passages come out right, but `fill_missing_metadata` fills only blank columns, so a title or
+  authors stored by 0.8.2 as "Mller" keeps that form.
+
+**A fix to weigh.** A colon or a closing full stop after a word, as signs of a sentence (measure on the
+52 public papers first). For the second part, replacing a stored value that the old text produced and the
+new text no longer does, never one the user edited or a catalogue filled.
+
+**The fix (2026-12-20).** A line is prose when a colon is followed by a lowercase word (`Garcia: the`)
+or a stop closes a lowercase word of four letters or more (`failed.`); `et al.`, initials and a label's
+colon (`Authors: Ada`) are not marks (`metadata_extractor._has_sentence_mark`). It changed no field on
+the 52 public papers, the 32 public format files, the demo set or a copy of the owner's library. For
+the second part, a web page, Markdown, text or RTF document is read at indexing even with no blank
+column, and a stored title or authors is replaced only when it is exactly what the old read (UTF-8,
+undecodable bytes dropped) makes of the value the text gives now: "Mller" for "Müller", never a
+catalogue's "Muller" (`metadata_enrich._damaged_by_the_old_read`). The user's edits are never on that
+row (ADR-013). Guards: `test_a_line_with_a_sentence_mark_is_prose`, `test_the_walks_files_store_no_authors`
+(`tests/unit/ingest/test_metadata_extractor.py`), `test_a_value_read_from_badly_decoded_text_is_repaired_on_the_re_read`
+(`tests/integration/ingest/test_ingest_fills_metadata.py`). **Left:** a UTF-16 file's old values were
+read from unreadable text and are not a damaged form of anything; *Re-run… › Metadata* replaces them.

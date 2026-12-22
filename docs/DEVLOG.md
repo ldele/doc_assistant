@@ -17,6 +17,9 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > T-003), and check a new archive's title (cpc 1.12.0 titles every new one "archive 001"). A day may
 > be split across two files at the cut. Every archived heading is listed in
 > [`docs/archive/DEVLOG-INDEX.md`](archive/DEVLOG-INDEX.md). Older entries, newest-first, unedited:
+> **2026-12-20 (3) → 2026-12-21 (6)** in [`docs/archive/DEVLOG-archive-013.md`](archive/DEVLOG-archive-013.md)
+> (rotated 2026-12-22: 18 entries, when this branch met `main`. Both had numbered their entries of
+> 2026-12-20 to 2026-12-22, so a few numbers appear twice: the title tells them apart) ·
 > **2026-12-04 (7) → 2026-12-20 (7)** in [`docs/archive/DEVLOG-archive-012.md`](archive/DEVLOG-archive-012.md)
 > (last rotated 2026-12-21: 11 entries) ·
 > **2026-11-20 (3) → 2026-12-04 (6)** in [`docs/archive/DEVLOG-archive-011.md`](archive/DEVLOG-archive-011.md)
@@ -170,6 +173,51 @@ open there too (it is marked `[…]`); a stored column (a second copy to keep cu
 
 **Opens:** papers that print no *Abstract* label show the first page instead. A stored *authors* value can be a whole citation; the page cuts it, the data stays.
 
+## 2026-12-22 — Bold headings survive one styled heading; an EPUB is parsed as XML
+
+**What changed:** in `ingest/extractors.py`, for DOCX and ODT, bold short lines are read as headings
+when the document's styles give it at most one (`STYLED_HEADINGS_TOO_FEW`), where a single styled
+heading used to turn that rule off. A caption or a whole paragraph set in a heading style no longer
+counts as a styled heading, and *Table SPM.1* is known as a caption. An EPUB chapter is parsed as
+XML (ROADMAP row 85).
+
+**Why:** next step 4 of `evals/ingestion/text-formats.md`: three files of the 32 lost most of their
+headings to one styled line.
+
+**Measured:** DOCX headings 0.84 → 0.97, precision 0.91 → 0.98; ODT headings 0.89 → 1.00. The other
+29 outputs, the six EPUBs included, are the same byte for byte. PDFs, web pages and plain text keep
+their fingerprint, so none is read again for this.
+
+**Rejected:** comparing the count of bold lines with the count of styled headings: it needs a second
+number, and a document full of bold labels would flip. Silencing the EPUB warning: read as HTML, a
+formula with prefixed tags (`m:math`) came out as a line per symbol.
+
+**Opens:** the rule was written after reading the three files it helps; a new document is the real
+test. A changed string inside a reader is invisible to the extraction fingerprint, which hashes
+bytecode: the parser's name is a constant for that reason, and other literals are still exposed.
+
+## 2026-12-22 — Only the reference list is cut; what follows it is read
+
+**What changed:** `knowledge/reference_section.py` finds a document's reference list section by
+section: the list and its back matter go, an appendix or a late conclusion stays, and a run of
+entries left under a later heading goes too. The keyword extractor, the definition scan and the
+written-form vote all read through it. `definitions.body_pieces` maps the kept parts onto the
+chunks, so *Where it occurs* no longer files an appendix mention under *references*.
+
+**Why:** KI-59, the first half of ROADMAP row 95. The old cut dropped everything after the heading,
+and missed every list whose heading came before the halfway mark.
+
+**Measured** (`tests/eval/baselines/reference_cut_2026-12-22.md`): 52 public papers, 756,253 → 566,753
+characters removed, references left in the text 383 → 165, no body text lost against the publishers'
+XML of 18. Definition candidates: none lost.
+
+**Rejected:** ending the cut at the next heading, the fix KI-59 proposed: a page read out of order
+leaves most of a list under *Conclusion*. Importing the reference parser: its package loads the
+embedding stack, so the entry rule is a copy that a test holds to the parser.
+
+**Opens:** the second half, presence on body text. An appendix of sample output now feeds the
+keywords: one paper's are French words from its translations.
+
 ## 2026-12-21 (7) — A document tile leads with its title
 
 **What changed:** a Library tile holds the title (three lines), author and year, and one line of
@@ -217,197 +265,3 @@ chat: the guard test now forbids `StartOptions` there too); a mode menu button i
 
 **Opens:** while the engine opens, setup cannot be read, so a setup-left install shows the start
 screen for those seconds and then the card. A third mode would wrap the line at 1024 px.
-
-## 2026-12-21 (5) — The keyboard does the common jobs
-
-**What changed:** the question box takes the focus at launch (it took 29 Tabs) and after Ctrl+1
-or Ctrl+N. New keys, mapped in `lib/shell/keys.ts` (tested): Ctrl+1/2/3 the tabs, Ctrl+N a new
-chat, Alt+←/→ the history, Esc off a document. None fires while typing (bar the Ctrl ones) or
-under a window or menu. Each is in its button's hover text and in *Keyboard shortcuts*. In the
-Library the arrows move between documents (`gridStep`, tested; the windowed grid draws the next
-one first), Ctrl+2 focuses the first in view, and Shift+F10 opens a tile's ⋯. A document's ⋯ and
-a chat's pin and ⋯ show on keyboard focus; the six menus share `use:menuKeys` (first item
-focused, arrows, Tab and Esc close, focus back on the button). Controls under 24 px (ADR-063)
-were raised: switches, the status bar's buttons, fold headings, the keyword rows' icons, list
-link-buttons; copied rules 116 → 114.
-
-**Why:** interface review 2026-12-20, item 10; the keyboard part of KI-79 (ROADMAP 105 keeps
-the rest of the Library pass).
-
-**Rejected:** `:focus-within` for the row actions (a click kept them up: DEVLOG archive 001); `display: none` until focus, which Tab skipped for a moment between title and pin, so they
-are clipped or transparent instead. A size test now: measuring needs a browser driver, which
-item 18 brings; the sweep is kept in `local/uiprobe/small-targets.js` until then (owner's call).
-
-**Opens:** with a hover text up, the first Esc in a menu closes the text and the second the menu
-(the tooltip rule). Ctrl+N inside the installed window is not yet tried.
-
-## 2026-12-21 (4) — Eight visible slips fixed
-
-**What changed:** the document page's Back takes the quiet icon role; it had no border or background
-of its own, so the browser drew its grey box. Taxonomy's two doors (the Graph rail's row, a
-concept's *Place*) show only once the engine says fields exist (`checkTaxonomyFields`), so a new
-library no longer reaches a page that names a script. The keyword row says `keyword in 0 docs`
-beside the Graph's `19 docs`. Every count names `en-US` (25 calls; `counts.test.ts` fails a bare
-`toLocaleString()`), so the status bar's 6'850 is 6,850 like the Summary. Meta lines are joined in
-code (`metaLine`, the chat row's `rowMeta`): Svelte 5 drops the space that opens an `{#if}`, which
-wrote `pdf· 2017`. Settings' backdrop covers the top bar like every window's. Manage files has one
-primary, and *Ingest selected* is *Index selected*. The empty Graph promises no time, and with no
-documents says why there is nothing to build, the rail too. `ui-rules.test.ts` fails a `<button>`
-that no class or container styles; it flags HEAD's Back.
-
-**Why:** interface review 2026-12-20, item 9. The user chose to hide the Taxonomy doors (a load
-button is a later piece, it needs the seed in the engine), English counts, and, once told the
-window buttons were ADR-065 choice 6, to keep that choice: Settings now follows it.
-
-**Rejected:** doors shown until the check answers: they flashed and vanished on every new library.
-A shared count helper: plain modules cannot import a sibling at run time here.
-
-**Opens:** loading the research fields from the app (seed into `src/`, a route, the data file in
-the installer).
-
-## 2026-12-21 (3) — Colour marks what needs attention
-
-**What changed:** a cited sentence in an answer reads plain and turns lilac under the pointer, on
-keyboard focus and while its passage is open; a weak one stays amber. A claim crossing bold text or
-a citation is several spans, so a delegated `pointerover` lights them as one sentence
-(`Markdown.svelte`). Keyword tags are grey (`--fg-2` on `--surface-2`), the active filter's tag
-keeps the accent. The group names in the side lists (Pinned, Recent, Folders, Types, Added) are
-plain text: one rule in `shared.css` where two components wrote the same lavender tab, so the
-copied-rule ratchet falls 117 → 116. `--lavender` had no other use and is gone.
-`theme-contrast.test.ts` now pins `--fg-2` at 4.5:1 or more on `--bg`, `--surface` and
-`--surface-2` in all four theme blocks.
-
-**Why:** interface review 2026-12-20, item 8. In a well-cited answer nearly every sentence was
-lilac, so the colour singled nothing out; the tags out-drew the titles and read 3.9:1 in the light
-theme, the labels 4.1:1, under ADR-063's 4.5. G4 of the chat-interface-pass spec is amended by the
-user's choice today (cited = plain until pointed at); what each colour means is unchanged. A sweep
-of every visible text element (Chat with a past answer, Library grid, both side lists, light and
-dark, 1400 px) found none under 4.5:1.
-
-**Rejected:** CSS `:hover` alone: it lights one piece of a split sentence. A lighter lilac kept on
-every sentence: still colour on all of them.
-
-**Opens:** the three-answer before/after comparison the review asks of the user.
-
-## 2026-12-21 (2) — The Library holds at 10,000 documents
-
-**What changed:** the engine's `list_documents` reads columns and three grouped link queries through
-the connection, not 10,000 ORM objects with their collections: **7.2 s → 0.5 s** at 10,000
-documents, 1.47 → 0.07 s at 2,000, the same output on four test libraries (HEAD's module against
-the new one, every filter). The list no longer carries the file path (a fifth of its bytes); the
-delete dialog asks `/source`, which resolves the file the way the delete does. The grid and the
-list draw only the tiles near the view (`virtual.ts`): every tile is one height, so the scroll
-position says which. Going back reveals the tile by index. The list is held in a raw signal: through
-`$state`'s proxies the search, facet and sort passes took 196 ms instead of 57.
-
-**Why:** interface review 2026-12-20, item 7. Measured at 10,000 (2,000): opening the Library
-**1,988 → 20 ms** (366 → 20), back from a document 1,914 → 18, clearing the search 1,982 → 49,
-scrolling 20 long tasks → 0. The one task over 50 ms left is the list's first arrival, 64 ms once a
-window, at 10,000.
-
-**Rejected:** paging the list from the engine: the facets, counts and sorts read the whole list, so
-each would need a route. Keeping the path and fetching only keywords later: the facets need them.
-
-**Opens:** the list's first arrival is 6 MB at 10,000; dropping keywords from it needs the facets
-counted by the engine.
-
-## 2026-12-21 (1) — The known-issues file holds open issues only
-
-**What changed:** `docs/KNOWN_ISSUES.md` went from 1,331 lines to 755. The resolved index moved to
-`docs/archive/KNOWN_ISSUES-INDEX.md`. Eighteen entries were cut to about 25 lines (what happens,
-cause, workaround, real fix, do not undo), their text at `b4e390c` moved word for word to the new
-`docs/archive/KNOWN_ISSUES-history-001.md`. Headings that said FIXED or CLOSED beside an open part
-now name only that part (KI-43, 45, 58, 87, 99). KI-26 is resolved, what it left open being the
-floor it describes, and moved verbatim to archive 002. KI-54 and KI-89 now name the extraction
-report's flags (`6dbcd39`). Two tests in `tests/unit/repo/test_known_issues.py` hold the shape (an
-entry within 30 lines, no heading the digest reads as closed); both fail on the old file. The size
-cap drops from 1,800 to 1,100.
-
-**Why:** the owner found the file too big and asked that resolved issues leave it. The digest
-counted six open issues closed because of one word in their headings, so KI-45's open half was in
-no session's start-up reading. cpc's card asks for ~250 tokens an entry; nothing checked it.
-
-**Rejected:** running `cpc-rotate --file known-issues --write`, which writes its index rows into
-the live file and would move a "PART 1 FIXED …" entry whole; closed issues are moved by hand until
-cpc answers. Deleting the history: it is still the evidence behind each entry.
-
-**Opens:** four reports for cpc, for the owner to file: status words in headings, the length
-check, the index's place, and each open issue named on the roadmap or deferred (27 of 39 were not).
-`.claude/KNOWN_ISSUES-private.md` keeps the old shape.
-
-## 2026-12-20 (11) — The window notices an engine that stops (KI-79, first item)
-
-**What changed:** `App.svelte`'s readiness loop is `watchEngine(hadAnswered)`, which can run again. A
-`checkEngine` asks `/api/health` every `HEARTBEAT_MS` (15 s) while the window is in view, when it comes
-to the front, and after a failed turn; an engine that does not answer, or is opening its library again,
-is lost: status `down`, phase `lost` (`silentPhase`, `lib/shell/startup.ts`, tested), and the loop
-watches until it is back, then re-reads the lists. The status bar says *the engine stopped answering —
-retrying*, and (10)'s hold keeps a question sent meanwhile.
-
-**Why:** the window polled health only until the first answer, so a stopped engine left the bar green
-and every action failing (KI-79, the 0.7.0 walkthrough). Driven: the engine stopped at ready was noticed
-in 14.6 s; a question sent then was held with the *not answering* note; on restart the bar went through
-the library's opening and the question was sent and answered.
-
-**Rejected:** watching only on failure: the question that discovers the loss fails first. A shorter
-heartbeat: 15 s already beats a person noticing, and costs one local count.
-
-**Opens:** a panel opened while the engine is lost still shows *Failed to fetch* (KI-79's polish).
-
-## 2026-12-20 (10) — A question sent while the library opens waits for it
-
-**What changed:** `send` keeps the question in the box when the engine is not ready (`chat.waiting`),
-and the box says so (`waitingNote`, `lib/chat/waiting.ts`, tested). An effect in `App.svelte` sends it
-once the status is ready (`sendsNow`); emptying the box withdraws it. A refused turn now shows the
-engine's reason (`errorDetail`), not *chat failed: 503*.
-
-**Why:** since the engine answers before the library is open (2026-12-19 (2)), nothing stopped a question
-in that window, and it failed with a status code (seen while testing (9)). Driven on a restarted engine:
-held with the note, sent 19.8 s later as one `POST /api/chat`, answered; a withdrawn one sent nothing.
-
-**Rejected:** refusing Send until ready: the question is already written, and the user would have to
-watch for the moment (inform, don't block). Sending it again on the 503: the engine says when it is
-ready, so the window waits for that instead of retrying blind.
-
-**Opens:** an engine that stops after it was ready is not noticed by the window: a question then fails
-with the status code the test server gives (500 here).
-
-## 2026-12-20 (9) — A source opens beside the answer, and its passage ends on a sentence
-
-**What changed:** on a window 1,100 px wide or more, `SourcePanel` (`docked`) is a column in the chat's
-viewport, not a dialog: nothing dimmed, the answer narrows, another [n] swaps the column, *Esc* or x
-closes it and focus goes back to the citation. Below 1,100 px it is the side dialog as before. ADR-063
-is amended for it. `Passage.svelte` draws the passage through `Markdown.svelte` as `plain`, so the app
-keeps its one `{@html}` (S-3, guarded by a test): stricter sanitizing (links and pictures dropped), no
-citation buttons. It shows the text as stored when it holds text addressed to an AI, so formatting
-cannot hide it. The engine
-cuts passages with `passage_excerpt`: at a sentence's or paragraph's end, else a whole word and *…*;
-400 characters kept with the answer and exported (was 300), 800 shown (was 800 and a broken word).
-
-**Why:** interface review, 2026-12-20, suggestion 6: the panel covered the sentence being checked, and
-a passage showed `## **7 Conclusion**` and stopped mid-word. At 1400 px, [3] then [1] without closing:
-the column swapped, the sentence stayed in view, the heading read as a heading. Driven at 1024 and 375
-px, light and dark, by keyboard, with Settings open above the column.
-
-**Rejected:** keeping the dialog and only removing the dimming: a citation behind it still could not be
-clicked. Cutting in the window only: a long first sentence left nothing.
-
-**Opens:** a question sent while the engine is still opening the library fails with "chat failed: 503"
-(seen while testing this, not caused by it).
-
-## 2026-12-20 (8) — The reranker scores 8 passages at a time on the processor
-
-**What changed:** on the processor, `retrieve_with_scores` passes `batch_size=RERANK_CPU_BATCH` (8,
-`config.py`) to the cross-encoder; on a graphics card it keeps the library's 32. `_on_processor` reads
-the model's `device`, so the tests' fakes, which have none, are called as before. One test per device.
-
-**Why:** each group is padded to its longest passage, so one long passage slowed its whole group (the
-tail of (7)). Through the whole search, 12 questions, 3 passes a size, interleaved: 1.22 s at the
-median against 1.42 s, a pass in 14.8 s against 18.9 s. Same passages, same order, in every pass;
-scores within 3e-7 (`docs/performance.md`, per turn).
-
-**Rejected:** 8 on the graphics card too: one run favoured it (0.32 s against 0.44 s), but the card was
-busy with another program. 4 at a time: no faster than 8 (0.91 s against 0.89 s for the scoring).
-Sorting the passages by length before scoring would cut the padding too: not tried, 8 needs no reorder.
-
-**Opens:** a clean graphics card run decides whether 8 goes there as well.

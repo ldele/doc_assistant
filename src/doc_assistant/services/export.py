@@ -20,6 +20,7 @@ Enrichment-Layer rule — never touches the chunk store.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -231,15 +232,46 @@ def log_event(turn: ExportTurn) -> dict[str, Any]:
 # ============================================================
 
 
+# The session id arrives from the client (``/api/chat``, ``/api/export``) and goes into file
+# names, so it is checked against the shape every stored id has: the desktop's
+# ``<ms>-<base36>`` and the older word ids all fit.
+_SESSION_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
+# An export file name: no separator, drive or leading dot, so it reads the same on every OS.
+_FILE_NAME = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,199}")
+
+
+class UnsafeExportName(ValueError):
+    """A session id or file name that would not stay one file inside the export directory."""
+
+
+def check_session_id(session_id: str) -> str:
+    """Return ``session_id`` if it may name an export file; raise ``UnsafeExportName`` if not."""
+    if _SESSION_ID.fullmatch(session_id) is None:
+        raise UnsafeExportName(f"session id {session_id[:80]!r} cannot name an export file")
+    return session_id
+
+
 def _ensure_dir(export_dir: Path | None = None) -> Path:
     root = export_dir or EXPORT_DIR
     root.mkdir(parents=True, exist_ok=True)
     return root
 
 
+def _target(root: Path, filename: str) -> Path:
+    """``root / filename``, refused unless it is one plain file directly inside ``root``."""
+    if (
+        _FILE_NAME.fullmatch(filename) is None
+        or (root / filename).resolve().parent != root.resolve()
+    ):
+        raise UnsafeExportName(f"{filename[:80]!r} is not a file name inside the export directory")
+    return root / filename
+
+
 def write_markdown(filename: str, content: str, *, export_dir: Path | None = None) -> Path:
-    """Write a markdown export to ``EXPORT_DIR/filename``; return the path."""
-    path = _ensure_dir(export_dir) / filename
+    """Write a markdown export to ``EXPORT_DIR/filename``; return the path.
+
+    Raises ``UnsafeExportName`` when ``filename`` has a directory part or leaves the directory."""
+    path = _target(_ensure_dir(export_dir), filename)
     path.write_text(content, encoding="utf-8")
     return path
 
@@ -250,8 +282,9 @@ def append_log_event(
     """Append one turn's event as a JSONL line to ``session-{session_id}.jsonl``.
 
     Stamps an ISO-8601 ``ts`` here (the impure boundary) so ``log_event`` stays pure.
-    Append-only — the session log is the chronological debug trail."""
-    path = _ensure_dir(export_dir) / f"session-{session_id}.jsonl"
+    Append-only — the session log is the chronological debug trail. Raises
+    ``UnsafeExportName`` for a session id ``check_session_id`` refuses."""
+    path = _target(_ensure_dir(export_dir), f"session-{check_session_id(session_id)}.jsonl")
     stamped = {"ts": datetime.now(timezone.utc).isoformat(), **event}
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(stamped, ensure_ascii=False) + "\n")

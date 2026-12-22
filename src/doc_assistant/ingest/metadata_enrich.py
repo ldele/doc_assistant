@@ -42,6 +42,13 @@ _FIELDS: tuple[str, ...] = ("title", "authors", "year", "doi")
 #: (~10,000 under the robustness contract), which must not all sit in memory together.
 _FILL_BATCH = 100
 
+#: The formats read as UTF-8 with every undecodable byte dropped before 2026-12-19 (KI-115), and
+#: the encodings such a file was most likely saved in. Only these can hold a value damaged so.
+_REDECODED_FORMATS = frozenset({"html", "htm", "md", "txt", "rtf"})
+_LIKELY_SAVED_AS = ("cp1252", "latin-1", "utf-16-le", "utf-16-be")
+#: The text columns such damage can reach; a year and a DOI are digits and ASCII.
+_TEXT_FIELDS = ("title", "authors")
+
 
 @dataclass(frozen=True)
 class DocMetadataResult:
@@ -70,6 +77,45 @@ def _is_blank(value: object) -> bool:
     """``NULL`` or an all-whitespace string: the catalogue's fill-the-blanks rule
     (`adapters.catalogue.apply_external_metadata`) and the library summary's *missing*."""
     return value is None or (isinstance(value, str) and not value.strip())
+
+
+def _squash(text: str) -> str:
+    return " ".join(text.replace("\x00", "").split())
+
+
+def _damaged_by_the_old_read(stored: object, found: object) -> bool:
+    """Whether ``stored`` is ``found`` as the reader before 2026-12-19 left it (KI-115).
+
+    That reader decoded a file as UTF-8 and dropped every byte it could not, so a Windows-1252
+    file's "Müller" was stored as "Mller". True only when ``stored`` is exactly that form of
+    ``found`` in one of the likely encodings, and differs from it. A catalogue's own spelling
+    ("Muller"), the user's edits (``DocumentMeta``, never on this row) and an extraction that is
+    simply different never match.
+    """
+    if not isinstance(stored, str) or not isinstance(found, str):
+        return False
+    had, has = _squash(stored), _squash(found)
+    if not had or had == has:
+        return False
+    for encoding in _LIKELY_SAVED_AS:
+        try:
+            raw = found.encode(encoding)
+        except UnicodeEncodeError:
+            continue
+        if _squash(raw.decode("utf-8", errors="ignore")) == had:
+            return True
+    return False
+
+
+def _repair_fields(doc: Document, meta: DocMetadata) -> tuple[str, ...]:
+    """Replace a title or authors the old read damaged with what the text now gives (KI-115)."""
+    repaired: list[str] = []
+    for name in _TEXT_FIELDS:
+        value = getattr(meta, name)
+        if _damaged_by_the_old_read(getattr(doc, name), value):
+            setattr(doc, name, value)
+            repaired.append(name)
+    return tuple(repaired)
 
 
 def _fill_fields(doc: Document, meta: DocMetadata, *, force: bool) -> tuple[str, ...]:
@@ -185,6 +231,12 @@ def fill_missing_metadata(document_ids: Iterable[str]) -> MetadataFill:
     A document with no blank column is not read at all; one whose text yields nothing keeps its
     blanks; an archived document or one with no cached text is skipped (`load_document_texts`).
 
+    One exception to "never replaced" (KI-115): a web page, Markdown, text or RTF file was read
+    before 2026-12-19 as UTF-8 with its undecodable bytes dropped, so a title or authors from it
+    can be stored as "Mller". Such a document is read even with no blank column, and a stored
+    title or authors is replaced when it is exactly what the old read made of the value the text
+    gives now (`_damaged_by_the_old_read`). Nothing else is.
+
     Works in batches of `_FILL_BATCH` documents: one read of the four columns, one read of the
     texts that still have a blank, one write. Deterministic, no LLM, and nothing but these four
     columns on ``Document`` (Enrichment-Layer Pattern).
@@ -202,10 +254,19 @@ def fill_missing_metadata(document_ids: Iterable[str]) -> MetadataFill:
         with session_scope() as session:
             rows = session.execute(
                 select(
-                    Document.id, Document.title, Document.authors, Document.year, Document.doi
+                    Document.id,
+                    Document.title,
+                    Document.authors,
+                    Document.year,
+                    Document.doi,
+                    Document.format,
                 ).where(Document.id.in_(batch))
             ).all()
-        blank = [str(row[0]) for row in rows if any(_is_blank(v) for v in row[1:])]
+        blank = [
+            str(row[0])
+            for row in rows
+            if any(_is_blank(v) for v in row[1:5]) or row[5] in _REDECODED_FORMATS
+        ]
         if not blank:
             continue
         extracted = [
@@ -218,7 +279,7 @@ def fill_missing_metadata(document_ids: Iterable[str]) -> MetadataFill:
                 if doc is None:  # deleted between the two reads
                     continue
                 considered += 1
-                written = _fill_fields(doc, meta, force=False)
+                written = _fill_fields(doc, meta, force=False) + _repair_fields(doc, meta)
                 if written:
                     filled += 1
                     for name in written:

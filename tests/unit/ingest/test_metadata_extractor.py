@@ -409,6 +409,23 @@ def test_filename_year_fills_in_but_never_overrides_the_document():
     assert extract_metadata(stated, filename="paper_2017.pdf").year == 2018
 
 
+def test_the_papers_own_arxiv_stamp_beats_a_filename_year():
+    """A page saved from arXiv prints its own stamp above the title: the paper stating its date."""
+    md = (
+        "License: CC BY 4.0\n\narXiv:1706.03762v7 [cs.CL] 02 Aug 2023\n\n# **A paper**\n\n"
+        "## Abstract\n\nThe text.\n"
+    )
+    assert extract_metadata(md, filename="name_2019.html").year == 2017
+
+
+def test_a_cited_arxiv_number_does_not_beat_a_filename_year():
+    """Another paper's number says nothing about this one's date, stamped or not."""
+    cited = "# **A paper**\n\nBuilds on BERT (arXiv:1810.04805).\n\n## Abstract\n\nThe text.\n"
+    assert extract_metadata(cited, filename="name_2020.html").year == 2020
+    in_body = "# **A paper**\n\n## Abstract\n\nSee arXiv:1810.04805v2 [cs.CL] for BERT.\n"
+    assert extract_metadata(in_body, filename="name_2020.html").year == 2020
+
+
 def test_arxiv_id_in_a_filename_is_not_a_year():
     """`1904.01169v3.pdf` is arXiv 2019, not the year 1904 — the arXiv tier owns that filename."""
     from doc_assistant.ingest.metadata_extractor import _year_from_filename
@@ -479,6 +496,50 @@ def test_prose_is_not_an_author_line(line: str):
     assert not _looks_like_author_line(line)[0]
 
 
+#: KI-115, from the installed-build walk of 2026-12-19 (test files written for it, not documents).
+_WALK_SENTENCE = (
+    "Quorvane notes by Müller and García: the café at Orléans measured 37 °C "
+    "\u2013 \u201cnaïve\u201d estimates failed."
+)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        _WALK_SENTENCE,
+        "Second plain " + _WALK_SENTENCE,
+        # Each mark alone: a colon that a sentence goes on from, and a sentence's closing stop.
+        "Notes by Ada Quinn and Bo Rhee: what the survey found",
+        "Ada Quinn and Bo Rhee measured it, and the estimates failed.",
+        "Ada Quinn and Bo Rhee met at the café.",
+    ],
+)
+def test_a_line_with_a_sentence_mark_is_prose(line: str):
+    """KI-115: its lowercase words come in runs of three or fewer, so the run test passed it."""
+    assert _reads_as_prose(line)
+    assert not _looks_like_author_line(line)[0]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Second plain " + _WALK_SENTENCE,
+        "# Fresh\n\n" + _WALK_SENTENCE,
+    ],
+)
+def test_the_walks_files_store_no_authors(text: str):
+    assert extract_metadata(text).authors is None
+
+
+def test_names_with_accents_under_a_title_are_still_the_authors():
+    """The walk's third file: its names line ends without a stop and must stay the authors."""
+    md = (
+        "# Étude des légumes\n\nZoé Müller, José García\n"
+        "Cette étude décrit la récolte des légumes près d\u2019Orléans pendant l\u2019été."
+    )
+    assert extract_metadata(md).authors == "Zoé Müller, José García"
+
+
 _LONG_AUTHOR_LIST = (
     "Ada Quinn, Bo Rhee, Cyril Tamm, Dora Ulm, Emil Vass, Fay Wren, Gil Xu, Hana Yoon, "
     "Ivo Zeller, Jun Abe, Kai Bello, Lena Cruz, Mila Dorn, Nils Egger, Omar Faris, Pia Gruber, "
@@ -499,6 +560,10 @@ _LONG_AUTHOR_LIST = (
         "Jose Ortega y Gasset and Ana de los Rios",
         # A role phrase is a run of four, but the names outnumber it and the line opens with one.
         "Jane Doe, John Smith, on behalf of the Example Consortium",
+        # A stop after an initial or a short word, and a label's colon, are not sentence marks.
+        "Ada Quinn, Bo Rhee, et al.",
+        "Quinn A., Rhee B., Tamm C.",
+        "Authors: Ada Quinn and Bo Rhee",
     ],
 )
 def test_real_author_lines_still_pass_the_prose_guard(line: str):

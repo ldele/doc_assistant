@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-10-24 (amended: the scan follows a five-step procedure, after ADR-059) · class: append-only -->
+<!-- status: active · updated: 2026-12-20 (the 2026-12-08 entry below reached `main` from a branch); 2026-12-08 (a note: a five-paper trial bears on choice 6; no decision); 2026-10-24 (amended: the scan follows a five-step procedure, after ADR-059) · class: append-only -->
 
 # ADR-058 — A model proposes each document's keywords, with a sentence from the document for each
 
@@ -304,3 +304,40 @@ Its cost grows with the paper's length, not with the vocabulary.
 **Order:** ADR-059 first. Then this procedure. The spec's §4 to §9 are revised once this amendment
 is accepted: the prompts of steps 1, 2 and 5 are new, and each goes through the same offline gates
 before any paid call.
+
+## Note 2026-12-08: a five-paper trial bears on choice 6
+
+This is not a decision. ADR-058 stays proposed and held (knowledge-layer grill, Q3). The note is
+evidence for whoever revisits choice 6, "a local model".
+
+**Setup.** Five public papers. Every reader got the same input (decision 1's read, about 5,500
+tokens, built by the probe's `build_input`), the same prompt (`kwscan-v1`) and the same checks
+(decision 3). Files: `local/keyword-extraction-trial/`, local-only.
+
+| Reader | Kept / proposed | Sentence found as given | Main-topic misses |
+|---|---|---|---|
+| TF-IDF (today's extractor) | 15 a paper, unchecked | – | U12's topic absent; V12 9 of 15 reference debris |
+| Opus 5.5 `claude-opus-5-5` | 75 / 75 | 75 | none seen (an upper bound, not a candidate) |
+| Sonnet 5.5 `claude-sonnet-5-5`, subagents | 66 / 69 | 58 | U04 too broad; V08 a detail promoted |
+| Haiku, subagents (version not recorded) | 71 / 71 | 68 | U04 too broad; V08 a detail promoted |
+| `qwen2.5:7b`, Ollama | 53 / 67 | 28 | U04 none; vague terms |
+| `llama3.1:8b`, Ollama | 55 / 61 | 18 | V12 no answer: the 2,048-token output cap |
+
+**Reading.** On this input the two local models are clearly weaker than Haiku and Sonnet 5.5. Both
+Claude models read close to Opus, and they share the same two misses. Every reader copies the
+extraction's spacing faults (*cell- derived*, *AstC- R2*): that is ADR-056's job, not a reader's.
+
+**Cost, estimated** (`docs/performance.md` §1, 2026-12-08; no paid call has run): Haiku 5.5 through
+the API costs about $11–21 per 10,000 documents, and half that through the Batches API. Sonnet 5.5
+costs about $220–420. A Claude Code subagent spends about 15 times a direct call's tokens. Local
+`qwen2.5:7b` costs nothing and takes about 37 hours.
+
+**Limits.** Five papers is a development set. Agreement was measured against Opus's list, not the
+owner's labels. The subagent runs are not the API route: they started from Claude Code's own
+instructions, and no JSON schema was enforced.
+
+**What would settle choice 6:** decision 7's measurement with three arms (TF-IDF, Haiku 5.5 through
+the API, `qwen2.5:7b`), with predictions registered first (the plan's §7, step 4). If Haiku wins,
+choice 6 becomes a paid Haiku-class model, opt-in and sent through the Batches API, with the local
+model kept as the fallback. Whatever the outcome, a chosen keyword's mentions need no model
+(ADR-059, accepted 2026-12-08).

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 (files not saved in UTF-8 keep their accents); 2026-12-10 (a body line opening with `#` stays text: five false headings gone); 2026-12-08 (DOCX italic subsections: headings 0.78 to 0.84); 2026-12-08 (EPUB contents pages left out: furniture 0.80 to 0.64); 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
+<!-- status: active · updated: 2026-12-22 (bold-line headings beside one styled heading: DOCX headings 0.84 to 0.97, ODT 0.89 to 1.00; an EPUB is parsed as XML); 2026-12-21 (the plain-text limit as it is since 2026-12-19); 2026-12-19 (files not saved in UTF-8 keep their accents); 2026-12-10 (a body line opening with `#` stays text: five false headings gone); 2026-12-08 (DOCX italic subsections: headings 0.78 to 0.84); 2026-12-08 (EPUB contents pages left out: furniture 0.80 to 0.64); 2026-12-07 (created from § The non-PDF readers of evals/README.md, re-run at 46fc674 with the scorer moved into the repository) · class: living -->
 
 # Text formats — HTML, EPUB, DOCX, ODT
 
@@ -16,13 +16,13 @@ is never changed (ADR-043).
   Navigation, search, banner and site-footer landmarks, hidden elements and asides that are not
   notes are dropped. A data table becomes a framed markdown grid; an equation a converter laid out
   as a table (no header cell, math in most cells) stays text. MathML becomes its TeX, once.
-- **EPUB** (ebooklib, then the HTML reader per chapter). The spine is read in reading order; the
+- **EPUB** (ebooklib, then the HTML reader per chapter, parsed as XML). The spine is read in reading order; the
   book title is stated only when no heading already does. A contents page the book prints as a
   chapter is left out: a block with at least three links into the book whose words are mostly
   link text (`extractors._drop_contents_pages`).
 - **DOCX** (python-docx). Headings come from heading styles, the Title style and outline levels;
-  a caption or a whole paragraph set in a heading style stays text. In a document with no heading
-  style at all, a whole bold line of at most 14 words that does not end like a sentence is a
+  a caption or a whole paragraph set in a heading style stays text. In a document whose styles give
+  it one heading or none, a whole bold line of at most 14 words that does not end like a sentence is a
   heading and, under such headings, a whole italic line of the same shape is a subheading when a
   plain paragraph follows it (a template's italic guidance runs into a heading, a table or more
   italics, and stays text). Footnotes and endnotes follow their paragraph as `[^n]`; tracked insertions are read,
@@ -115,6 +115,20 @@ of the R script it prints are text again) and Gutenberg's *Wealth of Nations* **
 wrote as `# PRICES OF WHEAT`). Format means DOCX 0.906 → 0.912 and EPUB 0.972 → 0.975, both
 still 0.91 and 0.97 at two decimals; every other column of every file unchanged.
 
+**After the mixed-document rule, 2026-12-22**, all 32 files: DOCX headings **0.84 → 0.97** and
+heading precision **0.91 → 0.98**; ODT headings **0.89 → 1.00**. The bold-line rule used to stop at
+the first styled heading; it now runs when the styles give the document at most one, because one
+heading divides nothing. Three files moved and the other 29 outputs are the same, byte for byte:
+the genomics manuscript 0.08 → 1.00, the GOV.UK form 0.33 → 1.00, the IPBES summary 0.00 → 0.65
+(precision 0.80). The number is not finely balanced here: those three have one styled heading
+each, and every file its styles do divide has 14 or more. But the rule was written after looking at these three files, so the set shows that
+it does no harm to the rest, not how often it will be right on a new document. Captions numbered by
+a report's part (*Table SPM.1*) are now known as captions, which kept two of them out of the headings.
+
+**Parsing an EPUB as XML, 2026-12-22**: the six books' text is the same, byte for byte. It changes
+one thing the set does not hold, a formula whose tags carry a namespace prefix (`m:math`), which
+came out as a line per symbol.
+
 **How it got here.** Before the 2026-12-07 reader work (`9d4b14b`) the same set scored, among
 others: ODT body 0.28 and headings 0.00 (KI-103: the reader kept only the text directly inside a
 paragraph), HTML and EPUB grids 0.00 (tables flattened a cell to a line), HTML furniture 0.46
@@ -141,20 +155,19 @@ before and after run so far it moved the same way as the full set on every colum
   share is an upper bound) and Project Gutenberg's licence header, kept by the owner's choice (0
   to 0.4% of a book's words; its closing licence is already absent). A chapter's own list of its
   sections, one link per paragraph, is still read (Pressbooks' sociology book).
-- **Bold-line headings in documents that also use a heading style** are missed: the bold-line
-  rule only fires in a document with no heading style at all. Three files: a genomics manuscript
-  (1 of 12 headings), the IPBES summary for policymakers (none of its front-matter labels and
-  section heads) and the GOV.UK form (1 of 3).
-- **A bold heading over 14 words is missed**: the same manuscript's Appendix 1 and 4 titles (16
-  and 24 words).
+- **Bold-line headings beside two or more styled headings** would be missed. The set holds none: of
+  the 89 bold lines in its seven files of that kind, 72 are labels, and the other 17 repeat a
+  heading already read from its style.
+- **A bold heading over 14 words is missed**: the spatial manuscript's Appendix 1 and 4 titles (16
+  and 24 words) and the IPBES summary's lettered messages.
 - **Grids in DOCX 0.89, ODT 0.70.** The tables not found as grids are two-column tables with a
   paragraph-sized cell (kept as text by choice: a label beside a paragraph reads as well as a
   grid), forms with merged cells, and a few where the note's first cell glues several
   paragraphs and cannot match a grid that is there.
 - **ODT furniture 0.34** is almost all one file (1.00) whose running-header string also appears
   in its body; one other keeps 3% of its furniture strings.
-- **Plain text is read as UTF-8 with undecodable bytes dropped**, silently: a Latin-1 `.txt`
-  loses its accented letters. Not measured.
+- **Plain text that is not UTF-8 is read as Windows-1252**, a guess made silently: a Latin-1 `.txt`
+  keeps its accented letters, a file in another script comes out as wrong letters. Not measured.
 
 **Of the measure:**
 
@@ -168,8 +181,6 @@ before and after run so far it moved the same way as the full set on every colum
 
 ## What could improve
 
-- **Bold-line headings in mixed documents**: apply the bold-line test where the styled headings
-  are too few to be the document's structure, not only where there are none.
 - **Plain-text encoding**: detect the encoding (or say on the document page that bytes were
   dropped) instead of dropping undecodable bytes silently.
 - **Merged-cell forms**: read a form's merged cells into a grid, or leave forms as text on
@@ -185,7 +196,8 @@ In the order the scores rank them (the cleaning plan, local `docs/plans/`):
    (no ODT in the set needs it).
 3. ~~A body line starting with `#`~~: done 2026-12-10, escaped in every reader but Markdown's;
    five false headings gone (the manuscript's four, one in *Wealth of Nations*).
-4. Bold-line headings in mixed documents, on the three files above, watching heading precision.
+4. ~~Bold-line headings in mixed documents~~: done 2026-12-22, DOCX headings 0.84 → 0.97,
+   precision 0.91 → 0.98, ODT headings 0.89 → 1.00.
 5. The ten pending files, then re-run the full set; add a Markdown, a plain-text (non-UTF-8) and
    an RTF file to the set, with notes, so every supported format is measured.
 6. A middle-of-section sample in the notes (one sentence per section from the middle), so text

@@ -1,6 +1,6 @@
 <!-- status: archived · updated: 2026-12-08 · class: append-only -->
 
-# DEVLOG — archive 012 (2026-12-04 (7) → 2026-12-07 (6))
+# DEVLOG — archive 012 (2026-12-04 (7) → 2026-12-20 (7))
 
 Rotated DEVLOG entries — moved here from `docs/DEVLOG.md` once it held more than 20, **verbatim** per cpc ADR-023 rule 13b and cpc ADR-053. Newest entry on top. Append-only; never edited.
 

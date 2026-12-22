@@ -945,6 +945,13 @@ def _drop_contents_pages(soup: BeautifulSoup, here: str, documents: set[str]) ->
     return len(found)
 
 
+#: How a chapter is parsed. ebooklib hands each one over rewritten as well-formed XML (entities
+#: resolved, open tags closed), so XML it is: read as HTML, a prefixed formula (``m:math``) is not
+#: known for one and falls apart into a line per symbol. A constant, not a literal in the call: the
+#: extraction fingerprint reads a constant's value, and would not see a literal change.
+_EPUB_PARSER = "xml"
+
+
 def extract_epub(epub_path: Path) -> str:
     """Extract EPUB to markdown: the documents of its spine in reading order, each through
     ``_soup_to_markdown``, its contents pages left out (``_drop_contents_pages``). The book's
@@ -965,7 +972,7 @@ def extract_epub(epub_path: Path) -> str:
         # otherwise emit the book's own table of contents as body prose.
         if isinstance(item, epub.EpubNav):
             continue
-        soup = BeautifulSoup(item.get_content(), "lxml")
+        soup = BeautifulSoup(item.get_content(), _EPUB_PARSER)
         _drop_contents_pages(soup, item.get_name(), names)
         text = _soup_to_markdown(soup, "epub", tables)
         if text:
@@ -1147,9 +1154,12 @@ def _table_block(rows: list[list[str]], index: int, fmt: str) -> str:
 #: "Heading 3"). Structural, not tuned: the longest real heading of the 32-document format set is
 #: 35 words (a book's chapter title) of 2,709, and a title of 50 words is a paragraph anywhere.
 STYLED_HEADING_MAX_WORDS = 50
-# A caption set in a heading style: "Table 2", "Figure 3:", "Fig. 4.", "Box 1". A caption is text
+# A caption set in a heading style: "Table 2", "Figure 3:", "Fig. 4.", "Box 1", and the numbers a
+# report prefixes with its part's initials ("Table SPM.1", "Figure ES.2"). A caption is text
 # about a table or figure, not a section, and as a paragraph it joins the table that follows it.
-_CAPTION_START = re.compile(r"(?i)^(?:table|figure|fig\.|box|chart|plate)\s+[A-Z]?\d+\b")
+_CAPTION_START = re.compile(
+    r"(?i)^(?:table|figure|fig\.|box|chart|plate)\s+(?:[A-Z]{1,5}\.)?[A-Z]?\d+\b"
+)
 
 
 def _styled_heading(text: str, level: int) -> str:
@@ -1161,7 +1171,13 @@ def _styled_heading(text: str, level: int) -> str:
     return f"{'#' * max(1, min(level, 6))} {flat}"
 
 
-#: A bold line is a heading, in a document that styles none, when it is at most this many words:
+#: A document marks its sections by bold lines when its styles give it at most this many headings.
+#: Structural, not tuned: one heading divides nothing (a title, or one section somebody styled by
+#: hand). On the 18 DOCX and ODT files of the format set, the three that mix the two have one
+#: styled heading each, and every file that structures itself by styles has 14 or more.
+STYLED_HEADINGS_TOO_FEW = 1
+
+#: A bold line is a heading, in such a document, when it is at most this many words:
 #: the length of a section title, not of a sentence set in bold for emphasis.
 BOLD_HEADING_MAX_WORDS = 14
 
@@ -1318,10 +1334,10 @@ def extract_docx(docx_path: Path) -> str:
     """Extract DOCX to markdown: paragraphs and tables in the order the document holds them.
 
     A paragraph is a heading by its style (``_docx_style_level``) or its own outline level,
-    unless it is a caption or a whole paragraph (``_styled_heading``). In a document with no
-    heading style at all, a whole bold short line (``_is_bold_line``) is a section and, when
-    there are such sections, a whole italic short line that a plain paragraph follows is a
-    subsection. Its text is the current
+    unless it is a caption or a whole paragraph (``_styled_heading``). In a document whose styles
+    give it one heading or none (``STYLED_HEADINGS_TOO_FEW``), a whole bold short line
+    (``_is_bold_line``) is a section and, when there are such sections, a whole italic short line
+    that a plain paragraph follows is a subsection. Its text is the current
     text: tracked insertions in, deletions out. A footnote or endnote leaves ``[^n]`` where it is
     cited and its text follows the paragraph; a text box follows its paragraph too.
 
@@ -1338,7 +1354,7 @@ def extract_docx(docx_path: Path) -> str:
     notes = _DocxNotes(doc)
     parts: list[str] = []
     tables = 0
-    styled = [0]  # paragraphs whose style or outline level made them headings
+    styled = [0]  # headings a style or outline level made (not its captions and paragraphs)
     bold_lines: list[int] = []  # parts that are a whole bold short line (``_is_bold_line``)
     # Parts that are a whole italic short line, not bold, followed by a plain body paragraph: a
     # subsection opens on its text. An italic line followed by a heading, another bold or
@@ -1367,13 +1383,14 @@ def extract_docx(docx_path: Path) -> str:
                     italic_lines.append(italic_open[0])
                 italic_open.clear()
             if level is not None:
-                styled[0] += 1
+                text = _styled_heading(text, level)
+                styled[0] += text.startswith("#")
             elif in_body and _is_bold_line(text):
                 if bold:
                     bold_lines.append(len(parts))
                 elif italic:
                     italic_open.append(len(parts))
-            parts.append(_styled_heading(text, level) if level is not None else text)
+            parts.append(text)
         for box in boxes:
             for p in box.iter(_W + "p"):
                 paragraph(Paragraph(p, item._parent), in_body=False)
@@ -1408,8 +1425,8 @@ def extract_docx(docx_path: Path) -> str:
                     break
 
     blocks(doc.element.body)
-    if not styled[0] and bold_lines:
-        # A document with no heading style at all marks its sections by bold lines, and their
+    if styled[0] <= STYLED_HEADINGS_TOO_FEW and bold_lines:
+        # A document its styles do not divide marks its sections by bold lines, and their
         # subsections by italic lines, one level down. Italic lines alone are not read as
         # headings: without bold sections above them they are as likely emphasis or a quote.
         for i in bold_lines:
@@ -1538,7 +1555,7 @@ class _OdtReader:
         self.bold = bold or {}
         self.parts: list[str] = []
         self.tables = 0
-        self.styled = 0  # headings from text:h or a paragraph style
+        self.styled = 0  # headings from text:h or a paragraph style (not captions, paragraphs)
         self.bold_lines: list[tuple[int, str]] = []  # (part index, text) of whole bold short lines
         self.in_table = 0
 
@@ -1632,10 +1649,11 @@ class _OdtReader:
         text = _escape_body_hashes("\n".join(line for line in lines if line))
         if text:
             if level is not None:
-                self.styled += 1
+                text = _styled_heading(text, level)
+                self.styled += text.startswith("#")
             elif not self.in_table and _is_bold_line(text) and self.all_bold(el):
                 self.bold_lines.append((len(self.parts), text))
-            self.parts.append(_styled_heading(text, level) if level is not None else prefix + text)
+            self.parts.append(text if level is not None else prefix + text)
         for box in boxes:
             self.blocks(box)
         self.parts.extend(f"[^{label}]: {body}" for label, body in notes if body)
@@ -1731,8 +1749,8 @@ def extract_odt(odt_path: Path) -> str:
     doc = load(str(odt_path))
     reader = _OdtReader(_odt_paragraph_styles(doc), _odt_bold_styles(doc))
     reader.blocks(doc.text)
-    if not reader.styled:
-        # A document with no heading style at all marks its sections by bold lines.
+    if reader.styled <= STYLED_HEADINGS_TOO_FEW:
+        # A document its styles do not divide marks its sections by bold lines.
         for i, text in reader.bold_lines:
             reader.parts[i] = f"## {' '.join(text.split())}"
     return "\n\n".join(reader.parts)

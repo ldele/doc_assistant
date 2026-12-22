@@ -19,13 +19,12 @@ from __future__ import annotations
 
 import argparse
 import sys
-from pathlib import Path
 
 from sqlalchemy import delete, func, select
 
-from doc_assistant.config import CACHE_PATH, DOCS_PATH
 from doc_assistant.db.models import Citation, Document
 from doc_assistant.db.session import session_scope
+from doc_assistant.ingest.cache import locate_cache
 from doc_assistant.ingest.citations import (
     ExtractionResult,
     LibraryCandidate,
@@ -45,34 +44,13 @@ def _find_cached_text(source_cache: str | None, source_original: str) -> str | N
     Tries, in order:
       1. The exact `source_cache` path from the DB.
       2. The path derived from `source_original` relative to DOCS_PATH.
-      3. Filename-only lookup against the current CACHE_PATH.
+      3. A file of the cache's own name at the top of CACHE_PATH (never a bare stem: KI-116).
 
     The third fallback handles the case where the DB stores absolute paths
     from a different host (e.g. Windows paths read from a Linux sandbox).
     """
-    if source_cache:
-        p = Path(source_cache)
-        if p.exists():
-            return p.read_text(encoding="utf-8")
-    original = Path(source_original)
-    if original.exists():
-        try:
-            relative = original.relative_to(DOCS_PATH)
-            derived = CACHE_PATH / relative.with_suffix(".md")
-            if derived.exists():
-                return derived.read_text(encoding="utf-8")
-        except ValueError:
-            pass
-
-    # Filename-only fallback: handles cross-host path mismatches.
-    for candidate_path in (source_cache, source_original):
-        if not candidate_path:
-            continue
-        stem = Path(candidate_path.replace("\\", "/")).stem
-        derived = CACHE_PATH / f"{stem}.md"
-        if derived.exists():
-            return derived.read_text(encoding="utf-8")
-    return None
+    path = locate_cache(source_cache, source_original)
+    return path.read_text(encoding="utf-8") if path else None
 
 
 def _persist(

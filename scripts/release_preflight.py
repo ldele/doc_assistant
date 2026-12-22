@@ -15,6 +15,12 @@ looking redundant:
   joined later, and from the *opposite* failure: this check never opened them, so they held 0.4.1
   through v0.4.2, v0.5.0 and v0.5.1 while it reported green. An agreement check is worth exactly
   as much as its file list, which is why that list is now pinned by a test of its own.
+* ``ci`` — 0.8.1: CI on ``main`` went red at f1340b9 and stayed red for three pushes nobody read;
+  the bug it flagged reached the release build, and RG-012 found every PDF failing to index on a
+  clean machine. The preflight read versions, artifacts and the sandbox run, but not CI. It now
+  asks ``gh`` for HEAD's runs: red FAILS; running, unpushed or no ``gh`` WARNS, never passes.
+  Since 2026-12-18 a push runs only the jobs its paths need, so a docs-only commit is green
+  with every code job skipped, whatever the commit before it did: that WARNS too.
 * ``artifact_fresh`` — the whole point of 2026-08-06. Source-green says **nothing** about a frozen
   binary (KI-34: the shipped build could not read a single PDF while every test passed). If the
   installer predates the code, the thing tested is not the thing shipped. It compares **git
@@ -311,6 +317,116 @@ def check_tree_clean() -> Check:
         "uncommitted changes — the tag would not match the build",
         dirty.splitlines()[:10],
     )
+
+
+# A finished run whose conclusion is one of these is red. Any other finished conclusion that is not
+# `success` (cancelled, skipped, neutral, ...) never verified the commit: a warning, never a pass.
+_CI_RED = frozenset({"failure", "timed_out", "startup_failure"})
+_CI_FIELDS = "status,conclusion,name,url,createdAt,databaseId"
+# The one job a full run skips: it stands in for the Python job when that one does not run.
+_CI_STAND_IN = "Docs — Encoding / Sizes / Secrets"
+_CI_RUN_ALL = "gh workflow run ci.yml --ref main"
+
+
+def _gh(*args: str) -> subprocess.CompletedProcess[str]:
+    """Run the GitHub CLI from the repo root. Raises ``FileNotFoundError`` when ``gh`` is absent
+    and ``subprocess.TimeoutExpired`` when the network hangs; the caller turns both into a WARN."""
+    return subprocess.run(
+        ["gh", *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+
+
+def _skipped_jobs(run_id: object) -> list[str] | None:
+    """The jobs a run skipped, the stand-in aside. None when the job list could not be read."""
+    try:
+        proc = _gh("run", "view", str(run_id), "--json", "jobs")
+        jobs = json.loads(proc.stdout)["jobs"] if proc.returncode == 0 else None
+        if not jobs:
+            return None
+        skipped = [str(j["name"]) for j in jobs if j["conclusion"] == "skipped"]
+    except (FileNotFoundError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+        return None
+    return [job for job in skipped if job != _CI_STAND_IN]
+
+
+def check_ci(sha: str | None = None) -> Check:
+    """The newest GitHub Actions run of each workflow on the commit being released must be green.
+
+    The 0.8.1 incident: CI on ``main`` went red at f1340b9 (a test's skip condition raised when
+    Tesseract was absent) and stayed red for three pushes that nobody read; the bug it pointed at
+    shipped, and every PDF failed to index on a clean machine in RG-012. A red run FAILS. A run
+    still going, a commit not pushed, or a ``gh`` that is missing or signed out is a WARN: this
+    check could not look, and must never read as a pass. So is a green run that skipped jobs:
+    CI runs only what a push's paths need, and a manual run on the same commit runs them all.
+    """
+    name = "ci"
+    sha = sha or _run("git", "rev-parse", "HEAD")
+    if not sha:
+        return Check(name, WARN, "git would not name HEAD — CI state unknown")
+    short = sha[:7]
+    try:
+        proc = _gh("run", "list", "--commit", sha, "--json", _CI_FIELDS)
+    except FileNotFoundError:
+        return Check(name, WARN, "gh is not installed — CI state unknown; read it on GitHub")
+    except subprocess.TimeoutExpired:
+        return Check(name, WARN, "gh did not answer within 60 s — CI state unknown")
+    if proc.returncode != 0:
+        why = (proc.stderr or proc.stdout).strip().splitlines()
+        return Check(
+            name,
+            WARN,
+            "gh could not list runs (signed out? `gh auth status`) — CI state unknown",
+            why[:2],
+        )
+    try:
+        runs = json.loads(proc.stdout or "[]")
+    except json.JSONDecodeError:
+        return Check(name, WARN, "gh answered with something that is not JSON — CI state unknown")
+    if not isinstance(runs, list) or not all(isinstance(r, dict) for r in runs):
+        return Check(name, WARN, "gh answered in an unexpected shape — CI state unknown")
+    if not runs:
+        return Check(name, WARN, f"no CI run for {short} — not pushed yet, or CI has not started")
+
+    # The newest run per workflow decides: a re-run that went green supersedes the red one before
+    # it (gh lists a re-run attempt under its original run, so the attempt is already the newest).
+    newest: dict[str, dict[str, object]] = {}
+    for r in sorted(runs, key=lambda r: str(r.get("createdAt", ""))):
+        newest[str(r.get("name", "?"))] = r
+    red: list[str] = []
+    unsettled: list[str] = []
+    notes: list[str] = []
+    for wf, r in sorted(newest.items()):
+        status, conclusion = str(r.get("status", "")), str(r.get("conclusion") or "")
+        notes.append(f"{wf}: {conclusion or status}  {r.get('url', '')}")
+        if status != "completed":
+            unsettled.append(f"{wf} {status}")
+        elif conclusion in _CI_RED:
+            red.append(wf)
+        elif conclusion != "success":
+            unsettled.append(f"{wf} {conclusion or 'no conclusion'}")
+        else:
+            skipped = _skipped_jobs(r.get("databaseId"))
+            if skipped is None:
+                unsettled.append(f"{wf} green, its jobs unread")
+            elif skipped:
+                unsettled.append(f"{wf} green, {len(skipped)} job(s) skipped")
+                notes.append(f"skipped: {', '.join(skipped)}")
+                notes.append(f"run every job on this commit, then wait for green: {_CI_RUN_ALL}")
+    if red:
+        return Check(
+            name, FAIL, f"CI is red on {short}: {', '.join(red)} — fix before tagging", notes
+        )
+    if unsettled:
+        return Check(
+            name, WARN, f"CI has not passed on {short} yet ({', '.join(unsettled)})", notes
+        )
+    return Check(name, OK, f"{len(newest)} workflow(s) green on {short}", notes)
 
 
 def check_changelog(version: str) -> Check:
@@ -810,6 +926,7 @@ def main() -> int:
         check_versions(),
         check_changelog(version),
         check_tree_clean(),
+        check_ci(),
         artifacts,
         check_artifact_fresh(installer),
         check_backend_contents(),

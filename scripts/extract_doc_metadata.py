@@ -15,13 +15,12 @@ from __future__ import annotations
 
 import argparse
 import sys
-from pathlib import Path
 
 from sqlalchemy import select, update
 
-from doc_assistant.config import CACHE_PATH, DOCS_PATH
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
+from doc_assistant.ingest.cache import locate_cache
 from doc_assistant.ingest.metadata_extractor import DocMetadata, extract_metadata
 from doc_assistant.library.documents import DocumentPrefixError, resolve_document_prefix
 
@@ -31,28 +30,8 @@ if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
 
 def _find_cached_text(source_cache: str | None, source_original: str) -> str | None:
     """Locate the cached markdown for a document (mirrors extract_citations.py)."""
-    if source_cache:
-        p = Path(source_cache)
-        if p.exists():
-            return p.read_text(encoding="utf-8")
-    original = Path(source_original)
-    if original.exists():
-        try:
-            relative = original.relative_to(DOCS_PATH)
-            derived = CACHE_PATH / relative.with_suffix(".md")
-            if derived.exists():
-                return derived.read_text(encoding="utf-8")
-        except ValueError:
-            pass
-
-    for candidate_path in (source_cache, source_original):
-        if not candidate_path:
-            continue
-        stem = Path(candidate_path.replace("\\", "/")).stem
-        derived = CACHE_PATH / f"{stem}.md"
-        if derived.exists():
-            return derived.read_text(encoding="utf-8")
-    return None
+    path = locate_cache(source_cache, source_original)
+    return path.read_text(encoding="utf-8") if path else None
 
 
 def _persist(

@@ -29,9 +29,10 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from doc_assistant.config import CACHE_PATH, DOCS_PATH
+from doc_assistant.config import DOCS_PATH
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
+from doc_assistant.ingest.cache import locate_cache
 from doc_assistant.ingest.fsutil import atomic_write_text
 from doc_assistant.ingest.tables import (
     ExtractedTable,
@@ -46,27 +47,7 @@ if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
 
 def _resolve_cache_path(source_cache: str | None, source_original: str) -> Path | None:
     """Locate the cached ``.md`` path for a document (cross-host tolerant)."""
-    if source_cache:
-        p = Path(source_cache)
-        if p.exists():
-            return p
-    original = Path(source_original)
-    if original.exists():
-        try:
-            relative = original.relative_to(DOCS_PATH)
-            derived = CACHE_PATH / relative.with_suffix(".md")
-            if derived.exists():
-                return derived
-        except ValueError:
-            pass
-    for candidate in (source_cache, source_original):
-        if not candidate:
-            continue
-        stem = Path(candidate.replace("\\", "/")).stem
-        derived = CACHE_PATH / f"{stem}.md"
-        if derived.exists():
-            return derived
-    return None
+    return locate_cache(source_cache, source_original)
 
 
 def _resolve_pdf_path(source_original: str, filename: str) -> Path | None:

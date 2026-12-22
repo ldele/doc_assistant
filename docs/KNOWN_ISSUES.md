@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 · class: living -->
+<!-- status: active · updated: 2026-12-22 · class: living -->
 
 # KNOWN ISSUES
 
@@ -21,38 +21,6 @@ size, document name or subject of a private library, no personal path, no accoun
 "Measured on a private library" means the figures are kept locally. A measurement of the app that a
 file in `tests/eval/baselines/` already publishes may be quoted, with its path. An unfixed security
 hole is not described here until its fix is released.
-
-## KI-116 — two files in one folder with the same name and different extensions share one cached text — OPEN (filed 2026-12-19 by Claude Code, from the sandbox walk of the `ec6ab1e` build)
-
-**What happens.** For a file in the library folder, `get_cache_path` (`src/doc_assistant/ingest/cache.py:65`)
-replaces the extension with `.md`, so `paper.html` and `paper.txt` both write `cache/paper.md`. The last
-one read wins. In the walk, `fresh_1252.html` was given the authors line of `fresh_1252.txt`.
-
-**What it touches.** Everything that reads the cached text: metadata at indexing (seen), and by the code
-keywords, the document page and the Library summary (not driven). The losing file reads *changed* after
-every scan, and re-reading it moves the problem to the other. **The search passages are right**: each format has its
-own fingerprint, so one file is never indexed with the other's text (four pairs of formats checked).
-
-**Not affected:** referenced files (their cache path is a digest of the whole path). The code line dates
-from 2026-06-26, so 0.8.2 has it too (by the code; not driven there).
-
-**A fix to weigh.** Changing every path would re-read every library once. Giving an extension-bearing path
-only to a file whose stem is shared keeps the others, but the path then depends on its neighbours.
-
-## KI-115 — a sentence that names people is stored as the authors, and a re-read does not correct it — OPEN (filed 2026-12-19 by Claude Code, same walk)
-
-**What happens.** Two parts, both seen in the installed build on short test files:
-
-- **A sentence passes as an author list.** `_reads_as_prose` (`src/doc_assistant/ingest/metadata_extractor.py`)
-  rejects a line only when it holds three lowercase words in a row, so "Quorvane notes by Miller and Garcia:
-  the cafe at Orleans measured 37 C, and estimates failed." is stored as the authors. What is left of KI-89.
-- **A value taken from badly decoded text stays.** The encoding fix (DEVLOG 2026-12-19 (5)) re-reads the
-  file and its passages come out right, but `fill_missing_metadata` fills only blank columns, so a title or
-  authors stored by 0.8.2 as "Mller" keeps that form.
-
-**A fix to weigh.** A colon or a closing full stop after a word, as signs of a sentence (measure on the
-52 public papers first). For the second part, replacing a stored value that the old text produced and the
-new text no longer does, never one the user edited or a catalogue filled.
 
 ## KI-114 — Provider & model says *10 models installed, at no cost* under *Billing not known* — OPEN (filed 2026-12-19 by Claude Code, same walk)
 
@@ -382,28 +350,27 @@ form and what changed about it are not. Release checklist §4 row 97 asks for bo
 the notice. Found by the 0.7.0 pre-launch check (2026-10-26). **Fix (not built):** carry the changed
 forms in `GraphStaleness` and list them after the concept ("<concept>: added *<form>* (broad)").
 
-## KI-59 — the bibliography cut drops everything after the References heading: about a quarter of what it removes is appendices, methods and late-emitted sections — OPEN (found 2026-10-01 while measuring body-only presence)
+## KI-59 — presence counts a mention that sits in a reference list — OPEN (found 2026-10-01 while measuring body-only presence; the cut itself put right 2026-12-22 in `cc3b0bf`)
 
-**What happens.** `keywords.strip_reference_section` returns the text before the first whole-line
-References or Bibliography heading past the document's halfway mark, so everything after it goes,
-not only the reference entries. Its readers: the keyword extractor and, through
-`definitions._body_chunks`, the definition and usage-example scan and the written-form vote.
+**Fixed: the text after the list.** `keywords.strip_reference_section` returned the text before the
+References heading, so appendices, methods and sections the extractor emitted late went with the
+list. Keywords, definition candidates, usage examples and written forms never saw them: 23% of what
+the cut removed on a private library (`tests/eval/baselines/prose_parents_2026-10-09.md` §5). It
+also missed every list whose heading sits before the halfway mark, which is where a long appendix
+puts it. `knowledge/reference_section.py` now says which spans are the list and its back matter, and
+all three readers keep the rest. Before and after:
+`tests/eval/baselines/reference_cut_2026-12-22.md`.
 
-**Measured 2026-10-09 on a private library** (`tests/eval/baselines/prose_parents_2026-10-09.md` §5):
-the cut removes 16% of the text, and 23% of what it removes is not back matter: appendices,
-supplementary material, methods placed after the references, and in a few two-column PDFs a section
-the extractor emitted late. The split classifies later headings by their words and errs both ways.
+**Open: presence.** Presence reads the whole text, reference lists included, so some
+concept–document pairs rest on a cited title alone. The owner decided on 2026-10-01 that such a
+mention is not presence. That is the second half of ROADMAP row 95.
 
-**What it costs.** Keywords, definition candidates, usage examples and written forms never see that
-text: a term defined in an appendix has no candidate from it. Presence reads the whole text, so
-moving it to body text with this cut would lose real mentions too.
+**Limits of the cut.** A list with no heading, or one read as a table, stays in the text. An appendix
+of sample output (translations, prompts) now counts towards a document's keywords.
 
-**The real fix, not built.** Remove the reference section, not the tail: end the cut at the next
-heading that is not a reference or back-matter heading. Every reader's output moves, so it carries a
-before/after for keywords, definition candidates and written forms.
-
-**Do not undo:** the cut itself. Without it a bibliography's surnames dominate the keywords and
-reference titles pass for first mentions of a concept.
+**Do not undo:** the cut itself. Without it a bibliography's surnames dominate the keywords, and
+reference titles pass for first mentions of a concept. And keep the entry runs cut from later
+sections: a page read out of order leaves part of a list under the heading of the section before it.
 
 The original account in full: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-59.
 

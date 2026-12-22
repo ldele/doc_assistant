@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-08 (`FIGURE_VLM_MODEL` defaults to Haiku 5.5); 2026-12-05 (image area counted on the page only); 2026-07-03 · class: living -->
+<!-- status: active · updated: 2026-12-21 (points to `extraction-passes.md` for what indexing does today); 2026-12-08 (`FIGURE_VLM_MODEL` defaults to Haiku 5.5); 2026-12-05 (image area counted on the page only); 2026-07-03 · class: living -->
 
 # Figures & Tables — detection and extraction (Phase 6 / Feature 4)
 
@@ -9,6 +9,12 @@ mistaking figures for tables*. This is the reference for `regions.py`,
 [`decisions.md`](decisions.md) (Feature 4a); per-change history in
 [`DEVLOG.md`](DEVLOG.md).
 
+> **Read first (2026-12-21): this page is the design history.** What indexing does today, for tables
+> and figures, is in [`extraction-passes.md`](extraction-passes.md#4-tables). Since this page was
+> written, tables are read from the page's rules and spliced at their caption (ADR-071): indexing no
+> longer uses pdfplumber, and Marker is run by hand only. Figures are joined under their captions
+> (ADR-070). The description step (4c) below still works as written.
+>
 > **Status (2026-06-14):** detection + extraction shipped for both tables and
 > figures. Marker is the primary table engine (RTX engine eval won 2026-06-02;
 > ingest path designed/locked 2026-06-04; splice fidelity measured 2026-06-06);

@@ -7,6 +7,27 @@ One line per rotated entry, grouped per archive file, newest file first. Laid by
 owes when `[rotate] write_index` is on, and prints them for a human to place when it
 is off; docs_check rule 17 fails while any archived entry is missing here.
 
+## DEVLOG-archive-013.md
+
+- **2026-12-21** (6) — arXiv's own stamp beats a year in the file's name
+- **2026-12-21** (5) — The keyboard does the common jobs
+- **2026-12-21** (5) — The extraction passes are written down
+- **2026-12-21** (4) — Eight visible slips fixed
+- **2026-12-21** (4) — The security policy links the threat model by its full address
+- **2026-12-21** (3) — Colour marks what needs attention
+- **2026-12-21** (3) — The security policy reports through an issue, not the private form
+- **2026-12-21** (2) — The Library holds at 10,000 documents
+- **2026-12-21** (2) — A security policy for reporters, in `.github/SECURITY.md`
+- **2026-12-21** (1) — The known-issues file holds open issues only
+- **2026-12-21** — A chat's id names a file only if it is a plain token (S26)
+- **2026-12-20** (11) — The window notices an engine that stops (KI-79, first item)
+- **2026-12-20** (10) — A question sent while the library opens waits for it
+- **2026-12-20** (9) — A source opens beside the answer, and its passage ends on a sentence
+- **2026-12-20** (8) — The reranker scores 8 passages at a time on the processor
+- **2026-12-20** (5) — Each file keeps its own cached text; a sentence is not an author list (KI-116, KI-115)
+- **2026-12-20** (4) — ADR-059's acceptance reaches `main`
+- **2026-12-20** (3) — The release preflight reads CI
+
 ## DEVLOG-archive-012.md
 
 - **2026-12-20** (7) — The search model loads while the question is typed

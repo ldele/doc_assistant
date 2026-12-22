@@ -110,11 +110,21 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Fixed
 
+- **Appendices and methods printed after the references are read for definitions and spellings.**
+  The knowledge layer stopped at the References heading and never saw what came after it. It now
+  skips the reference list alone. **On updating:** a search for a definition uses this at once; spellings follow at
+  the next *Rebuild* of the graph.
 - **A web page or text file saved in an older encoding keeps its accents.** Files not in UTF-8 lost
   every accented letter, dash and curly quote without a word, and UTF-16 files came out unreadable.
   **On updating:** web pages and Markdown, text and RTF files are listed as *changed* once, and
-  indexing them again repairs the text.
+  indexing them again repairs the text, and a title or author list stored with its accented letters
+  missing.
+- **Two files with the same name in one folder each keep their own text** (KI-116). *paper.html* and
+  *paper.txt* shared one stored copy of their text, so one could show the other's title and authors.
+  **On updating:** every file that is not a PDF is listed as *changed* once; PDFs are not re-read.
+- **A sentence that names people is no longer stored as the authors** (KI-115).
 - **An editor's name is no longer stored as the author** of a paper that prints its editor first.
+- **A page saved from arXiv gets the year on arXiv's stamp**, not a year in the file's name.
 - **A DOI broken across two lines of a PDF is stored whole.** A paper that wraps its DOI after a
   dot was stored with the DOI cut there, when the paper prints it whole elsewhere, as PLOS does
   on each page. **On updating:** re-run the metadata of such a document to store it whole.
@@ -122,6 +132,11 @@ The engineering record is finer-grained than this file: per-change entries live 
   How such a file is read was identified by a value that could differ each time the engine
   started, so the file could be listed as *changed* and read again with nothing changed.
   **On updating:** each such document is listed as *changed* once more.
+- **A Word or ODT document that sets its headings in bold keeps them as headings**, also when one
+  of them uses a heading style. That one used to switch the others off, so the document had a
+  single section. **On updating:** the re-read every file that is not a PDF gets once finds them.
+- **A formula in an EPUB is no longer broken into a line per symbol** when the book writes its
+  formula tags with a prefix. **On updating:** the same re-read.
 - A critical advisory in a build-time dependency (Vite's development server). It never affected
   the installed app, only a machine running the development server.
 

@@ -311,6 +311,24 @@ def test_override_equal_to_the_persisted_default_fires_no_note():
 # ============================================================
 
 
+@pytest.mark.parametrize("sid", ["../evil", "a/b", "a\\b", ""])
+def test_export_conversation_refuses_an_unsafe_session_id(monkeypatch, sid):
+    # The id comes from the client and names the export file: it is refused before the
+    # transcript is read or anything is written.
+    from doc_assistant.services.export import UnsafeExportName
+
+    def never(*_a: object, **_k: object) -> None:
+        raise AssertionError("reached past the session-id check")
+
+    monkeypatch.setattr(
+        chat_controller.controller.conversations, "conversation_export_turns", never
+    )
+    monkeypatch.setattr(chat_controller.controller.export, "write_markdown", never)
+    controller = ChatController(rag=FakeRAG([], []))
+    with pytest.raises(UnsafeExportName):
+        controller.export_conversation(Session(session_id=sid), dev=False)
+
+
 def test_dispatch_slash_command_short_circuits(monkeypatch):
     monkeypatch.setattr(
         chat_controller.controller, "execute_command", lambda cmd, arg: f"CMD::{cmd}::{arg}"

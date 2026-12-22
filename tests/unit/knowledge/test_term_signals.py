@@ -388,6 +388,14 @@ def test_a_label_no_sentence_uses_is_placed_where_the_keyword_extractor_found_it
     assert by_place["figure"].chunk_key == "d:p2"
 
 
+def test_a_mention_in_an_appendix_after_the_list_is_not_in_the_references() -> None:
+    appendix = "## Appendix\n\nEvery image from Koonce, Emerson was checked twice by hand.\n"
+    chunks = [("d:p0", "d", KOONCE_BODY), ("d:p1", "d", KOONCE_REFERENCES + "\n" + appendix)]
+    places = {p.place: p.mentions for p in where_it_occurs("koonce emerson", chunks, [])}
+    assert places["references"] == 1
+    assert places["sentence"] == 2
+
+
 def test_the_mention_matcher_still_decides_that_no_sentence_uses_the_label() -> None:
     # The places are looked up the extractor's way, the use is counted the product's way: a
     # comma between the words is not the form, so the label stays one no sentence uses.

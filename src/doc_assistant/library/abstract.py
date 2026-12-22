@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Literal
 
 import structlog
@@ -238,19 +237,14 @@ def document_abstract(document_id: str) -> DocumentAbstract | None:
 
 def _cached_head(source_cache: str | None, source_original: str) -> str | None:
     """The start of the extracted text, never the whole of a long book, and never an extraction."""
-    from doc_assistant.ingest.cache import get_cache_path
+    from doc_assistant.ingest.cache import locate_cache
 
-    for path in (
-        Path(source_cache) if source_cache else None,
-        get_cache_path(Path(source_original)),
-    ):
-        if path is None:
-            continue
-        try:
-            with path.open(encoding="utf-8") as f:
-                return f.read(READ_CHARS)
-        except FileNotFoundError:
-            continue
-        except (OSError, UnicodeDecodeError) as e:
-            log.warning("abstract_text_unreadable", file=str(path), error=str(e))
-    return None
+    path = locate_cache(source_cache, source_original)
+    if path is None:
+        return None
+    try:
+        with path.open(encoding="utf-8") as f:
+            return f.read(READ_CHARS)
+    except (OSError, UnicodeDecodeError) as e:
+        log.warning("abstract_text_unreadable", file=str(path), error=str(e))
+        return None

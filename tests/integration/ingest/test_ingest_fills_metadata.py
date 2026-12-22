@@ -175,6 +175,53 @@ def test_a_re_index_never_replaces_a_catalogue_value(env: Path) -> None:
     assert again["doi"] == "10.1234/foo.bar"
 
 
+#: A Windows-1252 file, as 0.8.2 read it: UTF-8 with every undecodable byte dropped (KI-115).
+_PAPER_1252 = "## **Études de Müller**\n\n**Zoé Müller, José García**\n\nAbstract. Some prose.\n"
+
+
+def _read_as_082(data: bytes, declared: str | None = None) -> str:
+    return data.decode("utf-8", errors="ignore")
+
+
+def test_a_value_read_from_badly_decoded_text_is_repaired_on_the_re_read(
+    env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """KI-115: 0.8.2 stored "tudes de Mller". Today's reader re-reads the file (its text changed)
+    and the value it gives back is the stored one with the lost letters restored, so it replaces
+    it. Nothing else is replaced: not the year, not a value the text no longer gives."""
+    from doc_assistant.ingest import extractors
+
+    (env / "paper.md").write_bytes(_PAPER_1252.encode("cp1252"))
+    with monkeypatch.context() as m:
+        m.setattr(extractors, "_decode_text", _read_as_082)
+        ingest.main()
+    before = _metadata("paper.md")
+    assert before["title"] == "tudes de Mller"
+    assert before["authors"] == "Zo Mller, Jos Garca"
+
+    # On an upgrade the new reader's code moves the fingerprint; here the old reader was a patch.
+    from doc_assistant.ingest.cache import _fingerprint_path, get_cache_path
+
+    _fingerprint_path(get_cache_path(env / "paper.md")).unlink()
+    assert ingest.main()["added"] == 1, "today's reader reads other text, so the file is re-read"
+    after = _metadata("paper.md")
+    assert after["id"] == before["id"]
+    assert after["title"] == "Études de Müller"
+    assert after["authors"] == "Zoé Müller, José García"
+
+
+def test_a_stored_value_that_is_not_the_damaged_form_stays(env: Path) -> None:
+    """A catalogue's or an earlier extraction's different value is not a lost-letter form."""
+    from doc_assistant.ingest.metadata_enrich import _damaged_by_the_old_read
+
+    assert _damaged_by_the_old_read("Mller", "Müller")
+    assert _damaged_by_the_old_read("Zo Mller, Jos Garca", "Zoé Müller, José García")
+    assert not _damaged_by_the_old_read("Muller", "Müller"), "a catalogue's plain spelling stays"
+    assert not _damaged_by_the_old_read("Müller", "Müller")
+    assert not _damaged_by_the_old_read("A Test Paper Title", "A Revised Paper Title")
+    assert not _damaged_by_the_old_read(None, "Müller")
+
+
 def test_a_document_whose_text_yields_nothing_keeps_its_blanks(env: Path) -> None:
     (env / "notes.md").write_text(_NOTES, encoding="utf-8")
 

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 · class: append-only -->
+<!-- status: active · updated: 2026-12-22 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -47,6 +47,29 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-22 — Bold headings survive one styled heading; an EPUB is parsed as XML
+
+**What changed:** in `ingest/extractors.py`, for DOCX and ODT, bold short lines are read as headings
+when the document's styles give it at most one (`STYLED_HEADINGS_TOO_FEW`), where a single styled
+heading used to turn that rule off. A caption or a whole paragraph set in a heading style no longer
+counts as a styled heading, and *Table SPM.1* is known as a caption. An EPUB chapter is parsed as
+XML (ROADMAP row 85).
+
+**Why:** next step 4 of `evals/ingestion/text-formats.md`: three files of the 32 lost most of their
+headings to one styled line.
+
+**Measured:** DOCX headings 0.84 → 0.97, precision 0.91 → 0.98; ODT headings 0.89 → 1.00. The other
+29 outputs, the six EPUBs included, are the same byte for byte. PDFs, web pages and plain text keep
+their fingerprint, so none is read again for this.
+
+**Rejected:** comparing the count of bold lines with the count of styled headings: it needs a second
+number, and a document full of bold labels would flip. Silencing the EPUB warning: read as HTML, a
+formula with prefixed tags (`m:math`) came out as a line per symbol.
+
+**Opens:** the rule was written after reading the three files it helps; a new document is the real
+test. A changed string inside a reader is invisible to the extraction fingerprint, which hashes
+bytecode: the parser's name is a constant for that reason, and other literals are still exposed.
 
 ## 2026-12-21 (6) — arXiv's own stamp beats a year in the file's name
 

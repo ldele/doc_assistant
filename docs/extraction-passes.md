@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -130,7 +130,7 @@ that opens with `#` is escaped, so it is not read as a heading.
 
 An EPUB's files are read in reading order, then any file the reading order leaves out. The
 navigation file and contents pages are skipped. The book's title is added on top unless a heading
-already says it.
+already says it. A chapter is parsed as XML (`extractors._EPUB_PARSER`), a web page as HTML.
 
 | Constant | Value | What it is for |
 |---|---|---|
@@ -145,8 +145,9 @@ already says it.
 ### DOCX and ODT
 
 Paragraphs and tables in order, with headings, footnotes and endnotes, text boxes and accepted
-insertions. A heading is found by its style. In a document that styles none, a short bold line
-is one, and in DOCX a short italic line followed by a plain paragraph is a sub-heading.
+insertions. A heading is found by its style. In a document whose styles give it one heading or
+none, a short bold line is one too, and in DOCX a short italic line followed by a plain paragraph is
+a sub-heading.
 
 A table becomes a grid when it has the shape of one; otherwise its cells are read as paragraphs.
 The same test decides HTML and EPUB tables.
@@ -154,6 +155,7 @@ The same test decides HTML and EPUB tables.
 | Constant | Value | What it is for |
 |---|---|---|
 | `extractors.STYLED_HEADING_MAX_WORDS` | 50 | A longer paragraph set in a heading style is a paragraph |
+| `extractors.STYLED_HEADINGS_TOO_FEW` | 1 | With more styled headings than this, bold lines stay text |
 | `extractors.BOLD_HEADING_MAX_WORDS` | 14 | A longer bold line is emphasis, not a heading |
 | `extractors.DOCX_TABLE_MIN_ROWS` | 2 | Fewest rows of a grid |
 | `extractors.DOCX_TABLE_MIN_COLS` | 2 | Fewest columns of a grid |
@@ -164,8 +166,8 @@ The same test decides HTML and EPUB tables.
 **Known limits** ([measured](../evals/ingestion/text-formats.md))
 
 - **Not read:** headers, footers, comments, deleted text, images. DOCX list numbering is lost.
-- **One styled heading turns the bold-line rule off** for the whole document, so its bold headings
-  are missed.
+- **Two styled headings turn the bold-line rule off** for the whole document, so any bold headings
+  beside them are missed.
 - A table with a paragraph-sized cell and two columns stays as text, by choice.
 
 ### RTF, Markdown and plain text

@@ -51,6 +51,11 @@ The engineering record is finer-grained than this file: per-change entries live 
   How such a file is read was identified by a value that could differ each time the engine
   started, so the file could be listed as *changed* and read again with nothing changed.
   **On updating:** each such document is listed as *changed* once more.
+- **A Word or ODT document that sets its headings in bold keeps them as headings**, also when one
+  of them uses a heading style. That one used to switch the others off, so the document had a
+  single section. **On updating:** the re-read every file that is not a PDF gets once finds them.
+- **A formula in an EPUB is no longer broken into a line per symbol** when the book writes its
+  formula tags with a prefix. **On updating:** the same re-read.
 - A critical advisory in a build-time dependency (Vite's development server). It never affected
   the installed app, only a machine running the development server.
 

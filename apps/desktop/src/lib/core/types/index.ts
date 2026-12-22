@@ -30,6 +30,7 @@ export type { CitedByDoc, DocConnections, RelatedDoc } from './connections'
 export type { DocReferences, DocumentReference } from './references'
 export type { CollectionSummary, SummaryIssue } from './summary'
 export type { DocumentSpacing, IgnoreList, IgnoreListEntry, IgnoreListRemoved, SpacingRow, SpacingState } from './spacing'
+export type { AbstractPart, DocumentAbstract } from './abstract'
 export type { DocumentTextCheck, TextCheckState, TextFinding } from './textChecks'
 export type {
   DocumentExtractionRecord,

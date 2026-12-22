@@ -12,6 +12,7 @@ export { deleteDocument, getChunkContext, getDocumentFigures, getDocumentReferen
 export type { DeleteResult } from './library'
 export { getDocConnections } from './connections'
 export { getCollectionSummary, listIssueDocuments } from './summary'
+export { getDocumentAbstract } from './abstract'
 export { getDocumentTextCheck } from './textChecks'
 export { getExtractionRecord } from './extractionRecord'
 export { getDocumentSpacing, getIgnoreList, keepRunSpaced, removeIgnoreEntries, removeRunEntry, restoreIgnoreList, setKeepAllSpaced, setRunSpacing } from './spacing'

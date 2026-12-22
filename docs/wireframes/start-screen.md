@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 (revision 1 drawn at rev 258 and accepted by the user in chat, no markup) · class: living -->
+<!-- status: active · updated: 2026-12-22 (revision 1 drawn at rev 258 and accepted by the user in chat, no markup) · class: living -->
 
 # Wireframe: the chat start screen (interface review item 11)
 

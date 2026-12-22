@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -340,7 +340,9 @@ claim` (no check the app runs says so)
 (references, figures, tables), the counts, and the parser's own reasons. A warning is one predicate
 over the newest record, read alike by the document page, the indexing window's finished row and the
 Library summary. *Not looked for yet* is not *none found*: it marks a document indexed before
-indexing read these parts.
+indexing read these parts. The document page puts it, and a text check not made yet, in one line
+with *Run them…* (`NotDoneYet.svelte`). The page's first block, what the document is, is *About*,
+not *Metadata*: that word is the *Re-run…* part and the editor's.
 **Forbidden:** `ingestion report` (the record is not a report; `extraction_report` is the
 read-only diagnostic runner of session 2) · `none` for a part never looked for
 **Authoritative in:** `src/doc_assistant/ingest/record.py` + `docs/specs/ingestion-record.md`

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 (`[s2]` redrawn in start-screen.md, interface review item 11); 2026-11-20 (two labels replaced by the A8 spec, G3 and G4; revision 3 approved by the user in chat; revisions 1 and 2 marked up and replaced the same day) · class: living -->
+<!-- status: active · updated: 2026-12-22 (`[s2]` redrawn in start-screen.md, interface review item 11); 2026-11-20 (two labels replaced by the A8 spec, G3 and G4; revision 3 approved by the user in chat; revisions 1 and 2 marked up and replaced the same day) · class: living -->
 
 # Wireframe: the chat page (A8, ROADMAP row 103)
 

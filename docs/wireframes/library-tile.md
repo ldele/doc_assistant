@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 (revision 1 drawn at rev 411, accepted by the user in chat, no markup) · class: living -->
+<!-- status: active · updated: 2026-12-22 (revision 1 drawn at rev 411, accepted by the user in chat, no markup) · class: living -->
 
 # Wireframe: the Library's document tile (interface review item 12)
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The document page's index (ADR-063 choice 5): a pill per block — Metadata, Connections,
+  // The document page's index (ADR-063 choice 5): a pill per block — About, Connections,
   // Chunks, Figures, References — that jumps to it, then *Source* (the source pane beside the
   // page) and *Re-run…* (the Re-run ingestion dialog) at the trailing end. It sits above the
   // document, outside its scrolling area. The list of blocks and the anchors it jumps to are

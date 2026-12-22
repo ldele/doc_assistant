@@ -17,6 +17,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from apps.api.routers.library import (
+    abstract,
     documents,
     extraction_record,
     folders,
@@ -39,8 +40,11 @@ router.include_router(summary.router)
 router.include_router(text_checks.router)
 # 0.9.0: what indexing found in a document, under /documents/{id}/extraction-record.
 router.include_router(extraction_record.router)
+# Interface review item 13: what a document says it is about, under /documents/{id}/abstract.
+router.include_router(abstract.router)
 
 __all__ = [
+    "abstract",
     "documents",
     "extraction_record",
     "folders",

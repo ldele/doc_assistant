@@ -1,75 +1,165 @@
 <script lang="ts">
-  // The document page's header (feature-library-browser.md L1): the document's title and its
-  // metadata (file, format, pages, health, authors, year, keywords). It is the block the page's
-  // index calls *Metadata*, and carries that block's `doc-metadata` anchor; the other anchors stay
-  // with the block order in DocumentPage.
+  // The document page's header (docs/wireframes/document-page.md): what the document is, before how
+  // it was indexed. Title, authors and year, the abstract it prints, its keywords on one line, then
+  // the file. It is the block the page's index calls *About*, and carries that block's `doc-about`
+  // anchor; the other anchors stay with the block order in DocumentPage.
   //
-  // It reads the document summary the Library list already holds (`doc`) rather than the chunk
-  // payload — the same fields, without the text, so opening a document fetches no chunk bytes.
-  import type { LibraryDocument } from '../../lib/core/types'
+  // Title to file come from the document summary the Library list already holds (`doc`), so they are
+  // there at once. The abstract is read from the extracted text on request; when none is found the
+  // header says so, never a guess (`doc_assistant.library.abstract`).
+  import { untrack } from 'svelte'
+  import type { DocumentAbstract, LibraryDocument } from '../../lib/core/types'
+  import { getDocumentAbstract } from '../../lib/core/api'
+  import { byline, keywordsThatFit, noAbstractLine } from '../../lib/library/documentpage'
   import { metaLine } from '../../lib/library/library'
+  import type { SourceMode } from '../../lib/library/sourceviewer'
+  import { tooltip } from '../../lib/shell/tooltip'
 
   let {
+    docId,
     doc,
+    source,
+    pageBeside,
+    abstractState = $bindable(),
   }: {
+    docId: string
     /** The open document's list summary; null when it is not in the loaded library list. */
     doc: LibraryDocument | null
+    /** What *Source* can show of the file, and whether its first page is beside this header. */
+    source: SourceMode
+    pageBeside: boolean
+    /** `loading` until the abstract is read; `failed` when the engine did not answer. */
+    abstractState: DocumentAbstract['state'] | 'loading' | 'failed'
   } = $props()
+
+  let abstract = $state<DocumentAbstract | null>(null)
+  let allKeywords = $state(false)
+  let width = $state(0)
+
+  const by = $derived(byline(doc?.authors ?? null, doc?.year ?? null))
+  const keywords = $derived(doc?.keywords ?? [])
+  const fits = $derived(keywordsThatFit(keywords, width))
+  const anyCut = $derived(abstract?.parts.some((p) => p.cut) ?? false)
+
+  let token = 0
+  $effect(() => {
+    const id = docId
+    void doc
+    untrack(() => {
+      if (abstract?.document_id !== id) {
+        abstract = null
+        abstractState = 'loading'
+        allKeywords = false
+      }
+    })
+    const mine = ++token
+    void (async () => {
+      try {
+        const a = await getDocumentAbstract(id)
+        if (mine !== token) return
+        abstract = a
+        abstractState = a?.state ?? 'none'
+      } catch {
+        if (mine === token) abstractState = 'failed'
+      }
+    })()
+  })
 </script>
 
-<header class="dochead" id="doc-metadata">
+<header class="dochead" id="doc-about" bind:clientWidth={width}>
   <h2>{doc?.title ?? doc?.filename ?? 'Document'}</h2>
+  {#if by.full}
+    <p class="by" use:tooltip={by.full}>{by.text}</p>
+  {:else if by.text}
+    <p class="by">{by.text}</p>
+  {/if}
+
+  {#if abstract?.state === 'found'}
+    <h3>Abstract</h3>
+    <div class="abstract">
+      {#each abstract.parts as p, i (i)}
+        <p>{#if p.label}<strong>{p.label}.</strong>{' '}{/if}{p.text}{#if p.cut}{' '}[…]{/if}</p>
+      {/each}
+    </div>
+    {#if anyCut}
+      <p class="muted small">[…] marks a sentence that could not be followed past the page break. The document has the rest.</p>
+    {/if}
+  {:else if abstractState === 'failed'}
+    <p class="muted small">The abstract could not be read right now.</p>
+  {:else if abstractState !== 'loading' && abstractState !== 'found'}
+    <p class="muted small">{noAbstractLine(abstractState, pageBeside, source)}</p>
+  {/if}
+
+  {#if keywords.length > 0}
+    <p class="muted small keywords">
+      <span>{(allKeywords ? keywords : keywords.slice(0, fits)).join(' · ')}</span>
+      {#if fits < keywords.length}
+        <button
+          class="btn"
+          type="button"
+          aria-expanded={allKeywords}
+          onclick={() => (allKeywords = !allKeywords)}
+          use:tooltip={allKeywords ? 'Show one line of keywords' : 'Show every keyword'}
+        >{allKeywords ? 'Fewer' : `${keywords.length - fits} more`}</button>
+      {/if}
+    </p>
+  {/if}
   {#if doc}
-    <p class="metaline">
+    <p class="muted small">
       {metaLine([
-        doc.title && doc.filename,
+        doc.filename,
         doc.format,
-        doc.page_count != null && `${doc.page_count.toLocaleString('en-US')} pages`,
+        doc.page_count != null && `${doc.page_count.toLocaleString('en-US')} ${doc.page_count === 1 ? 'page' : 'pages'}`,
         doc.health,
       ])}
     </p>
-    {#if doc.authors}<p class="metaextra"><strong>Authors</strong> {doc.authors}</p>{/if}
-    {#if doc.year != null}<p class="metaextra"><strong>Year</strong> {doc.year}</p>{/if}
-    {#if doc.keywords.length > 0}
-      <p class="metaextra">
-        <strong>Keywords</strong>
-        {doc.keywords.join(' · ')}
-      </p>
-    {/if}
   {:else}
     <!-- Inform, don't block: the blocks below key off the id and still render. -->
-    <p class="metaline">This document isn’t in the loaded library list.</p>
+    <p class="muted small">This document isn’t in the loaded library list.</p>
   {/if}
 </header>
 
 <style>
+  /* flow-root: the header keeps to the left of the first page rather than flowing round it. */
   .dochead {
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 0.6rem;
-    margin-bottom: 0.5rem;
+    display: flow-root;
+    scroll-margin-top: 0.5rem;
   }
-  .dochead h2 {
+  h2 {
     margin: 0;
-    font-size: 1.2rem;
-    word-break: break-word;
+    font-size: 1.35rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
     font-family: var(--font-serif);
   }
-  .metaline {
-    margin: 0.3rem 0 0;
-    font-size: 0.78rem;
+  h3 {
+    margin: 0.9rem 0 0.2rem;
+    font-size: 0.82rem;
     color: var(--fg-2);
+  }
+  .by {
+    margin: 0.35rem 0 0;
+    font-size: 0.88rem;
+  }
+  /* About 90 characters a line on a wide window without the page beside it. */
+  .abstract {
+    max-width: 52rem;
+  }
+  .abstract p {
+    margin: 0 0 0.45rem;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .small {
+    margin: 0.45rem 0 0;
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+  }
+  .keywords {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.3rem;
-  }
-  .metaextra {
-    margin: 0.25rem 0 0;
-    font-size: 0.82rem;
-    color: var(--fg);
-  }
-  .metaextra strong {
-    color: var(--fg-2);
-    font-weight: 600;
-    margin-right: 0.35rem;
+    align-items: center;
+    gap: 0.2rem 0.6rem;
   }
 </style>

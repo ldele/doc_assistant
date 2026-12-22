@@ -23,6 +23,10 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **A document's page opens on what it is about.** Title, authors and year, then the abstract when
+  the document prints one, with its first page beside it on a wide window (press it to open
+  *Source*). When no abstract can be read, the page says so and shows a larger first page. Checks
+  not done yet share one line and one button, *Run them…*; what needs you keeps its own box.
 - **A document tile leads with its title.** Titles get three lines, with the author and year under
   them and one line of keywords, so more tiles fit on a screen and far fewer titles are cut short.
   The file type shows only when it is not PDF, and the date added only when you sort by it. Pages,

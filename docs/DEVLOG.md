@@ -48,6 +48,31 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-22 — The document page opens on what the document says
+
+**What changed:** the page starts with title, authors and year, the abstract, one line of keywords
+and the file, with the first page beside it when its column is 900 px or wider (large when there is
+no abstract). *Not checked yet*, *not looked for yet* and *out of date* are one line with *Run
+them…* (`NotDoneYet.svelte`, `documentpage.ts`, tested); findings, warnings and a current record
+keep their boxes. The index's *Metadata* is *About*. The abstract is read from the extracted text
+on request (`library/abstract.py`, `GET …/abstract`): nothing is stored, under 1 ms a document.
+Drawn first: `docs/wireframes/document-page.md`, accepted without markup.
+
+**Why:** interface review 2026-12-20, item 13. The first screen showed how a document was indexed,
+not what it is about. The rule must give the abstract or nothing. On the 52 public papers it finds
+42 and gives none for 10: nine print no *Abstract* label, one has its text garbled. Scored against
+the publisher's own text for the ten it finds that have one: 89 to 100% of the abstract's words, and 97 to 100% of
+the words shown are the abstract's. The other 32 were checked by their first and last words only.
+On the 28 public papers of the demo library the whole abstract is on the first screen at 1400 × 900
+and at 1024 × 768.
+
+**Rejected:** the first paragraph when no label is printed (it would pass off a licence box or an
+affiliation as the abstract); completing a sentence across a page break when a publisher's box is
+open there too (it is marked `[…]`); a stored column (a second copy to keep current); ticking
+*Text & chunks* for the tables (minutes, and it replaces the indexed text).
+
+**Opens:** papers that print no *Abstract* label show the first page instead. A stored *authors* value can be a whole citation; the page cuts it, the data stays.
+
 ## 2026-12-21 (7) — A document tile leads with its title
 
 **What changed:** a Library tile holds the title (three lines), author and year, and one line of

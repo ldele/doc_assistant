@@ -29,6 +29,7 @@
     documents,
     rebuildState,
     selectedId,
+    chosenId,
     showUnderConnected,
     onRebuild,
     onOpenDocument,
@@ -46,6 +47,8 @@
     documents: LibraryDocument[]
     rebuildState: GraphRebuildStatus['state']
     selectedId: string | null
+    /** The concept the app opened the tab on by itself (interface review item 14). */
+    chosenId: string | null
     showUnderConnected: boolean
     onRebuild: () => void
     onOpenDocument: (docId: string) => void
@@ -78,14 +81,21 @@
   let panY = $state(0)
 
   // Selection arrives as a prop (the rail lives in the sidebar): each change resets the per-concept
-  // panel state and fetches presence. The cancellation flag guards rapid re-selection — a stale
-  // response must not overwrite the newer concept's data.
+  // panel state.
   $effect(() => {
-    const id = selectedId
+    void selectedId
     expandedDocId = null
     presence = []
     panX = 0
     panY = 0
+  })
+  // Presence is fetched for each selection, and again when the graph is loaded again: at launch the
+  // tab opens on the last session's copy before the engine answers, and that first fetch fails. The
+  // cancellation flag guards rapid re-selection — a stale response must not overwrite the newer
+  // concept's data.
+  $effect(() => {
+    const id = selectedId
+    void graph
     if (id === null) {
       presenceLoading = false
       return
@@ -245,6 +255,7 @@
       {graph}
       {documents}
       {selectedId}
+      {chosenId}
       {showUnderConnected}
       {offGraphConcept}
       {presence}

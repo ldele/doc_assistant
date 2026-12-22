@@ -82,7 +82,9 @@
     rebuildGraph,
     restoreGraph,
     useGraphHygiene,
+    useGraphOpening,
   } from './lib/graph/graph.svelte'
+  import { fillsGraphStop } from './lib/graph/opening'
   import {
     checkTaxonomyFields,
     closeTaxonomy,
@@ -307,6 +309,7 @@
   // first entry to Graph mode (see selectMode). Only the cross-domain bits stay here.
   function selectGraphConcept(id: string): void {
     graph.selectedId = id
+    graph.chosenId = null // the person picked it: the panel stops saying the app did
     graph.offGraph = null
     shell.sidebarOpen = false // mobile drawer: selecting navigates, like selectCollection
   }
@@ -318,6 +321,7 @@
     shell.sidebarOpen = false
   }
   useGraphHygiene() // intra-domain: a rebuild can drop the selected concept
+  useGraphOpening(() => shell.mode === 'graph')
   // Where the chat transcript stands. Getters, because both are conversation-view state owned here
   // and the effects must re-run when they change.
   useChatScroll(() => viewing, () => resumedHistory !== null)
@@ -492,6 +496,9 @@
     collection: LibraryCollection
     docId: string | null
     graphId: string | null
+    /** The term off the graph that was on screen. Kept whole, so Back shows it again: without it
+     *  the Graph would fill in a concept there, and Back could never pass that stop. */
+    term: { id: string; label: string } | null
   }
   const NAV_CAP = 50
   let navStack = $state<NavEntry[]>([])
@@ -503,6 +510,7 @@
       a.mode === b.mode &&
       a.docId === b.docId &&
       a.graphId === b.graphId &&
+      a.term?.id === b.term?.id &&
       sameCollection(a.collection, b.collection)
     )
   }
@@ -557,12 +565,14 @@
       collection: libraryCollection,
       docId: libraryDocId,
       graphId: graph.selectedId,
+      term: graph.offGraph,
     }
     // Untracked: reading/writing the stack here must not feed back into this effect.
     untrack(() => {
       const top = navStack[navIndex]
       if (top && navEq(top, entry)) return
-      let base = navStack.slice(0, navIndex + 1)
+      // The Graph filling in the concept it opens on is the same stop, not a second one.
+      let base = navStack.slice(0, top && fillsGraphStop(top, entry) ? navIndex : navIndex + 1)
       base.push(entry)
       if (base.length > NAV_CAP) base = base.slice(base.length - NAV_CAP)
       navStack = base
@@ -577,6 +587,7 @@
     libraryCollection = e.collection
     libraryDocId = e.docId
     graph.selectedId = e.graphId
+    graph.offGraph = e.term
   }
   function navBack(): void {
     if (navIndex <= 0) return
@@ -1482,6 +1493,7 @@
           documents={library.list}
           rebuildState={graph.rebuildState}
           selectedId={graph.selectedId}
+          chosenId={graph.chosenId}
           showUnderConnected={graph.showUnderConnected}
           onRebuild={rebuildGraph}
           onOpenDocument={(id) => {

@@ -86,6 +86,14 @@
     return () => clearTimeout(timer)
   })
 
+  // The tab opens on a concept that may sit far down the list, and a press on the graph selects one
+  // too: bring its row into view. A row already in view does not move.
+  let listEl = $state<HTMLDivElement | null>(null)
+  $effect(() => {
+    void selectedId
+    listEl?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  })
+
   function commColor(n: ConceptGraphNode): string {
     return `var(--comm-${((n.community % 12) + 12) % 12})`
   }
@@ -168,7 +176,7 @@
         Include under-connected
       </button>
     </div>
-    <div class="clist" role="listbox" aria-label="Concepts">
+    <div class="clist" role="listbox" aria-label="Concepts" bind:this={listEl}>
       {#each indexRows as row (row.node.id)}
         {@const g = row.gaps[0]}
         <button

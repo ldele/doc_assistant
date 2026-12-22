@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 · class: append-only -->
+<!-- status: active · updated: 2026-12-22 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -47,6 +47,28 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-22 (2) — The Graph tab opens on a graph
+
+**What changed:** the tab opens on the last concept picked, or on the best connected one at a first
+visit or when the last is gone (another library, a rebuild). When the app chose, one line says so.
+The rule is `lib/graph/opening.ts` (tested), applied by `useGraphOpening`; the last pick is kept in
+the window's storage beside the zoom. The rail scrolls to the row shown.
+
+**Why:** interface review 2026-12-20, item 14 (ROADMAP 75): the tab opened on *Select a concept…*.
+Measured on the production build, 18 concepts on 28 public papers, from the press to the painted
+graph: 29 to 54 ms on four first visits, 15 to 30 ms on three returns after a restart; the target
+was 200 ms.
+
+**Two things opening by itself would have broken:** the Back history (the filled-in concept
+replaces the empty stop, and a term read off the graph is now kept in its stop, or Back could never
+pass either), and a launch before the engine answers (the Definition card waits and loads when it
+does; it asked once and kept the error).
+
+**Rejected:** a picture of the whole graph (spec B3: one neighbourhood at a time); remembering a
+concept the app chose (after a rebuild the best connected one may be another).
+
+**Opens:** nothing.
 
 ## 2026-12-22 — The document page opens on what the document says
 

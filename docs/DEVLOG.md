@@ -51,6 +51,20 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-22 (7) — A test no longer watches other runs' directories
+
+**What changed:** `test_a_run_whose_config_was_imported_first_is_refused` checks that a refused run
+leaves no data directory behind. It now looks only at that run's own, by process id.
+
+**Why:** it compared every directory in `.pytest-data/` before and after. With `-n`, another worker
+that finished in between removed its own, and the test failed: three runs of `tests/unit/repo` out of
+three with 8 workers. CI runs the suite with `-n auto`, so it could fail there too.
+
+**Rejected:** running it alone in a worker group: a second test run on the same checkout would still
+break it.
+
+**Opens:** nothing.
+
 ## 2026-12-22 (6) — Six fixes from the walk through the interface
 
 **What changed:** six points the user raised while trying the branch. *Hover text:* the next button's

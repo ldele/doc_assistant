@@ -105,9 +105,15 @@ def test_a_subprocess_started_by_a_test_lands_in_the_same_data_home() -> None:
 def test_a_run_whose_config_was_imported_first_is_refused(tmp_path: Path) -> None:
     """The redirect only works if `config` is imported after it. A plugin that imports the app
     first would leave the suite on whatever `config` resolved, so the run must stop before any
-    test, say why, and leave no directory of its own behind."""
+    test, say why, and leave no directory of its own behind.
+
+    Only that run's directories are looked at, by its process id: other runs, and this one's
+    other workers under ``-n``, make and remove theirs while it goes on. The run writes the id
+    itself, because a Windows virtual environment starts Python through a launcher with another."""
     (tmp_path / "imports_config_first.py").write_text(
-        "import doc_assistant.config  # noqa: F401\n", encoding="utf-8"
+        "import os\nfrom pathlib import Path\n\nimport doc_assistant.config  # noqa: F401\n\n"
+        'Path(__file__).with_name("pid").write_text(str(os.getpid()), encoding="utf-8")\n',
+        encoding="utf-8",
     )
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(tmp_path), env.get("PYTHONPATH")]))
@@ -138,7 +144,9 @@ def test_a_run_whose_config_was_imported_first_is_refused(tmp_path: Path) -> Non
     assert proc.returncode != 0
     assert "could not give the suite its own data directory" in report
     assert "passed" not in report  # nothing was run
-    assert {p.name for p in suite.DATA_HOME_ROOT.iterdir()} == before
+    pid = (tmp_path / "pid").read_text(encoding="utf-8")
+    left = {p.name for p in suite.DATA_HOME_ROOT.glob(f"run-{pid}-*")}
+    assert not left - before  # an older run may have had the same process id
 
 
 def test_a_run_directory_is_swept_only_once_it_is_stale(tmp_path: Path) -> None:

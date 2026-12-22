@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Settings > AI programs (ADR-066 choice 9, A4): the MCP endpoint's switch, its access token and
+  // Settings > MCP (ADR-066 choice 9, A4): the MCP endpoint's switch, its access token and
   // the setup to paste, the conversations switch, and what outside programs have called. The
   // endpoint is off until the person turns it on here; the token is shown only when asked for,
   // and replacing it cuts off every program holding the old one.

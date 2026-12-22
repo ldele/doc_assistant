@@ -431,3 +431,21 @@ summary {
 .app-tooltip[hidden] {
   display: none;
 }
+/* It fades in where it belongs and fades out where it was (lib/shell/tooltip.ts, FADE_MS). */
+.app-tooltip {
+  --tip-fade: 100ms;
+  opacity: 0;
+}
+.app-tooltip[data-show='on'] {
+  opacity: 1;
+  transition: opacity var(--tip-fade) ease-out;
+}
+.app-tooltip[data-show='leaving'] {
+  pointer-events: none;
+  transition: opacity var(--tip-fade) ease-in;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-tooltip[data-show] {
+    transition: none;
+  }
+}

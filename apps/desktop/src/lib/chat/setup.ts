@@ -27,6 +27,15 @@ export function pruneChoice(choice: FolderChoice, known: string[]): FolderChoice
 export const RESEARCH_ASSISTANT = 'research-assistant'
 export const CRITICAL_READING = 'critical-reading'
 
+/** What a mode does, in one line: under its name, beside the question box and on hover. The two
+ *  built-in lines say what their framings ask for (`chat_modes.py`); a person's own is theirs. */
+export function modeAbout(mode: { id: string }): string {
+  if (mode.id === RESEARCH_ASSISTANT) return 'Answers from your documents, citing each claim.'
+  if (mode.id === CRITICAL_READING)
+    return 'Also says where your sources agree, disagree or have limits, when they show it.'
+  return 'Your own mode. Its answers are marked not evaluated.'
+}
+
 /** Three sample questions per built-in mode (the spec's open question 2). Corpus-agnostic: they
  *  run on any library. A person's own mode shows Research assistant's. */
 export const SAMPLE_QUESTIONS: Record<string, string[]> = {

@@ -23,6 +23,12 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **Easier to move around.** The wheel scrolls a page from its sides too, not only over the text.
+  *Chat*, *Library* and *Graph* sit in the middle of the top bar. Hover text waits a moment and fades
+  instead of jumping from button to button. A chat's title is cut after a word, and hovering it
+  shows it whole.
+- **A chat mode says what it does,** in one line under the modes and when you hover one.
+- **Settings › *AI programs* is now *MCP*,** the name other programs use for it.
 - **A second round of small fixes.** A wide table or code block in an answer scrolls in its own box,
   not the whole chat. The window starts in the theme you chose, even when Windows uses the other.
   A button that opens a window asking for something ends in "…". *Export transcript* and the

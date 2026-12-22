@@ -3,7 +3,7 @@
   // is (A8a, the *New chat defaults* window and *Continue in a new chat*). A person's own mode is
   // marked *not evaluated*, as its answers are (A7).
   import type { ChatMode } from '../../lib/core/types'
-  import { CRITICAL_READING, RESEARCH_ASSISTANT } from '../../lib/chat/setup'
+  import { RESEARCH_ASSISTANT, modeAbout } from '../../lib/chat/setup'
 
   let {
     modes,
@@ -12,9 +12,7 @@
   }: { modes: ChatMode[]; modeId: string; name: string } = $props()
 
   function about(m: ChatMode): string {
-    if (m.id === RESEARCH_ASSISTANT) return 'Built in · the default'
-    if (m.id === CRITICAL_READING) return 'Built in · where sources agree, disagree, and their limits'
-    return 'Yours · its answers are marked not evaluated'
+    return m.id === RESEARCH_ASSISTANT ? `The default. ${modeAbout(m)}` : modeAbout(m)
   }
 </script>
 

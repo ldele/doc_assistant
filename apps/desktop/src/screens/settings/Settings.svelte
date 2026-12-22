@@ -22,7 +22,7 @@
     type LibraryState,
   } from '../../lib/core/tauri'
   import ConfirmDialog from '../../shell/ConfirmDialog.svelte'
-  import AiPrograms from './AiPrograms.svelte'
+  import Mcp from './Mcp.svelte'
   import Dialog from '../../shell/Dialog.svelte'
   import { indexLocked, ingestRun, noteIngestStarted, useRunEnd } from '../../lib/core/ingest.svelte'
   import GettingStarted from './GettingStarted.svelte'
@@ -380,7 +380,7 @@
             }}
           />
         {:else if active === 'programs'}
-          <AiPrograms />
+          <Mcp />
         {:else if active === 'storage'}
           <Storage
             bind:settings

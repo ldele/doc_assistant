@@ -8,7 +8,7 @@
   import FolderTicks from './FolderTicks.svelte'
   import type { ChatMode, LibraryFolder } from '../../lib/core/types'
   import { previewScope } from '../../lib/core/api'
-  import { searchInLabel, type FolderChoice } from '../../lib/chat/setup'
+  import { modeAbout, searchInLabel, type FolderChoice } from '../../lib/chat/setup'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
@@ -81,9 +81,7 @@
           aria-pressed={m.id === modeId}
           onclick={() => (modeId = m.id)}
           type="button"
-          use:tooltip={m.built_in
-            ? `Answer as ${m.name}. Your first question fixes it for this chat; to change it later, continue in a new chat`
-            : `Answer as ${m.name}, your own mode; its answers are marked not evaluated. Your first question fixes it for this chat`}
+          use:tooltip={`${modeAbout(m)} Your first question fixes the mode for this chat; to change it later, continue in a new chat`}
         >{m.name}</button>
       {/each}
     </div>
@@ -115,8 +113,8 @@
       Make this my default
     </button>
   </div>
-  {#if mode && !mode.built_in}
-    <p class="note muted">{mode.name} is yours: its answers are marked not evaluated.</p>
+  {#if mode}
+    <p class="note muted" aria-live="polite"><strong>{mode.name}:</strong> {modeAbout(mode)}</p>
   {/if}
   {#if notice}
     <p class="note warn">{notice}</p>
@@ -219,6 +217,9 @@
   .note {
     margin: var(--space-1) 0 0;
     font-size: 0.74rem;
+  }
+  .note strong {
+    font-weight: 600;
   }
   .note.warn {
     color: var(--warn-fg);

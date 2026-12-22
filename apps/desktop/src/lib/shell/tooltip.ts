@@ -67,11 +67,15 @@ export function placeTooltip(anchor: Box, tip: Size, view: Size): Placement {
 // ---- The DOM side: one element, one owner at a time ------------------------------------------
 
 /** How long the pointer rests on a button before its text shows. */
-const SHOW_DELAY_MS = 500
+export const SHOW_DELAY_MS = 500
 /** How long the text waits after the pointer leaves, so the pointer can cross onto it. */
-const HIDE_GRACE_MS = 150
-/** After one text hides, the next shows at once for this long (moving along a bar). */
+export const HIDE_GRACE_MS = 150
+/** How long the text takes to fade in or out: `--tip-fade` in app.css says the same. */
+export const FADE_MS = 100
+/** For this long after one text hides, the next waits less: the pointer is moving along a bar. */
 const WARM_MS = 600
+/** That shorter wait. The last text has faded out by then, so none jumps from button to button. */
+export const WARM_DELAY_MS = 250
 /** Focus shows the text only this soon after a navigation key: a click focuses a button too, and
  *  a dialog moves focus by script when it opens, and neither should pop a text up. */
 const NAV_KEY_WINDOW_MS = 1000
@@ -93,6 +97,7 @@ let owner: HTMLElement | null = null
 let pendingFor: HTMLElement | null = null
 let showTimer: ReturnType<typeof setTimeout> | undefined
 let hideTimer: ReturnType<typeof setTimeout> | undefined
+let fadeTimer: ReturnType<typeof setTimeout> | undefined
 let warmUntil = 0
 let lastNavKey = -Infinity
 let frame = 0
@@ -157,33 +162,49 @@ function show(node: HTMLElement): void {
   const a = anchors.get(node)
   clearTimeout(showTimer)
   clearTimeout(hideTimer)
+  clearTimeout(fadeTimer)
   pendingFor = null
   if (!a || a.text === null || !node.isConnected) return
   const el = surface()
   if (owner && owner !== node) describe(owner, false)
   owner = node
   el.textContent = a.text
+  // Always from nothing: a text still fading out starts again at its new place.
+  el.dataset.show = 'start'
   el.hidden = false
   describe(node, true)
   track(true)
   place()
+  void el.offsetWidth // the start is drawn first, or there is nothing to fade from
+  el.dataset.show = 'on'
 }
 
+/** Hides the text and drops the one waiting to show: Esc, a press, a window that lost the focus. */
 function hide(): void {
   clearTimeout(showTimer)
-  clearTimeout(hideTimer)
   pendingFor = null
+  leave()
+}
+
+/** Hides the text that shows. The next button's may already be waiting, and keeps its turn. */
+function leave(): void {
+  clearTimeout(hideTimer)
   if (!owner) return
   describe(owner, false)
   owner = null
-  if (tip) tip.hidden = true
+  if (tip) {
+    const el = tip
+    el.dataset.show = 'leaving'
+    clearTimeout(fadeTimer)
+    fadeTimer = setTimeout(() => (el.hidden = true), FADE_MS)
+  }
   track(false)
   warmUntil = performance.now() + WARM_MS
 }
 
 function scheduleHide(): void {
   clearTimeout(hideTimer)
-  hideTimer = setTimeout(hide, HIDE_GRACE_MS)
+  hideTimer = setTimeout(leave, HIDE_GRACE_MS)
 }
 
 function onKeydown(e: KeyboardEvent): void {
@@ -225,9 +246,9 @@ export const tooltip: Action<HTMLElement, string | null | undefined> = (node, va
     clearTimeout(showTimer)
     pendingFor = node
     const warm = owner !== null || performance.now() < warmUntil
-    showTimer = setTimeout(() => show(node), warm ? 0 : SHOW_DELAY_MS)
+    showTimer = setTimeout(() => show(node), warm ? WARM_DELAY_MS : SHOW_DELAY_MS)
   }
-  const leave = (): void => {
+  const exit = (): void => {
     a.hovered = false
     if (!a.focused) a.dismissed = false
     if (pendingFor === node) {
@@ -254,7 +275,7 @@ export const tooltip: Action<HTMLElement, string | null | undefined> = (node, va
   }
 
   node.addEventListener('pointerenter', enter)
-  node.addEventListener('pointerleave', leave)
+  node.addEventListener('pointerleave', exit)
   node.addEventListener('pointerdown', press)
   node.addEventListener('focus', focus)
   node.addEventListener('blur', blur)
@@ -272,7 +293,7 @@ export const tooltip: Action<HTMLElement, string | null | undefined> = (node, va
     destroy() {
       if (owner === node || pendingFor === node) hide()
       node.removeEventListener('pointerenter', enter)
-      node.removeEventListener('pointerleave', leave)
+      node.removeEventListener('pointerleave', exit)
       node.removeEventListener('pointerdown', press)
       node.removeEventListener('focus', focus)
       node.removeEventListener('blur', blur)

@@ -7,7 +7,7 @@
 
 ## What it does
 
-In Settings › *AI programs*, the user turns on a local endpoint through which an outside AI
+In Settings › *MCP*, the user turns on a local endpoint through which an outside AI
 program (through MCP) can list documents, read their records and search passages, read-only. It
 is off until turned on, needs a token the user can replace, and every passage it returns is
 fenced and sourced.

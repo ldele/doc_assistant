@@ -149,6 +149,7 @@
   import Indexing from './shell/Indexing.svelte'
   import LibrarySwitchFailed from './shell/LibrarySwitchFailed.svelte'
   import { clearLibrarySwitch, pendingLibrarySwitch } from './lib/core/tauri'
+  import { CHAT_COLUMN, WIDE_COLUMN, sideGap } from './lib/shell/column'
   import { HEARTBEAT_MS, OPENING_POLL_MS, backoffDelayMs, silentPhase, snapshotLine, startupPhase } from './lib/shell/startup'
   import {
     chat,
@@ -445,6 +446,12 @@
   })
   const sourceOpen = $derived(chat.activeCitation !== null && activeSources.length > 0)
   const sourceDocked = $derived(sourceOpen && wideWindow && shell.mode === 'chat')
+
+  // The page's column is centred, and the wheel has to work over its sides too. So <main> takes the
+  // whole width and gives its sides as `--page-side`: bars and text keep the column, and what
+  // scrolls reaches across them (`.edge-scroll`, shared.css).
+  let mainWidth = $state(0)
+  const pageSide = $derived(sideGap(mainWidth, shell.mode === 'chat' ? CHAT_COLUMN : WIDE_COLUMN))
 
 
   // Re-pull /api/health after an ingest so the header chunk count + the empty-corpus banner
@@ -1455,7 +1462,7 @@
 
   <div class="content">
     <div class="viewport" class:docked={sourceDocked}>
-    <main class:wide={shell.mode === 'library' || shell.mode === 'graph'}>
+    <main bind:offsetWidth={mainWidth} style:--page-side="calc({pageSide}px + 1rem)">
       {#if lastSession && shell.status !== 'ready'}
         <p class="last-session" role="status">
           {snapshotLine(shell.opening)}
@@ -1817,13 +1824,6 @@
     justify-content: center;
     overflow: hidden;
   }
-  /* The source column is the viewport's last item, flush right; the answer keeps the rest,
-     centred in it. */
-  .viewport.docked main {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin-inline: auto;
-  }
   /* ---- AD1 accept surface ---- */
   .dropveil {
     position: fixed;
@@ -1894,17 +1894,16 @@
     color: var(--fg-2);
     cursor: pointer;
   }
+  /* All the width there is, less the source column when it is docked (the viewport's last item).
+     The column's own width is `--page-side`'s (lib/shell/column.ts). */
   main {
-    width: 100%;
-    max-width: 820px;
+    flex: 1 1 auto;
+    min-width: 0;
     height: 100%;
     display: flex;
     flex-direction: column;
-    padding: 0 1rem;
+    padding: 0 var(--page-side);
   }
-  /* The 820px cap is the chat reading measure (~68ch). The library is an inventory
-     grid, not prose — let it use the width so the grid reflows into more columns
-     instead of floating in a centered column with empty margins in fullscreen. */
   /* The last session's lists on screen before the engine answers (lib/core/lastSession.ts). */
   .last-session {
     margin: 0 0 0.75rem;
@@ -1913,9 +1912,6 @@
     border-radius: 8px;
     color: var(--fg-2);
     font-size: 0.85rem;
-  }
-  main.wide {
-    max-width: 1500px;
   }
 
 

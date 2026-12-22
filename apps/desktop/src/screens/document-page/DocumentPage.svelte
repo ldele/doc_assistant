@@ -64,7 +64,8 @@
   let scrollerWidth = $state(0)
   // Room for a page beside a readable column of text; under it, *Source* opens the page. With the
   // source pane open the page is already on screen.
-  const PAGE_BESIDE_MIN = 900
+  // The scroller's own width: 900 for the two columns, and the page's 1rem on each side.
+  const PAGE_BESIDE_MIN = 934
   const room = $derived(scrollerWidth >= PAGE_BESIDE_MIN && !viewerOpen && abstractState !== 'loading')
   const large = $derived(abstractState !== 'found')
 
@@ -153,7 +154,7 @@
     <PageIndex blocks={BLOCKS} {docId} {doc} bind:viewerOpen bind:viewerPage />
 
     <div class="split" bind:this={splitEl}>
-    <div class="scroller" bind:clientWidth={scrollerWidth}>
+    <div class="scroller edge-scroll" class:split-open={viewerOpen} bind:clientWidth={scrollerWidth}>
     <FirstPage
       {docId}
       {room}
@@ -278,7 +279,12 @@
     flex: 1;
     overflow-y: auto;
     min-height: 0;
-    padding: 0.8rem 0;
+    padding-block: 0.8rem;
+  }
+  /* The source pane is on the right then, so only the left side is free. */
+  .scroller.split-open {
+    margin-right: 0;
+    padding-right: 0;
   }
   /* A 3px rule with a 9px grab area: thin enough to read as a divider, wide enough to catch a
      pointer. The cursor is the affordance — nothing else advertises it, and nothing needs to. */

@@ -187,7 +187,7 @@ the screens (next section, ADR-064), and the last column says where a domain is 
 | taxonomy | `models/taxonomy.py` | `routers/taxonomy.py` | `screens/taxonomy/Taxonomy.svelte` |
 | definitions | `models/definitions.py` | `routers/definitions.py` | `screens/graph/Definition.svelte` (in the concept panel) |
 | settings | `models/settings.py` | `routers/settings.py` | `screens/settings/Settings.svelte` |
-| mcp | `models/mcp.py` | `routers/mcp.py` (`POST /mcp` and `/api/mcp*`; the bridge is `mcp_bridge.py`) | `screens/settings/AiPrograms.svelte` |
+| mcp | `models/mcp.py` | `routers/mcp.py` (`POST /mcp` and `/api/mcp*`; the bridge is `mcp_bridge.py`) | `screens/settings/Mcp.svelte` |
 | setup (first run) | `models/setup.py` | `routers/setup.py` | `screens/settings/GettingStarted.svelte` · `ProviderSetup.svelte` |
 | sources (ingestion) | `models/sources.py` | `routers/sources.py` | `screens/settings/ManageFiles.svelte` (*Manage files*) |
 | health | — | `routers/health.py` | `shell/StatusBar.svelte` |
@@ -197,7 +197,8 @@ Two frontend folders have no API counterpart, by design:
 - `src/shell/` — the frame around every screen (top bar, sidebar, status bar), the windows it opens
   (search, keyboard shortcuts, about, indexing), and the three components every screen uses,
   `Icon.svelte`, `Dialog.svelte` (the one dialog frame: backdrop, Esc, focus; ADR-063 choice 8)
-  and `ConfirmDialog.svelte`. Its state and tested logic are `lib/shell/`.
+  and `ConfirmDialog.svelte`. Its state and tested logic are `lib/shell/`. The centred column is
+  `lib/shell/column.ts`: what scrolls in a page reaches the window's edges (`.edge-scroll`).
 - `lib/core/` — the wire boundary itself, split by the same domain names: `api/<domain>.ts`
   (thin fetch clients, shared base + error unwrapper in `_base.ts`) and `types/<domain>.ts`
   (mirrors `apps/api/models/<domain>.py`), plus `theme.ts` and `fonts.css`. Both carry an
@@ -264,7 +265,7 @@ screen takes only `Icon`, `Dialog` and `ConfirmDialog` from `shell/`.
 | ***Taxonomy*** | the concept index's footer, *Place* on a concept | `screens/taxonomy/Taxonomy.svelte` |
 | the field forest · a field's detail and *Proposed placements* | | `FieldForest.svelte` · `FieldDetail.svelte` |
 | ***Settings*** | top bar, app menu, *Finish setup…* on the Chat tab, the letter-spacing block's link; a window over the app that moves and resizes (`Dialog` with `shape="window"`, `lib/shell/windowFrame.ts`) | `screens/settings/` |
-| the window, its rail and search · its pages *Getting started*, *Documents*, *Storage*, *Letter spacing*, *Provider & model*, *AI programs*, *Retrieval*, *General*, *Updates* (`lib/settings/sections.ts`) | the rail, or the rail's search | `Settings.svelte` · `GettingStarted.svelte`, `Documents.svelte`, `Storage.svelte`, `SpacingIgnoreList.svelte`, `ProviderSetup.svelte`, `AiPrograms.svelte`, `Retrieval.svelte`, `General.svelte`, `Updates.svelte` |
+| the window, its rail and search · its pages *Getting started*, *Documents*, *Storage*, *Letter spacing*, *Provider & model*, *MCP*, *Retrieval*, *General*, *Updates* (`lib/settings/sections.ts`) | the rail, or the rail's search | `Settings.svelte` · `GettingStarted.svelte`, `Documents.svelte`, `Storage.svelte`, `SpacingIgnoreList.svelte`, `ProviderSetup.svelte`, `Mcp.svelte`, `Retrieval.svelte`, `General.svelte`, `Updates.svelte` |
 | the providers: *Answering with* · the list · the open provider's form | *Provider & model* | `ProviderSetup.svelte` · `AnsweringWith.svelte` · `ProviderList.svelte` · `ProviderForm.svelte` |
 | *Manage files* | *Documents* | `ManageFiles.svelte` |
 | *Re-index this folder?* · *Open this library?* | *Re-index*, in *Documents* · *Open another library…*, in *Storage* | `ReindexFolder.svelte` · `OpenLibrary.svelte` |

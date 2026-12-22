@@ -49,8 +49,10 @@
 </script>
 
 <!-- The top bar is the window's title bar on Windows (ADR-065): its empty space drags the window and
-     a double-click maximises or restores it ("deep": anywhere in the bar; buttons and tabs never drag). -->
+     a double-click maximises or restores it ("deep": anywhere in the bar; buttons and tabs never drag).
+     The two sides take equal room, so the tabs sit in the middle of the window until a side needs more. -->
 <div class="topbar" data-tauri-drag-region="deep" bind:offsetHeight={height}>
+  <div class="tb-side">
   <div class="tb-cluster">
     <!-- Never a drag region: the open menu's backdrop covers the window, and a press on it closes the menu. -->
     <div class="menuwrap" data-tauri-drag-region="false">
@@ -147,6 +149,7 @@
       type="button"><Icon name="arrow-right" size={16} /></button
     >
   </div>
+  </div>
 
   <!-- Mode tabs (Chat/Library/Graph) — moved out of the sidebar into the toolbar. Each tab has an
        aria-label equal to its label: under 780px the label is hidden and only the icon shows. -->
@@ -186,8 +189,7 @@
     {/if}
   </div>
 
-  <div class="tb-spacer"></div>
-
+  <div class="tb-side end">
   <div class="tb-cluster">
     <!-- Brand = identity anchor only (small mark + wordmark), parked on the right before the window
          controls. The corpus/model status lives in the bottom status bar — ambient, not navigation. -->
@@ -199,6 +201,7 @@
     </div>
   </div>
   <WindowControls />
+  </div>
 </div>
 
 <style>
@@ -221,9 +224,15 @@
     gap: 0.12rem;
     flex: none;
   }
-  .tb-spacer {
-    flex: 1;
-    min-width: var(--space-2);
+  .tb-side {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    gap: var(--space-3);
+  }
+  .tb-side.end {
+    justify-content: flex-end;
   }
   .tb-btn {
     display: inline-flex;
@@ -313,7 +322,7 @@
   .tb-modes {
     display: flex;
     align-items: center;
-    gap: 0.2rem;
+    gap: var(--space-1);
     flex: none;
     border: 1px solid var(--border);
     border-radius: 9px;
@@ -329,7 +338,7 @@
     cursor: pointer;
     border: none;
     border-radius: 7px;
-    padding: 0.28rem 0.6rem;
+    padding: 0.28rem var(--space-3);
     background: none;
     color: var(--fg-2);
   }

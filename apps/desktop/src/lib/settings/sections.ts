@@ -71,9 +71,9 @@ export const SETTINGS_SECTIONS = [
   {
     id: 'programs',
     group: 'AI',
-    label: 'AI programs',
+    label: 'MCP',
     icon: 'waypoints',
-    blurb: 'Let an AI program on this computer read your library over MCP. Off until you turn it on.',
+    blurb: 'MCP is how another AI program on this computer reads your library. Off until you turn it on.',
   },
   {
     id: 'answers',
@@ -130,7 +130,7 @@ export const SETTING_ENTRIES: readonly SettingEntry[] = [
   { page: 'spacing', anchor: 'spacing', label: 'Letter-spacing ignore list', words: 'spaced words runs extraction keep remove' },
   { page: 'models', anchor: 'answering', label: 'Answering with', words: 'model engine in use current llm billing' },
   { page: 'models', anchor: 'providers', label: 'Providers', words: 'api key claude anthropic ollama local server openai openai-compatible cloud model llm' },
-  { page: 'programs', anchor: 'mcp', label: 'Let AI programs read this library', words: 'mcp server token endpoint connect conversations tools' },
+  { page: 'programs', anchor: 'mcp', label: 'Let AI programs read this library', words: 'ai programs mcp server token endpoint connect conversations tools' },
   { page: 'answers', anchor: 'topk', label: 'Top-K', words: 'passages sources number sandbox' },
   { page: 'answers', anchor: 'synthesis', label: 'Synthesis mode', words: 'ai human written answer passages only sandbox' },
   { page: 'answers', anchor: 'multi-query', label: 'Multi-query expansion', words: 'sandbox extra call rephrase' },

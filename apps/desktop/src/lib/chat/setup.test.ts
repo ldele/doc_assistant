@@ -16,6 +16,7 @@ import {
   emptyFolders,
   groupChats,
   labelLine,
+  modeAbout,
   pruneChoice,
   sampleQuestionsFor,
   searchInLabel,
@@ -31,6 +32,13 @@ const folders = [
   { id: 'm', name: 'Methods', doc_count: 9 },
   { id: 'r', name: 'Reading group', doc_count: 22 },
 ]
+
+test('modeAbout: the two built-in modes read apart, and a person\'s own says what it is not', () => {
+  const [ra, cr, own] = [RESEARCH_ASSISTANT, CRITICAL_READING, 'mine'].map((id) => modeAbout({ id }))
+  assert.equal(new Set([ra, cr, own]).size, 3)
+  assert.match(cr!, /agree, disagree or have limits/)
+  assert.match(own!, /not evaluated/)
+})
 
 test('ticking All unticks every folder, and unticking the last folder ticks All again', () => {
   let choice = tickFolder(null, 't', true)

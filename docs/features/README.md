@@ -114,7 +114,7 @@ either a missing feature or listed under *Left out*.
 | Settings | *Storage*: *Open this library?* | 025 (home) |
 | Settings | *Retrieval*: the weights in force · *Storage*: the library's size, *Rebuild keyword index* | 026 (home) |
 | Settings | *Updates* | 024 (home) |
-| Settings | *AI programs* | 023 (home) |
+| Settings | *MCP* | 023 (home) |
 
 Read on 2026-12-16 from the screens table as committed; every region is claimed or left out.
 
@@ -132,7 +132,7 @@ a rename keeps the number.
    A file says what the app does; fixes, commits and judgments stay in the DEVLOG and CHANGELOG.
 2. **Pages and regions.** Walk the screens table in `docs/architecture.md`: each bold row is a
    page, each row under it a region. Add the API route groups no page reaches (none today: the
-   MCP endpoint's door is *AI programs* in Settings).
+   MCP endpoint's door is *MCP* in Settings).
 3. **Goals.** Group the regions by the goal a person has there; one goal is one feature, when
    *What it does* fits in two sentences around one verb. A goal may cross pages: list it under
    the page its main door is on.

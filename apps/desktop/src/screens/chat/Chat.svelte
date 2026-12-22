@@ -120,7 +120,7 @@
   </p>
 {/if}
 
-<section class="conversation" bind:this={chat.convoEl} onscroll={onConvoScroll}>
+<section class="conversation edge-scroll" bind:this={chat.convoEl} onscroll={onConvoScroll}>
   {#if viewing && viewedConvo}
     {#if viewedConvo.setup}
       <ChatLine
@@ -307,13 +307,14 @@
     flex: 1;
     overflow-y: auto;
     /* Horizontal padding is load-bearing, not decoration. This pane scrolls, so its vertical
-       scrollbar eats ~15px off the *content* box (width 790 → clientWidth 775). With `padding: … 0`
+       scrollbar eats ~15px off the *content* box (width 790 → clientWidth 775). With no side padding
        every right-anchored child — the `.usage` token line, the source-evaluation score column,
        both `margin-left: auto` — ended exactly ON that boundary and rendered underneath the bar:
        "0 tokens · local" read as "0 tokens · loca". Keep a gutter wider than any scrollbar.
        `scrollbar-gutter: stable` reserves the space even when no bar is showing, so a turn that
        grows past the fold no longer shifts the whole column left by 15px as it appears. */
-    padding: var(--space-2) var(--space-3);
+    padding-block: var(--space-2);
+    --edge-pad: var(--space-3);
     scrollbar-gutter: stable;
   }
   /* The first-run state: one centered, mark-led layout (V2); the start screen draws its own. */

@@ -189,7 +189,7 @@
         {sourceJump}
       />
     {:else}
-      <section class="libmain" bind:this={listEl} use:keepPlace={listKey}>
+      <section class="libmain edge-scroll" bind:this={listEl} use:keepPlace={listKey}>
         {#if showSummary && summaryScope !== null}
           <Summary
             folderId={summaryScope.folder}

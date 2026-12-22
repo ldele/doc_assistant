@@ -267,3 +267,11 @@
   color: var(--danger);
   border-color: var(--danger);
 }
+
+/* A scrolling area that reaches the window's edges, so the wheel works beside its column too. Its
+   content stays in the column: the sides it takes back from <main> (`--page-side`, App.svelte) it
+   gives again as padding. `--edge-pad` is a gutter of its own, when it needs one. */
+.edge-scroll {
+  margin-inline: calc(-1 * var(--page-side, 0px));
+  padding-inline: calc(var(--page-side, 0px) + var(--edge-pad, 0px));
+}

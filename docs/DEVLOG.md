@@ -48,6 +48,25 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-22 (6) — Six fixes from the walk through the interface
+
+**What changed:** six points the user raised while trying the branch. *Hover text:* the next button's
+text waits 250 ms (it had no wait) and the last one has faded out by then; both fades take 100 ms,
+none under reduced motion. *Scrolling:* the wheel works over the page's sides. `main` takes the whole
+width and gives its sides as `--page-side` (`lib/shell/column.ts`); the chat, the Library list and the
+document page reach across them (`.edge-scroll`). *Tabs:* Chat, Library and Graph sit in the middle
+of the top bar. *Settings:* *AI programs* is *MCP*. *Chat list:* a title is cut after a word, and the
+hover text says it whole. *Modes:* one line says what the chosen mode does.
+
+**Why:** at 2,400 px wide, about 320 px on each side of a page did not scroll. The app never said what
+*Critical reading* does differently.
+
+**Rejected:** passing the wheel on from the sides by script: it loses the system's smooth scrolling.
+Fading the text across from one button to the next: it slides over what the reader is aiming at.
+
+**Opens:** the rest of the walk's feedback: text size and zoom, contrast of controls, what *healthy*
+means, a plain answer when the library has little on a question.
+
 ## 2026-12-22 (5) — Fourteen small interface gaps closed
 
 **What changed:** fourteen of the 20 gaps in the interface's rules. A wide table or code block in an

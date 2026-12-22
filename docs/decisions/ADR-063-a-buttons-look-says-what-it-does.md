@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (Amended: a source opens beside the answer on a wide window; Added: the press, and closing without a fade; 2026-11-06: As built: ROADMAP 110 piece (d), one dialog frame, no literal colours, the shared stylesheet; piece (c), hover text on every button and the 50 other titles sorted; piece (b), the roles across the app, the five confirms and two more; piece (a), the fill pair, the tooltip and the checks, with the counts corrected; accepted as proposed: all eight choices; revised while proposed: choices 6 to 8 and three checks that fail, from the user's words of 2026-11-06; 2026-11-05: proposed, the two select bars built to it) · class: append-only -->
+<!-- status: active · updated: 2026-12-22 (As built, choice 6: the next button's text waits and fades); 2026-12-20 (Amended: a source opens beside the answer on a wide window; Added: the press, and closing without a fade; 2026-11-06: As built: ROADMAP 110 piece (d), one dialog frame, no literal colours, the shared stylesheet; piece (c), hover text on every button and the 50 other titles sorted; piece (b), the roles across the app, the five confirms and two more; piece (a), the fill pair, the tooltip and the checks, with the counts corrected; accepted as proposed: all eight choices; revised while proposed: choices 6 to 8 and three checks that fail, from the user's words of 2026-11-06; 2026-11-05: proposed, the two select bars built to it) · class: append-only -->
 
 # ADR-063 — A button's look says what it does: four action roles, and a delete always asks first
 
@@ -247,7 +247,9 @@ stylesheet and the colours. Piece (a) is built:
   it only when a navigation key (Tab, an arrow, Home, End) moved the focus, so a click or a
   dialog's scripted focus does not pop it up; the first Esc dismisses the tooltip alone (it is
   the top layer, as in the WAI-ARIA pattern) and the next reaches the dialog underneath; touch
-  shows nothing, and pressing the button hides it.
+  shows nothing, and pressing the button hides it. Since 2026-12-22 a text waits 500 ms, or 250 ms
+  when one has just shown (it had no wait), and the last one has faded out before the next
+  appears; the fades take 100 ms, none under reduced motion.
 - **Every native `title` on a button moved onto it: 73, not 26.** About 30 texts only repeated
   their label (*Back*, *Zoom in*, *Settings*, *More*, *Dismiss*) and were rewritten to finish
   "this will …". Three icon-only buttons had the `title` as their only name, so they gained an

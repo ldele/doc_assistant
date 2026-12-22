@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -248,7 +248,7 @@ helper) + `apps/desktop/src/lib/shell/tooltip.ts` (the tooltip) + `apps/desktop/
 
 **Canonical:** the tabs `Chat` · `Library` · `Graph`; `document page`; on the Graph tab, `concept
 panel` (a concept's side, ADR-053) and `concept index` (its sidebar rail); the views `Manage
-keywords` (U-001) · `Taxonomy` · `Settings`; the frame, `top bar` · `sidebar` · `status bar`
+keywords` (U-001) · `Taxonomy` · `Settings` (its page `MCP`); the frame, `top bar` · `sidebar` · `status bar`
 **Definition:** A *screen* is a place you go: a tab, the document page, or a view that covers what
 is under it and has parts of its own. A *dialog* asks one thing and closes, and is called by its
 heading (*Re-run ingestion*, *Edit metadata*). Each screen has one folder under
@@ -256,7 +256,8 @@ heading (*Re-run ingestion*, *Edit metadata*). Each screen has one folder under
 the frame is `src/shell/` (ADR-064). *Settings* is a window over the app that moves and resizes,
 with nine *pages* in its rail (`lib/settings/sections.ts`). A dialog lives with the screen whose thing it acts on,
 whichever screen has the door, so a file is found by the name on the screen.
-**Forbidden:** `concept view` (the concept panel; ROADMAP 111's name for it), `browser` / `Library
+**Forbidden:** `concept view` (the concept panel; ROADMAP 111's name for it), `AI programs` (the
+*MCP* page, renamed 2026-12-22), `browser` / `Library
 browser` (the document page), `Sources panel` (the Manage files list), `drawer` / `tab` (Settings
 and its pages; a tab is `Chat`, `Library` or `Graph`)
 **Authoritative in:** `docs/decisions/ADR-064-the-frontends-folders-follow-the-screens.md` +

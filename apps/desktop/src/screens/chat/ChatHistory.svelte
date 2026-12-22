@@ -69,6 +69,19 @@
     onArchiveMany: (sessionIds: string[], archived: boolean) => void
   } = $props()
 
+  // The chat whose title did not fit its row, read as the pointer or the focus arrives: only that
+  // row's hover text repeats the title.
+  let cutChat = $state<string | null>(null)
+  function noteCut(e: Event): void {
+    const row = e.currentTarget as HTMLElement
+    const title = row.querySelector('.title')
+    cutChat = title && title.scrollHeight > title.clientHeight + 1 ? (row.dataset.chat ?? null) : null
+  }
+  function rowHint(c: ConversationSummary): string {
+    const does = isActive(c.session_id) ? 'The chat you are in' : 'Open this chat (Ctrl-click or Shift-click starts selecting)'
+    return cutChat === c.session_id ? `“${c.title}”. ${does}` : does
+  }
+
   // Inline rename: "Rename" in the ⋯ menu turns the row's title into an editable input.
   let editingId = $state<string | null>(null)
   let editValue = $state('')
@@ -479,8 +492,11 @@
         onmousedown={noTextSelect}
         onclick={(e) =>
           isSelectClick(e) ? startSelectFrom(c.session_id, e.shiftKey) : onSelect(c.session_id)}
+        onpointerenter={noteCut}
+        onfocus={noteCut}
         type="button"
-        use:tooltip={isActive(c.session_id) ? 'The chat you are in' : 'Open this chat (Ctrl-click or Shift-click starts selecting)'}
+        data-chat={c.session_id}
+        use:tooltip={rowHint(c)}
       >
         <span class="title">{c.title}</span>
         <span class="rowmeta">
@@ -976,11 +992,15 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* One line, cut after a word rather than inside one; the row's hover text says it whole. */
   .title {
     font-size: 0.85rem;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .rowmeta {
     font-size: 0.7rem;

@@ -48,6 +48,20 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-22 (4) — The interface's rules have a file
+
+**What changed:** `docs/ui-conventions.md` lists the rules the interface follows: where each lives in
+the code, what checks it, and whether the app follows it yet. It is gitignored, listed in
+`docs/local-only.md`, and named in `apps/desktop/CLAUDE.md`, so it is read before a screen changes.
+
+**Why:** the rules were spread over ADR-063, the glossary, `ui-rules.test.ts` and past feedback, and
+nothing said which departures were on purpose. Item 16 of the interface review touches every screen.
+
+**Rejected:** tracking it: it cites a private ledger of rules shared with other projects. What a
+reader needs is already public in ADR-063 and the glossary.
+
+**Opens:** 20 rules the app does not fully follow, each a `gap` row with its place in the code.
+
 ## 2026-12-22 (3) — The status bar says what is loaded and where text goes
 
 **What changed:** *6,850 chunks · ollama/llama3.1:8b · bge-base* is now *28 documents · llama3.1 on

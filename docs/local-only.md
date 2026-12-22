@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 · class: living -->
+<!-- status: active · updated: 2026-12-22 · class: living -->
 
 # Local-only working docs
 
@@ -22,6 +22,7 @@ trade-offs (including this one — dangling links) are recorded in
 | `docs/plans/PLAN_<date>_*.md` | Dated planning docs for a work track (folder since ADR-051; the folder's README is tracked). |
 | `docs/reviews/REVIEW_<date>_*.md` | Internal review reports (folder since ADR-051; the folder's README is tracked). |
 | `docs/ui-checklist.md` | The per-feature UI review gate (its queue moved into `docs/ROADMAP.md` on 2026-09-10). |
+| `docs/ui-conventions.md` | The rules the interface follows, each with its place in the code, its check and whether the app follows it yet. What a reader needs is public: [ADR-063](decisions/ADR-063-a-buttons-look-says-what-it-does.md), `GLOSSARY.md` and `apps/desktop/src/ui-rules.test.ts`. |
 | `docs/archive/local/` | Closed PLAN_/REVIEW_ docs and rotated narrative from `.claude/CONTEXT.md` / `RIGOR_TODO.md` — archived, still local-only. |
 | `docs/archive/local/REVIEW_2026-09-07_crossover-daily-learn.md` | Archived 2026-11-02. A cross-project review (Daily Learn ↔ doc_assistant) whose §3 feeds ROADMAP rows 52–54. |
 | `scripts/conventions.toml` | cpc's settings: budgets, gate options, keypoint checklists. Read only by cpc, gitignored since 2026-12-18 ([ADR-073](decisions/ADR-073-ignored-files-live-in-ignored-folders.md)); earlier versions remain in the history. |

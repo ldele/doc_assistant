@@ -272,6 +272,8 @@ so the half of D6 that is easiest to get wrong is unit-tested rather than only e
 overflow count and its tooltip now count **units**, not raw keywords — otherwise a tile holding
 `llm`+`llms` would claim one more chip than it renders, and the family collapse would not actually
 free the tile's chip budget.
+*Amended 2026-12-21 (interface review item 12):* a tile has one line of keywords and no `+N`; it shows
+the units that fit whole, the active ones still first.
 
 Svelte 5 note: the `{@const}` binding the tile's units has to sit as the immediate child of
 `{#each}` (it is a block-scoped declaration), not inside the `<span class="kws">` where it reads

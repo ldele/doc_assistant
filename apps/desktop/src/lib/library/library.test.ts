@@ -9,6 +9,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  tileFormat,
   blockPreview,
   metaLine,
   collectionLabel,
@@ -505,4 +506,10 @@ test('metaLine puts one spaced dot between the parts it has, and none around a m
   assert.equal(metaLine(['pdf', null, '15 pages', undefined, false, '']), 'pdf · 15 pages')
   assert.equal(metaLine(['pdf']), 'pdf')
   assert.equal(metaLine([]), '')
+})
+
+test('a tile names the file type only when it is not PDF (interface review item 12)', () => {
+  assert.equal(tileFormat({ format: 'pdf' }), '')
+  assert.equal(tileFormat({ format: 'PDF' }), '')
+  assert.equal(tileFormat({ format: 'epub' }), 'epub')
 })

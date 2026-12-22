@@ -13,7 +13,7 @@
   import { tick, untrack } from 'svelte'
   import { gridStep, listWindow, scrollToShow } from '../../lib/library/virtual'
   import type { LibraryDocument } from '../../lib/core/types'
-  import { authorLabel, docLabel, metaLine, orderedUnits } from '../../lib/library/library'
+  import { authorLabel, docLabel, metaLine, orderedUnits, tileFormat } from '../../lib/library/library'
   import { openDeleteDocument, openEditMetadata, revealDoc } from '../../lib/library/documents.svelte'
   import { openManageFoldersForDoc } from '../../lib/library/folders.svelte'
   import Icon from '../../shell/Icon.svelte'
@@ -29,6 +29,7 @@
     selectMode = false,
     selectedIds = [],
     returnedId = null,
+    showAdded = false,
     scroller = null,
     onPick,
     onOpenDocument,
@@ -47,6 +48,8 @@
     keywordsOf?: (d: LibraryDocument) => string[]
     /** The document just read: its tile is marked for a moment. */
     returnedId?: string | null
+    /** Whether tiles say when each document was added: the list is sorted by it. */
+    showAdded?: boolean
     /** The element that scrolls the list, whose position says which tiles to draw. */
     scroller?: HTMLElement | null
     /** A click that selects: `shift` asks for the range from the last pick (`selection.ts`). */
@@ -54,7 +57,8 @@
     onOpenDocument: (id: string) => void
   } = $props()
 
-  const CHIP_CAP = 6 // chips shown before "+N" — enough to fill the reserved two-line keyword row
+  // Keywords drawn on a tile: more than one line holds. The line clips after the last that fits whole.
+  const CHIP_CAP = 6
 
   // --- What is drawn: the slice near the view, measured from what was drawn last.
   let outer = $state<HTMLElement | null>(null)
@@ -138,15 +142,8 @@
     return Number.isNaN(t.getTime()) ? null : t.toLocaleDateString()
   }
 
-  // The byline: authors and the *publication* year (distinct from the ingestion date below).
-  function byline(d: LibraryDocument): string {
-    const a = authorLabel(d)
-    const y = d.year != null ? String(d.year) : ''
-    return a && y ? `${a} · ${y}` : a || y
-  }
-
   // A tile's chips, as display units with the selected ones floated to the front so the reason a
-  // doc is here stays visible even past the "+N" cap. Both halves must speak *units*: a family
+  // doc is here stays visible on the one line of keywords. Both halves must speak *units*: a family
   // selection holds the canonical while the raw keywords hold the member forms, so matching on raw
   // keywords highlighted nothing (D6). Ordering lives in `library.ts` so it is testable.
   function tileUnits(d: LibraryDocument): string[] {
@@ -251,6 +248,7 @@
       <div class="tile" class:menuopen={openMenuFor === d.id}>
         <button
           class="tilebody"
+          class:selmode={selectMode}
           class:selected={isSel}
           class:returned={returnedId === d.id}
           data-doc={d.id}
@@ -262,38 +260,31 @@
           aria-label={docLabel(d)}
           aria-pressed={selectMode ? isSel : undefined}
         >
-          <span class="tilehead">
-            {#if selectMode}
-              <span class="selbox" class:on={isSel} aria-hidden="true">
-                {#if isSel}<Icon name="check" size={11} />{/if}
-              </span>
-            {/if}
-            <span class="docmark"><Icon name="file-text" size={16} /></span>
-            <span class="fmt">{d.format}</span>
+          <!-- The title leads (interface review item 12, docs/wireframes/library-tile.md): what the
+               list and the document page say (pages, passages) is not repeated here. -->
+          <span class="name">{d.title ?? d.filename}</span>
+          <!-- Reserved even when empty, so every tile is one height. -->
+          <span class="byrow">
+            {#if tileFormat(d)}<span class="fmt">{tileFormat(d)}</span>{/if}
+            {#if authorLabel(d)}<span class="byline">{authorLabel(d)}</span>{/if}
+            {#if d.year != null}<span class="year">{authorLabel(d) ? `· ${d.year}` : d.year}</span>{/if}
             {#if d.customized}<span class="editmark" title="Edited metadata"></span>{/if}
           </span>
-          <span class="name">{d.title ?? d.filename}</span>
-          <!-- Byline reserved even when empty so every tile aligns the rows below it. -->
-          <span class="byline">{byline(d)}</span>
-          <span class="meta">
-            {#if d.page_count != null}<span>{d.page_count} pages</span>{/if}
-            {#if d.chunk_count != null}<span>{d.chunk_count.toLocaleString('en-US')} passages</span>{/if}
-            {#if addedShort(d.added_at)}<span>Added {addedShort(d.added_at)}</span>{/if}
-          </span>
-          <!-- Keyword row: always reserves two lines (below), so tiles are a uniform height even
-               with no keywords. Unkeyed each — a doc's raw array may repeat a string, and the
-               `+N` count is over *units*, so collapsing a family frees the tile's chip budget
-               instead of spending it on duplicate forms of one concept (PR-2.6). -->
+          {#if showAdded}
+            <span class="added">{addedShort(d.added_at) ? `Added ${addedShort(d.added_at)}` : ''}</span>
+          {/if}
+          <!-- One line: a keyword that does not fit whole wraps out of sight. Unkeyed each, since a
+               doc's raw array may repeat a string; a family is one unit (PR-2.6). -->
           <span class="kws">
             {#each units.slice(0, CHIP_CAP) as k}
               <span class="kw" class:active={activeKeywords.includes(k)}>{k}</span>
             {/each}
-            {#if units.length > CHIP_CAP}
-              <span class="kw more" title={units.slice(CHIP_CAP).join(', ')}
-                >+{units.length - CHIP_CAP}</span
-              >
-            {/if}
           </span>
+          {#if selectMode}
+            <span class="selbox tilesel" class:on={isSel} aria-hidden="true">
+              {#if isSel}<Icon name="check" size={11} />{/if}
+            </span>
+          {/if}
         </button>
         {#if !selectMode}
           <button
@@ -410,8 +401,8 @@
     gap: 0.35rem;
     width: 100%;
     min-width: 0;
-    /* Every row below is a reserved fixed height (title 2 lines, byline 1, meta 1, keywords 2),
-       so all tiles are a uniform height regardless of how much metadata each doc has. */
+    /* Every line below is reserved (title 3, byline 1, date 1 when sorted by it, keywords 1), so
+       all tiles are one height, whatever a document has: `virtual.ts` counts on it. */
     border: 1px solid var(--border);
     border-radius: 10px;
     background: var(--surface);
@@ -465,6 +456,15 @@
     background: var(--accent);
     border-color: var(--accent);
   }
+  /* In the corner the ⋯ has outside select mode, so nothing in the tile moves. */
+  .tilesel {
+    position: absolute;
+    right: 0.65rem;
+    bottom: 0.6rem;
+  }
+  .tilebody.selmode .kws {
+    padding-right: 1.5rem;
+  }
   .rowsel {
     position: absolute;
     left: 0.55rem;
@@ -474,15 +474,6 @@
   .rowbody.selmode {
     padding-left: 2.1rem;
   }
-  .tilehead {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-  .docmark {
-    color: var(--accent);
-    display: inline-flex;
-  }
   .fmt {
     font-size: 0.64rem;
     font-weight: 600;
@@ -491,7 +482,8 @@
     color: var(--fg-2);
     border: 1px solid var(--border);
     border-radius: 5px;
-    padding: 0.06rem 0.32rem;
+    padding: 0.12rem 0.32rem;
+    line-height: 1.2;
     background: var(--surface-2);
     flex: none;
   }
@@ -513,40 +505,50 @@
     line-height: 1.35;
     overflow-wrap: anywhere;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    /* Reserve two lines so single- and double-line titles align what follows. */
-    min-height: 2.7em;
+    /* Reserve three lines so shorter titles align what follows. */
+    min-height: 4.05em;
   }
-  /* Byline (author · publication year) — reserved even when empty so the rows below always align. */
-  .byline {
+  /* Author · publication year, after the file type when it is not PDF, before the edited dot. A
+     long author is cut short, never the year. A set height: the file type's box is taller than
+     the text, and a taller tile would throw off the drawn slice. */
+  .byrow {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 1.1rem;
     font-size: 0.72rem;
     color: var(--fg-2);
-    min-height: 1.2em;
+  }
+  .byrow .editmark {
+    margin-left: auto;
+  }
+  .year {
+    flex: none;
+  }
+  .byline {
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .meta {
+  .added {
     font-size: 0.68rem;
     color: var(--fg-2);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.15rem 0.45rem;
-    min-height: 1.1em;
+    min-height: 1.5em;
   }
-  /* Keyword row — always reserves exactly two lines and clips beyond, so a doc with few (or no)
-     keywords is the same height as one with many. */
+  /* Exactly one line of keywords, reserved even when a document has none; the rest wrap below
+     the edge and are not seen. */
   .kws {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
-    min-height: 2.5em;
-    max-height: 2.5em;
-    overflow: hidden;
     align-content: flex-start;
+    gap: 0.25rem;
+    height: 1.15rem;
+    overflow: hidden;
   }
   /* Grey, so the title is what the eye finds first (interface review item 8, 2026-12-21): the
      lavender tags out-drew the titles and read 3.9:1 in the light theme. --fg-2 on --surface-2 is
@@ -561,9 +563,6 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-  .kw.more {
-    flex: none;
   }
   /* The active keyword filter — surfaced first + filled so the reason a doc is listed is obvious. */
   .kw.active {
@@ -592,8 +591,9 @@
     color: var(--fg-2);
     cursor: pointer;
   }
+  /* The bottom corner, over the keywords: the top one would cover the title. */
   .tileact {
-    top: 6px;
+    bottom: 6px;
     right: 6px;
   }
   .tileact:hover,

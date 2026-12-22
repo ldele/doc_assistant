@@ -282,6 +282,7 @@
               onPick={(id, shift) => pickDocument(visibleDocs.map((d) => d.id), id, shift)}
               onOpenDocument={openFromList}
               {returnedId}
+              showAdded={libPrefs.sort === 'added-desc'}
             />
           {/if}
         {/if}

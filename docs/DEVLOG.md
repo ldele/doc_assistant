@@ -48,6 +48,33 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-21 (7) — A document tile leads with its title
+
+**What changed:** a Library tile holds the title (three lines), author and year, and one line of
+keywords. The file type shows only when it is not PDF (`tileFormat`), the date added only when the
+Library is sorted by it. Pages, passages and the date stay in the list view and on the document
+page. The ⋯ button and the tick box moved to the bottom corner, off the title. A long author is cut
+short, never the year. Drawn first: `docs/wireframes/library-tile.md`, accepted without markup.
+
+**Why:** interface review 2026-12-20, item 12. Measured on the 28 public papers at 1400 × 900, title
+sort:
+
+| | Before | After |
+|---|---|---|
+| Tile height | 202 px | 129 px (152 px sorted by date) |
+| Whole tiles on screen | 15 | 25 (20 sorted by date) |
+| Uncut titles among them | 5 | 22 (19 sorted by date) |
+| Uncut titles, whole library | 11 of 28 | 25 of 28 |
+
+Every tile must stay one height, since the list draws only the rows near the view (item 7). The
+file type's box made its tile 1.7 px taller, so the author line has a set height. At 10,000
+documents the drawn part follows the scroll and the arrow keys.
+
+**Rejected:** a `+N` count of the hidden keywords (it was itself cut off on many tiles, and takes a
+keyword's room: owner's call); the page count after the year (it cuts more author names).
+
+**Opens:** nothing. The rest of ROADMAP 105 is untouched.
+
 ## 2026-12-21 (6) — The start screen shows one thing
 
 **What changed:** while setup is unfinished, the chat pane shows the setup card alone, with a line

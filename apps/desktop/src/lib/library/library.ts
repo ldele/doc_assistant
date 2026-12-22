@@ -163,6 +163,11 @@ export function authorLabel(d: LibraryDocument): string {
   return `${names[0]} et al.`
 }
 
+/** The file type a tile names, or '' for PDF: nearly every document is one, so it says nothing. */
+export function tileFormat(d: Pick<LibraryDocument, 'format'>): string {
+  return d.format.toLowerCase() === 'pdf' ? '' : d.format
+}
+
 // Library sort order — a client-side sort over the already-filtered collection. Directions match
 // the useful default per key (dates newest-first, names A→Z).
 export type LibrarySort = 'title-az' | 'author-az' | 'pub-desc' | 'added-desc'

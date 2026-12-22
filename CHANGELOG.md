@@ -23,6 +23,11 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **A document tile leads with its title.** Titles get three lines, with the author and year under
+  them and one line of keywords, so more tiles fit on a screen and far fewer titles are cut short.
+  The file type shows only when it is not PDF, and the date added only when you sort by it. Pages,
+  passages and the date stay in the list view and on the document's page. A tile's ⋯ menu and its
+  tick box are now in the bottom corner.
 - **The start screen shows one thing at a time.** Until setup is finished, a new chat shows only
   the setup card, and you can still ask below it. Afterwards the question comes first: the mode
   and *Search in* sit on one line just above the question box, until the first question. Both fit

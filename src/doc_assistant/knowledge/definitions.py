@@ -179,25 +179,37 @@ def sentence_spans(text: str) -> list[str]:
 
 
 def body_chunks(rows: list[tuple[str, str]]) -> list[tuple[str, str]]:
-    """One document's ``(chunk_key, text)`` in reading order, with the bibliography cut off.
+    """One document's ``(chunk_key, text)`` in reading order, its reference list left out.
 
     A reference list is full of titles that mention a concept ("Efficient … re-ranking for large
-    web datasets") and would pass for its first mention. The cut is the keyword layer's own
-    (``keywords.strip_reference_section``: a whole-line References heading past the document's
-    early part), applied to the joined text and mapped back onto the chunks, so a chunk that
-    straddles the heading keeps its prefix — still a substring of the chunk.
+    web datasets") and would pass for its first mention. Each text is a substring of its chunk, and
+    a chunk comes back twice when the list sits in the middle of it (:func:`body_pieces`).
     """
-    from doc_assistant.knowledge.keywords import strip_reference_section
+    return [(rows[i][0], rows[i][1][start:end]) for i, start, end in body_pieces(rows)]
 
-    full = "\n".join(text for _, text in rows)
-    keep = len(strip_reference_section(full))
-    out: list[tuple[str, str]] = []
-    position = 0
-    for chunk_key, text in rows:
-        if position >= keep:
-            break
-        out.append((chunk_key, text[: keep - position]))
-        position += len(text) + 1
+
+def body_pieces(rows: list[tuple[str, str]]) -> list[tuple[int, int, int]]:
+    """``(row, start, end)``: the parts of one document's chunks that are its own text.
+
+    The cut is the keyword layer's (``reference_section.body_spans``), read on the joined text and
+    mapped back onto the chunks. What follows the list, an appendix or the methods, is kept.
+    """
+    from doc_assistant.knowledge.reference_section import body_spans
+
+    spans = body_spans("\n".join(text for _, text in rows))
+    out: list[tuple[int, int, int]] = []
+    position = at = 0
+    for i, (_, text) in enumerate(rows):
+        end = position + len(text)
+        while at < len(spans) and spans[at][1] <= position:
+            at += 1
+        for start, stop in spans[at:]:
+            if start >= end:
+                break
+            piece = (i, max(start - position, 0), min(stop, end) - position)
+            if piece[1] < piece[2]:
+                out.append(piece)
+        position = end + 1
     return out
 
 

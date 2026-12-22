@@ -33,6 +33,10 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Fixed
 
+- **Appendices and methods printed after the references are read for definitions and spellings.**
+  The knowledge layer stopped at the References heading and never saw what came after it. It now
+  skips the reference list alone. **On updating:** a search for a definition uses this at once; spellings follow at
+  the next *Rebuild* of the graph.
 - **A web page or text file saved in an older encoding keeps its accents.** Files not in UTF-8 lost
   every accented letter, dash and curly quote without a word, and UTF-16 files came out unreadable.
   **On updating:** web pages and Markdown, text and RTF files are listed as *changed* once, and

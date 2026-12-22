@@ -113,6 +113,25 @@ def test_every_candidate_is_a_verbatim_substring_of_its_chunk():
         assert h.text in by_key[h.chunk_key]
 
 
+def test_a_definition_in_an_appendix_after_the_reference_list_is_found():
+    """KI-59: only the list is cut. A chunk that holds the list and text on both sides of it is
+    read in two pieces, each a substring of it."""
+    from doc_assistant.knowledge.definitions import body_pieces
+
+    body = "We measured recall on every query in the set. " * 20
+    entries = "".join(
+        f"- Smith, J. ({y}). A drift metric is a title. Neuron 1.\n\n" for y in (2017, 2018, 2019)
+    )
+    appendix = "## A Metrics\n\nA drift metric is a measure of change over time.\n"
+    straddling = f"{body}\n\n## References\n\n{entries}{appendix}"
+    rows = [("d:p0", body), ("d:p1", straddling), ("d:p2", "It is reported per week.")]
+    pieces = body_pieces(rows)
+    assert [i for i, _, _ in pieces] == [0, 1, 1, 2]
+    assert all("Smith" not in rows[i][1][a:b] for i, a, b in pieces)
+    hits = find_passages([("dm", "drift metric")], [(k, "d", t) for k, t in rows])["dm"]
+    assert [h.text for h in hits] == ["A drift metric is a measure of change over time."]
+
+
 def test_the_defining_sentence_ranks_first_and_is_strong():
     hits = find_passages([("kd", "knowledge distillation")], CHUNKS)["kd"]
     top = hits[0]

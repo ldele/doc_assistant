@@ -622,21 +622,23 @@ def _line_place(text: str, start: int) -> str:
     return "elsewhere"
 
 
-def _sentence_starts(body: str) -> tuple[list[int], list[int]]:
+def _sentence_starts(text: str, pieces: list[Span]) -> tuple[list[int], list[int]]:
     """Where each body sentence of a chunk starts and ends (``definitions.sentence_spans``, the
-    sentences every reader reads), as two sorted lists for a bisect."""
+    sentences every reader reads), as two sorted lists for a bisect. ``pieces`` are the parts of
+    the chunk that are body text, in order."""
     from doc_assistant.knowledge.definitions import sentence_spans
 
     starts: list[int] = []
     ends: list[int] = []
-    cursor = 0
-    for span in sentence_spans(body):
-        at = body.find(span, cursor)
-        if at < 0:
-            continue
-        starts.append(at)
-        ends.append(at + len(span))
-        cursor = at + len(span)
+    for start, end in pieces:
+        cursor = start
+        for span in sentence_spans(text[start:end]):
+            at = text.find(span, cursor, end)
+            if at < 0:
+                continue
+            starts.append(at)
+            ends.append(at + len(span))
+            cursor = at + len(span)
     return starts, ends
 
 
@@ -655,16 +657,16 @@ def where_it_occurs(
     """Every place ``label`` occurs as the keyword extractor read it, most mentions first. Pure.
 
     For a label no body sentence uses, it says where the string comes from. ``prose`` and
-    ``figures`` are ``(chunk_key, document_id, text)`` parents. A prose mention past the
-    bibliography cut (``definitions.body_chunks``, the cut every reader shares) is in the
-    references; before it, a mention inside a body sentence is one written another way, and
+    ``figures`` are ``(chunk_key, document_id, text)`` parents. A prose mention outside
+    the document's own text (``definitions.body_pieces``, the cut every reader shares) is in the
+    references; inside it, a mention inside a body sentence is one written another way, and
     otherwise its line says whether it is a table row, a heading, or a line that is not a
     sentence. A figure mention is one in the figure's own text — its caption or the model's
     description — never in the copy of the citing passage its parent carries.
     """
     import bisect
 
-    from doc_assistant.knowledge.definitions import body_chunks
+    from doc_assistant.knowledge.definitions import body_pieces
 
     pattern = _keyword_pattern(label)
     if pattern is None:
@@ -692,17 +694,18 @@ def where_it_occurs(
         by_document[document_id].append((_parent_index(chunk_key), chunk_key, text))
     for document_id in sorted(by_document):
         rows = sorted(by_document[document_id])
-        kept = {key: len(body) for key, body in body_chunks([(k, t) for _, k, t in rows])}
-        for _, chunk_key, text in rows:
+        kept: dict[int, list[Span]] = defaultdict(list)
+        for row, start, end in body_pieces([(k, t) for _, k, t in rows]):
+            kept[row].append((start, end))
+        for row, (_, chunk_key, text) in enumerate(rows):
             low = text.casefold()
-            body_end = kept.get(chunk_key, 0)
             sentences: tuple[list[int], list[int]] | None = None
             for m in pattern.finditer(low):
-                if m.start() >= body_end:
+                if not any(start <= m.start() < end for start, end in kept[row]):
                     place = "references"
                 else:
                     if sentences is None:
-                        sentences = _sentence_starts(text[:body_end])
+                        sentences = _sentence_starts(text, kept[row])
                     starts, ends = sentences
                     i = bisect.bisect_right(starts, m.start()) - 1
                     inside = i >= 0 and m.start() < ends[i]

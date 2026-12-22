@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 · class: living -->
+<!-- status: active · updated: 2026-12-22 · class: living -->
 
 # KNOWN ISSUES
 
@@ -440,39 +440,27 @@ form and what changed about it are not. Release checklist §4 row 97 asks for bo
 the notice. Found by the 0.7.0 pre-launch check (2026-10-26). **Fix (not built):** carry the changed
 forms in `GraphStaleness` and list them after the concept ("<concept>: added *<form>* (broad)").
 
-## KI-59 — the bibliography cut drops everything after the References heading: about a quarter of what it removes is appendices, methods and late-emitted sections — OPEN (found 2026-10-01 while measuring body-only presence)
+## KI-59 — the bibliography cut dropped everything after the References heading, and presence still counts a reference list — PARTLY FIXED 2026-12-22 (found 2026-10-01 while measuring body-only presence)
 
-**What happens.** `keywords.strip_reference_section` (`src/doc_assistant/knowledge/keywords.py:511-534`)
-returns the text before the first whole-line References or Bibliography heading past the document's
-halfway mark. Everything after that heading goes, not only the reference entries. Three readers use
-it: the keyword extractor (`keywords.py:980`) and, through `definitions._body_chunks`
-(`knowledge/definitions.py:180-200`), the definition and usage-example scan and the written-form vote
-(`knowledge/written_forms.py:76`).
+**Fixed: the text after the list.** `keywords.strip_reference_section` returned the text before the
+References heading, so appendices, methods and sections the extractor emitted late went with the
+list. Keywords, definition candidates, usage examples and written forms never saw them: 23% of what
+the cut removed on a private library (`tests/eval/baselines/prose_parents_2026-10-09.md` §5). It
+also missed every list whose heading sits before the halfway mark, which is where a long appendix
+puts it. `knowledge/reference_section.py` now says which spans are the list and its back matter, and
+all three readers keep the rest. Before and after:
+`tests/eval/baselines/reference_cut_2026-12-22.md`.
 
-**Measured 2026-10-09 on prose passages of a private library**
-(`tests/eval/baselines/prose_parents_2026-10-09.md` §5 holds the table). The cut removes 16% of the
-text, and 23% of what it removes sits in sections that are not back matter: appendices,
-supplementary material, methods placed after the references, and in a few two-column PDFs a section
-the extractor emitted after the reference heading (a conclusion, for one). The split is a classification of each
-later heading by its words, read through by hand; it errs both ways. Body text that follows the list
-with no heading of its own is not counted. A first measurement (2026-10-01) also counted figure
-chunks and read higher (KI-62).
+**Open: presence.** Presence reads the whole text, reference lists included, so some
+concept–document pairs rest on a cited title alone. The owner decided on 2026-10-01 that such a
+mention is not presence. That is the second half of ROADMAP row 95.
 
-**What it costs today.** Keywords, definition candidates, usage examples and written forms never see
-that text. A term defined in an appendix has no candidate from it.
+**Limits of the cut.** A list with no heading, or one read as a table, stays in the text. An appendix
+of sample output (translations, prompts) now counts towards a document's keywords.
 
-**Why it surfaced.** Presence reads the whole text, reference lists included, so some
-concept–document pairs exist only past the cut. Moving presence to body text with this cut would
-drop the pairs that are mentions in a content section along with those in reference lists.
-
-**Fix shape (not built).** Remove the reference section, not the tail: end the cut at the next
-heading that is not itself a reference or back-matter heading. Every reader's output moves, so the
-fix carries a before/after for the per-document keywords, the definition candidates and the written
-forms.
-
-**Do not undo:** the cut itself. Without it a bibliography's surnames dominate the keywords
-(the function's docstring, `keywords.py:516-521`), and reference titles pass for first mentions of
-a concept (`definitions.py:183-185`).
+**Do not undo:** the cut itself. Without it a bibliography's surnames dominate the keywords, and
+reference titles pass for first mentions of a concept. And keep the entry runs cut from later
+sections: a page read out of order leaves part of a list under the heading of the section before it.
 
 ## KI-58 — CI on `main` goes red and nobody sees it: three times now, the last for five days and seven pushes including a release — OPEN (filed 2026-09-10; the session-start check is wired, the shape is not closed)
 

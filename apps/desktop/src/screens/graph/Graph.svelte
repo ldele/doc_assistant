@@ -193,7 +193,7 @@
         Choose which concepts belong on it in <strong>Manage keywords</strong>, then rebuild.
       </p>
       <!-- The view has one name on every door that opens it (GLOSSARY U-001). -->
-      <button class="btn btn-primary" onclick={onCurateVocabulary} type="button" use:tooltip={'Choose which concepts go on the graph'}>Manage keywords</button>
+      <button class="btn btn-primary" onclick={onCurateVocabulary} type="button" use:tooltip={'Choose which concepts go on the graph'}>Manage keywords…</button>
       <button class="btn" onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph again from your keywords as they are now'}>
         {rebuilding ? 'Rebuilding…' : 'Rebuild'}
       </button>
@@ -245,7 +245,7 @@
           type="button"
           use:tooltip={'Mark forms, rename or add concepts'}
         >
-          <Icon name="pencil" size={13} /> Manage keywords
+          <Icon name="pencil" size={13} /> Manage keywords…
         </button>
       </div>
     </div>
@@ -358,11 +358,5 @@
     border: 2px solid var(--border);
     border-top-color: var(--accent);
     border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
   }
 </style>

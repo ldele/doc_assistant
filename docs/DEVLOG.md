@@ -48,6 +48,26 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-22 (5) — Fourteen small interface gaps closed
+
+**What changed:** fourteen of the 20 gaps in the interface's rules. A wide table or code block in an
+answer scrolls in its own box (it made the whole chat scroll sideways). `public/boot.js` puts the
+chosen theme on the start screen. Doors to a window that asks end in "…"; the app menu has three
+groups; *Export transcript* and *Rebuild* are greyed with a reason, not hidden; the waiting files'
+*Clear* is *Don't add*; the retrieval comparison names its number relevance. `--font-mono` and
+`--radius-sm` exist, `--shadow-side` is gone, the light warning colour is amber (above 5.3:1 on
+every ground), and three more animations have a still version.
+
+**Why:** the user asked for these before item 16, which touches every screen. The new test that every
+used token exists found six more that did not (`--line`, `--bg-2`, `--warn`, ...): two search boxes in
+*Manage keywords* had no outline and three buttons no hover shade.
+
+**Rejected:** an inline script for the theme: the window's CSP admits only the app's own files, and
+loosening it for one line is a poor trade.
+
+**Opens:** six gaps: text sizes (item 16), the window's place and last view (item 17), and three that
+are the user's to choose: dialog widths, one shared menu, a menu named after the app.
+
 ## 2026-12-22 (4) — The interface's rules have a file
 
 **What changed:** `docs/ui-conventions.md` lists the rules the interface follows: where each lives in

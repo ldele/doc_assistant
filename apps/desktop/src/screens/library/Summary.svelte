@@ -419,7 +419,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    font-size: 1.6rem;
+    font-size: var(--text-display);
     font-weight: 600;
     line-height: 1.1;
   }

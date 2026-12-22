@@ -175,7 +175,7 @@
                     <Icon name="book-open" size={13} /> Show on page
                   </button>
                   <button class="btn" type="button" disabled={busy} onclick={() => (editing = row)} use:tooltip={'Choose where this run’s spaces go yourself'}>
-                    Edit spacing
+                    Edit spacing…
                   </button>
                   {#if group.closed}
                     <button

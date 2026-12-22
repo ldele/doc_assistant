@@ -59,7 +59,7 @@
           <span class="eff">top_k {col.eff.top_k} · multi-query {col.eff.use_multi_query ? 'on' : 'off'}</span>
         </header>
         {#if col.sources.length === 0}
-          <p class="empty">No sources.</p>
+          <p class="empty">These settings found no passage for the question.</p>
         {:else}
           {#each col.sources as s (s.identity)}
             {@const b = badge(s, col.side as 'a' | 'b')}
@@ -68,7 +68,7 @@
                 <span class="cite">{s.citation}</span>
                 <span class="badge {b.kind}">{b.label}</span>
               </div>
-              <div class="srcmeta">score {s.score.toFixed(3)}</div>
+              <div class="srcmeta">relevance {s.score.toFixed(2)}</div>
               <p class="excerpt">{s.excerpt}</p>
             </div>
           {/each}
@@ -78,6 +78,8 @@
   </div>
 
   <p class="foot">
+    Relevance is how well a passage matches your question (reranker score, 0–1), not a judgement of
+    the source.
     Indicative on one query, <strong>not a verdict</strong>. Only <code>top_k</code> /
     <code>multi-query</code> change retrieval; the eval harness is the only path to a new default.
   </p>

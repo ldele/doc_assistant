@@ -80,24 +80,23 @@
           >
             <Icon name="plus" size={15} /> Add documents…
           </button>
+          <button
+            class="appmenuitem"
+            role="menuitem"
+            disabled={shell.mode !== 'chat' || exportDisabled}
+            onclick={() => { shell.appMenuOpen = false; onExport() }}
+            type="button"
+            use:tooltip={shell.mode !== 'chat' ? 'Open a chat to export it' : exportDisabled ? 'Nothing to export yet' : 'Save this conversation to a file'}
+          >
+            <Icon name="download" size={15} /> Export transcript
+          </button>
+          <div class="appmenusep"></div>
           <button class="appmenuitem" role="menuitem" onclick={() => { shell.appMenuOpen = false; shell.showSettings = true }} type="button" use:tooltip={'Set up providers, documents and the app'}>
             <Icon name="settings" size={15} /> Settings
           </button>
           <button class="appmenuitem" role="menuitem" onclick={() => { shell.appMenuOpen = false; shell.showShortcuts = true }} type="button" use:tooltip={'List the keys that work in the app'}>
             <Icon name="keyboard" size={15} /> Keyboard shortcuts
           </button>
-          {#if shell.mode === 'chat'}
-            <button
-              class="appmenuitem"
-              role="menuitem"
-              disabled={exportDisabled}
-              onclick={() => { shell.appMenuOpen = false; onExport() }}
-              type="button"
-              use:tooltip={exportDisabled ? 'Nothing to export yet' : 'Save this conversation to a file'}
-            >
-              <Icon name="download" size={15} /> Export transcript
-            </button>
-          {/if}
           <div class="appmenusep"></div>
           <button class="appmenuitem" role="menuitem" onclick={() => { shell.appMenuOpen = false; shell.showAbout = true }} type="button" use:tooltip={'Show the version and what the app is'}>
             <Icon name="info" size={15} /> About Provenote

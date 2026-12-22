@@ -38,7 +38,7 @@
     align-items: center;
     gap: 0.4rem;
     margin-left: auto;
-    font-size: var(--text-xs);
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .pending.failed .what {
@@ -46,6 +46,6 @@
   }
   .small {
     padding: 0.05rem 0.45rem;
-    font-size: var(--text-xs);
+    font-size: var(--text-meta);
   }
 </style>

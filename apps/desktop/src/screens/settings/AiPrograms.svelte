@@ -248,6 +248,6 @@
     margin: 0 0 0.5rem;
     padding-left: 1.1rem;
     font-size: 0.8rem;
-    font-family: var(--font-mono, monospace);
+    font-family: var(--font-mono);
   }
 </style>

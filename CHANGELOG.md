@@ -23,6 +23,13 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **A second round of small fixes.** A wide table or code block in an answer scrolls in its own box,
+  not the whole chat. The window starts in the theme you chose, even when Windows uses the other.
+  A button that opens a window asking for something ends in "…". *Export transcript* and the
+  keyword index's *Rebuild* are greyed with a reason instead of missing. Files waiting to be added
+  have *Don't add* instead of *Clear*. A retrieval comparison says its number is relevance. The
+  search boxes in *Manage keywords* have their outline back, and three more animations hold
+  still when the computer asks for less motion.
 - **The status bar says what is loaded and where your text goes:** *28 documents · llama3.1 on this
   computer*, or the address it is sent to. The chunk count and the search model's name are in
   Settings, under *Storage*.

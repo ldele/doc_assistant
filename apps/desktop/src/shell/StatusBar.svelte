@@ -124,6 +124,7 @@
     background: var(--danger);
   }
   .status-meta {
+    font-variant-numeric: tabular-nums;
     font-size: var(--text-meta);
     color: var(--fg-2);
     white-space: nowrap;

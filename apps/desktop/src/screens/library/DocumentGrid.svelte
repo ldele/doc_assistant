@@ -364,7 +364,7 @@
   <div class="menu-backdrop" onclick={closeMenu} role="presentation"></div>
   <div class="menu" style="left: {menuPos.x}px; top: {menuPos.y}px" role="menu" use:menuKeys={closeMenu}>
     <button class="menuitem" role="menuitem" onclick={menuEdit} type="button" use:tooltip={'Change the title, authors or year shown for this document'}>
-      <Icon name="pencil" size={14} /> Edit metadata
+      <Icon name="pencil" size={14} /> Edit metadata…
     </button>
     <button class="menuitem" role="menuitem" onclick={menuReveal} type="button" use:tooltip={'Show the file in its folder on this computer'}>
       <Icon name="folder" size={14} /> Reveal in file explorer

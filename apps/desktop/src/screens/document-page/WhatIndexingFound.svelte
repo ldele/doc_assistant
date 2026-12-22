@@ -83,7 +83,7 @@
               {#if f?.kind === 'rerun'}
                 <button class="btn" type="button" onclick={() => fix(w)} use:tooltip={'Open Re-run… with this part ticked'}>Re-run…</button>
               {:else if f?.kind === 'metadata'}
-                <button class="btn" type="button" onclick={() => fix(w)} use:tooltip={'Fill in the missing details yourself'}>Edit metadata</button>
+                <button class="btn" type="button" onclick={() => fix(w)} use:tooltip={'Fill in the missing details yourself'}>Edit metadata…</button>
               {/if}
             </li>
           {/each}

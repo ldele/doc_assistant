@@ -164,8 +164,8 @@
     gap: 0.35rem;
     flex: 1;
     min-width: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm, 6px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
     padding: 0.2rem 0.45rem;
     color: var(--fg-2);
   }
@@ -198,7 +198,7 @@
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    color: var(--warn, var(--fg-2));
+    color: var(--fg-2);
   }
   .suggest {
     display: flex;
@@ -208,7 +208,7 @@
     margin-bottom: 0.4rem;
   }
   .suggestbtn {
-    border: 1px solid var(--line);
+    border: 1px solid var(--border);
     border-radius: 999px;
     background: none;
     color: var(--fg);

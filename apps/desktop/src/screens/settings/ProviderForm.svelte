@@ -644,7 +644,7 @@
     flex-wrap: wrap;
   }
   code {
-    font-family: ui-monospace, monospace;
+    font-family: var(--font-mono);
     font-size: 0.74rem;
     background: var(--bg);
     border: 1px solid var(--border);

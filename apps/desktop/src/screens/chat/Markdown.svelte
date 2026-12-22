@@ -298,7 +298,32 @@
     padding: 0.1em 0.3em;
     border-radius: 4px;
     font-size: 0.9em;
-    font-family: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', Menlo, Consolas, monospace;
+    font-family: var(--font-mono);
+  }
+  /* A wide block scrolls in its own box, so the chat never scrolls sideways (WCAG 2.2 SC 1.4.10). */
+  .md :global(pre) {
+    margin: 0.6em 0;
+    padding: 0.5em 0.7em;
+    overflow-x: auto;
+    border-radius: 6px;
+    background: var(--surface-2);
+  }
+  .md :global(pre code) {
+    padding: 0;
+    background: none;
+  }
+  .md :global(table) {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    margin: 0.6em 0;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+  .md :global(th),
+  .md :global(td) {
+    padding: 0.25em 0.7em;
+    border: 1px solid var(--border);
   }
   .md :global(h1),
   .md :global(h2),

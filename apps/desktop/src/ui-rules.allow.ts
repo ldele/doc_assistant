@@ -43,7 +43,7 @@ export const BUTTONS_WITHOUT_HOVER_TEXT: Record<string, Allowed> = {}
 
 /** Check 3: literal colours (hex, rgb(), hsl(), a named colour) in a component's styles.
  *  49 in 20 files on 2026-11-06, 36 in 18 after piece (b); piece (d) moved the rest onto tokens in
- *  app.css the same day (`--scrim`, `--paper`, `--shadow-side`, and the fallbacks of tokens that
+ *  app.css the same day (`--scrim`, `--paper`, and the fallbacks of tokens that
  *  already existed), so the list is empty. A component that needs a colour the tokens lack adds a
  *  token, in both themes. */
 export const LITERAL_COLOURS: Record<string, Allowed> = {}

@@ -129,11 +129,9 @@
       </div>
       <div class="set-control">
         <span class:degraded={index.degraded}>{index.label}</span>
-        {#if index.rebuildable}
-          <button class="btn" type="button" onclick={rebuildIndex} disabled={reindexing || busy} use:tooltip={'Build the keyword index again from the indexed text; no file is read again'}>
-            {reindexing ? 'Rebuilding…' : 'Rebuild'}
-          </button>
-        {/if}
+        <button class="btn" type="button" onclick={rebuildIndex} disabled={!index.rebuildable || reindexing || busy} use:tooltip={index.rebuildable ? 'Build the keyword index again from the indexed text; no file is read again' : 'Nothing to index yet: add documents first'}>
+          {reindexing ? 'Rebuilding…' : 'Rebuild'}
+        </button>
       </div>
     </div>
   </div>

@@ -1405,8 +1405,8 @@
         {previewNames(accept.pending).join(' · ')}
         {#if remainderLabel(accept.pending)}<em>{remainderLabel(accept.pending)}</em>{/if}
       </span>
-      <button class="stagedreview" onclick={() => (reviewingAdd = true)} type="button" use:tooltip={'Go through these files one by one before anything is added'}>Review</button>
-      <button class="stagedclear" onclick={clearPending} type="button" use:tooltip={'Forget these files: nothing was added, and the files themselves are not touched'}>Clear</button>
+      <button class="stagedreview" onclick={() => (reviewingAdd = true)} type="button" use:tooltip={'Go through these files one by one before anything is added'}>Review…</button>
+      <button class="stagedclear" onclick={clearPending} type="button" use:tooltip={'Forget these files: nothing was added, and the files themselves are not touched'}>Don’t add</button>
     </div>
   {/if}
 

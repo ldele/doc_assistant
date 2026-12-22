@@ -97,7 +97,7 @@
   {:else if mode === 'library'}
     <nav class="list" aria-label="Library navigation">
       {#if documents.length === 0}
-        <p class="empty">No documents indexed yet.</p>
+        <p class="empty">Your folders and file types appear here once you add documents.</p>
       {:else}
         <button
           class="treerow"
@@ -388,7 +388,7 @@
       z-index: 20;
       transform: translateX(-100%);
       transition: transform 0.2s ease;
-      box-shadow: var(--shadow-side);
+      box-shadow: var(--shadow-2);
     }
     .sidebar.open {
       transform: translateX(0);

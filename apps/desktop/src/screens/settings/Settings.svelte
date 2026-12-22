@@ -601,6 +601,12 @@
   .pane :global(.set-found) {
     animation: found 1.6s ease-out;
   }
+  /* Less motion: lit for the same time, then off, with no fade (the end removes the class). */
+  @media (prefers-reduced-motion: reduce) {
+    .pane :global(.set-found) {
+      animation-timing-function: steps(1);
+    }
+  }
   @keyframes found {
     from {
       background: color-mix(in srgb, var(--accent) 28%, transparent);

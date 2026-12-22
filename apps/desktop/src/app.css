@@ -31,7 +31,7 @@
   --danger-fill-fg: #ffffff;
   --accent-wordmark: #5946d6;
   --danger: #c0392b;
-  --warn-fg: #8a5300;
+  --warn-fg: #805807;
   --warn-bg: #fbeecb;
   /* A highlight under text: a weak claim, the cited passage in its context (0.8.0 walk, item 6).
      Its own token because --warn-bg is a note's panel, where a faint fill is right. Pinned by
@@ -65,9 +65,6 @@
 
   --shadow-1: 0 1px 2px rgba(30, 28, 24, 0.05), 0 1px 3px rgba(30, 28, 24, 0.04);
   --shadow-2: 0 10px 30px rgba(30, 28, 24, 0.12);
-  /* A side panel's shadow (a drawer, the narrow window's sidebar): the same in both themes, as
-     it was when each panel wrote its own. */
-  --shadow-side: 0 0 24px rgb(0 0 0 / 0.18);
 
   /* The backing of a page image, a crop or a figure: white in both themes, because a scan or a
      figure with a transparent background was drawn for white paper. */
@@ -79,6 +76,8 @@
      visible in the fallback. Local @font-face lives in fonts.css (no CDN). */
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Spectral', 'Iowan Old Style', Georgia, Cambria, 'Times New Roman', serif;
+  /* What is read character by character: code, paths, ids. */
+  --font-mono: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', Menlo, Consolas, monospace;
 
   /* Layout rhythm + reading measure (V2 — SPRINT-017). A small, coherent spacing + type scale so
      the shell has one vocabulary instead of ad-hoc rem values; --measure caps prose line length on
@@ -95,6 +94,7 @@
   --text-title: 1.25rem;
   --text-display: 1.6rem;
   --measure: 68ch;
+  --radius-sm: 6px;
 
   /* Concept-graph structural strokes (PR-G2a). Derived from --fg via color-mix so they track BOTH
      themes from one declaration — no per-theme restatement needed (var() is late-bound at use). */
@@ -189,7 +189,7 @@
   --danger-fill-fg: #ffffff;
   --accent-wordmark: #5946d6;
   --danger: #c0392b;
-  --warn-fg: #8a5300;
+  --warn-fg: #805807;
   --warn-bg: #fbeecb;
   --mark-bg: #fbeecb;
   --warn-border: #e6c987;

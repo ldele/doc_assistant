@@ -73,13 +73,13 @@
     background: none;
     border: none;
     padding: 0.1rem 0.25rem;
-    border-radius: var(--radius-sm, 4px);
+    border-radius: var(--radius-sm);
     color: var(--fg-2);
     font-size: var(--text-meta);
     cursor: pointer;
   }
   .ingest-btn:hover {
-    background: var(--bg-2);
+    background: var(--surface-2);
     color: var(--fg);
   }
   .ingest-label {
@@ -138,10 +138,10 @@
     padding: 0.15rem;
     color: var(--fg-2);
     cursor: pointer;
-    border-radius: var(--radius-sm, 4px);
+    border-radius: var(--radius-sm);
   }
   .ingest-x:hover {
-    background: var(--bg-2);
+    background: var(--surface-2);
     color: var(--fg);
   }
 </style>

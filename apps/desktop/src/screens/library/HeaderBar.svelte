@@ -177,7 +177,7 @@
       use:tooltip={unavailableReason() ?? 'Choose files or a folder to add to your library'}
       type="button"
     >
-      <Icon name="plus" size={14} /> Add documents
+      <Icon name="plus" size={14} /> Add documents…
     </button>
   {/if}
 </div>

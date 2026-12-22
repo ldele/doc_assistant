@@ -8,8 +8,10 @@
 // Plus a sixth, for the press: app.css draws every button held down, so no component draws its own.
 // Plus three with no allow-list: a `<button>` never carries the native `title` (the tooltip replaces
 // it, WCAG 2.2 SC 1.4.13), an icon-only one has an `aria-label`, and every one is styled, so none
-// shows the browser's own grey box (interface review item 9). Reads the source tree as text;
-// it imports nothing from the app.
+// shows the browser's own grey box (interface review item 9). Last, four from the conventions pass of
+// 2026-12-22: tokens are defined and used, a control that opens a dialog ends in "…", movement has
+// a still version, and wide content in an answer scrolls in its own box. Reads the source tree as
+// text; it imports nothing from the app.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -471,4 +473,57 @@ test('every <button> is styled: a role, or a class of its own with a background 
     '<style>.back { padding: 0 } .pick button { border: none }</style>',
   ].join('\n')
   assert.deepEqual(unstyledButtons(sample, '.btn { border: 1px solid }'), [1, 4])
+})
+
+const appCss = readFileSync(join(SRC, 'app.css'), 'utf-8')
+const sharedCss = readFileSync(join(SRC, 'shared.css'), 'utf-8')
+
+test('every token a style uses is defined, and every token app.css defines is used', () => {
+  const all = [appCss, sharedCss, ...source.values()].join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
+  const defined = new Set([...appCss.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((m) => m[1]))
+  // A component may set its own (`--w`, inline, in its style or by setProperty); anything else comes from app.css.
+  const local = new Set([...all.matchAll(/(--[a-z0-9-]+)(?::|=|', )/g)].map((m) => m[1]))
+  const used = new Set([...all.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))
+  assert.deepEqual([...used].filter((t) => !local.has(t) && t !== '--comm-'), [], 'used, defined nowhere')
+  // The graph's twelve colours are picked by number (`--comm-${n}`).
+  assert.deepEqual([...defined].filter((t) => !used.has(t) && !/^--comm-\d+$/.test(t)), [], 'defined, used nowhere')
+})
+
+/** Dialogs that ask for something before anything happens, by the name on their doors. */
+const ASKING = ['Add documents', 'Edit metadata', 'Edit spacing', 'Manage keywords', 'Filter by keyword']
+
+/** The words a reader sees on each `<button>`: its text, and the strings of its expressions. */
+function labelsOf(text: string): { line: number; label: string }[] {
+  const markup = markupOf(text)
+  const out: { line: number; label: string }[] = []
+  for (const m of markup.matchAll(/<button\b/g)) {
+    const open = tagEnd(markup, m.index + 1)
+    const inner = markup.slice(open + 1, markup.indexOf('</button>', open)).replace(/<[^>]*>/g, ' ')
+    const line = markup.slice(0, m.index).split('\n').length
+    const strings = [...inner.matchAll(/'([^']*)'/g)].map((s) => s[1])
+    for (const label of [inner.replace(/\{[^}]*\}/g, ' '), ...strings]) out.push({ line, label: label.replace(/\s+/g, ' ').trim() })
+  }
+  return out
+}
+
+test('a button that opens a dialog which asks for something ends in "…"', () => {
+  const bad = [...source].flatMap(([f, text]) =>
+    labelsOf(text)
+      .filter((l) => ASKING.includes(l.label))
+      .map((l) => `${f}:${l.line} ${l.label}`),
+  )
+  assert.deepEqual(bad, [])
+  assert.deepEqual(labelsOf('<button onclick={() => go()}><Icon name="x" /> Re-run</button>')[0], { line: 1, label: 'Re-run' })
+})
+
+test('an animation has a still version for a reader who asked for less motion', () => {
+  const still = /@media \(prefers-reduced-motion: reduce\)/
+  const bad = [...source].filter(([, text]) => /^\s*animation:/m.test(styleOf(text)) && !still.test(styleOf(text)))
+  assert.deepEqual(bad.map(([f]) => f), [])
+  assert.match(sharedCss, still)
+})
+
+test('a wide table or code block in an answer scrolls in its own box', () => {
+  const md = styleOf(source.get('screens/chat/Markdown.svelte') ?? '')
+  for (const tag of ['pre', 'table']) assert.match(md, new RegExp(`:global\\(${tag}\\) \\{[^}]*overflow-x: auto`))
 })

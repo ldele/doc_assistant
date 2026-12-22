@@ -238,6 +238,11 @@
   .cursor {
     animation: blink 1s steps(2) infinite;
   }
+  @media (prefers-reduced-motion: reduce) {
+    .cursor {
+      animation: none;
+    }
+  }
   .error {
     color: var(--warn-fg);
     display: flex;

@@ -259,7 +259,7 @@
           type="button"
           use:tooltip={'Take this term on as a concept in Manage keywords'}
         >
-          <Icon name="pencil" size={13} /> Manage keywords
+          <Icon name="pencil" size={13} /> Manage keywords…
         </button>
       </div>
     </div>
@@ -286,7 +286,7 @@
           type="button"
           use:tooltip={'Edit this concept in Manage keywords'}
         >
-          <Icon name="pencil" size={13} /> Edit
+          <Icon name="pencil" size={13} /> Edit…
         </button>
         {#if onPlaceConcept}
           <button
@@ -295,7 +295,7 @@
             type="button"
             use:tooltip={'Place this concept in the field taxonomy'}
           >
-            <Icon name="tag" size={13} /> Place
+            <Icon name="tag" size={13} /> Place…
           </button>
         {/if}
       </div>

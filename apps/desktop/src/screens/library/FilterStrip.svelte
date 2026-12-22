@@ -27,7 +27,7 @@
   <div class="strip">
     <button class="trigger" class:on={selected.length > 0} onclick={onOpen} type="button" use:tooltip={selected.length === 0 ? 'Show only the documents with keywords you pick' : 'Change which keywords filter the documents'}>
       <Icon name="tag" size={13} />
-      {selected.length === 0 ? 'Filter by keyword' : `Keywords · ${selected.length}`}
+      {selected.length === 0 ? 'Filter by keyword…' : `Keywords · ${selected.length}`}
     </button>
     {#if selected.length > 0}
       <div class="chips" role="group" aria-label="Selected keyword filters">

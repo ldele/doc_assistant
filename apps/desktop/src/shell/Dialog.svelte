@@ -270,7 +270,7 @@
     overflow: hidden;
     background: var(--bg);
     border-left: 1px solid var(--border);
-    box-shadow: var(--shadow-side);
+    box-shadow: var(--shadow-2);
   }
   .side.scroll {
     overflow-y: auto;

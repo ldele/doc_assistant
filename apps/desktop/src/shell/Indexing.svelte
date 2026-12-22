@@ -506,7 +506,7 @@
     border-top: 1px solid var(--border);
   }
   .mono {
-    font-family: var(--font-mono, ui-monospace, monospace);
+    font-family: var(--font-mono);
   }
   /* Narrow: the status moves under the name, so the reason keeps a readable width. */
   @media (max-width: 640px) {

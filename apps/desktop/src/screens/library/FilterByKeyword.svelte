@@ -316,7 +316,7 @@
     color: var(--fg);
   }
   .rarehint {
-    color: var(--fg-3, var(--fg-2));
+    color: var(--fg-2);
     font-size: 0.7rem;
   }
   .chev {

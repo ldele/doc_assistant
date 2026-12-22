@@ -5,8 +5,7 @@ import './shared.css'
 import App from './App.svelte'
 import { applyTheme, getTheme } from './lib/core/theme'
 
-// Must run before mount() so the theme attribute is set before first paint (no
-// flash-of-wrong-theme on a Dark/Light choice that differs from the OS preference).
+// public/boot.js has set the theme for the start screen already; from here theme.ts owns it.
 applyTheme(getTheme())
 
 const target = document.getElementById('app')

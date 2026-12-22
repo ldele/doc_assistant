@@ -227,7 +227,7 @@
                 {/if}
                 <button class="emptyadd" onclick={openChooser} type="button" use:tooltip={'Choose files or a folder to add to your library'}>
                   <Icon name="plus" size={15} />
-                  Add documents
+                  Add documents…
                 </button>
               {:else}
                 <!-- Honest degradation rather than a dead button: in a browser the accept surface

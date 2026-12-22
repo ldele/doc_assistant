@@ -23,6 +23,10 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **The start screen shows one thing at a time.** Until setup is finished, a new chat shows only
+  the setup card, and you can still ask below it. Afterwards the question comes first: the mode
+  and *Search in* sit on one line just above the question box, until the first question. Both fit
+  in the default window without scrolling.
 - **The keyboard does the common jobs.** The question box is ready to type in at launch. Ctrl+1, 2
   and 3 change tab, Ctrl+N starts a new chat, Alt+Left and Alt+Right go back and forward, and Esc
   leaves a document. In the Library the arrow keys move between documents, and a document's ⋯ menu

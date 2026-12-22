@@ -198,10 +198,20 @@ test('Continue in a new chat is prefilled with the setup of the chat, or the mod
 test('the composer holds the text box and Send only: no mode or folder picker (W1)', () => {
   const here = dirname(fileURLToPath(import.meta.url))
   const chat = readFileSync(join(here, '../../screens/chat/Chat.svelte'), 'utf-8')
-  const footer = chat.slice(chat.indexOf('<footer>'), chat.indexOf('</footer>'))
+  const footer = chat.slice(chat.indexOf('<footer'), chat.indexOf('</footer>'))
   assert.ok(footer.includes('<textarea'), 'the composer has its text box')
   assert.ok(footer.includes('Send'), 'the composer has Send')
-  for (const picker of ['<select', 'FolderTicks', 'ModeChoice', 'StartScreen', 'type="checkbox"', 'type="radio"']) {
+  for (const picker of ['<select', 'FolderTicks', 'ModeChoice', 'StartScreen', 'StartOptions', 'type="checkbox"', 'type="radio"']) {
     assert.ok(!footer.includes(picker), `the composer has no picker (${picker})`)
   }
+})
+
+test('the start options sit on the box only until the first question, and never with setup left (item 11)', () => {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const chat = readFileSync(join(here, '../../screens/chat/Chat.svelte'), 'utf-8')
+  const at = chat.indexOf('<StartOptions')
+  assert.ok(at > 0, 'the options line is drawn')
+  assert.ok(chat.lastIndexOf('{#if startOpen}', at) > chat.lastIndexOf('{/if}', at), 'it is drawn only while startOpen')
+  assert.match(chat, /const startOpen = \$derived\(showStart && !setupLeft && !viewing\)/)
+  assert.match(chat, /const showStart = \$derived\(\s*chat\.turns\.length === 0/)
 })

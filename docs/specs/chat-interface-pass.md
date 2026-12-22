@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 (G4 amended: a cited sentence is plain until pointed at); 2026-12-20 (Stop: what a stopped answer keeps); 2026-11-20 (A8b built: As built added; the spec's two sessions done); 2026-11-20 (A8a built: As built added; A8b to build); 2026-11-20 (accepted by the user as written, open question 1 as recommended; written from the approved wireframe and A8's four-question grill) · class: living -->
+<!-- status: active · updated: 2026-12-21 (interface review item 11: the setup card shows alone, the options sit on the question box); 2026-12-21 (G4 amended: a cited sentence is plain until pointed at); 2026-12-20 (Stop: what a stopped answer keeps); 2026-11-20 (A8b built: As built added; the spec's two sessions done); 2026-11-20 (A8a built: As built added; A8b to build); 2026-11-20 (accepted by the user as written, open question 1 as recommended; written from the approved wireframe and A8's four-question grill) · class: living -->
 
 # Spec — The chat interface pass: how a chat is set up, and what a turn shows (ROADMAP 103, sessions A8a and A8b)
 
@@ -170,8 +170,10 @@ Fixed without a question (stated during the grill, not objected to):
 - No locked setting, prompt or retrieval knob changes. Carrying exchanges uses A5's history
   fitting and nothing else.
 - Claim colours say only what the marker measures (G4).
-- 0 documents: the start screen still shows (folders list empty, *All documents · 0*), and the
-  first question gets today's empty-library answer.
+- 0 documents: the setup card says to add documents, the question box stays open, and the first
+  question gets today's empty-library answer. *Amended 2026-12-21 (interface review item 11, the
+  user's choice): the start screen used to show under the card; the card now shows alone until
+  setup is done, so the window has one next step.*
 - Frontend: strict checks as `apps/desktop/CLAUDE.md` sets (ADR-063, GLOSSARY U-001). Every new
   control is named in `GLOSSARY.md` before use.
 - `structlog` only; `encoding="utf-8"` on file I/O; `uv run --no-sync mypy src`.
@@ -244,8 +246,10 @@ carried. Routes: `GET /api/conversations/scope` (the union for *Search in*),
 `ConversationSummaryPayload.mode_name` and `folders`; `ConversationDetailPayload.setup`. ADR-025
 has its addendum; `feature-conversation-resume.md` and `chat-modes.md` say what A8a superseded.
 
-**Window.** `screens/chat/StartScreen.svelte` (mode chips, *Search in*, the samples, *Make this my
-default*), `FolderTicks.svelte` (*All documents* set apart, the tick rules, the union line),
+**Window.** `screens/chat/StartScreen.svelte` (the heading and the samples),
+`StartOptions.svelte` (mode chips, *Search in*, *Make this my default*, on one line on the question
+box until the first question, outside the composer's `<footer>`; item 11,
+`docs/wireframes/start-screen.md`), `FolderTicks.svelte` (*All documents* set apart, the tick rules, the union line),
 `ModeChoice.svelte` (*Answer as*), `NewChatDefaults.svelte`, `ContinueInANewChat.svelte`,
 `ChatLine.svelte` (the line, *Continue in a new chat…*, continued-from, the folded carried
 exchanges). State in `lib/chat/setup.svelte.ts`, rules in `lib/chat/setup.ts` (tested). The
@@ -286,7 +290,9 @@ assistant's. Corpus-agnostic, so the drawing's "receptor density" became a metho
 - **A7's `PATCH /api/conversations/{id}` with `mode_id`** is a 409 on a chat with turns (G2); on an
   empty chat it still sets the mode.
 - **The start screen shows under the first-run steps** when they are left (it was replaced by them),
-  so the 0-document start screen the hard constraints ask for is there.
+  so the 0-document start screen the hard constraints ask for is there. *Superseded 2026-12-21
+  (interface review item 11): the setup card shows alone while steps are left, with the defaults'
+  notice and a `/mode` reply under it; the hard constraint was amended to match.*
 - **Group by folder** groups by the folders a chat searches (its setup), not by what it cited (its
   labels, which the row's date line shows); a whole-library chat sits under "Whole library".
 - **Working out a pre-A8 chat's setup** skips a rule-answered turn (it records no scope) and a

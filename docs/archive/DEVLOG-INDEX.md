@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-20 · class: living -->
+<!-- status: archived · updated: 2026-12-21 · class: living -->
 
 # DEVLOG archive index
 
@@ -9,6 +9,17 @@ is off; docs_check rule 17 fails while any archived entry is missing here.
 
 ## DEVLOG-archive-012.md
 
+- **2026-12-20** (7) — The search model loads while the question is typed
+- **2026-12-20** (6) — An answer can be stopped, and the question box stays open
+- **2026-12-20** (5) — A turn says what it is doing
+- **2026-12-20** (4) — The Library and the chats keep the reader's place
+- **2026-12-20** (3) — Every press answers at once (ADR-063, note of the day)
+- **2026-12-20** (2) — Eight closed issues move to the archive (ADR-074 point 5)
+- **2026-12-20** — The known issues are public (ADR-074)
+- **2026-12-19** (5) — A text file is read in the encoding it was saved in
+- **2026-12-19** (4) — The backend's modules live in packages (ADR-067)
+- **2026-12-19** (3) — A document's own statements fill its metadata, and check it
+- **2026-12-19** (2) — The engine answers first, and opens the library behind it
 - **2026-12-19** — Settings is a window, not a side drawer
 - **2026-12-18** (4) — cpc re-vendored from the v2.0.0 tag
 - **2026-12-18** (3) — CI runs the jobs a push's paths need, and everything weekly

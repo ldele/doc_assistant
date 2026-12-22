@@ -18,6 +18,7 @@
   import ReadonlyTurn from './ReadonlyTurn.svelte'
   import CompareCard from './CompareCard.svelte'
   import StartScreen from './StartScreen.svelte'
+  import StartOptions from './StartOptions.svelte'
   import ChatLine from './ChatLine.svelte'
   import { autogrow, chat, onConvoScroll } from '../../lib/chat/chat.svelte'
   import { canStop } from '../../lib/chat/turn'
@@ -99,6 +100,11 @@
   // The outstanding first-run steps (ADR-034), shaped by the same tested helper the Settings
   // panel uses so the two surfaces can never disagree about what is left.
   const setupSteps = $derived(outstandingSteps(shell.setup))
+  // Interface review item 11 (docs/wireframes/start-screen.md): while setup is unfinished the
+  // setup card shows alone, so a new chat has one heading and one next step. The question box
+  // stays open; a question asked then uses the New chat defaults.
+  const setupLeft = $derived(shell.status === 'ready' && setupSteps.length > 0)
+  const startOpen = $derived(showStart && !setupLeft && !viewing)
 </script>
 
 {#if openingChat}
@@ -179,7 +185,7 @@
       {/each}
       <div class="resume-divider"><span>continuing below</span></div>
     {/if}
-    {#if shell.status === 'ready' && setupSteps.length > 0}
+    {#if setupLeft}
       <!-- ADR-034: the setup banner replaced a documents-only one. A first-run install needs an
            answer engine *and* documents, and the backend already knows which are missing — so the
            card lists exactly what is left instead of naming only the half it used to check.
@@ -195,22 +201,18 @@
         </ul>
         <button class="btn btn-primary" onclick={() => (shell.showSettings = true)} use:tooltip={'Open Settings at the steps that are left'}>Finish setup…</button>
       </div>
+      {#if showStart}
+        <p class="after-setup muted">You can ask below now; the question uses your New chat defaults.</p>
+        <!-- What the defaults could not keep, and a `/mode` reply, still say so with the start
+             options hidden: a question asked now runs on those defaults. -->
+        {#if startNotice}<p class="after-setup warn">{startNotice}</p>{/if}
+        {#if savedNote}<p class="after-setup muted" role="status">{savedNote}</p>{/if}
+      {/if}
     {/if}
-    {#if showStart}
-      <!-- A8a: the start screen shows at 0 documents too (folders empty, *All documents · 0*),
-           under the first-run steps when they are left; the first question then gets today's
-           empty-library answer. -->
-      <StartScreen
-        {modes}
-        {folders}
-        {libraryCount}
-        bind:modeId={startModeId}
-        bind:choice={startFolders}
-        notice={startNotice}
-        {savedNote}
-        {onUseSample}
-        {onMakeDefault}
-      />
+    {#if startOpen}
+      <!-- A8a: the start screen shows at 0 documents too once setup is done (folders empty,
+           *All documents · 0*); the first question then gets today's empty-library answer. -->
+      <StartScreen modeId={startModeId} {onUseSample} />
     {/if}
     {#each chat.turns as t (t.id)}
       <Turn
@@ -243,7 +245,20 @@
   </p>
 {/if}
 
-<footer>
+{#if startOpen}
+  <StartOptions
+    {modes}
+    {folders}
+    {libraryCount}
+    bind:modeId={startModeId}
+    bind:choice={startFolders}
+    notice={startNotice}
+    {savedNote}
+    {onMakeDefault}
+  />
+{/if}
+
+<footer class:withopts={startOpen}>
   {#if viewing}
     <div class="viewing-bar">
       <button class="btn grow" onclick={onBackToCurrent}
@@ -432,6 +447,19 @@
     gap: var(--space-2);
     padding: var(--space-3) 0;
     border-top: 1px solid var(--border);
+  }
+  /* The start options line above carries the rule, so the two read as one box. */
+  footer.withopts {
+    border-top: none;
+    padding-top: var(--space-2);
+  }
+  .after-setup {
+    text-align: center;
+    font-size: var(--text-sm);
+    margin: var(--space-3) 0 0;
+  }
+  .after-setup.warn {
+    color: var(--warn-fg);
   }
   textarea {
     flex: 1;

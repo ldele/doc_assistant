@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-20 (two labels replaced by the A8 spec, G3 and G4; revision 3 approved by the user in chat; revisions 1 and 2 marked up and replaced the same day) · class: living -->
+<!-- status: active · updated: 2026-12-21 (`[s2]` redrawn in start-screen.md, interface review item 11); 2026-11-20 (two labels replaced by the A8 spec, G3 and G4; revision 3 approved by the user in chat; revisions 1 and 2 marked up and replaced the same day) · class: living -->
 
 # Wireframe: the chat page (A8, ROADMAP row 103)
 
@@ -81,6 +81,10 @@ and G4), and the spec wins where they differ:
 - **Amber** (`[s1-c3]`, `[s10-c2]`) means a claim that cites a passage which ranked low for the
   question. It does not mean "the reviewer did not find it in its source", a check the app does
   not run.
+
+- `[s2]`'s layout was redrawn on 2026-12-21 (interface review item 11,
+  [`start-screen.md`](start-screen.md)): the setup card shows alone while setup is unfinished,
+  and the mode chips and *Search in* sit on one line on the question box until the first question.
 
 ## What this changes in earlier decisions (for the A8 spec to record)
 

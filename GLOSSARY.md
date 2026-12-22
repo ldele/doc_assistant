@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -313,7 +313,7 @@ it. Changing it means *Continue in a new chat*, which leaves the old chat as it 
 chat settings` (the defaults window is not Settings). In prose: an open chat never changes mode
 (G2), so no control offers to change it in place.
 **Authoritative in:** `src/doc_assistant/services/chat_setup.py` + `docs/specs/chat-interface-pass.md` +
-`apps/desktop/src/screens/chat/StartScreen.svelte` + `apps/desktop/src/screens/chat/ChatLine.svelte`
+`apps/desktop/src/screens/chat/StartScreen.svelte` + `apps/desktop/src/screens/chat/StartOptions.svelte` + `apps/desktop/src/screens/chat/ChatLine.svelte`
 
 ## U-008 — what a turn shows besides its answer
 

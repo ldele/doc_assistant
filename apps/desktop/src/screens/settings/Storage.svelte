@@ -105,6 +105,13 @@
         {corpus.documents.toLocaleString('en-US')} documents · {corpus.chunks.toLocaleString('en-US')} chunks
       </div>
     </div>
+    <div class="set-row" data-set="search-model">
+      <div class="set-what">
+        <span class="set-name">Search model</span>
+        <p class="set-hint">Finds the passages for a question. It runs on this computer.</p>
+      </div>
+      <div class="set-control">{settings?.embedding_model}</div>
+    </div>
     <div class="set-row" data-set="disk">
       <div class="set-what"><span class="set-name">Disk space</span></div>
       <div class="set-control">

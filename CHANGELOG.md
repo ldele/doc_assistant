@@ -23,6 +23,9 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **The status bar says what is loaded and where your text goes:** *28 documents · llama3.1 on this
+  computer*, or the address it is sent to. The chunk count and the search model's name are in
+  Settings, under *Storage*.
 - **The Graph tab opens on a graph:** the last concept you looked at, or your best connected one the
   first time. Back also returns to a term you were reading there.
 - **A document's page opens on what it is about.** Title, authors and year, then the abstract when

@@ -93,7 +93,21 @@ def test_health_names_the_stage_and_is_not_a_200_until_the_library_is_open(start
 
         start.may_open.set()
         _until(lambda: client.get("/api/health").status_code == 200)
-        assert client.get("/api/health").json()["chunk_count"] == 7
+        opened = client.get("/api/health").json()
+        assert (opened["document_count"], opened["chunk_count"]) == (2, 7)
+
+
+def test_health_answers_when_the_documents_cannot_be_counted(
+    start: _Start, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unreadable() -> int:
+        raise RuntimeError("no such table: documents")
+
+    monkeypatch.setattr("doc_assistant.library.count_documents", unreadable)
+    start.may_open.set()
+    with TestClient(start.front) as client:
+        _until(lambda: client.get("/api/health").status_code == 200)
+        assert client.get("/api/health").json()["document_count"] is None
 
 
 def test_provider_setup_works_while_the_library_is_opening(start: _Start) -> None:

@@ -779,6 +779,8 @@
   }
   /* Chat row: a container (main button + hover-revealed pin + ⋯). */
   .convrow {
+    /* Holds its hidden `.rowactions`: without it a long list stretched the page past the window. */
+    position: relative;
     display: flex;
     align-items: center;
     border: 1px solid transparent;

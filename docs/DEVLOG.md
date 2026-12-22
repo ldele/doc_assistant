@@ -48,6 +48,28 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-22 (3) — The status bar says what is loaded and where text goes
+
+**What changed:** *6,850 chunks · ollama/llama3.1:8b · bge-base* is now *28 documents · llama3.1 on
+this computer*, or *… · claude-haiku-5-5 · your text goes to api.anthropic.com*. The rule is
+`lib/shell/statusline.ts` (tested); hovering gives the full model name and the sentence Provider &
+model shows. `/api/health` serves the document count and the route. The chunk count stays in
+Settings' *Storage*, beside a new row, *Search model*; Retrieval and About use that name too.
+
+**Why:** interface review 2026-12-20, item 15. The bar answered nothing a person asks. GLOSSARY U-010
+changes with it. The route comes from the engine, per model (ADR-060): an Ollama cloud model answers
+from localhost and leaves the computer. A reviewer pinned by `REVIEWER_PROVIDER` to a cloud model
+receives flagged answers, so it counts too (`providers.answer_route`).
+
+**Also fixed:** the chat list's hidden row buttons stretched the page past the window, so a long
+list gave the whole window a scrollbar (since item 10, 2026-12-21).
+
+**Rejected:** working the place out from the provider's name in the window (wrong for Ollama's cloud
+models); naming a model nobody has set up (the bar says *no model to answer yet*).
+
+**Opens:** Provider & model's *stay on this computer* line does not count a pinned reviewer. Only a
+developer's `.env` can pin one.
+
 ## 2026-12-22 (2) — The Graph tab opens on a graph
 
 **What changed:** the tab opens on the last concept picked, or on the best connected one at a first

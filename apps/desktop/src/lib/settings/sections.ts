@@ -124,6 +124,7 @@ export const SETTING_ENTRIES: readonly SettingEntry[] = [
   { page: 'documents', anchor: 'files', label: 'Manage files', words: 'selective indexing exclude include status changed new missing rescan' },
   { page: 'storage', anchor: 'library', label: 'Open another library', words: 'switch folder data home location path own' },
   { page: 'storage', anchor: 'contents', label: 'Documents and chunks', words: 'corpus count how many' },
+  { page: 'storage', anchor: 'search-model', label: 'Search model', words: 'embedding embeddings vectors bge find passages' },
   { page: 'storage', anchor: 'disk', label: 'Disk space', words: 'storage size gigabytes memory' },
   { page: 'storage', anchor: 'keyword-index', label: 'Keyword index', words: 'rebuild bm25 exact terms search broken' },
   { page: 'spacing', anchor: 'spacing', label: 'Letter-spacing ignore list', words: 'spaced words runs extraction keep remove' },

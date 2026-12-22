@@ -157,6 +157,10 @@ def test_health():
     assert body["status"] == "ok"
     assert body["chunk_count"] == 7
     assert "model" in body and "embedding_model" in body
+    # What the status bar says: how many documents, and where an answer's text goes.
+    assert body["document_count"] is None or body["document_count"] >= 0
+    assert body["text_reach"] in {"this_computer", "local_network", "elsewhere"}
+    assert body["text_sentence"]
     assert body["version"] == __version__  # the About dialog's version, the one preflight checks
 
 

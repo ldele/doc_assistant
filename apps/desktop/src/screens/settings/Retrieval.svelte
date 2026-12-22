@@ -69,7 +69,7 @@
   const REINGEST = 'Needs a re-ingest to change.'
   const locked = $derived<{ name: string; value: string; note: string }[]>([
     { name: 'LLM', value: `${settings.provider} / ${settings.model}`, note: 'Chosen in Provider & model.' },
-    { name: 'Embeddings', value: settings.embedding_model, note: '' },
+    { name: 'Search model', value: settings.embedding_model, note: '' },
     {
       name: 'Candidate pool',
       value: String(settings.candidate_k),

@@ -9,6 +9,7 @@ import {
   addressChangeNote,
   answeringWith,
   clockTime,
+  answersYet,
   engineDown,
   recheckDue,
   keyPrecedenceNote,
@@ -309,6 +310,13 @@ test('engineDown names the engine in use once its probe failed (walk item 12)', 
   assert.equal(engineDown(down), 'Ollama is not answering')
   // A step nobody has done yet is not an engine that stopped answering.
   assert.equal(engineDown(state({ steps: [step({ done: false, offline: false, status: 'Not set' })] })), null)
+})
+
+test('answersYet is false only when nobody has set up a model', () => {
+  assert.equal(answersYet(null), true) // not known yet: the bar does not guess
+  assert.equal(answersYet(state()), true)
+  assert.equal(answersYet(state({ steps: [step({ done: false, offline: true })] })), true)
+  assert.equal(answersYet(state({ steps: [step({ done: false, offline: false })] })), false)
 })
 
 test('recheckDue holds focus probes to one per gap', () => {

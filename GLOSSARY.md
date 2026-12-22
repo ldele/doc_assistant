@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -355,10 +355,12 @@ chunks cut from it)
 **Definition:** A document's passage count is recorded when it is indexed and belongs to the
 document: the indexing window, the Library summary and an answer from the library's records give
 it, and their totals add up across documents. The chunk count is the size of the search index in
-use, which stores more entries than there are passages: the status bar and Settings' *Corpus*
-give it. The two numbers differ for the same library and neither is wrong. A sentence for a person
+use, which stores more entries than there are passages: Settings' *Storage* and *About Provenote*
+give it. The status bar gives neither: it counts documents. The two numbers differ for the same library and neither is wrong. A sentence for a person
 about how much text a document or the library holds says *passages*; *chunks* is for the index
 and for the document page's *Chunks* block, which lists what was stored.
+**Also:** the model that finds passages is the *search model* on every screen (`embedding model` in
+code and docs), apart from the model that answers.
 **Forbidden:** none as a bare word: both words are in use. What is ruled out is the chunk word
 for a document's or the library's passage count (KI-111), and one count shown under both words
 on one screen.

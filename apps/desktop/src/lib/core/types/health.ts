@@ -5,8 +5,16 @@
 
 export interface Health {
   status: string
+  /** Documents in the library; `null` when they could not be counted. */
+  document_count: number | null
   chunk_count: number
   model: string
+  /** Where an answer's text goes: worked out per model, a pinned reviewer included. */
+  text_reach: 'this_computer' | 'local_network' | 'elsewhere'
+  /** The host it goes to; empty when the address could not be read. */
+  text_host: string
+  /** The same as one sentence, the one Provider & model shows. */
+  text_sentence: string
   embedding_model: string
   version: string
 }

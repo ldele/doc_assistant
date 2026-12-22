@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Bottom status bar (ambient, full-width): connection dot + corpus/model info. Thin and quiet so
-  // it never competes with the chat composer sitting just above it.
+  // Bottom status bar (ambient, full-width): connection dot, then the two things a person
+  // wonders about: is my library loaded, and does my text leave this computer (`statusline.ts`).
+  // Thin and quiet so it never competes with the chat composer sitting just above it.
   //
   // Zero props by design — it renders `shell.status` / `shell.health`, which the readiness gate in
   // App.svelte writes. Ambient status, not navigation.
@@ -10,13 +11,15 @@
   // probe asks only servers on this computer; App re-runs it when the window comes to the front.
   import { shell } from '../lib/shell/shell.svelte'
   import { getSetup } from '../lib/core/api'
-  import { engineDown } from '../lib/settings/setup'
+  import { answersYet, engineDown } from '../lib/settings/setup'
   import { openingLine } from '../lib/shell/startup'
+  import { readyLine } from '../lib/shell/statusline'
   import { tooltip } from '../lib/shell/tooltip'
   import IngestChip from './IngestChip.svelte'
   import PendingAddChip from './PendingAddChip.svelte'
 
   const down = $derived(engineDown(shell.setup))
+  const line = $derived(shell.health ? readyLine(shell.health, answersYet(shell.setup)) : null)
   let checking = $state(false)
 
   function openStorage(): void {
@@ -50,10 +53,8 @@
        asked for something that cannot exist on the machine showing it. Each line below is
        actionable by the person reading it, and none of them claims the wait is over: the gate
        keeps polling through every one of these states. -->
-  {#if shell.status === 'ready' && shell.health}
-    <span class="status-meta">
-      {shell.health.chunk_count.toLocaleString('en-US')} chunks · {shell.health.model} · {shell.health.embedding_model}
-    </span>
+  {#if shell.status === 'ready' && line}
+    <span class="status-meta" title={line.detail}>{line.text}</span>
     {#if down}
       <span class="status-meta err">{down}</span>
       <button class="btn check" onclick={checkNow} disabled={checking} type="button" use:tooltip={'Ask the engine again whether it answers'}>

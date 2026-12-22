@@ -43,7 +43,7 @@
       {#if version}<div><dt>Version</dt><dd>{version}</dd></div>{/if}
       <div><dt>Corpus</dt><dd>{chunks.toLocaleString('en-US')} chunks</dd></div>
       {#if model}<div><dt>Answer model</dt><dd>{model}</dd></div>{/if}
-      {#if embedding}<div><dt>Embeddings</dt><dd>{embedding}</dd></div>{/if}
+      {#if embedding}<div><dt>Search model</dt><dd>{embedding}</dd></div>{/if}
     </dl>
   {/if}
 

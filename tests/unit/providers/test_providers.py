@@ -13,7 +13,14 @@ import structlog
 
 from doc_assistant import app_settings, config
 from doc_assistant.providers import credentials, llm, providers
-from doc_assistant.providers.providers import PRESETS, describe, host_of, reach_of, route_of
+from doc_assistant.providers.providers import (
+    PRESETS,
+    answer_route,
+    describe,
+    host_of,
+    reach_of,
+    route_of,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -310,3 +317,23 @@ def test_the_review_is_listed_as_sent_only_when_the_reviewer_follows(
     assert any("review" in s for s in providers.sends())
     monkeypatch.setattr(config, "REVIEWER_PROVIDER_PINNED", True)
     assert not any("review" in s for s in providers.sends())
+
+
+def test_a_pinned_cloud_reviewer_makes_a_local_answer_leave(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(config, "REVIEWER_PROVIDER", "anthropic")
+    monkeypatch.setattr(config, "REVIEWER_MODEL", "claude-haiku-5-5")
+    monkeypatch.setattr(config, "REVIEWER_PROVIDER_PINNED", False)
+    assert answer_route("ollama", "llama3.1:8b").reach == "this_computer"
+    monkeypatch.setattr(config, "REVIEWER_PROVIDER_PINNED", True)
+    pinned = answer_route("ollama", "llama3.1:8b")
+    assert (pinned.reach, pinned.host) == ("elsewhere", "api.anthropic.com")
+
+
+def test_a_cloud_answer_says_its_own_host_whatever_the_reviewer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(config, "REVIEWER_PROVIDER", "ollama")
+    monkeypatch.setattr(config, "REVIEWER_PROVIDER_PINNED", True)
+    assert answer_route("anthropic", "claude-haiku-5-5").host == "api.anthropic.com"

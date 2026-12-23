@@ -834,6 +834,7 @@
     const { turn, sid } = run
     try {
       await before
+      const asked = shell.health?.model ?? ''
       if (turn.stopped) return // stopped while it waited: it was never sent
       // The start screen's mode and folders travel with every turn until the chat has a setup;
       // the backend stores them on the first and ignores them after (A8a).
@@ -841,6 +842,7 @@
       for await (const ev of streamChat(text, sid, chat.overrides, run.abort.signal, scopeFolderIds(), modeId)) {
         takeEvent(turn, ev, readStep)
       }
+      noteAnswer(asked, turn)
       // A stream that ends with nothing said used to leave the question alone on screen.
       if (!turn.answer && !turn.result && !turn.error && !turn.stopped) turn.error = EMPTY_TURN
       // `/mode <name>` (G2): on an empty chat it sets the start screen's chip, and the reply
@@ -870,6 +872,17 @@
       void refreshConversations()
       // The first turn stored the chat's setup: read it back for the chat line.
       if (!setup.live && chat.turns.length > 0 && chat.sessionId === sid) void refreshLiveSetup(sid)
+    }
+  }
+
+  // Evidence for the status bar's model dot. A reply no model wrote (a command, *evidence only*) says
+  // nothing about it. After a failure a local server is asked at once.
+  function noteAnswer(model: string, turn: TurnState): void {
+    if (turn.error) {
+      shell.lastAnswer = { model, ok: false }
+      void refreshSetup()
+    } else if ((turn.result?.usage.turn_output ?? 0) > 0) {
+      shell.lastAnswer = { model, ok: true }
     }
   }
 

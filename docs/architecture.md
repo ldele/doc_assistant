@@ -226,7 +226,7 @@ screen takes only `Icon`, `Dialog` and `ConfirmDialog` from `shell/`.
 | What the app shows | Its doors | File (`apps/desktop/src/`) |
 |---|---|---|
 | **Frame** | | `shell/` |
-| Top bar, the window's title bar on Windows (ADR-065) · Sidebar (collapse, resize, the tab's rail) · Status bar, its indexing chip | always | `Topbar.svelte`, `WindowControls.svelte` · `Sidebar.svelte` · `StatusBar.svelte`, `IngestChip.svelte` |
+| Top bar, the window's title bar on Windows (ADR-065) · Sidebar (collapse, resize, the tab's rail) · Status bar, its model menu, its indexing chip | always | `Topbar.svelte`, `WindowControls.svelte` · `Sidebar.svelte` · `StatusBar.svelte`, `ModelMenu.svelte`, `IngestChip.svelte` |
 | *Search chats and documents* | top bar, Ctrl/⌘ K | `GlobalSearch.svelte` |
 | *Keyboard shortcuts* · *About Provenote* | app menu | `KeyboardShortcuts.svelte` · `About.svelte` |
 | Indexing (a run's progress) | the status bar's chip, *View indexing* in Settings | `Indexing.svelte` |

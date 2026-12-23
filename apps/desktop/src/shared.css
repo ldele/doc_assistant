@@ -275,3 +275,37 @@
   margin-inline: calc(-1 * var(--page-side, 0px));
   padding-inline: calc(var(--page-side, 0px) + var(--edge-pad, 0px));
 }
+
+/* The status bar's states (shell/StatusBar.svelte, shell/ModelMenu.svelte): a dot, then a few quiet
+   words. A state nobody has checked is an empty circle, so it is not told by its colour alone. */
+.status-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fg-2);
+}
+.status-dot.ok {
+  background: var(--ok-fg);
+}
+.status-dot.wait {
+  background: var(--warn-fg);
+}
+.status-dot.off,
+.status-dot.down {
+  background: var(--danger);
+}
+.status-dot.unknown {
+  background: none;
+  border: 1.5px solid var(--fg-2);
+}
+.status-meta {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-meta);
+  color: var(--fg-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}

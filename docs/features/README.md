@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 (a section for what the app does with no page); 2026-12-16 (index by page; coverage of the screens table) · class: living · tags: features -->
+<!-- status: active · updated: 2026-12-23 (a section for what the app does with no page); 2026-12-16 (index by page; coverage of the screens table) · class: living · tags: features -->
 
 # Features — index by page
 

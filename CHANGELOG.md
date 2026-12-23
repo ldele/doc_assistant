@@ -25,8 +25,8 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 - **Easier to move around.** The wheel scrolls a page from its sides too, not only over the text.
   *Chat*, *Library* and *Graph* sit in the middle of the top bar. Hover text waits a moment and fades
-  instead of jumping from button to button. A chat's title is cut after a word, and hovering it
-  shows it whole.
+  instead of jumping from button to button. A chat's title is cut between words, and hovering it
+  shows it whole. The group names in Settings are easier to read.
 - **A chat mode says what it does,** in one line under the modes and when you hover one.
 - **Settings › *AI programs* is now *MCP*,** the name other programs use for it.
 - **A second round of small fixes.** A wide table or code block in an answer scrolls in its own box,
@@ -36,9 +36,11 @@ The engineering record is finer-grained than this file: per-change entries live 
   have *Don't add* instead of *Clear*. A retrieval comparison says its number is relevance. The
   search boxes in *Manage keywords* have their outline back, and three more animations hold
   still when the computer asks for less motion.
-- **The status bar says what is loaded and where your text goes:** *28 documents · llama3.1 on this
-  computer*, or the address it is sent to. The chunk count and the search model's name are in
-  Settings, under *Storage*.
+- **The status bar says what is loaded and where your text goes:** *28 documents*, then *llama3.1 on
+  this computer* or the address it is sent to, each with a dot of its own. The model's is green when
+  it answers, red when it does not, and an empty circle when it has not been checked: a cloud
+  provider is not contacted only to be tested. Press it for a small menu with *Check now* and
+  *Provider & model*. The chunk count and the search model's name are in Settings, under *Storage*.
 - **The Graph tab opens on a graph:** the last concept you looked at, or your best connected one the
   first time. Back also returns to a term you were reading there.
 - **A document's page opens on what it is about.** Title, authors and year, then the abstract when

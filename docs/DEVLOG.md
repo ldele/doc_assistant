@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-22 · class: append-only -->
+<!-- status: active · updated: 2026-12-23 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -50,6 +50,27 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-23 (1) — The library and the model each have a state
+
+**What changed:** the status bar has two halves with a dot each. The library's is what the one dot
+was. The model's (`lib/shell/modelstate.ts`) is green on evidence only: a server on this computer
+that answered the check, a question it answered, or a key it accepted. It is red when a check, the
+last question or the key failed, and an empty circle when nobody has asked: a cloud provider is never
+contacted only to be tested. Pressing it opens the model menu (`shell/ModelMenu.svelte`): the state
+in words, where the text goes, who bills, *Check now* for a local server, and *Provider & model*. A
+chat title is cut by measuring its words (`lib/chat/fitTitle.ts`), again when the row's width
+changes. Settings' group names are larger and darker.
+
+**Why:** the owner's walk. With Ollama closed the dot stayed green beside *Ollama is not answering*,
+the group names were hard to read, and titles were still cut inside a word.
+
+**Rejected:** a style-only title cut: the browser breaks at a word, then takes letters from it to fit
+the "…", and reserving that space moves the fault to other titles. A test call to a cloud provider at
+launch: it costs a request and tells it the app is open.
+
+**Opens:** any failed question turns the model red, even when the fault was elsewhere (the search,
+say); the chat gives the reason. Telling them apart needs the engine to send the cause.
 
 ## 2026-12-22 (8) — Two advisories reviewed: pillow and transformers
 

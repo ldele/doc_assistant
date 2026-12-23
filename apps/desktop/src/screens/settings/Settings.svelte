@@ -505,9 +505,9 @@
   }
   .group {
     padding: 0.7rem 0.6rem 0.2rem;
-    font-size: 0.72rem;
+    font-size: var(--text-sm);
     font-weight: 600;
-    color: var(--fg-2);
+    color: color-mix(in srgb, var(--fg) 60%, var(--fg-2));
   }
   .list button {
     flex: none;

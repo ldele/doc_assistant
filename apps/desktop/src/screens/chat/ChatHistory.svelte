@@ -11,6 +11,7 @@
   import type { ConversationSummary, LibraryDocument, LibraryFolder } from '../../lib/core/types'
   import Icon from '../../shell/Icon.svelte'
   import { isSelectClick, pick, selectAllLabel, selectAllOrNone } from '../../lib/shell/selection'
+  import { fitTitle } from '../../lib/chat/fitTitle'
   import { tooltip } from '../../lib/shell/tooltip'
   import { menuKeys } from '../../lib/shell/menu'
   import { listConversations } from '../../lib/core/api'
@@ -75,7 +76,7 @@
   function noteCut(e: Event): void {
     const row = e.currentTarget as HTMLElement
     const title = row.querySelector('.title')
-    cutChat = title && title.scrollHeight > title.clientHeight + 1 ? (row.dataset.chat ?? null) : null
+    cutChat = title?.hasAttribute('data-cut') ? (row.dataset.chat ?? null) : null
   }
   function rowHint(c: ConversationSummary): string {
     const does = isActive(c.session_id) ? 'The chat you are in' : 'Open this chat (Ctrl-click or Shift-click starts selecting)'
@@ -459,6 +460,7 @@
       <button
         class="rowmain pickrow"
         aria-pressed={selected.includes(c.session_id)}
+        aria-label={`${c.title} · ${rowMeta(c)}`}
         onmousedown={noTextSelect}
         onclick={(e) => pickRow(c.session_id, e.shiftKey)}
         type="button"
@@ -468,7 +470,7 @@
           {#if selected.includes(c.session_id)}<Icon name="check" size={12} />{/if}
         </span>
         <span class="pickbody">
-          <span class="title">{c.title}</span>
+          <span class="title" use:fitTitle={c.title}></span>
           <span class="rowmeta">
             <span>{rowMeta(c)}</span>
           </span>
@@ -496,9 +498,10 @@
         onfocus={noteCut}
         type="button"
         data-chat={c.session_id}
+        aria-label={`${c.title} · ${rowMeta(c)}`}
         use:tooltip={rowHint(c)}
       >
-        <span class="title">{c.title}</span>
+        <span class="title" use:fitTitle={c.title}></span>
         <span class="rowmeta">
           {#if c.session_id === liveSessionId}<span class="dot" title="Current chat" aria-hidden="true"></span>{/if}
           <span class="metatext">{rowMeta(c)}</span>
@@ -992,15 +995,15 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* One line, cut after a word rather than inside one; the row's hover text says it whole. */
+  /* One line, cut after a word (lib/chat/fitTitle.ts); the row's hover text says it whole. */
   .title {
     font-size: 0.85rem;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
+    display: block;
+    width: 100%;
+    min-height: 1lh;
+    white-space: nowrap;
     overflow: hidden;
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
   }
   .rowmeta {
     font-size: 0.7rem;

@@ -56,9 +56,16 @@ export function canStop(turn: TurnState | undefined): boolean {
   return turn !== undefined && turn.streaming && turn.step?.phase !== 'checking'
 }
 
-/** What is said under a stopped answer. */
-export function stoppedNote(answer: string): string {
-  return answer.trim() === ''
-    ? 'Stopped before the first word. Nothing was saved.'
-    : 'Stopped before its end. Its claims were not checked.'
+/** What is said under a stopped answer. `billed`: its model is paid for, and may charge for the part
+ *  it wrote. */
+export function stoppedNote(answer: string, billed = false): string {
+  if (answer.trim() === '') return 'Stopped before the first word. Nothing was saved.'
+  const bill = billed ? ' The provider may still bill the part it wrote.' : ''
+  return `Stopped before its end. Its claims were not checked.${bill}`
+}
+
+/** Whether a turn left nothing behind, on screen or in the chat's record: a question that failed, or
+ *  was stopped before its first word. Asked again, it is replaced; any other answer stays. */
+export function leftNothing(turn: TurnState): boolean {
+  return turn.result === null && (turn.error !== null || turn.answer.trim() === '')
 }

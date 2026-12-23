@@ -2,10 +2,10 @@
   // Under an answer the reader stopped: that it is a part, and that nothing checked it.
   import { stoppedNote } from '../../lib/chat/turn'
 
-  let { answer }: { answer: string } = $props()
+  let { answer, billed = false }: { answer: string; billed?: boolean } = $props()
 </script>
 
-<p class="stopped muted">{stoppedNote(answer)}</p>
+<p class="stopped muted">{stoppedNote(answer, billed)}</p>
 
 <style>
   .stopped {

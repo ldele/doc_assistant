@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -324,6 +324,8 @@ question) · `How this answer was made` (the fold under an answer) · `What the 
 (its card: earlier messages, carried exchanges, passages, the window, the mode) · `What it looked
 up` (a records answer's card: the lookup, its arguments, its rows) · `Stop` (the button that ends an
 answer being written) · `stopped answer` (the part written by then, kept and not checked)
+· `queued question` (sent while an answer is written; it goes by itself when that one ends) · `Resend`
+(ask the last question again) · `Edit question` (put it back in the question box)
 **Definition:** A claim's colour says only what its retrieval marker measures (A8b, G4): whether
 the sentence cites a passage and how that passage ranked. It never says the sentence is true or
 that a reviewer checked it, and an uncited sentence stays plain. *How this answer was made* holds

@@ -51,6 +51,26 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-23 (2) — A question sent during an answer is queued
+
+**What changed:** Enter while an answer is written puts the question in a queue above the question box
+(`lib/chat/queue.ts`, `QueuedQuestions.svelte`). It goes by itself, in order, when the answer ends or is
+stopped; each can be edited or removed. After a failed question the queue waits for *Send now*. Under
+the last question stand *Resend* and *Edit question* (`TurnActions.svelte`): one that left nothing
+behind is replaced, a recorded answer stays above the new one. A stopped answer shows its words and its
+note, without its sources, their evaluation and *How this answer was made*; the note says when a paid
+provider may still bill. The page also stays at its end when a stop or the queue changes its height.
+
+**Why:** the owner's walk. The question was kept in the box and never sent, which reads as a fault, and
+what stood under a stopped answer described an answer that was never finished.
+
+**Rejected:** sending the queue on after a failure: with the model closed, every question in it would
+fail in turn. Removing a recorded stopped answer when it is asked again: it would come back when the
+chat is reopened, because the record and the chat's memory keep it.
+
+**Opens:** going back to an earlier question and dropping what follows needs the engine to take a turn
+back, from the chat's memory and from its records.
+
 ## 2026-12-23 (1) — The library and the model each have a state
 
 **What changed:** the status bar has two halves with a dot each. The library's is what the one dot

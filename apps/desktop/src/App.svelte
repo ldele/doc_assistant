@@ -29,7 +29,7 @@
   import { GRAPH_TAB_ENABLED } from './lib/core/features'
   import { recheckDue } from './lib/settings/setup'
   import { passagesFor } from './lib/chat/claims'
-  import { canStop, newTurn, stopTurn, takeEvent, type TurnState } from './lib/chat/turn'
+  import { canStop, leftNothing, newTurn, stopTurn, takeEvent, type TurnState } from './lib/chat/turn'
   import Chat from './screens/chat/Chat.svelte'
   import Settings from './screens/settings/Settings.svelte'
   import SourcePanel from './screens/chat/SourcePanel.svelte'
@@ -155,6 +155,7 @@
     chat,
     freshSessionId,
     nextTurnId,
+    autogrow,
     resetComposer,
     resetTurnIds,
     setPinned,
@@ -173,6 +174,7 @@
   import { createOpener, type Opening } from './lib/chat/opener'
   import { readStep } from './lib/chat/steps'
   import { sendsNow } from './lib/chat/waiting'
+  import { goesNow, queued } from './lib/chat/queue'
   import { chatKey, forgetPlace } from './lib/shell/places'
   import { tooltip } from './lib/shell/tooltip'
   import { keyAction, takesText } from './lib/shell/keys'
@@ -801,7 +803,9 @@
     const text = chat.input.trim()
     if (!text) return
     if (chat.sending) {
-      chat.held = true
+      chat.queue.push(queued(text))
+      chat.input = ''
+      resetComposer()
       return
     }
     // The engine cannot take it yet: keep it, say so, and send it when it can (the effect below).
@@ -810,17 +814,63 @@
       return
     }
     chat.waiting = false
-    opener.cancel() // a past chat arriving now would take the new question off the screen
     chat.input = ''
     resetComposer()
-    setPinned(true) // sending jumps the reader to their own new turn
+    askNow(text)
+  }
+
+  // The reader's own press: it jumps to the new turn, and the next question can be written.
+  function askNow(text: string): void {
+    opener.cancel() // a past chat arriving now would take the new question off the screen
+    setPinned(true)
+    ask(text)
+    chat.taEl?.focus()
+  }
+
+  function ask(text: string): void {
+    chat.paused = false
     chat.sending = true
     pressedAt = performance.now()
     const turn = chat.turns[chat.turns.push(newTurn(nextTurnId(), text)) - 1]
     const run: Run = { turn, sid: chat.sessionId, abort: new AbortController(), ended: Promise.resolve() }
     run.ended = answer(run, text, running?.ended ?? Promise.resolve())
     running = run
-    chat.taEl?.focus() // the next question can be written meanwhile
+  }
+
+  // The first queued question goes once nothing is in its way. Nobody pressed anything, so the page
+  // does not jump and the keyboard stays where it is.
+  $effect(() => {
+    const next = goesNow(chat.queue, { status: shell.status, sending: chat.sending, paused: chat.paused })
+    if (next) untrack(() => ask(unqueue(next.id)))
+  })
+
+  function unqueue(id: number): string {
+    const text = chat.queue.find((q) => q.id === id)?.text ?? ''
+    chat.queue = chat.queue.filter((q) => q.id !== id)
+    return text
+  }
+
+  async function toBox(text: string): Promise<void> {
+    chat.input = text
+    await tick()
+    autogrow()
+    chat.taEl?.focus()
+  }
+
+  // The live chat's last question, again. One that left nothing behind is replaced; an answer that
+  // was recorded stays, because the chat's memory and its record hold it.
+  function takeBack(turn: TurnState): string {
+    if (leftNothing(turn)) chat.turns = chat.turns.filter((t) => t.id !== turn.id)
+    return turn.question
+  }
+  function resend(turn: TurnState): void {
+    if (chat.sending || !firstPress()) return
+    const text = takeBack(turn)
+    if (shell.status === 'ready') askNow(text)
+    else {
+      chat.paused = false
+      chat.queue.unshift(queued(text)) // it goes when the engine answers again
+    }
   }
 
   // A question sent before the library was open goes once it is; emptying the box withdraws it.
@@ -866,7 +916,7 @@
       if (running === run) {
         running = null
         chat.sending = false
-        chat.held = false
+        chat.paused = turn.error !== null
       }
       // The finished turn is now persisted — refresh the sidebar so this chat appears/updates.
       void refreshConversations()
@@ -886,12 +936,17 @@
     }
   }
 
+  // Queued questions belong to the chat they were written in.
+  function clearQueue(): void {
+    chat.queue = []
+    chat.paused = false
+  }
+
   function stopAnswer(): void {
     const run = running
     if (!run || !canStop(run.turn) || !firstPress()) return
     stopTurn(run.turn)
     chat.sending = false
-    chat.held = false
     chat.taEl?.focus()
     // An engine that cannot be asked is hung up on, so the turn still ends.
     void stopChat(run.sid).catch(() => run.abort.abort())
@@ -938,6 +993,7 @@
     if (chat.sending) return
     opener.cancel()
     chat.turns = []
+    clearQueue()
     chat.activeCitation = null
     chat.compareResult = null
     viewing = null
@@ -977,6 +1033,7 @@
       })
       opener.cancel()
       chat.turns = []
+      clearQueue()
       chat.activeCitation = null
       chat.compareResult = null
       viewing = null
@@ -1023,6 +1080,7 @@
     viewing = null
     viewedConvo = null
     chat.turns = []
+    clearQueue()
     resetTurnIds()
     chat.activeCitation = null
     chat.compareResult = null
@@ -1550,6 +1608,16 @@
           {hasRetrievalOverride}
           onSend={() => firstPress() && send()}
           onStop={stopAnswer}
+          onResend={resend}
+          onEditTurn={(t) => void toBox(takeBack(t))}
+          onEditQueued={(id) => void toBox(unqueue(id))}
+          onRemoveQueued={(id) => {
+            unqueue(id)
+            chat.taEl?.focus()
+          }}
+          onSendQueued={() => {
+            if (chat.queue.length > 0 && !chat.sending) askNow(unqueue(chat.queue[0].id))
+          }}
           {onKey}
           onCompare={doCompare}
           onUseSample={useSample}

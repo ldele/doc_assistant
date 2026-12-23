@@ -49,7 +49,8 @@
     }),
   )
   const decisions = $derived(decisionLines(claims))
-  const showMade = $derived(Boolean(turn && (turn.context || turn.chat_mode)))
+  // A stopped answer shows its words and its note, as the live one does (Turn.svelte).
+  const showMade = $derived(Boolean(turn && !turn.stopped && (turn.context || turn.chat_mode)))
   function clickClaim(key: string): void {
     const c = claims.find((x) => String(x.n) === key)
     if (c && c.sources.length > 0) onClaimClick?.(c.n, c.sources)

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 (interface review item 11: the setup card shows alone, the options sit on the question box); 2026-12-21 (G4 amended: a cited sentence is plain until pointed at); 2026-12-20 (Stop: what a stopped answer keeps); 2026-11-20 (A8b built: As built added; the spec's two sessions done); 2026-11-20 (A8a built: As built added; A8b to build); 2026-11-20 (accepted by the user as written, open question 1 as recommended; written from the approved wireframe and A8's four-question grill) · class: living -->
+<!-- status: active · updated: 2026-12-23 (Stop: a question sent meanwhile is queued, Resend, a stopped answer shows less); 2026-12-21 (interface review item 11: the setup card shows alone, the options sit on the question box); 2026-12-21 (G4 amended: a cited sentence is plain until pointed at); 2026-12-20 (Stop: what a stopped answer keeps); 2026-11-20 (A8b built: As built added; the spec's two sessions done); 2026-11-20 (A8a built: As built added; A8b to build); 2026-11-20 (accepted by the user as written, open question 1 as recommended; written from the approved wireframe and A8's four-question grill) · class: living -->
 
 # Spec — The chat interface pass: how a chat is set up, and what a turn shows (ROADMAP 103, sessions A8a and A8b)
 
@@ -375,10 +375,24 @@ screen only, and recording the question without its partial answer.
 - **A rewrite or a search under way ends first.** The window does not wait for it: the turn ends on
   screen at the press, and a question sent meanwhile starts when the engine is done.
 - **Once the last word is in, Stop is not offered.** What is left is the check of the claims.
-- **The question box is never locked.** Enter during an answer keeps the draft and says when it can go;
-  it does not queue it.
+- **The question box is never locked.** Enter during an answer queues the question (*Amended
+  2026-12-23* below); until then it kept the draft and did not send it.
 - *Send* and *Stop* share one place, so a second press within 400 ms is ignored.
 
-**Gate.** `tests/unit/answer/test_stopping.py`, `tests/integration/services/test_stopped_turn.py`,
+**Amended 2026-12-23, the user's, after trying it.** A draft that was kept and never sent read as a fault.
+
+- **A question sent during an answer is queued** (`lib/chat/queue.ts`). It shows above the question box
+  with *Edit* and *Remove*, and goes by itself, in order, when the answer ends or is stopped. It does not
+  move the page or the keyboard. After a failed question the queue waits for *Send now* or another
+  question, because the next would most likely fail too. A new chat empties it.
+- ***Resend* and *Edit question*** stand under the last question once its answer has ended. A question that
+  left nothing behind (failed, or stopped before its first word) is replaced; a recorded answer stays
+  above the new one, because the chat's memory and its record hold it. Going back to an earlier question,
+  and dropping what follows, is not built: the engine cannot take a turn back.
+- **A stopped answer shows its words, its scope and its note only.** Its sources, their evaluation and *How this
+  answer was made* describe a whole answer; an [n] in its words still opens its passage. The note says when a
+  paid provider may still bill. The record and exports are unchanged.
+
+**Gate.** `lib/chat/queue.test.ts`, `tests/unit/answer/test_stopping.py`, `tests/integration/services/test_stopped_turn.py`,
 `test_api_chat_sse.py` (the route), `lib/chat/turn.test.ts`. The text of an answer is the same with and
 without the stop signal (one prompt, temperature 0, a local model).

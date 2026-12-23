@@ -13,6 +13,7 @@
 import { prepareSearch } from '../core/api'
 import type { CompareResult, RagOverrides } from '../core/types'
 import { END, chatKey, openingPlace, placeOf, rememberPlace } from '../shell/places'
+import type { Queued } from './queue'
 import type { TurnState } from './turn'
 
 export function freshSessionId(): string {
@@ -25,10 +26,12 @@ export const chat = $state({
   sessionId: freshSessionId(),
   turns: [] as TurnState[],
   input: '',
-  /** An answer is being written: the next question can be drafted, not sent. */
+  /** An answer is being written: a question sent now is queued. */
   sending: false,
-  /** Enter was pressed meanwhile: say that the draft is kept and when it can go. */
-  held: false,
+  /** Sent meanwhile: they go one by one when the answer ends (App's effect, lib/chat/queue.ts). */
+  queue: [] as Queued[],
+  /** The last question failed, so the queue waits for the reader. */
+  paused: false,
   /** Sent before the engine could answer (the library still opening): the question stays in the
    *  box and goes by itself once the engine is ready (App's `useWaitingQuestion`, lib/chat/waiting.ts). */
   waiting: false,
@@ -146,6 +149,8 @@ export function useChatScroll(viewing: () => string | null, continuing: () => bo
     const last = chat.turns[chat.turns.length - 1]
     void last?.answer
     void last?.step // its line and the documents found take room too
+    // So do a stopped or failed answer's note and *Resend*, and a queue takes room from the pane.
+    void [last?.error, last?.stopped && last.result, chat.queue.length]
     const started = chat.turns.length > 0 || continuing()
     if (started && viewing() === null && pinned && chat.convoEl) {
       chat.convoEl.scrollTop = chat.convoEl.scrollHeight

@@ -11,7 +11,7 @@ export function waitingNote(status: 'connecting' | 'ready' | 'down'): string {
 }
 
 /** Whether a waiting question goes now: the engine is ready, the box still holds it, and no answer
- *  is under way (that one's own hold then applies). */
+ *  is under way. */
 export function sendsNow(waiting: boolean, status: string, input: string, sending: boolean): boolean {
   return waiting && status === 'ready' && input.trim() !== '' && !sending
 }

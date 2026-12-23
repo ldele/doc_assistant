@@ -16,8 +16,9 @@ The engineering record is finer-grained than this file: per-change entries live 
   journal's running line, its version-of-record date), the app says so and offers to read the
   metadata again. It never changes a value by itself, and never questions one you typed.
   **On updating:** a document gets these checks the next time it is indexed or re-run.
+- **Resend or edit your last question,** with the two buttons under its answer.
 - **An answer can be stopped.** While an answer is written, *Send* becomes *Stop*. The words written so
-  far are kept with their sources and marked as stopped, in the chat, in past chats and in exports;
+  far are kept and marked as stopped, in the chat, in past chats and in exports;
   their claims are not checked. The model stops working too, so a paid one stops writing. Stopped
   before its first word, a question leaves nothing in the history.
 
@@ -73,8 +74,9 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **The Library stays quick with thousands of documents.** At 10,000 documents it opens in a fiftieth
   of a second instead of two seconds, and scrolls and filters without pauses. The delete dialog
   looks up the file's location when it opens.
-- **The question box stays open while an answer is written**, so the next question can be drafted
-  meanwhile. Pressing Enter keeps the draft and says when it can be sent.
+- **Ask the next question while an answer is written.** Press Enter and it is queued above the question
+  box, where you can edit or remove it. It is sent by itself when the answer ends or is stopped. If a
+  question fails, the queue waits for you.
 - **The first question after opening the app is answered sooner.** The model that ranks passages now
   loads while you type, not after you press Enter: about 3 seconds less to wait, once the question
   takes a few seconds to write. Opening the app takes as long as before.

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { readStep } from './steps.ts'
-import { canStop, newTurn, stopTurn, stoppedNote, takeEvent, type TurnState } from './turn.ts'
+import { canStop, leftNothing, newTurn, stopTurn, stoppedNote, takeEvent, type TurnState } from './turn.ts'
 
 const take = (t: TurnState, ev: { event: string; data: string }) => takeEvent(t, ev, readStep)
 
@@ -73,4 +73,22 @@ test('Stop is offered from the press to the last word', () => {
 test('the note says what is missing', () => {
   assert.match(stoppedNote(' '), /Nothing was saved/)
   assert.match(stoppedNote('some words'), /not checked/)
+  assert.doesNotMatch(stoppedNote('some words'), /bill/)
+  assert.match(stoppedNote('some words', true), /may still bill/)
+  assert.doesNotMatch(stoppedNote('', true), /bill/)
+})
+
+test('only a question with nothing to show for it is replaced when asked again', () => {
+  const failed = { ...newTurn(0, 'q'), answer: 'half', error: 'the model is not answering' }
+  assert.equal(leftNothing(failed), true)
+  const early = newTurn(0, 'q')
+  stopTurn(early)
+  take(early, result('', true))
+  assert.equal(leftNothing(early), true)
+  const partway = newTurn(0, 'q')
+  take(partway, token('one '))
+  stopTurn(partway)
+  assert.equal(leftNothing(partway), false, 'its words are on screen before the record arrives')
+  take(partway, result('one ', true))
+  assert.equal(leftNothing(partway), false)
 })

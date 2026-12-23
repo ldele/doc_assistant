@@ -43,6 +43,8 @@ export const chat = $state({
   /** A/B-compare (U6): a per-turn retrieval diff. $0 — retrieval only, no answer generation.
    *  An ephemeral card, not a chat turn. */
   compareResult: null as CompareResult | null,
+  compareEl: null as HTMLElement | null,
+  compareFailed: false,
   comparing: false,
 
   /** Which citation panel is open — keyed by a turn *key* (a live turn's id as a string, or a

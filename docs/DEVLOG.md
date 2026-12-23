@@ -51,6 +51,28 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-23 (3) — Trial settings say they are on; tables use the page
+
+**What changed:** while *Settings › Retrieval* holds a changed value, a line above the question box says
+what it is, with *Compare with defaults* (it was *Test override*, beside *Send*) and *Back to defaults*
+(`lib/chat/trial.ts`, `TrialSettings.svelte`). A control put back at its default is no longer an override.
+The comparison is one list, what the settings change first, instead of two columns that repeated the
+same passages (`lib/chat/compare.ts`); passages show formatted, end at a sentence, and it opens at its
+top. It says when the search found fewer passages than asked for. Tables in answers take the whole
+column, wrap, and below 34rem turn each row into a card when there are four columns or more
+(`lib/chat/tables.ts`). Text lines go from 68ch to 80ch: 86
+characters on average, from 73. That is past the 80 WCAG 2.2 suggests at AAA, above the level the app holds.
+
+**Why:** the owner's walk: the comparison button "seems random", there was no way back to the defaults
+where the change is felt, and tables scrolled while a third of the column stood empty.
+
+**Rejected:** a confirm button on each setting: the change is free to undo and now says it is on. Tables
+drawn as pictures: their text could not be copied, searched, enlarged or cited. More than 20 passages:
+20 is all the search brings back (`CANDIDATE_K`), a locked setting (ROADMAP 114).
+
+**Opens:** ROADMAP 116 to 118: a passage's place in its document, rating or hiding one, and two sources
+behind one claim.
+
 ## 2026-12-23 (2) — A question sent during an answer is queued
 
 **What changed:** Enter while an answer is written puts the question in a queue above the question box

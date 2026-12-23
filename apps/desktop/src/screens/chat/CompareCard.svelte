@@ -1,235 +1,155 @@
 <script lang="ts">
-  // A/B-compare result card (feature-ab-compare-sandbox.md, U6). Renders the two retrieved source
-  // sets side by side — A = locked defaults, B = the session override — with per-source diff badges
-  // (in both / only-A / only-B, + rank delta) and the honest note. Retrieval-only, $0. Read-only.
-  import type { CompareResult, CompareRow, CompareSource } from '../../lib/core/types'
+  // The retrieval comparison (feature-ab-compare-sandbox.md): the passages one question finds under
+  // the trial settings, beside the defaults. One list, what the settings change first
+  // (lib/chat/compare.ts, tested); it was two columns that repeated the same passages side by side.
+  // Retrieval only, no answer. Read-only.
+  import type { CompareResult, CompareRow } from '../../lib/core/types'
   import Icon from '../../shell/Icon.svelte'
+  import Passage from './Passage.svelte'
+  import { compareGroups, foundFewer, moved, shownSource } from '../../lib/chat/compare'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let { result, onClose }: { result: CompareResult; onClose: () => void } = $props()
 
-  // identity -> its diff row, for per-source badges.
-  const rowById = $derived(new Map<string, CompareRow>(result.rows.map((r) => [r.identity, r])))
-
-  function badge(s: CompareSource, side: 'a' | 'b'): { label: string; kind: string } {
-    const row = rowById.get(s.identity)
-    if (!row || row.status === 'in_both') {
-      // in both sides; show the rank delta when this source moved (rank_delta = a_rank - b_rank).
-      const d = row?.rank_delta ?? 0
-      if (d === 0) return { label: 'both', kind: 'both' }
-      // Positive delta => B ranks it higher (smaller rank). Describe the move from this side's view.
-      const up = side === 'b' ? d > 0 : d < 0
-      return { label: `both ${up ? '↑' : '↓'}${Math.abs(d)}`, kind: 'both' }
-    }
-    return row.status === 'only_in_a'
-      ? { label: 'only A', kind: side === 'a' ? 'only' : 'gone' }
-      : { label: 'only B', kind: side === 'b' ? 'only' : 'gone' }
-  }
+  const groups = $derived(compareGroups(result.rows))
+  const same = $derived(groups.length === 1 && groups[0].id === 'both')
+  const fewer = $derived(foundFewer(result))
+  const side = (e: CompareResult['eff_a']): string =>
+    `${e.top_k} passages${e.use_multi_query ? ', with reworded questions' : ''}`
 </script>
 
-<div class="card">
+{#snippet passages(rows: CompareRow[])}
+  <ol>
+    {#each rows as row (row.identity)}
+      {@const s = shownSource(row)}
+      {#if s}
+        <li>
+          <div class="top">
+            <span class="cite">{s.citation}</span>
+            {#if moved(row)}<span class="meta">{moved(row)}</span>{/if}
+            <span class="meta">relevance {s.score.toFixed(2)}</span>
+          </div>
+          <Passage text={s.excerpt} />
+        </li>
+      {/if}
+    {/each}
+  </ol>
+{/snippet}
+
+<section class="card" aria-label="Retrieval comparison">
   <div class="head">
     <div>
-      <strong>Retrieval comparison: defaults vs your override</strong>
-      <span class="q">“{result.query}”</span>
+      <h3>Your settings beside the defaults</h3>
+      <p class="q">“{result.query}”</p>
     </div>
-    <button class="x" onclick={onClose} aria-label="Close comparison" type="button" use:tooltip={'Close the comparison'}>
+    <button class="btn btn-quiet btn-icon" onclick={onClose} aria-label="Close comparison" type="button" use:tooltip={'Close the comparison'}>
       <Icon name="x" size={15} />
     </button>
   </div>
-
+  <p class="line"><strong>Yours:</strong> {side(result.eff_b)} · <strong>Defaults:</strong> {side(result.eff_a)}</p>
   {#if result.scope_label}
     <!-- ADR-025 F2: both sides were retrieved inside this folder. Without the line the card
          reads as a whole-library comparison, which is not what was run. -->
-    <p class="scopeline">
-      <Icon name="folder" size={13} />
-      <span>Both sides searched <strong>{result.scope_label}</strong> only.</span>
-    </p>
+    <p class="line">Both searched <strong>{result.scope_label}</strong> only.</p>
   {/if}
+  {#if result.note}<p class="line">{result.note}</p>{/if}
+  {#if fewer}<p class="line">{fewer}</p>{/if}
 
-  {#if result.note}
-    <p class="note">{result.note}</p>
+  {#if groups.length === 0}
+    <p class="line">Neither found a passage for this question.</p>
   {/if}
-
-  <div class="cols">
-    {#each [{ side: 'a', title: 'A · Locked defaults', eff: result.eff_a, sources: result.sources_a }, { side: 'b', title: 'B · Your override', eff: result.eff_b, sources: result.sources_b }] as col (col.side)}
-      <section class="col">
-        <header class="colhead">
-          <span class="coltitle">{col.title}</span>
-          <span class="eff">top_k {col.eff.top_k} · multi-query {col.eff.use_multi_query ? 'on' : 'off'}</span>
-        </header>
-        {#if col.sources.length === 0}
-          <p class="empty">These settings found no passage for the question.</p>
-        {:else}
-          {#each col.sources as s (s.identity)}
-            {@const b = badge(s, col.side as 'a' | 'b')}
-            <div class="src">
-              <div class="srctop">
-                <span class="cite">{s.citation}</span>
-                <span class="badge {b.kind}">{b.label}</span>
-              </div>
-              <div class="srcmeta">relevance {s.score.toFixed(2)}</div>
-              <p class="excerpt">{s.excerpt}</p>
-            </div>
-          {/each}
-        {/if}
-      </section>
-    {/each}
-  </div>
+  {#each groups as g (g.id)}
+    {#if g.id === 'both' && !same}
+      <details>
+        <summary>{g.title} · {g.rows.length}</summary>
+        {@render passages(g.rows)}
+      </details>
+    {:else}
+      <h4>{g.title} · {g.rows.length}</h4>
+      {@render passages(g.rows)}
+    {/if}
+  {/each}
 
   <p class="foot">
-    Relevance is how well a passage matches your question (reranker score, 0–1), not a judgement of
-    the source.
-    Indicative on one query, <strong>not a verdict</strong>. Only <code>top_k</code> /
-    <code>multi-query</code> change retrieval; the eval harness is the only path to a new default.
+    Relevance is how well a passage matches your question (0 to 1), not a judgement of the source.
+    One question is an indication, not a verdict on the settings.
   </p>
-</div>
+</section>
 
 <style>
   .card {
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--surface);
-    padding: 0.8rem 0.9rem;
-    margin: 0.6rem 0;
+    padding: var(--space-3) var(--space-4);
+    margin: var(--space-3) 0;
+    font-size: var(--text-sm);
   }
   .head {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 0.5rem;
+    gap: var(--space-2);
+  }
+  h3 {
+    margin: 0;
+    font-size: 0.95rem;
   }
   .q {
+    margin: 0;
     color: var(--fg-2);
-    font-size: 0.85rem;
-    margin-left: 0.4rem;
+    overflow-wrap: anywhere;
   }
-  .x {
-    font: inherit;
-    cursor: pointer;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
+  .line {
+    margin: var(--space-2) 0 0;
     color: var(--fg-2);
-    border-radius: 6px;
-    padding: 0.2rem 0.35rem;
-    display: inline-flex;
-    align-items: center;
   }
-  .scopeline {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin: 0.5rem 0 0;
-    font-size: 0.8rem;
-    color: var(--fg);
-    border: 1px solid var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
-    border-radius: 8px;
-    padding: 0.3rem 0.55rem;
-  }
-  .note {
-    margin: 0.5rem 0 0;
-    font-size: 0.82rem;
-    color: var(--fg-2);
-    background: var(--surface-2);
-    border-radius: 8px;
-    padding: 0.4rem 0.6rem;
-  }
-  .cols {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.6rem;
-    margin-top: 0.6rem;
-  }
-  .col {
-    min-width: 0;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 0.5rem 0.55rem;
-    background: var(--bg);
-  }
-  .colhead {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 0.35rem;
-    margin-bottom: 0.4rem;
-  }
-  .coltitle {
+  .line strong {
     font-weight: 600;
-    font-size: 0.85rem;
+    color: var(--fg);
   }
-  .eff {
-    font-size: 0.7rem;
-    color: var(--fg-2);
+  h4,
+  summary {
+    margin: var(--space-4) 0 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--fg);
   }
-  .empty {
-    color: var(--fg-2);
-    font-size: 0.8rem;
+  summary {
+    cursor: pointer;
+    line-height: 24px;
   }
-  .src {
-    padding: 0.35rem 0;
-    border-bottom: 1px dashed var(--border);
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
-  .src:last-child {
+  li {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border);
+  }
+  li:last-child {
     border-bottom: none;
   }
-  .srctop {
+  .top {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.4rem;
+    gap: 0 var(--space-3);
   }
   .cite {
-    font-size: 0.78rem;
+    flex: 1 1 12rem;
+    min-width: 0;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
-  .srcmeta {
-    font-size: 0.68rem;
+  .meta {
+    font-size: var(--text-meta);
     color: var(--fg-2);
-    margin-top: 0.1rem;
-  }
-  .excerpt {
-    margin: 0.2rem 0 0;
-    font-size: 0.74rem;
-    color: var(--fg-2);
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-    max-height: 3.6em;
-    overflow: hidden;
-  }
-  .badge {
-    font-size: 0.66rem;
-    border-radius: 6px;
-    padding: 0 0.32rem;
-    border: 1px solid var(--border);
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .badge.both {
-    color: var(--fg-2);
-  }
-  .badge.only {
-    color: var(--accent);
-    border-color: var(--accent);
-  }
-  .badge.gone {
-    color: var(--fg-2);
-    opacity: 0.6;
-    text-decoration: line-through;
   }
   .foot {
-    margin: 0.6rem 0 0;
-    font-size: 0.72rem;
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-meta);
     color: var(--fg-2);
-  }
-  .foot code {
-    font-size: 0.9em;
-  }
-  @media (max-width: 640px) {
-    .cols {
-      grid-template-columns: 1fr;
-    }
   }
 </style>

@@ -57,6 +57,7 @@ from doc_assistant.chat_controller.helpers import (
     _scope_note,
     _sources_block,
     _turn_failure_sentence,
+    passage_excerpt,
 )
 from doc_assistant.chat_controller.session import RagOverrides, Session
 from doc_assistant.chat_controller.views import (
@@ -329,7 +330,7 @@ class ChatController:
             page=doc.metadata.get("page"),
             section=doc.metadata.get("section"),
             score=float(score),
-            excerpt=doc.page_content[:240].strip(),  # a short preview for the compare card
+            excerpt=passage_excerpt(doc.page_content, 300),  # a preview for the compare card
             citation=format_citation(doc, rank),
             identity=identity,
         )

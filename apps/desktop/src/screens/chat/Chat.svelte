@@ -12,7 +12,7 @@
   //
   // A8a (docs/specs/chat-interface-pass.md): a chat's mode and folders are chosen on the start
   // screen, then fixed and named by the chat line at the top; the composer holds the text box and
-  // *Send* only (plus *Test override* while an override is set).
+  // *Send* only. Trial settings, while some are on, have their own line above it.
   import Icon from '../../shell/Icon.svelte'
   import Turn from './Turn.svelte'
   import ReadonlyTurn from './ReadonlyTurn.svelte'
@@ -21,6 +21,7 @@
   import StartOptions from './StartOptions.svelte'
   import ChatLine from './ChatLine.svelte'
   import QueuedQuestions from './QueuedQuestions.svelte'
+  import TrialSettings from './TrialSettings.svelte'
   import { autogrow, chat, onConvoScroll } from '../../lib/chat/chat.svelte'
   import { canStop, leftNothing, type TurnState } from '../../lib/chat/turn'
   import { waitingNote } from '../../lib/chat/waiting'
@@ -56,9 +57,6 @@
     liveSetup: ChatSetup | null
     /** The exchanges the live chat carried in, as they were answered. */
     carried: ConversationTurn[]
-    /** Only true while a retrieval-affecting override is set — with none, both sides of a compare
-     *  retrieve identically and the button is dead weight. */
-    hasRetrievalOverride: boolean
     onSend: () => void
     onStop: () => void
     /** The last question again, or back in the box. */
@@ -69,6 +67,8 @@
     onSendQueued: () => void
     onKey: (e: KeyboardEvent) => void
     onCompare: () => void
+    /** Trial settings dropped: the defaults again. */
+    onResetTrial: () => void
     onUseSample: (q: string) => void
     onResume: () => void
     onBackToCurrent: () => void
@@ -82,8 +82,7 @@
     viewing, viewedConvo, resumedHistory, openingChat, onRetryOpening, onDismissOpening, folders, libraryCount, modes,
     startModeId = $bindable(), startFolders = $bindable(), startNotice, savedNote,
     liveSetup, carried,
-    hasRetrievalOverride,
-    onSend, onStop, onResend, onEditTurn, onEditQueued, onRemoveQueued, onSendQueued, onKey, onCompare, onUseSample, onResume, onBackToCurrent, onMakeDefault,
+    onSend, onStop, onResend, onEditTurn, onEditQueued, onRemoveQueued, onSendQueued, onKey, onCompare, onResetTrial, onUseSample, onResume, onBackToCurrent, onMakeDefault,
     onContinueNew, onOpenChat, onOpenRecord,
   }: Props = $props()
 
@@ -249,7 +248,9 @@
       />
     {/each}
     {#if chat.compareResult}
-      <CompareCard result={chat.compareResult} onClose={() => (chat.compareResult = null)} />
+      <div bind:this={chat.compareEl}>
+        <CompareCard result={chat.compareResult} onClose={() => (chat.compareResult = null)} />
+      </div>
     {/if}
   {/if}
 </section>
@@ -259,6 +260,7 @@
 {/if}
 {#if !viewing}
   <QueuedQuestions onEdit={onEditQueued} onRemove={onRemoveQueued} onSendNow={onSendQueued} />
+  <TrialSettings {onCompare} onReset={onResetTrial} />
 {/if}
 
 {#if startOpen}
@@ -295,17 +297,6 @@
       placeholder={chat.sending ? 'Write your next question…  (Enter to queue it)' : 'Ask your documents…  (Enter to send, Shift+Enter for newline)'}
       rows="2"
     ></textarea>
-    {#if hasRetrievalOverride}
-      <button
-        class="btn"
-        onclick={onCompare}
-        disabled={chat.sending || chat.comparing || chat.input.trim() === ''}
-        use:tooltip={'See how your override changes retrieval for this question: locked defaults vs override, sources only, no answer ($0)'}
-        type="button"
-      >
-        {chat.comparing ? 'Comparing…' : 'Test override'}
-      </button>
-    {/if}
     {#if stoppable}
       <button class="btn send stop" onclick={onStop} type="button" use:tooltip={'Stop this answer. What is written so far is kept'}>
         <Icon name="square" size={13} /> Stop

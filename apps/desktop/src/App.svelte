@@ -192,13 +192,6 @@
   } from './lib/chat/setup.svelte'
   import type { FolderChoice } from './lib/chat/setup'
 
-  // The Test-override button only exists while a retrieval-affecting override is set — with none,
-  // both sides retrieve identically and the button is dead weight (2026-07-13 UX review). Settings
-  // writes these fields only when touched; Reset returns chat.overrides to {}.
-  const hasRetrievalOverride = $derived(
-    chat.overrides.top_k != null || chat.overrides.use_multi_query != null,
-  )
-
   // Conversation history (feature-conversation-history.md). `viewing` is the session_id shown as a
   // read-only transcript; `null` means the live chat (composer + claims bound to `chat.sessionId`).
   // ADR-061 choice 7: the library a switch just asked for ('' = the app's own), read once across the
@@ -965,14 +958,24 @@
     const text = chat.input.trim()
     if (!text || chat.sending || chat.comparing) return
     chat.comparing = true
+    chat.compareFailed = false
     try {
       chat.compareResult = await compareRetrieval(text, chat.overrides, scopeFolderIds())
-      setPinned(true) // bring the fresh compare card into view
+      await tick()
+      chat.compareEl?.scrollIntoView({ block: 'start' }) // read from its top, not from its end
     } catch (e) {
       console.error('compare failed', e)
+      chat.compareFailed = true
     } finally {
       chat.comparing = false
     }
+  }
+
+  function resetTrial(): void {
+    chat.overrides = {}
+    chat.compareResult = null
+    chat.compareFailed = false
+    chat.taEl?.focus()
   }
 
   async function doExport(): Promise<void> {
@@ -1605,7 +1608,6 @@
           {savedNote}
           liveSetup={setup.live}
           carried={setup.carried}
-          {hasRetrievalOverride}
           onSend={() => firstPress() && send()}
           onStop={stopAnswer}
           onResend={resend}
@@ -1620,6 +1622,7 @@
           }}
           {onKey}
           onCompare={doCompare}
+          onResetTrial={resetTrial}
           onUseSample={useSample}
           onResume={resumeConversation}
           onBackToCurrent={backToCurrent}

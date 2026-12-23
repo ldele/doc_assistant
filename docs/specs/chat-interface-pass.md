@@ -253,7 +253,8 @@ box until the first question, outside the composer's `<footer>`; item 11,
 `ModeChoice.svelte` (*Answer as*), `NewChatDefaults.svelte`, `ContinueInANewChat.svelte`,
 `ChatLine.svelte` (the line, *Continue in a new chat…*, continued-from, the folded carried
 exchanges). State in `lib/chat/setup.svelte.ts`, rules in `lib/chat/setup.ts` (tested). The
-composer is the text box and *Send* (and *Test override* while an override is set). The rail's
+composer is the text box and *Send* (and, while a trial setting is on, a line above it; *Amended
+2026-12-23* in `feature-ab-compare-sandbox.md`). The rail's
 sort menu gains *Group* and *Only chats that cited*, kept in `lib/shell/prefs`; rows' date lines
 carry their labels. The ticks and the chosen chip follow night mode through `accent-color` and the
 accent's tint (T-015's styling half).

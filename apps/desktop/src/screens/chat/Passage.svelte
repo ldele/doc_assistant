@@ -32,7 +32,7 @@
   }
   /* Markdown's own reading measure and spacing are an answer's; a passage fills its card. */
   .passage :global(.md) {
-    max-width: none;
+    --measure: none;
     line-height: inherit;
   }
   .passage :global(p) {
@@ -58,15 +58,6 @@
   .passage :global(ol) {
     margin: 0 0 0.45em;
     padding-left: 1.2rem;
-  }
-  .passage :global(table) {
-    border-collapse: collapse;
-    font-size: 0.8rem;
-  }
-  .passage :global(th),
-  .passage :global(td) {
-    border: 1px solid var(--border);
-    padding: 0.1rem 0.3rem;
   }
   .passage :global(code) {
     font-size: 0.9em;

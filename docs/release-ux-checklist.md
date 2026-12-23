@@ -127,7 +127,8 @@ public papers, as RG-012 does.*
 - [ ] Provenance card: which folder scope, which provider/model, which prompt hash; a **local model** is labelled as such on the answer.
 - [ ] Source-evaluation strip shows year · relevance · graph freshness — and **not** coverage/`contested` chips (withheld since v0.4.1, KI-33) unless `EPISTEMICS_MARKERS_ENABLED=true` was set on purpose.
 - [ ] Claim review: an `unsupported` verdict on a correct refusal is not the accusing one (KI-37); low-confidence card appears on a thin retrieval.
-- [ ] **Compare** (A/B): two source sets side by side, $0, no LLM call in the log.
+- [ ] **Compare with defaults:** with *Top-K* changed, the line above the question box says so; the comparison lists what the change adds first, $0, no LLM call in the log; *Back to defaults* removes both.
+- [ ] A table of five or six columns wraps inside the column; in a narrow window each row is a card.
 - [ ] Session override: change a sandbox knob → the `Session override` note renders **and** the retrieved set changes; out-of-range → 422 surfaced as a sentence, never a silent clamp; the override lasts the session, across new chats, and ends at a restart.
 - [ ] Human synthesis mode: evidence only, no interpretation call in the log.
 - [ ] Ask something the corpus cannot answer → a refusal that cites nothing, not a fabricated citation.

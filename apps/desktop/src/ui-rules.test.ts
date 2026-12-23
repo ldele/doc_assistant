@@ -525,5 +525,5 @@ test('an animation has a still version for a reader who asked for less motion', 
 
 test('a wide table or code block in an answer scrolls in its own box', () => {
   const md = styleOf(source.get('screens/chat/Markdown.svelte') ?? '')
-  for (const tag of ['pre', 'table']) assert.match(md, new RegExp(`:global\\(${tag}\\) \\{[^}]*overflow-x: auto`))
+  for (const box of ['pre', '.tablebox']) assert.match(md, new RegExp(`:global\\(\\${box}\\) \\{[^}]*overflow-x: auto`))
 })

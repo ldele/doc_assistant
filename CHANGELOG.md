@@ -24,6 +24,11 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Changed
 
+- **Trial settings say they are on.** After a change in *Settings › Retrieval*, a line above the question
+  box says what is being tried, compares it with the defaults for your question, and puts the
+  defaults back. The comparison is one list, with the passages your settings add at its top.
+- **Tables in answers are easier to read.** They use the full width, wrap their text, and in a narrow
+  window show each row as a small card. Lines of text are a little longer too.
 - **Easier to move around.** The wheel scrolls a page from its sides too, not only over the text.
   *Chat*, *Library* and *Graph* sit in the middle of the top bar. Hover text waits a moment and fades
   instead of jumping from button to button. A chat's title is cut between words, and hovering it

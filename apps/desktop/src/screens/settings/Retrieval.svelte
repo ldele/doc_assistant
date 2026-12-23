@@ -1,11 +1,12 @@
 <script lang="ts">
-  // Settings > Retrieval: how an answer is put together. Three boxes: the *RAG sandbox*, whose
+  // Settings > Retrieval: how an answer is put together. Three boxes: the *Trial settings*, whose
   // changes last until the app restarts; the one saved default an answer has, whether its sources
   // may carry contested / superseded chips (ADR-027 D2); and the *Locked defaults* the sandbox
   // starts from, read-only. The overrides are App's (ADR-010: in memory only); this page writes
   // them through `bind:overrides`. The window holds the saved default's in-flight state.
   import type { RagOverrides, Settings } from '../../lib/core/types'
   import { setMarkersEnabled } from '../../lib/core/api'
+  import { difference } from '../../lib/chat/trial'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
@@ -30,6 +31,8 @@
   const effEvidence = $derived(overrides.reviewer_evidence_chars ?? settings.reviewer_evidence_chars)
   const changed = $derived(Object.values(overrides).some((v) => v !== null && v !== undefined))
 
+  const mode = (m: 'ai' | 'human') => (m === settings.synthesis_mode ? null : m)
+
   function resetSandbox(): void {
     overrides = {}
   }
@@ -46,7 +49,7 @@
     }
     const n = Math.round(Number(el.value))
     const clamped = Number.isFinite(n) ? Math.min(6000, Math.max(200, n)) : effEvidence
-    overrides.reviewer_evidence_chars = clamped
+    overrides.reviewer_evidence_chars = difference(clamped, settings.reviewer_evidence_chars)
     el.value = String(clamped)
   }
 
@@ -94,20 +97,24 @@
   ])
 </script>
 
-<h4 class="set-head">RAG sandbox</h4>
+<h4 class="set-head">Trial settings</h4>
 <div class="set-box">
   <div class="set-row">
     <p class="set-what set-hint">
-      For trying things out: each change below ends when you restart the app.
+      A change below works at once and ends when you restart the app. While one is on, the chat says
+      so above the question box.
     </p>
-    <button class="btn" type="button" onclick={resetSandbox} disabled={!changed} use:tooltip={changed ? 'Drop your sandbox changes and use the locked settings again' : 'Nothing is changed'}>
-      Reset to locked defaults
+    <button class="btn" type="button" onclick={resetSandbox} disabled={!changed} use:tooltip={changed ? 'Drop your trial settings and use the defaults again' : 'Nothing is changed'}>
+      Back to defaults
     </button>
   </div>
   <div class="set-row" data-set="topk">
     <div class="set-what">
       <label class="set-name" for="topk">Top-K</label>
-      <p class="set-hint">How many passages an answer is written from.</p>
+      <p class="set-hint">
+        How many passages an answer is written from. The search keeps its {settings.candidate_k} best
+        candidates for each question, so that is the most there is to choose from.
+      </p>
     </div>
     <div class="set-control">
       <input
@@ -116,7 +123,7 @@
         min="1"
         max={settings.candidate_k}
         value={effTopK}
-        oninput={(e) => (overrides.top_k = Number(e.currentTarget.value))}
+        oninput={(e) => (overrides.top_k = difference(Number(e.currentTarget.value), settings.top_k))}
       />
       <span class="count">{effTopK} of {settings.candidate_k}</span>
     </div>
@@ -129,8 +136,8 @@
       </p>
     </div>
     <div class="set-choice" role="radiogroup" aria-label="Synthesis mode">
-      <button type="button" role="radio" aria-checked={effSynthesisMode === 'ai'} onclick={() => (overrides.synthesis_mode = 'ai')} use:tooltip={'Write an answer from the passages found, with citations'}>AI</button>
-      <button type="button" role="radio" aria-checked={effSynthesisMode === 'human'} onclick={() => (overrides.synthesis_mode = 'human')} use:tooltip={'Show the passages found, with no written answer'}>Human</button>
+      <button type="button" role="radio" aria-checked={effSynthesisMode === 'ai'} onclick={() => (overrides.synthesis_mode = mode('ai'))} use:tooltip={'Write an answer from the passages found, with citations'}>AI</button>
+      <button type="button" role="radio" aria-checked={effSynthesisMode === 'human'} onclick={() => (overrides.synthesis_mode = mode('human'))} use:tooltip={'Show the passages found, with no written answer'}>Human</button>
     </div>
   </div>
   <div class="set-row" data-set="multi-query">
@@ -138,7 +145,7 @@
       <label class="set-name" for="multi-query">Multi-query expansion</label>
       <p class="set-hint">Also search with reworded questions. Costs one extra LLM call.</p>
     </div>
-    <input id="multi-query" class="set-switch" type="checkbox" checked={effMultiQuery} onchange={(e) => (overrides.use_multi_query = e.currentTarget.checked)} />
+    <input id="multi-query" class="set-switch" type="checkbox" checked={effMultiQuery} onchange={(e) => (overrides.use_multi_query = difference(e.currentTarget.checked, settings.use_multi_query))} />
   </div>
   <div class="set-row" data-set="evidence">
     <div class="set-what">
@@ -163,7 +170,7 @@
       <label class="set-name" for="chips-now">Contested and superseded chips, until you restart</label>
       <p class="set-hint">Experimental; not a measurement of your library.</p>
     </div>
-    <input id="chips-now" class="set-switch" type="checkbox" checked={effMarkersEnabled} onchange={(e) => (overrides.epistemics_markers_enabled = e.currentTarget.checked)} />
+    <input id="chips-now" class="set-switch" type="checkbox" checked={effMarkersEnabled} onchange={(e) => (overrides.epistemics_markers_enabled = difference(e.currentTarget.checked, settings.epistemics_markers_enabled))} />
   </div>
 </div>
 

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f3-chat · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-23 · class: living · tags: f3-chat · template: 2.0.0 -->
 
 # FEATURE-008 — Compare an answer under other retrieval settings
 
@@ -7,15 +7,16 @@
 
 ## What it does
 
-From an answer, *Test override* asks the same question again with different retrieval settings
-(how many passages, multi-query, the reviewer's evidence) and shows both answers side by side,
-with the sources each one used and what changed. The override lasts for that comparison only.
+While a trial setting is on, *Compare with defaults*, above the question box, searches for the question
+in the box twice: with the changed settings and with the defaults. It lists the passages only one of
+them found, then the shared ones. No answer is written. The settings stay on until *Back to defaults*
+or a restart.
 
 ## Surface
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| A comparison returns both answers and the sources they differ by | shipped | `tests/integration/api/test_api_compare.py::test_compare_endpoint`, `tests/unit/answer/test_compare.py::test_diff_sources_classifies_and_ranks` |
+| A comparison returns both sets of passages and what differs | shipped | `tests/integration/api/test_api_compare.py::test_compare_endpoint`, `tests/unit/answer/test_compare.py::test_diff_sources_classifies_and_ranks` |
 | The card says when a setting changed nothing, or only the depth | shipped | `tests/unit/answer/test_compare.py::test_compare_note_no_retrieval_change`, `::test_compare_note_top_k_depth_only` |
 | Both sides search the chat's scope, and the card names it | shipped | `tests/integration/answer/test_retrieval_scope.py::test_compare_scopes_both_sides_and_labels_the_card` |
 | An override out of range is refused | shipped | `tests/integration/api/test_api_chat_sse.py::test_chat_top_k_override_out_of_range_is_422` |

@@ -49,6 +49,16 @@ for (const t of THEMES) {
   })
 }
 
+// A field's outline is what shows it is one (WCAG 2.2 SC 1.4.11): 3:1 on each ground it sits on.
+for (const t of THEMES) {
+  test(`${t.name}: a field stands apart from the page`, () => {
+    const v = tokens(t.selector)
+    for (const ground of ['--bg', '--surface', '--surface-2']) {
+      assert.ok(contrastRatio(v['--field-border'], v[ground]) >= 3, `--field-border on ${ground} below 3:1`)
+    }
+  })
+}
+
 // On a dark page the eye reads a fill by its lightness alone; on white a pale amber carries its
 // hue, so the off-the-page bar is asked of the dark themes only.
 for (const t of THEMES.filter((x) => x.dark)) {

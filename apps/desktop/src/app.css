@@ -15,6 +15,9 @@
   --surface: #f8f7f3;
   --surface-2: #efece5;
   --border: #e5e1d8;
+  /* The outline of a field you type or choose in: 3:1 on every ground (WCAG 2.2 SC 1.4.11), where
+     --border is 1.1 to 1.5. Pinned by src/theme-contrast.test.ts. */
+  --field-border: #857f73;
   --fg: #23201b;
   --fg-2: #6b6559;
   --accent: #4a3fa6;
@@ -137,6 +140,7 @@
   --surface: #23201a;
   --surface-2: #2e2a22;
   --border: #3b362c;
+  --field-border: #857f73;
   --fg: #ece5d6;
   --fg-2: #a79e8b;
   --accent: #9a8ff0;
@@ -179,6 +183,7 @@
   --surface: #f8f7f3;
   --surface-2: #efece5;
   --border: #e5e1d8;
+  --field-border: #857f73;
   --fg: #23201b;
   --fg-2: #6b6559;
   --accent: #4a3fa6;
@@ -225,6 +230,7 @@
     --surface: #23201a;
     --surface-2: #2e2a22;
     --border: #3b362c;
+    --field-border: #857f73;
     --fg: #ece5d6;
     --fg-2: #a79e8b;
     --accent: #9a8ff0;

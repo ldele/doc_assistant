@@ -51,6 +51,27 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-23 (4) — *Provider & model*: the model in use, then one list
+
+**What.** The page has two parts. On top, *Answering with*: the model in a list you can change there,
+its provider, its status, where the text goes and who bills. Below, the other providers as plain rows
+under *On this computer*, *Cloud, with your own key* and *Your own server*: name, who bills, status
+and one button for the next step (*Use*, *Add key*, *Replace key*, *Set up*, *Choose model*). A row
+opens in place, one at a time. Fields have an outline of 3:1 or more in both themes
+(`--field-border`), on every Settings page that uses the shared field.
+**How.** The state and the requests moved from the form into `lib/settings/providers.svelte.ts`: a
+provider moves from the list to the card when it is chosen, and its result line and typed text go
+with it. `ModelChoice` is new; `rowAction`, `rowFact` and `listsModel` are plain functions with tests.
+Every function of the old page is kept. Copied style rules fell from 114 to 111.
+**Why.** The owner's walk, twice: the page looked bad. It showed the active provider three times (the
+card, a boxed row, the form) and squeezed the form into half the width.
+**Rejected.** A tab per provider (the statuses could not be compared); hiding providers without a key
+(nobody would find them).
+**Checked** in the preview with made-up replies: a refused and an accepted key, a switch, an own
+server, Ollama not running, a model Ollama runs elsewhere, a name not in the list; at 1400 and 375 px,
+dark and light. Not tried: a real key, a real own server, the installed app.
+**Opens.** Buttons still have a faint outline (1.1 to 1.5 to 1); batch 2 of the walk's feedback.
+
 ## 2026-12-23 (3) — Trial settings say they are on; tables use the page
 
 **What changed:** while *Settings › Retrieval* holds a changed value, a line above the question box says

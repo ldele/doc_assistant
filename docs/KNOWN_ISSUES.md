@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-22 · class: living -->
+<!-- status: active · updated: 2026-12-23 · class: living -->
 
 # KNOWN ISSUES
 
@@ -558,8 +558,8 @@ while Ollama cut the prompt to its last ~2,050 tokens (KI-66) and do not describ
 
 **Cause.** Not established beyond the model: all three get the same prompt and the same passages.
 
-**What the user is told.** The Ollama card in `ProviderSetup.svelte` states the gap where the
-provider is chosen; nothing is gated. Re-measure before editing its numbers.
+**What the user is told.** *What to expect from a local model* on *Provider & model*
+(`ProviderForm.svelte`) states the gap where the provider is chosen; nothing is gated. Re-measure before editing its numbers.
 
 **Do not undo.** Source headers in the context carry no square brackets
 (`Source 3 — paper.pdf, page 4`), so a model cannot copy one as a citation

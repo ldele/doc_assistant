@@ -27,6 +27,7 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **Settings › *Provider & model* is laid out again.** The model in use is on top and can be changed
   there. The other providers are one list below, each with who bills it, its status and one button
   for the next step, and a provider's settings open under its row. Fields to type in stand out more.
+  An Ollama model is picked from the installed ones; for other providers you can still type a name.
 - **Trial settings say they are on.** After a change in *Settings › Retrieval*, a line above the question
   box says what is being tried, compares it with the defaults for your question, and puts the
   defaults back. The comparison is one list, with the passages your settings add at its top.

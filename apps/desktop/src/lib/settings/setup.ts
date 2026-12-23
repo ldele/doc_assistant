@@ -159,6 +159,12 @@ export function rowFact(p: ProviderReadiness): string {
   return `${p.address.replace(/^https?:\/\//, '').replace(/\/.*$/, '')} · ${p.billing}`
 }
 
+/** What the list of models offers: the ones the server named, and the one in use while there is no
+ *  list to show (Ollama is not running, or has not been asked yet). */
+export function modelOptions(model: string, listed: string[]): string[] {
+  return listed.length > 0 || !model.trim() ? listed : [model.trim()]
+}
+
 /** Whether the model box can be a plain list: the server named its models and the one in the box is
  *  among them. A name it does not list stays typed. */
 export function listsModel(model: string, listed: string[]): boolean {

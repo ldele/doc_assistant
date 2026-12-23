@@ -14,6 +14,7 @@ import {
   keyRefusal,
   listsModel,
   modelForProvider,
+  modelOptions,
   ollamaPending,
   outstandingSteps,
   providerGroups,
@@ -245,6 +246,12 @@ test('the model box is a list only while its model is one the server named', () 
   assert.equal(listsModel('a', ['a', 'b']), true)
   assert.equal(listsModel('typed-by-hand', ['a', 'b']), false)
   assert.equal(listsModel('a', []), false)
+})
+
+test('with no list to show, the model in use stands alone; it is never added to a real list', () => {
+  assert.deepEqual(modelOptions('llama3.1:8b', []), ['llama3.1:8b'])
+  assert.deepEqual(modelOptions('gone', ['a', 'b']), ['a', 'b'])
+  assert.deepEqual(modelOptions('', []), [])
 })
 
 test('keyPrecedenceNote warns only when .env shadows the key saved in the app', () => {

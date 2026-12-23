@@ -51,6 +51,18 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-23 (5) — An Ollama model is picked, not typed; a help page on the list
+
+**What.** On *Provider & model*, Ollama's model is a list of the installed ones, with no box to type
+in; while Ollama is not running it holds the model in use, greyed. The other providers keep the
+typed name, and *Back to the list* leaves it. ROADMAP row 119: a help page the app's texts link to.
+**Why.** The owner's walk. Ollama answers only with a model it has, so a typed name could only fail; a
+cloud provider's names change, and its list can be missing. Other apps do the same: the server's
+list first, a typed name for what it leaves out.
+**Rejected.** Pasting the long notes elsewhere now: where help opens and what moves there is drawn first.
+**Checked** in the preview with Ollama stopped, and with made-up replies for a running one and Claude.
+**Opens.** ADR-060 has the amendment to choice 8.
+
 ## 2026-12-23 (4) — *Provider & model*: the model in use, then one list
 
 **What.** The page has two parts. On top, *Answering with*: the model in a list you can change there,

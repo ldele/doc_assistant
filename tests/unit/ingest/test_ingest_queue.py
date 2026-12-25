@@ -18,6 +18,7 @@ from typing import Any
 
 import pytest
 
+from doc_assistant import config
 from doc_assistant.ingest import record
 from doc_assistant.ingest.queue import IngestQueue
 from doc_assistant.ingest.run import DocumentResult
@@ -236,9 +237,10 @@ def test_a_re_run_of_a_document_deleted_meanwhile_says_so() -> None:
 
 
 def test_the_references_of_a_list_of_reruns_are_linked_once(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Each linking reads every stored reference, so a hundred re-runs must not do it each."""
+    monkeypatch.setattr(config, "CACHE_PATH", tmp_path)
     linked: list[set[str]] = []
     monkeypatch.setattr(
         reference_links, "refresh_references", lambda ids: linked.append(set(ids)) or {}
@@ -255,3 +257,21 @@ def test_the_references_of_a_list_of_reruns_are_linked_once(
 
     record.link_references_to(["4"])
     assert linked[1:] == [{"4"}], "outside a list it is done at once"
+
+
+def test_references_a_closed_app_left_waiting_are_linked_the_next_time(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(config, "CACHE_PATH", tmp_path)
+    linked: list[set[str]] = []
+    monkeypatch.setattr(
+        reference_links, "refresh_references", lambda ids: linked.append(set(ids)) or {}
+    )
+    inside = record.references_linked_once()
+    inside.__enter__()
+    record.link_references_to(["1", "2"])
+    record._waiting.set(None)  # the program ends here: nothing after the list runs
+
+    record.link_references_to(["3"])
+    record.link_references_to(["4"])
+    assert linked == [{"1", "2", "3"}, {"4"}]

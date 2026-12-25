@@ -68,7 +68,7 @@ def _row_hash(document_id: str) -> str | None:
     return str(found) if found else None
 
 
-def _lock(folder: Path) -> IO[bytes] | None:
+def folder_lock(folder: Path) -> IO[bytes] | None:
     """Hold ``folder`` for this process, or ``None`` when another one is working in it.
 
     The system lets go when the process ends, however it ends, so a folder nobody holds is one
@@ -101,7 +101,7 @@ class LongWrite:
         """Call before each store is written, with how many passages it gets."""
         if passages > store_module.ADD_BATCH and self._held is None:
             self._folder.mkdir(parents=True, exist_ok=True)
-            self._held = _lock(self._folder)
+            self._held = folder_lock(self._folder)
 
     def end(self) -> None:
         """Both stores hold the whole text. Not called when a write failed: the mark then stays,
@@ -123,7 +123,7 @@ def _settle_long_writes() -> None:
         return
     for folder in sorted(p for p in root.iterdir() if p.is_dir()):
         try:
-            held = _lock(folder)
+            held = folder_lock(folder)
             if held is None:  # another process is storing it now
                 continue
             held.close()
@@ -156,7 +156,7 @@ class Reread:
         self._aside = self._folder / self._live.name
 
     def _hold(self) -> IO[bytes]:
-        held = _lock(self._folder)
+        held = folder_lock(self._folder)
         if held is None:
             raise RuntimeError("another copy of the app is reading this document again")
         return held
@@ -264,15 +264,23 @@ def settle_all() -> int:
 
     One directory listing when there is none, whatever the size of the library. Never raises: one
     that cannot be settled is logged and tried again the next time. Books cut short between two
-    writes are taken out first (:class:`LongWrite`)."""
+    writes are taken out first (:class:`LongWrite`), and moves of files are ended last."""
+    from .moved import settle_moves
+
     _settle_long_writes()
+    settled = _settle_rereads()
+    settle_moves(_open_stores)
+    return settled
+
+
+def _settle_rereads() -> int:
     root = _root()
     if not root.is_dir():
         return 0
     settled = 0
     for folder in sorted(p for p in root.iterdir() if p.is_dir()):
         try:
-            held = _lock(folder)
+            held = folder_lock(folder)
             if held is None:  # another process is in the middle of it
                 continue
             held.close()

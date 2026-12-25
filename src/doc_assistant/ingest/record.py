@@ -33,6 +33,7 @@ import structlog
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from doc_assistant import config
 from doc_assistant.db.models import Document, DocumentMeta, ExtractionRecord
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest.self_statements import self_statements
@@ -660,7 +661,8 @@ def references_linked_once() -> Iterator[None]:
     """Link the references of everything indexed or read again inside, once, at the end.
 
     Each linking reads every stored reference (4.7 s at 500,000 of them), so a list of a hundred
-    re-runs did it a hundred times."""
+    re-runs did it a hundred times. What waits is written down too, so an app closed in the middle
+    of the list links it at the next linking."""
     waiting: set[str] = set()
     token = _waiting.set(waiting)
     try:
@@ -671,17 +673,40 @@ def references_linked_once() -> Iterator[None]:
             link_references_to(waiting)
 
 
+def _waiting_file() -> Path:
+    return Path(config.CACHE_PATH) / ".references-to-link"
+
+
+def _write_down(document_ids: Collection[str]) -> None:
+    try:
+        with _waiting_file().open("a", encoding="utf-8") as f:
+            f.writelines(f"{i}\n" for i in document_ids)
+    except OSError as e:  # only an app closed in the middle would have needed it
+        log.warning("references_to_link_not_written", error=str(e))
+
+
+def _written_down() -> set[str]:
+    try:
+        return set(_waiting_file().read_text(encoding="utf-8").split())
+    except OSError:
+        return set()
+
+
 def link_references_to(document_ids: Collection[str]) -> None:
     """Link the stored references that name these documents, and read again the ones an older
     reader stored (`library.reference_links`). Never fails the run that called it."""
     waiting = _waiting.get()
     if waiting is not None:
         waiting.update(document_ids)
+        _write_down(document_ids)
         return
+    left = _written_down()
     from doc_assistant.library.reference_links import refresh_references
 
     try:
-        refresh_references(document_ids)
+        refresh_references({*document_ids, *left})
+        if left:
+            _waiting_file().unlink(missing_ok=True)
     except Exception as e:
         log.warning("references_refresh_failed", error=str(e))
 

@@ -41,7 +41,14 @@ from doc_assistant.providers.embeddings import (
     get_embeddings,
 )
 
-from .cache import doc_hash, document_hash, get_cache_path, is_cache_fresh, load_or_extract
+from .cache import (
+    doc_hash,
+    document_hash,
+    get_cache_path,
+    is_cache_fresh,
+    load_or_extract,
+    locate_cache,
+)
 from .chunking import (
     PAGE_MARKER,
     _make_baseline_splitter,
@@ -65,10 +72,12 @@ from .cleanup import (
 )
 from .estimate import measures_speed, record_speed
 from .figures import figure_parent_text, find_figure_context
-from .moved import follow_a_known_text, follow_moved_files
+from .moved import a_known_path_changed, follow_a_known_text, follow_moved_files
 from .rebuild import (
     clear_stores,
     documents_elsewhere,
+    documents_without_their_file,
+    refuse_to_lose_passages,
     refuse_without_library_folder,
 )
 from .reread import LongWrite, Reread, settle_all
@@ -188,6 +197,12 @@ def _parents_in_order(pc_chunks: list[Document]) -> list[str]:
     return [by_index.get(i, "") for i in range(max(by_index) + 1)]
 
 
+def _text_of(path: Path) -> str:
+    """The file's text; the saved one for a document that stays without its file (a rebuild)."""
+    saved = None if path.exists() else locate_cache(None, str(path))
+    return load_or_extract(path) if saved is None else saved.read_text(encoding="utf-8")
+
+
 def process_one_document(
     path: Path,
     db: Chroma,
@@ -221,7 +236,7 @@ def process_document(
     try:
         if reread is not None:
             again = Reread(reread, path)
-        text = again.extract() if again is not None else load_or_extract(path)
+        text = again.extract() if again is not None else _text_of(path)
         if not text.strip():
             return DocumentResult("skipped", reason=NO_TEXT)
 
@@ -680,6 +695,7 @@ def main(
     # because it reads its candidate set from the Chroma metadata this branch just deleted.
     rebuild_known_hashes: set[str] = set()
     if force_rebuild:
+        refuse_to_lose_passages()
         # After the model is loaded, so a model that cannot be leaves the index as it is, and
         # before anything in this program opens a store, or it could not be cleared.
         clear_stores()
@@ -731,9 +747,15 @@ def main(
     if clean_up or force_rebuild:
         # Before the clean-up, which reads a moved file as a deleted one.
         follow_moved_files(to_process, (db, pc_db), workers=budget)
+    elif reread is None and a_known_path_changed(to_process):
+        # A run over some files (the app's) reads them by their path, so a name another document
+        # had would hand over its notes. All files are looked at, not only the ones asked for.
+        follow_moved_files(_resolve_ingest_files(None, None)[0], (db, pc_db), workers=budget)
     if force_rebuild:
         # A document added from another folder lost its passages here: the walk never reached it.
         to_process += documents_elsewhere(to_process)
+        # And one that stays without its file: its saved text is read.
+        to_process += documents_without_their_file()
     if clean_up:
         orphans = cleanup_orphans_sqlite(db)
         # Vectors die for both kinds; figure PNGs only for a source that is actually gone
@@ -807,7 +829,7 @@ def main(
     started = time.perf_counter()
     if to_process:
         warm_extraction_cache(
-            to_process,
+            [p for p in to_process if p.exists()],
             budget,
             should_stop=run.stop_requested if run is not None else None,
         )

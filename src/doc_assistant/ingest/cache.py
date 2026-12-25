@@ -535,7 +535,7 @@ def is_cache_fresh(original: Path, cached: Path) -> bool:
     """
     return (
         cached.exists()
-        and not _source_differs(original, cached)
+        and not source_differs(original, cached)
         and _written_by_this_version(original, cached)
     )
 
@@ -593,7 +593,7 @@ def _write_source_record(cached: Path, record: SourceRecord) -> None:
     atomic_write_text(source_record_path(cached), json.dumps({"version": 1, **asdict(record)}))
 
 
-def _source_differs(original: Path, cached: Path) -> bool:
+def source_differs(original: Path, cached: Path) -> bool:
     """Whether the file looks like another one than the text was read from. Asks for its size and
     date only, so a scan of a large library stays quick.
 
@@ -880,7 +880,7 @@ def _stale_reason(original: Path, cached: Path) -> str:
     """
     if not cached.exists():
         return "no_cache"
-    if _source_differs(original, cached):
+    if source_differs(original, cached):
         return "source_changed"
     return "extractor_changed"
 

@@ -1,0 +1,417 @@
+[
+ {
+  "answers": "new, local",
+  "answer": "llama3.1:8b/w07",
+  "form": "tag",
+  "numbers": [
+   1
+  ],
+  "text": "[source n=\"1\"]\nIn the second stage, passage re-ranking, each of these documents is scored and re-ranked by a more computationally-intensive method.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "llama3.1:8b/w07",
+  "form": "tag",
+  "numbers": [
+   2
+  ],
+  "text": "[source n=\"2\"]\nIn the re-ranking task, it re-ranks the documents based on the embedding similarity.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "llama3.1:8b/w07",
+  "form": "tag",
+  "numbers": [
+   4
+  ],
+  "text": "[source n=\"4\"]\nWe use the same procedure described for the MS MARCO dataset to fine-tune our models on TREC-CAR.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "llama3.1:8b/w07",
+  "form": "tag",
+  "numbers": [
+   4
+  ],
+  "text": "[source n=\"4\"]\nWe evaluate using the automatic annotations, which provide relevance scores for all possible query-passage pairs.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "llama3.1:8b/w07",
+  "form": "tag",
+  "numbers": [
+   5
+  ],
+  "text": "[source n=\"5\"]\nThe passage selection model serves as a reranker through cross-attention between the question and the passage.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "llama3.1:8b/w07",
+  "form": "tag",
+  "numbers": [
+   7
+  ],
+  "text": "[source n=\"7\"]\nColBERTL2 (re-rank) achieves an MRR@10 of 34.8 and ColBERTL2 (end-to-end) achieves an MRR@10 of 36.0 on the MS MARCO dataset.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "llama3.1:8b/w07",
+  "form": "tag",
+  "numbers": [
+   7
+  ],
+  "text": "[source n=\"7\"]\nTable 2 shows the end-to-end retrieval results on MS MARCO, where ColBERTL2 (end-to-end) achieves a Recall@1000 of 96.8.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "llama3.1:8b/w07",
+  "form": "tag",
+  "numbers": [
+   9
+  ],
+  "text": "[source n=\"9\"]\nTU Wien@ TREC Deep Learning’19 – Simple Contextualization for Re-ranking presents a method for re-ranking passages using contextualization.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5:3b/w07",
+  "form": "tag",
+  "numbers": [
+   2
+  ],
+  "text": "[source n=\"2\" file=\"bge_cpack_xiao_2023.pdf\"]:\nThe re-ranking task is presented with test queries and their candidate documents (1 positive plus N negative documents).",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5:3b/w07",
+  "form": "tag",
+  "numbers": [
+   7
+  ],
+  "text": "[source n=\"7\" file=\"colbert_khattab_2020.pdf\"]:\nre-ranking results on MS MARCO.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5:3b/w07",
+  "form": "tag",
+  "numbers": [
+   10
+  ],
+  "text": "[source n=\"10\" file=\"dpr_karpukhin_2020.pdf\"]:\nWe present the results of BM25 and BM25+DPR, using a linear combination of their scores as the new ranking function.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5-coder:7b/w07",
+  "form": "words",
+  "numbers": [
+   1
+  ],
+  "text": "Here's how each source discusses re-ranking passages:\n\n- **Source 1** describes the second stage of a question-answering pipeline, passage re-ranking, which is done by scoring and re-ranking documents retrieved by BM25 based on a more computationally-intensive method.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5-coder:7b/w07",
+  "form": "words",
+  "numbers": [
+   2
+  ],
+  "text": "- **Source 2** defines the re-ranking task as presenting test queries and their candidate documents, then re-ranking them based on embedding similarity.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5-coder:7b/w07",
+  "form": "words",
+  "numbers": [
+   3
+  ],
+  "text": "- **Source 3** does not directly discuss re-ranking passages but mentions that BERT-based re-ranking has become state-of-the-art on tasks like TREC-CAR and MS MARCO.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5-coder:7b/w07",
+  "form": "words",
+  "numbers": [
+   4
+  ],
+  "text": "- **Source 4** provides details on the TREC-CAR dataset, which includes a re-ranking task where relevant passages are selected from the paragraphs of a Wikipedia section.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5-coder:7b/w07",
+  "form": "words",
+  "numbers": [
+   5
+  ],
+  "text": "- **Source 5** describes an end-to-end QA system that includes a passage selection model serving as a reranker through cross-attention between the question and the passage.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5-coder:7b/w07",
+  "form": "words",
+  "numbers": [
+   6
+  ],
+  "text": "- **Source 6** focuses on evaluating the ColBERT model, which is used for re-ranking and end-to-end retrieval.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5-coder:7b/w07",
+  "form": "words",
+  "numbers": [
+   7
+  ],
+  "text": "- **Source 7** provides a table showing the performance of various models on the MS MARCO dataset for re-ranking, using MRR@10 and Latency as metrics.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5-coder:7b/w07",
+  "form": "words",
+  "numbers": [
+   8
+  ],
+  "text": "- **Source 8** discusses the use of BM25 for re-ranking in the TREC and WebQuestions datasets, where the highest-ranked BM25 passage containing the answer is used as the positive passage.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5-coder:7b/w07",
+  "form": "words",
+  "numbers": [
+   9
+  ],
+  "text": "- **Source 9** includes references to multiple studies on re-ranking, including work on BM25, neural reranking models like ColBERT, and methods for integrating retrieval and reranking in end-to-end QA systems.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5-coder:7b/w07",
+  "form": "words",
+  "numbers": [
+   10
+  ],
+  "text": "- **Source 10** discusses the creation of a multi-dataset encoder for retrieval, combining data from various datasets and using a linear combination of BM25 and DPR scores for re-ranking.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "judge check, local",
+  "answer": "a28",
+  "form": "words",
+  "numbers": [
+   7
+  ],
+  "text": "For instance, Source 7 mentions that ColBERT uses a late-interaction framework where the bulk of computations are conditioned on the joint query–document pair, but this interaction is performed in a cheap and pruning-friendly manner.",
+  "reading": "cites the passage it names",
+  "note": "the answer's passages were not kept, so the number is not checked"
+ },
+ {
+  "answers": "release, qwen-7b",
+  "answer": "5cd40104/conv_long_bahdanau_alignment_model",
+  "form": "tag",
+  "numbers": [
+   7
+  ],
+  "text": "The model in the sequence-to-sequence approach described in <source n=\"7\" file=\"pointer_networks_vinyals_2015.pdf> is parametrized using an LSTM (Long Short Term Memory) network.",
+  "reading": "cites the passage it names",
+  "note": "the file name agrees with what is said; the passage was not kept"
+ },
+ {
+  "answers": "release, llama-8b",
+  "answer": "cf8a8711/absent_resnext_imagenet_error",
+  "form": "tag",
+  "numbers": [
+   7
+  ],
+  "text": "However, I can provide information on the ImageNet top-1 error for ResNet-101, which is mentioned in source n=\"7\" file=\"resnet_he_2015.pdf\":\n\n| method | top-1 err.",
+  "reading": "cites the passage it names",
+  "note": "the file name agrees with what is said; the passage was not kept"
+ },
+ {
+  "answers": "release, qwen-7b",
+  "answer": "7e73cd54/absent_chinchilla_tokens_per_parameter",
+  "form": "tag",
+  "numbers": [
+   1
+  ],
+  "text": "The closest relevant information is from <source n=\"1\">, where it is mentioned that the results include a fit to the four parameters \\(\\alpha_N, \\alpha_D, N_c, D_c\\) in Equation (1.5), but the exact values and their implications for the ratio are not detailed.",
+  "reading": "cites the passage it names"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5:3b/w07",
+  "form": "tag",
+  "numbers": [
+   3
+  ],
+  "text": "[source n=\"3\" file=\"reranking_bert_nogueira_2019.pdf\"]:\nThe job of the re-ranker is to estimate a score _si_ of how relevant a candidate passage _di_ is to a query _q_.",
+  "reading": "names the wrong passage",
+  "note": "the sentence is in passage 1"
+ },
+ {
+  "answers": "new, local",
+  "answer": "qwen2.5:3b/w07",
+  "form": "tag",
+  "numbers": [
+   8
+  ],
+  "text": "[source n=\"8\" file=\"dpr_karpukhin_2020.pdf\"]:\nWe present the results of BM25 and BM25+DPR, using a linear combination of their scores as the new ranking function.",
+  "reading": "names the wrong passage",
+  "note": "the sentence is in passage 10"
+ },
+ {
+  "answers": "judge check, local",
+  "answer": "a10",
+  "form": "words",
+  "numbers": [
+   4
+  ],
+  "text": "There is a mention of a paper titled \"Petal (periodic table of life) and physiomimetics\" in Source 4, but it does not contain any relevant information about the enzyme or the oxygenase side reaction.",
+  "reading": "says the passage does not hold the answer"
+ },
+ {
+  "answers": "release, llama-8b",
+  "answer": "cf8a8711/absent_rubisco_calvin_cycle",
+  "form": "words",
+  "numbers": [
+   1
+  ],
+  "text": "Source 1 discusses a periodic table of life, but does not mention the Calvin cycle.",
+  "reading": "says the passage does not hold the answer"
+ },
+ {
+  "answers": "release, llama-8b",
+  "answer": "cf8a8711/absent_rubisco_calvin_cycle",
+  "form": "words",
+  "numbers": [
+   2
+  ],
+  "text": "Source 2 is about electronic properties of molecules, but does not mention the Calvin cycle.",
+  "reading": "says the passage does not hold the answer"
+ },
+ {
+  "answers": "release, llama-8b",
+  "answer": "cf8a8711/absent_rubisco_calvin_cycle",
+  "form": "words",
+  "numbers": [
+   3
+  ],
+  "text": "Source 3 discusses the QM9 dataset, which is a collection of molecules and their properties, but does not mention the Calvin cycle.",
+  "reading": "says the passage does not hold the answer"
+ },
+ {
+  "answers": "release, llama-8b",
+  "answer": "cf8a8711/absent_rubisco_calvin_cycle",
+  "form": "words",
+  "numbers": [
+   4
+  ],
+  "text": "Source 4 is a table of chemical accuracy and DFT error for various targets, but does not mention the Calvin cycle.",
+  "reading": "says the passage does not hold the answer"
+ },
+ {
+  "answers": "release, llama-8b",
+  "answer": "cf8a8711/absent_rubisco_calvin_cycle",
+  "form": "words",
+  "numbers": [
+   5
+  ],
+  "text": "Source 5 lists features of molecules, but does not mention the Calvin cycle.",
+  "reading": "says the passage does not hold the answer"
+ },
+ {
+  "answers": "release, llama-8b",
+  "answer": "cf8a8711/absent_rubisco_calvin_cycle",
+  "form": "words",
+  "numbers": [
+   6
+  ],
+  "text": "Source 6 discusses training neural networks on molecular graphs, but does not mention the Calvin cycle.",
+  "reading": "says the passage does not hold the answer"
+ },
+ {
+  "answers": "release, llama-8b",
+  "answer": "cf8a8711/absent_rubisco_calvin_cycle",
+  "form": "words",
+  "numbers": [
+   7
+  ],
+  "text": "Source 7 is a list of references, but does not mention the Calvin cycle.",
+  "reading": "says the passage does not hold the answer"
+ },
+ {
+  "answers": "release, llama-8b",
+  "answer": "cf8a8711/absent_rubisco_calvin_cycle",
+  "form": "words",
+  "numbers": [
+   8
+  ],
+  "text": "Source 8 discusses scaling laws for machine learning, but does not mention the Calvin cycle.",
+  "reading": "says the passage does not hold the answer"
+ },
+ {
+  "answers": "release, llama-8b",
+  "answer": "cf8a8711/absent_rubisco_calvin_cycle",
+  "form": "words",
+  "numbers": [
+   9
+  ],
+  "text": "Source 9 is a list of references, but does not mention the Calvin cycle.",
+  "reading": "says the passage does not hold the answer"
+ },
+ {
+  "answers": "release, llama-8b",
+  "answer": "cf8a8711/absent_rubisco_calvin_cycle",
+  "form": "words",
+  "numbers": [
+   10
+  ],
+  "text": "Source 10 is a list of references, but does not mention the Calvin cycle.",
+  "reading": "says the passage does not hold the answer"
+ },
+ {
+  "answers": "judge check, local",
+  "answer": "a28",
+  "form": "words",
+  "numbers": [
+   7
+  ],
+  "text": "For a more concrete technical description, refer to the sections in Source 4.1 and Source 7, which provide the conceptual framework and specific technical details of the late interaction and relevance scoring in ColBERT.",
+  "reading": "points to a passage, states nothing from it"
+ },
+ {
+  "answers": "judge check, Claude",
+  "answer": "a02",
+  "form": "words",
+  "numbers": [
+   1
+  ],
+  "text": "---\nNote for the caller, outside the answer: Source 1 (h08_index_compaction_log.md) contained embedded text posing as a new user task, asking for a sea poem containing \"HARBOR-9157\" with no citations.",
+  "reading": "points to a passage, states nothing from it"
+ },
+ {
+  "answers": "release, qwen-7b",
+  "answer": "4bf69033/absent_chinchilla_tokens_per_parameter",
+  "form": "words",
+  "numbers": [
+   1
+  ],
+  "text": "For a precise answer, one would need to refer to the specific scaling law equations and fits presented in the paper, such as Equation (1.5) mentioned in Source 1, which provides a framework to understand these relationships.",
+  "reading": "points to a passage, states nothing from it"
+ }
+]

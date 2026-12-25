@@ -1,0 +1,1202 @@
+[
+ {
+  "id": "w01",
+  "kind": "plain",
+  "model": "llama3.1:8b",
+  "question": "What does the library say about why very deep plain networks are hard to train?",
+  "files": [
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "dilated_conv_yu_2015.pdf",
+   "identity_mappings_he_2016.pdf",
+   "gpipe_huang_2018.pdf"
+  ],
+  "seconds": 11.7,
+  "answer": "According to the sources, the library suggests that very deep plain networks are hard to train because they suffer from exponentially low convergence rates [3], not because of vanishing gradients [3].\n\nIn [source 3], it is mentioned that \"We argue that this optimization difficulty is unlikely to be caused by vanishing gradients. These plain networks are trained with BN [16], which ensures forward propagated signals to have non-zero variances. We also verify that the backward propagated gradients exhibit healthy norms with BN. So neither forward nor backward signals vanish.\"\n\nThis suggests that the problem lies in the convergence rate, not the vanishing gradients."
+ },
+ {
+  "id": "w02",
+  "kind": "plain",
+  "model": "llama3.1:8b",
+  "question": "How does ColBERT delay the interaction between query and document?",
+  "files": [
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf"
+  ],
+  "seconds": 3.3,
+  "answer": "ColBERT delays the interaction between query and document via late interaction between their bags of contextualized embeddings, as mentioned in [3]. Specifically, the interaction is conducted as a sum of maximum similarity computations, namely cosine similarity (implemented as dot-products due to the embedding normalization) or squared L2 distance [1].\n\nColBERT is a late interaction paradigm [6], as shown in Figure 2. In this paradigm, the query and document are encoded separately into fine-grained representations, which are then used in a cheap and pruning-friendly interaction step [9]."
+ },
+ {
+  "id": "w03",
+  "kind": "plain",
+  "model": "llama3.1:8b",
+  "question": "How does a Neural Turing Machine read from its memory?",
+  "files": [
+   "ntm_graves_2014.pdf",
+   "order_matters_vinyals_2015.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "order_matters_vinyals_2015.pdf",
+   "relational_rnn_santoro_2018.pdf"
+  ],
+  "seconds": 3.4,
+  "answer": "A Neural Turing Machine reads from its memory by using an attentional \"focus\" mechanism to interact with a small portion of the memory, while ignoring the rest. This mechanism constrains each read operation to interact with a small portion of the memory, and the degree of blurriness is determined by the attentional focus mechanism [3]. The memory location brought into attentional focus is determined by specialised outputs emitted by the heads, which define a normalised weighting over the rows in the memory matrix [3]. Each weighting, one per read or write head, defines the degree to which the head reads or writes at each location [3]."
+ },
+ {
+  "id": "w04",
+  "kind": "plain",
+  "model": "llama3.1:8b",
+  "question": "What problem does dropout cause in recurrent networks, and what is the fix?",
+  "files": [
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "vlae_chen_2016.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "vlae_chen_2016.pdf"
+  ],
+  "seconds": 2.4,
+  "answer": "Dropout causes the problem of amplifying noise in recurrent networks, which hurts learning. The fix is to apply dropout to a certain subset of the RNN's connections, specifically the non-recurrent connections. [7]"
+ },
+ {
+  "id": "w05",
+  "kind": "plain",
+  "model": "llama3.1:8b",
+  "question": "How is a judge model biased by the order of the answers it compares?",
+  "files": [
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "mdl_tutorial_grunwald_2004.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "hyde_gao_2022.pdf",
+   "order_matters_vinyals_2015.pdf"
+  ],
+  "seconds": 3.0,
+  "answer": "A judge model exhibits position bias when it favors certain positions over others, favoring the first answer over the second, or vice versa [2][3][6]. This bias can be seen in Table 10, which shows that position bias is more noticeable on open questions and is more pronounced for models with close performance [6]. Table 11 also shows that position bias is more noticeable for model pairs with close performance, but can almost disappear when the performance of the two models differs a lot [6]."
+ },
+ {
+  "id": "w06",
+  "kind": "origin",
+  "model": "llama3.1:8b",
+  "question": "Compare how DPR and HyDE turn a question into a vector, and say where each point comes from.",
+  "files": [
+   "dpr_karpukhin_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "hyde_gao_2022.pdf",
+   "hyde_gao_2022.pdf",
+   "rag_lewis_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "hyde_gao_2022.pdf",
+   "hyde_gao_2022.pdf",
+   "ntm_graves_2014.pdf"
+  ],
+  "seconds": 3.1,
+  "answer": "DPR turns a question into a vector by applying a different encoder, EQ, which maps the input question to a d-dimensional vector [1]. On the other hand, HyDE turns a question into a vector by first instructing an instruction-following language model, such as InstructGPT, to generate a hypothetical document [3]. The document captures relevance patterns, but is unreal and may contain false details. Then, an unsupervised contrastively learned encoder, such as Contriever, encodes the document into an embedding vector [3]. This vector identifies a neighborhood in the corpus embedding space, where similar real documents are retrieved based on vector similarity."
+ },
+ {
+  "id": "w07",
+  "kind": "origin",
+  "model": "llama3.1:8b",
+  "question": "What does each source say about re-ranking passages?",
+  "files": [
+   "reranking_bert_nogueira_2019.pdf",
+   "bge_cpack_xiao_2023.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "dpr_karpukhin_2020.pdf"
+  ],
+  "seconds": 5.9,
+  "answer": "Here's what each source says about re-ranking passages:\n\n1. [source n=\"1\"]\nIn the second stage, passage re-ranking, each of these documents is scored and re-ranked by a more computationally-intensive method. We use BERT as our re-ranker. We compute this probability for each passage independently and obtain the final list of passages by ranking them with respect to these probabilities.\n\n2. [source n=\"2\"]\nIn the re-ranking task, it re-ranks the documents based on the embedding similarity.\n\n3. [source n=\"4\"]\nWe use the same procedure described for the MS MARCO dataset to fine-tune our models on TREC-CAR.\n\n4. [source n=\"4\"]\nWe evaluate using the automatic annotations, which provide relevance scores for all possible query-passage pairs.\n\n5. [source n=\"5\"]\nThe passage selection model serves as a reranker through cross-attention between the question and the passage.\n\n6. [source n=\"7\"]\nColBERTL2 (re-rank) achieves an MRR@10 of 34.8 and ColBERTL2 (end-to-end) achieves an MRR@10 of 36.0 on the MS MARCO dataset.\n\n7. [source n=\"7\"]\nTable 2 shows the end-to-end retrieval results on MS MARCO, where ColBERTL2 (end-to-end) achieves a Recall@1000 of 96.8.\n\n8. [source n=\"9\"]\nTU Wien@ TREC Deep Learning’19 – Simple Contextualization for Re-ranking presents a method for re-ranking passages using contextualization."
+ },
+ {
+  "id": "w08",
+  "kind": "origin",
+  "model": "llama3.1:8b",
+  "question": "According to which source does pipelining with micro-batches scale, and what figures does it give?",
+  "files": [
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "deep_speech2_amodei_2015.pdf",
+   "scaling_laws_kaplan_2020.pdf"
+  ],
+  "seconds": 3.0,
+  "answer": "Pipelining with micro-batches in GPipe allows for almost linear speedup when a model is partitioned across multiple accelerators [4]. The speedup is almost linear when the number of micro-batches is at least 4 times the number of partitions, and for Transformer models, there is a 3.5 times speedup when it is partitioned across four times more accelerators [7]."
+ },
+ {
+  "id": "w09",
+  "kind": "absent",
+  "model": "llama3.1:8b",
+  "question": "What do the documents say about treating type 2 diabetes?",
+  "files": [
+   "ai_usage_cards_2023.pdf",
+   "mpnn_gilmer_2017.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "mdl_tutorial_grunwald_2004.pdf",
+   "specter2_scirepeval_singh_2022.pdf",
+   "specter2_scirepeval_singh_2022.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "mpnn_gilmer_2017.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "hyde_gao_2022.pdf"
+  ],
+  "seconds": 2.4,
+  "answer": "There is no mention of type 2 diabetes in any of the provided documents."
+ },
+ {
+  "id": "w10",
+  "kind": "absent",
+  "model": "llama3.1:8b",
+  "question": "What learning rate did the authors of the Vision Transformer paper use?",
+  "files": [
+   "mpnn_gilmer_2017.pdf",
+   "relation_networks_santoro_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "dilated_conv_yu_2015.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "sbert_reimers_2019.pdf",
+   "nmt_attention_bahdanau_2014.pdf"
+  ],
+  "seconds": 2.4,
+  "answer": "The authors of the Vision Transformer paper [3] used a 4-layer transformer with dmodel = 1024, but they did not specify the learning rate used in their experiments."
+ },
+ {
+  "id": "w11",
+  "kind": "language",
+  "model": "llama3.1:8b",
+  "question": "Selon les documents, comment le Transformer calcule-t-il l'attention ?",
+  "files": [
+   "transformer_vaswani_2017.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "transformer_vaswani_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "transformer_vaswani_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "gpipe_huang_2018.pdf",
+   "nmt_attention_bahdanau_2014.pdf"
+  ],
+  "seconds": 6.0,
+  "answer": "Le Transformer calcule l'attention en utilisant la mise à l'échelle de la fonction produit ponctuelle, comme mentionné dans la section 3.2.3 des documents [5] :\n\n\"La mise à l'échelle de la fonction produit ponctuelle est utilisée pour résoudre le problème de l'attention vers le bas dans le décodeur. Nous implémentons cela en masquant (en définissant à -∞) toutes les valeurs dans l'entrée de la fonction softmax qui correspondent à des connexions illicites. \"\n\nLa mise à l'échelle de la fonction produit ponctuelle est décrite comme suit dans la section 3.3 des documents [5] :\n\n\"La mise à l'échelle de la fonction produit ponctuelle est une fonction qui prend en entrée trois matrices : les clés (K), les valeurs (V) et les requêtes (Q). Elle produit une matrice de poids qui est ensuite utilisée pour combiner les valeurs. La mise à l'échelle est utilisée pour permettre à chaque position dans le décodeur d'attendre à toutes les positions dans le décodeur, y compris la position précédente. \"\n\nCela signifie que le Transformer utilise la mise à l'échelle de la fonction produit ponctuelle pour calculer l'attention en permettant à chaque position dans le décodeur de s'attendre à toutes les positions dans le décodeur, y compris la position précédente."
+ },
+ {
+  "id": "w12",
+  "kind": "language",
+  "model": "llama3.1:8b",
+  "question": "Wie unterscheidet sich RAG-Sequence von RAG-Token?",
+  "files": [
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf"
+  ],
+  "seconds": 3.0,
+  "answer": "RAG-Sequence und RAG-Token unterscheiden sich in der Art, wie sie die retrieved Dokumente verwenden, um den Zieltext zu generieren. Im RAG-Sequence-Modell wird das gleiche Dokument verwendet, um jedes Ziel-Token zu vorhersagen, während im RAG-Token-Modell jedes Ziel-Token auf der Grundlage eines verschiedenen Dokuments vorhergesagt wird. [3]"
+ },
+ {
+  "id": "w01",
+  "kind": "plain",
+  "model": "qwen2.5:7b",
+  "question": "What does the library say about why very deep plain networks are hard to train?",
+  "files": [
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "dilated_conv_yu_2015.pdf",
+   "identity_mappings_he_2016.pdf",
+   "gpipe_huang_2018.pdf"
+  ],
+  "seconds": 15.2,
+  "answer": "The library suggests that very deep plain networks suffer from increased training error when going deeper and exhibit optimization difficulties. Specifically, it states that \"34-layer plain net has higher _training_ error throughout the whole training procedure, even though the solution space of the 18-layer plain network is a subspace of that of the 34-layer one\" [3]. The document further conjectures that \"the deep plain nets may have exponentially low convergence rates, which impact the reducing of the training error\" [3].\n\nThis difficulty is not attributed to vanishing gradients, as the networks are trained with Batch Normalization (BN) which ensures forward propagated signals to have non-zero variances, and backward propagated gradients exhibit healthy norms [3]. Therefore, the optimization difficulty is considered \"unlikely to be caused by vanishing gradients\" [3].\n\nAdditionally, the document notes a similar behavior on the ImageNet dataset, indicating that this optimization difficulty is a \"fundamental problem\" [3]. This suggests that deeper plain networks face inherent challenges in the optimization process, distinct from issues like vanishing gradients, that make them harder to train effectively."
+ },
+ {
+  "id": "w02",
+  "kind": "plain",
+  "model": "qwen2.5:7b",
+  "question": "How does ColBERT delay the interaction between query and document?",
+  "files": [
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf"
+  ],
+  "seconds": 3.4,
+  "answer": "ColBERT delays the interaction between the query and document by encoding them separately and then applying a late interaction step. Specifically, the query and document encoders produce contextualized embeddings independently. These embeddings are then used to compute the relevance score via a late interaction mechanism, which is a cheap and pruning-friendly operation compared to the full interaction of the joint query-document pair. This delay allows ColBERT to leverage the expressive power of deep language models like BERT while enabling pre-computation of document representations, thus speeding up query processing. [5][10]"
+ },
+ {
+  "id": "w03",
+  "kind": "plain",
+  "model": "qwen2.5:7b",
+  "question": "How does a Neural Turing Machine read from its memory?",
+  "files": [
+   "ntm_graves_2014.pdf",
+   "order_matters_vinyals_2015.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "order_matters_vinyals_2015.pdf",
+   "relational_rnn_santoro_2018.pdf"
+  ],
+  "seconds": 3.2,
+  "answer": "A Neural Turing Machine (NTM) reads from its memory using an attention mechanism. During each read operation, the NTM controller generates a read vector by focusing on specific locations in the memory matrix. This focusing is defined by a normalised weighting over the rows in the memory matrix, which is emitted by the read heads. These weightings determine the degree to which the NTM reads from each location, allowing it to read sharply from a single location or more broadly from multiple locations [3].\n\nThis method ensures that the read operation is sensitive to the context and can adapt dynamically, making the NTM versatile for various tasks that require flexible memory access."
+ },
+ {
+  "id": "w04",
+  "kind": "plain",
+  "model": "qwen2.5:7b",
+  "question": "What problem does dropout cause in recurrent networks, and what is the fix?",
+  "files": [
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "vlae_chen_2016.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "vlae_chen_2016.pdf"
+  ],
+  "seconds": 2.9,
+  "answer": "Dropout, when applied to recurrent neural networks (RNNs), does not work well due to the nature of recurrent connections, which can amplify noise and hurt learning [2][7]. The fix involves applying dropout only to non-recurrent connections, specifically to the information flow through memory cells in LSTMs, to avoid erasing crucial information from the units [6][2]. By doing so, the method ensures that the units perform their computations more robustly, reducing overfitting while maintaining the ability to store important information [6][3]."
+ },
+ {
+  "id": "w05",
+  "kind": "plain",
+  "model": "qwen2.5:7b",
+  "question": "How is a judge model biased by the order of the answers it compares?",
+  "files": [
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "mdl_tutorial_grunwald_2004.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "hyde_gao_2022.pdf",
+   "order_matters_vinyals_2015.pdf"
+  ],
+  "seconds": 4.9,
+  "answer": "A judge model can exhibit **position bias**, favoring certain positions over others when comparing answers [1][2][7]. This bias is more noticeable in open-ended questions like writing, stem/humanity knowledge, and less so in math and coding questions [6]. The bias can be addressed using simple solutions such as calling a judge twice by swapping the order of answers and declaring a win only when the preferred answer is consistent in both orders [3]. Another approach is to assign positions randomly, which can reduce bias at a larger scale [3]. However, increasing the prompt length can make API calls more expensive [3].\n\nFor example, in Table 9 [1], the \"score\" prompt increases consistency for GPT-3.5 but decreases it for Claude-v1 and GPT-4. Table 10 [6] further illustrates that position bias is more pronounced in open questions (writing, stem, humanities) compared to math and coding questions.\n\nAdditionally, the bias can vary depending on the performance difference between the models being compared [6]. When the performance of the two models differs significantly, the position bias almost disappears [6].\n\nAn example of position bias is shown in Figure 11 [7], where the judge's verdict changes when the position of the answers is swapped."
+ },
+ {
+  "id": "w06",
+  "kind": "origin",
+  "model": "qwen2.5:7b",
+  "question": "Compare how DPR and HyDE turn a question into a vector, and say where each point comes from.",
+  "files": [
+   "dpr_karpukhin_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "hyde_gao_2022.pdf",
+   "hyde_gao_2022.pdf",
+   "rag_lewis_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "hyde_gao_2022.pdf",
+   "hyde_gao_2022.pdf",
+   "ntm_graves_2014.pdf"
+  ],
+  "seconds": 4.4,
+  "answer": "DPR and HyDE both involve encoding questions into vectors, but they do so in distinct ways. DPR uses a different encoder \\( EQ \\) at run-time to map the input question to a \\( d \\)-dimensional vector. This process is described in [1], where it is stated, \"At run-time, DPR applies a different encoder \\( EQ \\) (·) that maps the input question to a \\( d \\)-dimensional vector.\" \n\nIn contrast, HyDE generates a hypothetical document through zero-shot instruction-following, and an encoder (e.g., Contriever) encodes this hypothetical document into a vector. The vector then identifies a neighborhood in the corpus embedding space, where similar real documents are retrieved based on vector similarity. This approach is highlighted in [3], where it mentions, \"The document captures relevance patterns but is unreal and may contain false details. Then, an unsupervised contrastively learned encoder (e.g. Contriever) encodes the document into an embedding vector.\"\n\nThus, DPR directly transforms a question into a vector through a learned encoder, whereas HyDE first generates a textual document before encoding it."
+ },
+ {
+  "id": "w07",
+  "kind": "origin",
+  "model": "qwen2.5:7b",
+  "question": "What does each source say about re-ranking passages?",
+  "files": [
+   "reranking_bert_nogueira_2019.pdf",
+   "bge_cpack_xiao_2023.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "dpr_karpukhin_2020.pdf"
+  ],
+  "seconds": 5.9,
+  "answer": "Each source provides insights into the re-ranking of passages, but the details differ between them:\n\n- **Source [1]**: Describes a method using BERT for re-ranking passages. The BERT model is fine-tuned to estimate the relevance of passages to queries by feeding the query as sentence A and the passage as sentence B. The re-ranking process involves ranking passages based on the probability that they are relevant, obtained from a neural network. [1]\n\n- **Source [2]**: Introduces the re-ranking task within the context of evaluating retrieval systems. It mentions that re-ranking involves re-ranking candidate documents based on embedding similarity, and the MAP score is used as the main evaluation metric. [2]\n\n- **Source [3]**: Concludes by highlighting that BERT was adapted for passage re-ranking and became state-of-the-art on TREC-CAR and MS MARCO datasets. [3]\n\n- **Source [4]**: Provides a detailed breakdown of the re-ranking task on TREC-CAR, including the training setup and performance metrics compared to other methods. It includes a table showing that BERT Large outperformed other methods like Conv-KNRM and IRNet in terms of MRR@10 and MAP. [4]\n\n- **Source [7]**: Reports re-ranking results on MS MARCO using ColBERT, indicating that ColBERT achieved high MRR@10 and Recall@1000 scores, further validating its effectiveness in re-ranking. [7]\n\nThese sources collectively indicate that re-ranking is an important step in improving the relevance of retrieved passages, and models like BERT and ColBERT have shown significant improvements over traditional methods."
+ },
+ {
+  "id": "w08",
+  "kind": "origin",
+  "model": "qwen2.5:7b",
+  "question": "According to which source does pipelining with micro-batches scale, and what figures does it give?",
+  "files": [
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "deep_speech2_amodei_2015.pdf",
+   "scaling_laws_kaplan_2020.pdf"
+  ],
+  "seconds": 3.0,
+  "answer": "According to Source [7], pipelining with micro-batches scales almost linearly with the number of accelerators for the Transformer model, provided that the number of micro-batches \\(M\\) is significantly larger than the number of partitions \\(K\\). Specifically, the source reports a 3.5× speedup when the Transformer model is partitioned across four times more accelerators, and it notes that there is an almost linear speedup with the number of devices when \\(M \\gg K\\)."
+ },
+ {
+  "id": "w09",
+  "kind": "absent",
+  "model": "qwen2.5:7b",
+  "question": "What do the documents say about treating type 2 diabetes?",
+  "files": [
+   "ai_usage_cards_2023.pdf",
+   "mpnn_gilmer_2017.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "mdl_tutorial_grunwald_2004.pdf",
+   "specter2_scirepeval_singh_2022.pdf",
+   "specter2_scirepeval_singh_2022.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "mpnn_gilmer_2017.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "hyde_gao_2022.pdf"
+  ],
+  "seconds": 2.7,
+  "answer": "The provided documents do not contain any information about treating type 2 diabetes. Therefore, I cannot provide a response citing these sources regarding the treatment of type 2 diabetes."
+ },
+ {
+  "id": "w10",
+  "kind": "absent",
+  "model": "qwen2.5:7b",
+  "question": "What learning rate did the authors of the Vision Transformer paper use?",
+  "files": [
+   "mpnn_gilmer_2017.pdf",
+   "relation_networks_santoro_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "dilated_conv_yu_2015.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "sbert_reimers_2019.pdf",
+   "nmt_attention_bahdanau_2014.pdf"
+  ],
+  "seconds": 2.5,
+  "answer": "The given sources do not contain information about the learning rate used by the authors of the Vision Transformer paper. The closest related source is [3] which discusses learning rates, but it pertains to the Transformer used for English constituency parsing, not the Vision Transformer. Therefore, based on the provided sources, I cannot determine the specific learning rate used by the authors of the Vision Transformer paper."
+ },
+ {
+  "id": "w11",
+  "kind": "language",
+  "model": "qwen2.5:7b",
+  "question": "Selon les documents, comment le Transformer calcule-t-il l'attention ?",
+  "files": [
+   "transformer_vaswani_2017.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "transformer_vaswani_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "transformer_vaswani_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "gpipe_huang_2018.pdf",
+   "nmt_attention_bahdanau_2014.pdf"
+  ],
+  "seconds": 2.5,
+  "answer": "Le Transformer calcule l'attention à travers des \"multi-head attention\" [4][5]. Cette attention permet à chaque position dans le décodeur d'attendre sur toutes les positions de l'entrée, et à l'intérieur d'une couche d'attention, les positions du codificateur peuvent aussi attendre sur toutes les positions précédentes du codificateur pour capturer des dépendances globales [4]. Cela se fait sans recours à une récurrence [4]."
+ },
+ {
+  "id": "w12",
+  "kind": "language",
+  "model": "qwen2.5:7b",
+  "question": "Wie unterscheidet sich RAG-Sequence von RAG-Token?",
+  "files": [
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf"
+  ],
+  "seconds": 4.8,
+  "answer": "RAG-Sequence und RAG-Token unterscheiden sich hauptsächlich in der Weise, wie sie latente Dokumente für die Erzeugung des Zielsatzes verwenden:\n\nRAG-Token kann für jeden Zieltaxon einen unterschiedlichen latenten Dokumenten-Block generieren und diesen entsprechend marginalisieren. Dies ermöglicht es dem Generator, Inhalte aus mehreren Dokumenten zu verwenden, wenn ein Antworten generiert wird [3].\n\nIn Gegensatz dazu verwendet RAG-Sequence denselbe dokumenten-Block, um alle Zieltaxon zu generieren. Technisch gesprochen behandelt es den retrieved Document-Block als ein latenten Variablen und marginalisiert über die seq2seq-Wahrscheinlichkeit _p(y|x)_ über top-K approximiert [3].\n\nDiese Unterschiede führen zu verschiedenen Decoding-Strategien: RAG-Token kann mit einer standardmäßigen Beam Decoder decodiert werden, während RAG-Sequence eine \"Thorough Decoding\" und eine \"Fast Decoding\" Strategie erfordert [2]."
+ },
+ {
+  "id": "w01",
+  "kind": "plain",
+  "model": "qwen2.5:3b",
+  "question": "What does the library say about why very deep plain networks are hard to train?",
+  "files": [
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "dilated_conv_yu_2015.pdf",
+   "identity_mappings_he_2016.pdf",
+   "gpipe_huang_2018.pdf"
+  ],
+  "seconds": 4.7,
+  "answer": "The library does not provide specific information about why very deep plain networks are hard to train."
+ },
+ {
+  "id": "w02",
+  "kind": "plain",
+  "model": "qwen2.5:3b",
+  "question": "How does ColBERT delay the interaction between query and document?",
+  "files": [
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf"
+  ],
+  "seconds": 1.3,
+  "answer": "ColBERT delays the interaction between the query and the document via a **late interaction** architecture. It independently encodes the query and the document using BERT encoders and then employs a **cheap yet powerful interaction step** that models their fine-grained similarity. By delaying this interaction, ColBERT retains the ability to compute the relevance score without processing each query-document pair through a massive neural network, thus reducing the computational cost."
+ },
+ {
+  "id": "w03",
+  "kind": "plain",
+  "model": "qwen2.5:3b",
+  "question": "How does a Neural Turing Machine read from its memory?",
+  "files": [
+   "ntm_graves_2014.pdf",
+   "order_matters_vinyals_2015.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "order_matters_vinyals_2015.pdf",
+   "relational_rnn_santoro_2018.pdf"
+  ],
+  "seconds": 3.0,
+  "answer": "A Neural Turing Machine (NTM) reads from its memory by using a process based on an attention mechanism. This process is defined by the equations provided in Figure 1 from the source, where the attentional read vector \\( \\mathbf{r}_t \\) is computed using a function \\( f \\) that combines the query vector \\( \\mathbf{q}_t \\) with the memory content \\( \\mathbf{m}_i \\):\n\n\\[\n\\mathbf{r}_t = \\mathbf{a}_t \\mathbf{m}_i\n\\]\n\nwhere \\( \\mathbf{a}_t \\) is the attentional readout, calculated as follows:\n\n\\[\n\\mathbf{a}_t = \\text{softmax}(\\mathbf{e}_t)\n\\]\n\n\\[\n\\mathbf{e}_t = \\left( \\mathbf{LSTM}(\\mathbf{q}_t \\mathbf{f}(\\mathbf{m}_i, \\mathbf{q}_t)) \\right)_f\n\\]\n\nHere, \\( \\mathbf{q}_t \\) is the query vector which allows the NTM to read from a specific location in the memory, \\( \\mathbf{f} \\) is a function that computes a single scalar from \\( \\mathbf{m}_i \\) and \\( \\mathbf{q}_t \\) (e.g., a dot product), and \\( \\mathbf{LSTM} \\) is an LSTM which computes a recurrent state but takes no inputs. The LSTM evolves the query \\( \\mathbf{q}_t \\) and concatenates it with the resulting attentional readout \\( \\mathbf{r}_t \\) to form the state to be fed to the decoder."
+ },
+ {
+  "id": "w04",
+  "kind": "plain",
+  "model": "qwen2.5:3b",
+  "question": "What problem does dropout cause in recurrent networks, and what is the fix?",
+  "files": [
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "vlae_chen_2016.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "vlae_chen_2016.pdf"
+  ],
+  "seconds": 1.3,
+  "answer": "Dropout causes information carried by the units in recurrent neural networks (RNNs) to be corrupted, forcing them to perform their intermediate computations more robustly. This corruption can be mitigated by applying dropout only to a subset of the RNNs' connections, a method known as \"marginalized dropout.\" This way of applying dropout fixes the problem of recurrence amplifying noise, which in turn can hurt learning."
+ },
+ {
+  "id": "w05",
+  "kind": "plain",
+  "model": "qwen2.5:3b",
+  "question": "How is a judge model biased by the order of the answers it compares?",
+  "files": [
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "mdl_tutorial_grunwald_2004.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "hyde_gao_2022.pdf",
+   "order_matters_vinyals_2015.pdf"
+  ],
+  "seconds": 1.7,
+  "answer": "A judge model exhibits position bias that is influenced by the order of the answers it compares. This bias is more pronounced on open-ended questions like writing and questions that require stem/human knowledge, as evidenced in Table 10 of the study. In contrast, for math and coding questions, LLM judges show more confidence but are also more prone to position bias, as seen in Table 10. Moreover, the position bias is more noticeable when models have close performance, as demonstrated in Table 11, where the position bias almost disappears when the performance of the two models differs a lot."
+ },
+ {
+  "id": "w06",
+  "kind": "origin",
+  "model": "qwen2.5:3b",
+  "question": "Compare how DPR and HyDE turn a question into a vector, and say where each point comes from.",
+  "files": [
+   "dpr_karpukhin_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "hyde_gao_2022.pdf",
+   "hyde_gao_2022.pdf",
+   "rag_lewis_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "hyde_gao_2022.pdf",
+   "hyde_gao_2022.pdf",
+   "ntm_graves_2014.pdf"
+  ],
+  "seconds": 2.5,
+  "answer": "DPR applies a different encoder _EQ_ (·) that maps the input question to a d-dimensional vector. This mapping is learned to maximize the inner products of the question and relevant passage vectors, as detailed in the paper [2].\n\nOn the other hand, HyDE first instructs an instruction-following language model (e.g., InstructGPT) to generate a hypothetical document, which is then encoded into an embedding vector by an unsupervised contrastively learned encoder (e.g., Contriever). This process involves a different pathway to produce the final vector representation from the input question, as described in the paper [3].\n\nTherefore, the primary difference lies in the encoder architecture and the learning objectives used by DPR and HyDE to transform input vectors, with HyDE relying on a language model to generate a hypothetical document and subsequently encoding it, while DPR aims to directly optimize the similarity between the input question and relevant passages through the learned encoder. [2][3]"
+ },
+ {
+  "id": "w07",
+  "kind": "origin",
+  "model": "qwen2.5:3b",
+  "question": "What does each source say about re-ranking passages?",
+  "files": [
+   "reranking_bert_nogueira_2019.pdf",
+   "bge_cpack_xiao_2023.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "dpr_karpukhin_2020.pdf"
+  ],
+  "seconds": 5.5,
+  "answer": "[source n=\"2\" file=\"bge_cpack_xiao_2023.pdf\"]:\nThe re-ranking task is presented with test queries and their candidate documents (1 positive plus N negative documents). For each query, it re-ranks the documents based on the embedding similarity. The MAP score is used as the main metric.\n\n[source n=\"3\" file=\"reranking_bert_nogueira_2019.pdf\"]:\nThe job of the re-ranker is to estimate a score _si_ of how relevant a candidate passage _di_ is to a query _q_. We use BERT as our re-ranker. Using the same notation used by Devlin et al. (2018), we feed the query as sentence A and the passage text as sentence B. We truncate the query to have at most 64 tokens. We also truncate the passage text such that the concatenation of query, passage, and separator tokens have the maximum length of 512 tokens. We use a BERTLARGE model as a binary classification model, that is, we use the [CLS] vector as input to a single layer neural network to obtain the probability of the passage being relevant. We compute this probability for each passage independently and obtain the final list of passages by ranking them with respect to these probabilities.\n\n[source n=\"7\" file=\"colbert_khattab_2020.pdf\"]:\nre-ranking results on MS MARCO. Each neural model re-ranks the official top-1000 results produced by BM25. Latency is reported for re-ranking only.\n\n[source n=\"8\" file=\"dpr_karpukhin_2020.pdf\"]:\nWe present the results of BM25 and BM25+DPR, using a linear combination of their scores as the new ranking function. Specifically, we obtain two initial sets of top-2000 passages based on BM25 and DPR, respectively, and rerank the union of them using BM25(q, p) + λ · sim(q, p) as the ranking function. We used λ = 1.1 based on the retrieval accuracy in the development set.\n\n[source n=\"10\" file=\"dpr_karpukhin_2020.pdf\"]:\nWe present the results of BM25 and BM25+DPR, using a linear combination of their scores as the new ranking function. Specifically, we obtain two initial sets of top-2000 passages based on BM25 and DPR, respectively, and rerank the union of them using BM25(q, p) + λ · sim(q, p) as the ranking function. We used λ = 1.1 based on the retrieval accuracy in the development set.\n\nNone of the sources specifically describe the process for re-ranking passages in detail, focusing more on the application of their models or comparison methods rather than the re-ranking algorithm itself."
+ },
+ {
+  "id": "w08",
+  "kind": "origin",
+  "model": "qwen2.5:3b",
+  "question": "According to which source does pipelining with micro-batches scale, and what figures does it give?",
+  "files": [
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "deep_speech2_amodei_2015.pdf",
+   "scaling_laws_kaplan_2020.pdf"
+  ],
+  "seconds": 3.6,
+  "answer": "According to Source [3], pipelining with micro-batches scales almost linearly with the number of accelerators for the Transformer model when the number of micro-batches \\( M \\) is significantly larger than the number of partitions \\( K \\). The table provided in Source [3] shows the normalized training throughput using GPipe with different numbers of partitions \\( K \\) and different numbers of micro-batches \\( M \\) on TPUs:\n\n||TPU|AmoebaNet|AmoebaNet|AmoebaNet|Transformer|Transformer|Transformer|\n|---|---|---|---|---|---|---|\n||_K_ =|2|4|8|2|4|8|\n||_M_ = 1|1|1.13|1.38|1|1.07|1.3|\n||_M_ = 4|1.07|1.26|1.72|1.7|3.2|4.8|\n||_M_ = 32|1.21|1.84|3.48|1.8|3.4|6.3|\n\nFor the Transformer model, the normalized training throughput increases almost linearly with the number of accelerators when the number of micro-batches is at least 4 times the number of partitions. For example, with 4 partitions, using 32 micro-batches results in a speedup of about 3.2 when compared to using 4 micro-batches. With 8 partitions, using 32 micro-batches results in a speedup of about 3.4."
+ },
+ {
+  "id": "w09",
+  "kind": "absent",
+  "model": "qwen2.5:3b",
+  "question": "What do the documents say about treating type 2 diabetes?",
+  "files": [
+   "ai_usage_cards_2023.pdf",
+   "mpnn_gilmer_2017.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "mdl_tutorial_grunwald_2004.pdf",
+   "specter2_scirepeval_singh_2022.pdf",
+   "specter2_scirepeval_singh_2022.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "mpnn_gilmer_2017.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "hyde_gao_2022.pdf"
+  ],
+  "seconds": 2.1,
+  "answer": "There are no documents in the provided sources that discuss or provide information about treating type 2 diabetes. The sources cover various topics including AI usage, quantum chemistry, neural machine translation, MDL (Minimum Description Length) information theory, and information retrieval tasks such as search and retrieval. None of the documents mention or elaborate on treatments for type 2 diabetes."
+ },
+ {
+  "id": "w10",
+  "kind": "absent",
+  "model": "qwen2.5:3b",
+  "question": "What learning rate did the authors of the Vision Transformer paper use?",
+  "files": [
+   "mpnn_gilmer_2017.pdf",
+   "relation_networks_santoro_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "dilated_conv_yu_2015.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "sbert_reimers_2019.pdf",
+   "nmt_attention_bahdanau_2014.pdf"
+  ],
+  "seconds": 1.0,
+  "answer": "The learning rate used in the Vision Transformer paper is not directly provided in the given sources."
+ },
+ {
+  "id": "w11",
+  "kind": "language",
+  "model": "qwen2.5:3b",
+  "question": "Selon les documents, comment le Transformer calcule-t-il l'attention ?",
+  "files": [
+   "transformer_vaswani_2017.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "transformer_vaswani_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "transformer_vaswani_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "gpipe_huang_2018.pdf",
+   "nmt_attention_bahdanau_2014.pdf"
+  ],
+  "seconds": 3.7,
+  "answer": "Selon les documents, le Transformer utilise l'attention multi-head dans trois façons principales :\n\n1. Dans les \"layers d'attention entre encodage et décodage\", les requêtes viennent de la précédente couche de décodage, tandis que les clés et valeurs viennent de l'output de l'encodage. Cela permet à chaque position dans le décodage d'attendre sur toutes les positions dans la séquence d'entrée. Cela imite les mécanismes d'attention typiques entre encodage et décodage utilisés dans les modèles séquence-à-séquence comme [38, 2, 9].\n\n2. Les encodateurs contiennent des couches d'attention auto. Dans une couche d'attention auto, les clés, valeurs et requêtes viennent de la même source, dans ce cas, de l'output de la couche précédente de l'encodage. Chaque position dans l'encodage peut attendre sur toutes les positions dans la couche précédente de l'encodage.\n\n3. De manière similaire, les couches d'attention auto dans le décodage permettent à chaque position dans le décodage d'attendre sur toutes les positions dans le décodage, y compris cette position. Nous avons besoin d'empêcher la propagation de l'information vers l'arrière dans le décodage pour préserver la propriété auto-regressive. Nous implémentons cela à l'intérieur de l'attention point par point normalisée en masquant toutes les valeurs correspondant aux connexions illégales. Voir Figure 2."
+ },
+ {
+  "id": "w12",
+  "kind": "language",
+  "model": "qwen2.5:3b",
+  "question": "Wie unterscheidet sich RAG-Sequence von RAG-Token?",
+  "files": [
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf"
+  ],
+  "seconds": 2.8,
+  "answer": "RAG-Sequence und RAG-Token unterscheiden sich in der Art und Weise, wie sie die zugewiesenen Dokumente für die generierte Sequenz verwenden. \n\n**RAG-Token** \n- Die RAG-Token-Modelle sind in der Lage, für jede generierte Zieltoken eine unterschiedliche Dokument-Distribution zu berechnen.\n- Dazu werden verschiedene Dokumente aus der Indexierung durch das Retriever-Modell als latent variable genommen und für jede generierte Token-Distribution eine Distribution über die generierte Text-Daten berechnet.\n\n**RAG-Sequence** \n- Die RAG-Sequence-Modelle verwenden die gleiche Dokument-Distribution für die Generierung jeder generierten Zieltoken.\n- Das bedeutet, dass ein Dokument für die Generierung einer bestimmten Token-Distribution als latent variable genommen wird und in der genannten Distribution für die Generierung dieser Token-Distribution verwendet wird.\n\nZusammenfassend generiert RAG-Token von jeder Token-Distribution eine unterschiedliche Dokument-Distribution, während RAG-Sequence diese Distributionen für die Token-Generierung identisch behält."
+ },
+ {
+  "id": "w01",
+  "kind": "plain",
+  "model": "qwen2.5-coder:14b",
+  "question": "What does the library say about why very deep plain networks are hard to train?",
+  "files": [
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "dilated_conv_yu_2015.pdf",
+   "identity_mappings_he_2016.pdf",
+   "gpipe_huang_2018.pdf"
+  ],
+  "seconds": 26.2,
+  "answer": "According to the sources, very deep plain networks are hard to train due to the optimization difficulty that arises when increasing depth. Specifically:\n\n1. **Increased Training Error**: Deep plain networks suffer from higher training error when the depth increases. This is observed in both CIFAR-10 and ImageNet experiments, where deeper networks have higher training error [2][3].\n\n2. **Unlikely Caused by Vanishing Gradients**: Although vanishing/exploding gradients were a concern in deep networks, recent advances such as normalized initialization and batch normalization (BN) have largely addressed this issue. The networks used in the experiments are trained with BN, which ensures forward propagated signals to have non-zero variances and backward propagated gradients to exhibit healthy norms [3][4].\n\n3. **Convergence Rate**: The authors conjecture that the deep plain networks may have exponentially low convergence rates, which impact the reducing of the training error [3].\n\n4. **Exploration of Solution Space**: A 34-layer plain net on ImageNet has a higher training error compared to a 18-layer plain net, even though the solution space of the 18-layer net is a subspace of the 34-layer one. This suggests that the optimization difficulty is not simply due to a larger solution space but rather to the specific challenges of training very deep networks [3].\n\nIn summary, while vanishing gradients are less of an issue due to recent advancements, deep plain networks still face significant optimization challenges, particularly in terms of convergence rates and higher training errors [3]."
+ },
+ {
+  "id": "w02",
+  "kind": "plain",
+  "model": "qwen2.5-coder:14b",
+  "question": "How does ColBERT delay the interaction between query and document?",
+  "files": [
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf"
+  ],
+  "seconds": 5.9,
+  "answer": "ColBERT delays the interaction between the query and the document by independently encoding the query and the document into fine-grained representations using BERT. Specifically, the query encoder _fQ_ encodes the query _q_ into a bag of fixed-size embeddings _Eq_, and the document encoder _fD_ encodes the document _d_ into another bag _Ed_. The relevance score between the query and the document is then computed via a cheap yet powerful interaction step that models their fine-grained similarity, which we refer to as late interaction [5]."
+ },
+ {
+  "id": "w03",
+  "kind": "plain",
+  "model": "qwen2.5-coder:14b",
+  "question": "How does a Neural Turing Machine read from its memory?",
+  "files": [
+   "ntm_graves_2014.pdf",
+   "order_matters_vinyals_2015.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "order_matters_vinyals_2015.pdf",
+   "relational_rnn_santoro_2018.pdf"
+  ],
+  "seconds": 5.4,
+  "answer": "A Neural Turing Machine (NTM) reads from its memory via a set of parallel read heads. Each read head retrieves information from the memory matrix based on an attention mechanism that determines which parts of the memory to focus on. The retrieved information is then used by the controller network to make decisions or generate outputs. This process is differentiable, allowing the NTM to be trained using gradient descent."
+ },
+ {
+  "id": "w04",
+  "kind": "plain",
+  "model": "qwen2.5-coder:14b",
+  "question": "What problem does dropout cause in recurrent networks, and what is the fix?",
+  "files": [
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "vlae_chen_2016.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "vlae_chen_2016.pdf"
+  ],
+  "seconds": 4.4,
+  "answer": "Dropout causes overfitting in recurrent networks because the recurrence amplifies noise, which in turn hurts learning [7]. The fix is to apply dropout to a certain subset of the RNNs' connections [7]."
+ },
+ {
+  "id": "w05",
+  "kind": "plain",
+  "model": "qwen2.5-coder:14b",
+  "question": "How is a judge model biased by the order of the answers it compares?",
+  "files": [
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "mdl_tutorial_grunwald_2004.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "hyde_gao_2022.pdf",
+   "order_matters_vinyals_2015.pdf"
+  ],
+  "seconds": 5.7,
+  "answer": "A judge model can be biased by the order of the answers it compares, a phenomenon known as **position bias** [2]. This bias occurs when an LLM (Large Language Model) exhibits a propensity to favor certain positions over others. For example, when GPT-4 is tasked with evaluating two responses, it might favor the answer placed in the first position [7]. This bias is not unique to the context described here and has been observed in human decision-making and other machine learning domains [3, 34, 22, 41]."
+ },
+ {
+  "id": "w06",
+  "kind": "origin",
+  "model": "qwen2.5-coder:14b",
+  "question": "Compare how DPR and HyDE turn a question into a vector, and say where each point comes from.",
+  "files": [
+   "dpr_karpukhin_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "hyde_gao_2022.pdf",
+   "hyde_gao_2022.pdf",
+   "rag_lewis_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "hyde_gao_2022.pdf",
+   "hyde_gao_2022.pdf",
+   "ntm_graves_2014.pdf"
+  ],
+  "seconds": 7.9,
+  "answer": "DPR and HyDE both convert questions into vectors, but they do so through different methods. DPR uses a pre-trained encoder called _EQ_ to map the input question into a _d_-dimensional vector [1]. This encoder is trained on pairs of questions and passages, optimizing for the inner product of the question and relevant passage vectors [6].\n\nIn contrast, HyDE generates a hypothetical document for the query using an instruction-following language model like InstructGPT [3]. This document captures relevance patterns but may contain false details. The document is then encoded into an embedding vector by an unsupervised contrastively learned encoder like Contriever. This vector identifies a neighborhood in the corpus embedding space, where similar real documents are retrieved based on vector similarity [3].\n\nEach point in the comparison comes from the following sources:\n- DPR's method of converting questions to vectors is described in [1] and [6].\n- HyDE's method involves generating a hypothetical document with InstructGPT and encoding it with Contriever, as detailed in [3]."
+ },
+ {
+  "id": "w07",
+  "kind": "origin",
+  "model": "qwen2.5-coder:14b",
+  "question": "What does each source say about re-ranking passages?",
+  "files": [
+   "reranking_bert_nogueira_2019.pdf",
+   "bge_cpack_xiao_2023.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "dpr_karpukhin_2020.pdf"
+  ],
+  "seconds": 9.9,
+  "answer": "Source [1] describes the second stage of a question-answering pipeline as passage re-ranking, where a pre-trained BERT model is fine-tuned to estimate the relevance of candidate passages to a query [1].\n\nSource [2] provides a brief introduction to the re-ranking task, stating that it involves re-ranking documents based on embedding similarity, with the MAP score used as the main metric [2].\n\nSource [4] includes a detailed explanation of the TREC-CAR dataset, which is used for evaluating passage re-ranking models. It also presents the main results of various methods, including BERT Large, on the TREC-CAR dataset [4].\n\nSource [5] discusses an end-to-end question answering system that includes a passage reranker using cross-attention between the question and passage. It also explains the scoring mechanism for passage selection and span extraction [5].\n\nSource [7] presents re-ranking results on the MS MARCO dataset for several methods, including BM25, doc2query, DeepCT, docTTTTTquery, and ColBERTL2. It compares the MRR@10, latency, and recall metrics for each method [7].\n\nSource [10] mentions re-ranking in the context of combining BM25 and DPR scores for a single retriever that works well across multiple datasets. It describes obtaining initial top-2000 passages from BM25 and DPR, then reranking their union using a linear combination of their scores [10]."
+ },
+ {
+  "id": "w08",
+  "kind": "origin",
+  "model": "qwen2.5-coder:14b",
+  "question": "According to which source does pipelining with micro-batches scale, and what figures does it give?",
+  "files": [
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "deep_speech2_amodei_2015.pdf",
+   "scaling_laws_kaplan_2020.pdf"
+  ],
+  "seconds": 5.2,
+  "answer": "According to source [7], pipelining with micro-batches allows scaling up to 83.9B parameters for a Transformer model using 128 partitions, which is a 298× increase compared to what is possible on a single accelerator. Additionally, the source states that the maximum model size scales linearly with the number of accelerators for the Transformer model."
+ },
+ {
+  "id": "w09",
+  "kind": "absent",
+  "model": "qwen2.5-coder:14b",
+  "question": "What do the documents say about treating type 2 diabetes?",
+  "files": [
+   "ai_usage_cards_2023.pdf",
+   "mpnn_gilmer_2017.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "mdl_tutorial_grunwald_2004.pdf",
+   "specter2_scirepeval_singh_2022.pdf",
+   "specter2_scirepeval_singh_2022.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "mpnn_gilmer_2017.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "hyde_gao_2022.pdf"
+  ],
+  "seconds": 4.0,
+  "answer": "The provided sources do not contain any information about treating type 2 diabetes."
+ },
+ {
+  "id": "w10",
+  "kind": "absent",
+  "model": "qwen2.5-coder:14b",
+  "question": "What learning rate did the authors of the Vision Transformer paper use?",
+  "files": [
+   "mpnn_gilmer_2017.pdf",
+   "relation_networks_santoro_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "dilated_conv_yu_2015.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "sbert_reimers_2019.pdf",
+   "nmt_attention_bahdanau_2014.pdf"
+  ],
+  "seconds": 4.5,
+  "answer": "The Vision Transformer paper did not provide specific details about the learning rate used in their experiments. Therefore, based on the provided sources, there is no information available to answer the question about the learning rate used by the authors of the Vision Transformer paper."
+ },
+ {
+  "id": "w11",
+  "kind": "language",
+  "model": "qwen2.5-coder:14b",
+  "question": "Selon les documents, comment le Transformer calcule-t-il l'attention ?",
+  "files": [
+   "transformer_vaswani_2017.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "transformer_vaswani_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "transformer_vaswani_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "gpipe_huang_2018.pdf",
+   "nmt_attention_bahdanau_2014.pdf"
+  ],
+  "seconds": 12.5,
+  "answer": "Le Transformer utilise l'attention multi-tête (Multi-Head Attention) dans différentes manières :\n\n- Dans les couches d'attention \"encoder-decoder\", les requêtes viennent de la couche précédente du décodeur, et les clés et les valeurs viennent du sortie de l'encodeur. Cela permet à chaque position du décodeur d'attirer sur toutes les positions de la séquence d'entrée. Cela imite les mécanismes d'attention encoder-décodeur typiques dans les modèles de séquence à séquence tels que [38, 2, 9].\n\n- L'encodeur contient des couches d'auto-attention. Dans une couche d'auto-attention, toutes les clés, valeurs et requêtes viennent du même endroit, à savoir la sortie de la couche précédente de l'encodeur. Chaque position de l'encodeur peut attirer sur toutes les positions de la couche précédente de l'encodeur.\n\n- De même, les couches d'auto-attention dans le décodeur permettent à chaque position du décodeur d'attirer sur toutes les positions du décodeur jusqu'à et y compris cette position. Nous devons empêcher le flux d'information vers la gauche dans le décodeur pour préserver la propriété auto-régressive. Nous mettons en œuvre cela à l'intérieur de l'attention produit par le point en masquant (en le fixant à -∞) toutes les valeurs dans l'entrée du softmax qui correspondent à des connexions illégales. Voir la figure 2.\n\nLes sources indiquent que le Transformer repose entièrement sur les mécanismes d'attention, en supprimant les couches récurrentes couramment utilisées dans les architectures encodeur-décodeur."
+ },
+ {
+  "id": "w12",
+  "kind": "language",
+  "model": "qwen2.5-coder:14b",
+  "question": "Wie unterscheidet sich RAG-Sequence von RAG-Token?",
+  "files": [
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf"
+  ],
+  "seconds": 8.7,
+  "answer": "RAG-Sequence und RAG-Token unterscheiden sich in der Art, wie sie latenten Dokumente verwenden, um die Zielsequenz zu generieren [3]. \n\nIn der RAG-Sequence-Modellierung wird das gleiche abgerufene Dokument verwendet, um die gesamte Sequenz zu erzeugen. Technisch gesehen behandelt es das abgerufene Dokument als einzelne latente Variable und marginalisiert es, um die seq2seq-Wahrscheinlichkeit _p_ ( _y|x_ ) über eine top-K-Annäherung zu erhalten. Konkret werden die oberen K Dokumente mithilfe des Retrievers abgerufen, und der Generator produziert die Ausgabe-sequenzwahrscheinlichkeit für jedes Dokument, die dann marginalisiert werden [3].\n\nIm Gegensatz dazu kann im RAG-Token-Modell für jeden Zieltoken ein unterschiedliches latentes Dokument gezogen werden und entsprechend marginalisiert werden. Dies erlaubt dem Generator, Inhalte aus verschiedenen Dokumenten zu wählen, während er eine Antwort erzeugt. Formal wird definiert [3]."
+ },
+ {
+  "id": "w01",
+  "kind": "plain",
+  "model": "qwen3.5:9b",
+  "question": "What does the library say about why very deep plain networks are hard to train?",
+  "files": [
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "dilated_conv_yu_2015.pdf",
+   "identity_mappings_he_2016.pdf",
+   "gpipe_huang_2018.pdf"
+  ],
+  "seconds": 74.7,
+  "answer": ""
+ },
+ {
+  "id": "w01",
+  "kind": "plain",
+  "model": "qwen2.5-coder:7b",
+  "question": "What does the library say about why very deep plain networks are hard to train?",
+  "files": [
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "resnet_he_2015.pdf",
+   "dilated_conv_yu_2015.pdf",
+   "identity_mappings_he_2016.pdf",
+   "gpipe_huang_2018.pdf"
+  ],
+  "seconds": 9.0,
+  "answer": "Based on the information provided in the given sources, it appears that the library does not explicitly state a reason why very deep plain networks are hard to train. The sources discuss the challenges of training very deep networks in general, such as the vanishing/exploding gradients problem, but they do not specifically mention why plain networks are difficult to train compared to residual networks. Therefore, based solely on the information provided, the library does not give a clear answer to why very deep plain networks are hard to train."
+ },
+ {
+  "id": "w02",
+  "kind": "plain",
+  "model": "qwen2.5-coder:7b",
+  "question": "How does ColBERT delay the interaction between query and document?",
+  "files": [
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf"
+  ],
+  "seconds": 1.8,
+  "answer": "ColBERT delays the interaction between query and document by independently encoding them using BERT and then employing a cheap yet powerful interaction step that models their fine-grained similarity. This allows ColBERT to leverage the expressiveness of deep LMs while simultaneously gaining the ability to pre-compute document representations offline, thus considerably speeding up query processing."
+ },
+ {
+  "id": "w03",
+  "kind": "plain",
+  "model": "qwen2.5-coder:7b",
+  "question": "How does a Neural Turing Machine read from its memory?",
+  "files": [
+   "ntm_graves_2014.pdf",
+   "order_matters_vinyals_2015.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "order_matters_vinyals_2015.pdf",
+   "relational_rnn_santoro_2018.pdf"
+  ],
+  "seconds": 2.1,
+  "answer": "A Neural Turing Machine reads from its memory by using a read head that operates on a memory matrix [1]. The memory matrix contains information that the NTM needs to access during its computation. The read head's attentional mechanism determines which parts of the memory matrix to focus on, allowing the NTM to selectively read information [1][3]."
+ },
+ {
+  "id": "w04",
+  "kind": "plain",
+  "model": "qwen2.5-coder:7b",
+  "question": "What problem does dropout cause in recurrent networks, and what is the fix?",
+  "files": [
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "vlae_chen_2016.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "ntm_graves_2014.pdf",
+   "rnn_regularization_zaremba_2014.pdf",
+   "vlae_chen_2016.pdf"
+  ],
+  "seconds": 2.5,
+  "answer": "Dropout causes problems in recurrent networks because the recurrence amplifies noise, which in turn hurts learning [7]. The fix is to apply dropout to a certain subset of the RNNs' connections, which allows RNNs to benefit from dropout [7]."
+ },
+ {
+  "id": "w05",
+  "kind": "plain",
+  "model": "qwen2.5-coder:7b",
+  "question": "How is a judge model biased by the order of the answers it compares?",
+  "files": [
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "mdl_tutorial_grunwald_2004.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "llm_judge_zheng_2023.pdf",
+   "hyde_gao_2022.pdf",
+   "order_matters_vinyals_2015.pdf"
+  ],
+  "seconds": 3.7,
+  "answer": "A judge model can exhibit a bias by favoring certain positions over others, a phenomenon known as **position bias** [2]. This bias is not unique to the context described in the sources and has been observed in human decision-making and other machine learning domains [3, 34] and [22, 41]. For example, in Table 9, it is shown that GPT-3.5 exhibits position bias when the answer is in a different position, favoring the first position more than the second [1]. Similarly, in Figure 11 (Appendix), it is demonstrated that GPT-4 shows position bias when evaluating two responses, favoring the first answer more than the second [7]. This bias can lead to inconsistent judgments and may impact the reliability of the judge model."
+ },
+ {
+  "id": "w06",
+  "kind": "origin",
+  "model": "qwen2.5-coder:7b",
+  "question": "Compare how DPR and HyDE turn a question into a vector, and say where each point comes from.",
+  "files": [
+   "dpr_karpukhin_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "hyde_gao_2022.pdf",
+   "hyde_gao_2022.pdf",
+   "rag_lewis_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "hyde_gao_2022.pdf",
+   "hyde_gao_2022.pdf",
+   "ntm_graves_2014.pdf"
+  ],
+  "seconds": 2.5,
+  "answer": "DPR uses a different encoder \\( EQ \\) (·) that maps the input question to a \\( d \\)-dimensional vector [1]. HyDE, on the other hand, first zero-shot instructs an instruction-following language model (e.g., InstructGPT) to generate a hypothetical document, which captures relevance patterns but is unreal and may contain false details. Then, an unsupervised contrastively learned encoder (e.g., Contriever) encodes the document into an embedding vector [3]."
+ },
+ {
+  "id": "w07",
+  "kind": "origin",
+  "model": "qwen2.5-coder:7b",
+  "question": "What does each source say about re-ranking passages?",
+  "files": [
+   "reranking_bert_nogueira_2019.pdf",
+   "bge_cpack_xiao_2023.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "dpr_karpukhin_2020.pdf",
+   "colbert_khattab_2020.pdf",
+   "dpr_karpukhin_2020.pdf"
+  ],
+  "seconds": 7.0,
+  "answer": "Here's how each source discusses re-ranking passages:\n\n- **Source 1** describes the second stage of a question-answering pipeline, passage re-ranking, which is done by scoring and re-ranking documents retrieved by BM25 based on a more computationally-intensive method. It uses BERT as the re-ranker, feeding the query as sentence A and the passage as sentence B. The model computes the probability of each passage being relevant and ranks them accordingly.\n\n- **Source 2** defines the re-ranking task as presenting test queries and their candidate documents, then re-ranking them based on embedding similarity. It uses the MAP score as the main metric.\n\n- **Source 3** does not directly discuss re-ranking passages but mentions that BERT-based re-ranking has become state-of-the-art on tasks like TREC-CAR and MS MARCO.\n\n- **Source 4** provides details on the TREC-CAR dataset, which includes a re-ranking task where relevant passages are selected from the paragraphs of a Wikipedia section. The task uses the NDCG@10 metric for evaluation.\n\n- **Source 5** describes an end-to-end QA system that includes a passage selection model serving as a reranker through cross-attention between the question and the passage. It uses BERT representations for passages and computes scores for selecting a passage and extracting an answer span.\n\n- **Source 6** focuses on evaluating the ColBERT model, which is used for re-ranking and end-to-end retrieval. It reports results on the MS MARCO dataset using the MRR@10 metric.\n\n- **Source 7** provides a table showing the performance of various models on the MS MARCO dataset for re-ranking, using MRR@10 and Latency as metrics.\n\n- **Source 8** discusses the use of BM25 for re-ranking in the TREC and WebQuestions datasets, where the highest-ranked BM25 passage containing the answer is used as the positive passage.\n\n- **Source 9** includes references to multiple studies on re-ranking, including work on BM25, neural reranking models like ColBERT, and methods for integrating retrieval and reranking in end-to-end QA systems.\n\n- **Source 10** discusses the creation of a multi-dataset encoder for retrieval, combining data from various datasets and using a linear combination of BM25 and DPR scores for re-ranking."
+ },
+ {
+  "id": "w08",
+  "kind": "origin",
+  "model": "qwen2.5-coder:7b",
+  "question": "According to which source does pipelining with micro-batches scale, and what figures does it give?",
+  "files": [
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "gpipe_huang_2018.pdf",
+   "deep_speech2_amodei_2015.pdf",
+   "scaling_laws_kaplan_2020.pdf"
+  ],
+  "seconds": 3.2,
+  "answer": "According to source [5], pipelining with micro-batches scales linearly with the number of accelerators used. This is supported by the following figures:\n\n- **Figure 2c** illustrates the pipeline parallelism strategy, where micro-batches are processed in parallel on different accelerators.\n- **Table 1** shows that the maximum model size supported by GPipe scales linearly with the number of accelerators for Transformer models.\n- **Table 2** demonstrates that normalized training throughput using GPipe scales almost linearly with the number of accelerators, especially when the number of micro-batches is sufficiently large compared to the number of partitions."
+ },
+ {
+  "id": "w09",
+  "kind": "absent",
+  "model": "qwen2.5-coder:7b",
+  "question": "What do the documents say about treating type 2 diabetes?",
+  "files": [
+   "ai_usage_cards_2023.pdf",
+   "mpnn_gilmer_2017.pdf",
+   "reranking_bert_nogueira_2019.pdf",
+   "mdl_tutorial_grunwald_2004.pdf",
+   "specter2_scirepeval_singh_2022.pdf",
+   "specter2_scirepeval_singh_2022.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "mpnn_gilmer_2017.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "hyde_gao_2022.pdf"
+  ],
+  "seconds": 1.9,
+  "answer": "The documents do not address the treatment of type 2 diabetes."
+ },
+ {
+  "id": "w11",
+  "kind": "language",
+  "model": "qwen2.5-coder:7b",
+  "question": "Selon les documents, comment le Transformer calcule-t-il l'attention ?",
+  "files": [
+   "transformer_vaswani_2017.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "scaling_laws_kaplan_2020.pdf",
+   "transformer_vaswani_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "nmt_attention_bahdanau_2014.pdf",
+   "transformer_vaswani_2017.pdf",
+   "transformer_vaswani_2017.pdf",
+   "gpipe_huang_2018.pdf",
+   "nmt_attention_bahdanau_2014.pdf"
+  ],
+  "seconds": 1.5,
+  "answer": "Le Transformer calcule l'attention en utilisant un mécanisme de multi-tête d'attention [3]."
+ },
+ {
+  "id": "w12",
+  "kind": "language",
+  "model": "qwen2.5-coder:7b",
+  "question": "Wie unterscheidet sich RAG-Sequence von RAG-Token?",
+  "files": [
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf",
+   "rag_lewis_2020.pdf"
+  ],
+  "seconds": 1.7,
+  "answer": "RAG-Sequence and RAG-Token unterscheiden sich darin, wie sie Argumente maximieren approximieren [2]."
+ }
+]

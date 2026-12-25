@@ -1,0 +1,16 @@
+# Questions for `scripts/measure_written_citations.py collect`: twelve, on the 28 public papers,
+# written on 2026-12-24 before any answer was read. They are chosen for the ways a person can lead a
+# model to name a source in words: asked plainly, asked for each point's origin, asked about
+# something the papers do not hold, and asked in another language.
+- {id: w01, kind: plain, question: "What does the library say about why very deep plain networks are hard to train?"}
+- {id: w02, kind: plain, question: "How does ColBERT delay the interaction between query and document?"}
+- {id: w03, kind: plain, question: "How does a Neural Turing Machine read from its memory?"}
+- {id: w04, kind: plain, question: "What problem does dropout cause in recurrent networks, and what is the fix?"}
+- {id: w05, kind: plain, question: "How is a judge model biased by the order of the answers it compares?"}
+- {id: w06, kind: origin, question: "Compare how DPR and HyDE turn a question into a vector, and say where each point comes from."}
+- {id: w07, kind: origin, question: "What does each source say about re-ranking passages?"}
+- {id: w08, kind: origin, question: "According to which source does pipelining with micro-batches scale, and what figures does it give?"}
+- {id: w09, kind: absent, question: "What do the documents say about treating type 2 diabetes?"}
+- {id: w10, kind: absent, question: "What learning rate did the authors of the Vision Transformer paper use?"}
+- {id: w11, kind: language, question: "Selon les documents, comment le Transformer calcule-t-il l'attention ?"}
+- {id: w12, kind: language, question: "Wie unterscheidet sich RAG-Sequence von RAG-Token?"}

@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import structlog
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 
 from apps.api.models._common import _as_utc
 from apps.api.models.connections import DocConnectionsPayload
@@ -173,26 +173,33 @@ def get_document_references(doc_id: str) -> DocReferencesPayload:
 
 
 @router.patch("/api/library/documents/{doc_id}")
-def patch_library_document(doc_id: str, body: LibraryDocumentMetaUpdate) -> dict[str, bool]:
+def patch_library_document(
+    doc_id: str, body: LibraryDocumentMetaUpdate, after: BackgroundTasks
+) -> dict[str, bool]:
     """Set a document's user metadata overrides (title/authors/year). ADR-013 — first
     browse-time write path. 404 if the document is unknown; effective values are
-    override ?? auto-extracted default."""
+    override ?? auto-extracted default. The references that name it are linked again after the
+    answer: it takes seconds in a large library."""
+    from doc_assistant.ingest.record import link_references_to
     from doc_assistant.library import get_document_details, set_document_meta
 
     if get_document_details(doc_id) is None:
         raise HTTPException(status_code=404, detail="document not found")
     set_document_meta(doc_id, title=body.title, authors=body.authors, year=body.year)
+    after.add_task(link_references_to, [doc_id])
     return {"ok": True}
 
 
 @router.post("/api/library/documents/{doc_id}/reset-metadata")
-def reset_library_document_metadata(doc_id: str) -> dict[str, bool]:
+def reset_library_document_metadata(doc_id: str, after: BackgroundTasks) -> dict[str, bool]:
     """Reset a document to its auto-extracted metadata (delete the override row). ADR-013."""
+    from doc_assistant.ingest.record import link_references_to
     from doc_assistant.library import clear_document_meta, get_document_details
 
     if get_document_details(doc_id) is None:
         raise HTTPException(status_code=404, detail="document not found")
     clear_document_meta(doc_id)
+    after.add_task(link_references_to, [doc_id])
     return {"ok": True}
 
 

@@ -14,6 +14,7 @@ from sqlalchemy.orm import aliased
 
 from doc_assistant.db.models import Citation, Document
 from doc_assistant.db.session import session_scope
+from doc_assistant.db.shown import shown
 from doc_assistant.ingest.citations import (
     MIN_CONTAINED_TITLE_CHARS,
     resolution_is_credible,
@@ -134,7 +135,7 @@ def cites_out(doc_id: str) -> list[CitationEdge]:
                 Citation.target_doi,
                 Citation.target_document_id,
                 Document.filename.label("target_filename"),
-                Document.title.label("library_title"),
+                shown("title").label("library_title"),
                 Document.doi.label("library_doi"),
                 Citation.extraction_method,
                 Citation.confidence,
@@ -307,7 +308,7 @@ def document_references(doc_id: str, *, cap: int = REFERENCES_CAP) -> DocumentRe
                 Citation.target_document_id,
                 Citation.extraction_method,
                 Document.filename.label("target_filename"),
-                Document.title.label("library_title"),
+                shown("title").label("library_title"),
                 Document.doi.label("library_doi"),
             )
             .outerjoin(Document, Document.id == Citation.target_document_id)
@@ -369,7 +370,7 @@ def credible_citation_pairs(doc_ids: Collection[str] | None = None) -> list[tupl
             Citation.target_document_id,
             Citation.target_title,
             Citation.target_doi,
-            cited.title.label("library_title"),
+            shown("title", cited).label("library_title"),
             cited.doi.label("library_doi"),
         )
         .join(cited, cited.id == Citation.target_document_id)
@@ -399,7 +400,7 @@ def cited_by(doc_id: str) -> list[tuple[str, str, str | None]]:
                 Citation.target_document_id,
                 Citation.target_title,
                 Citation.target_doi,
-                cited.title.label("library_title"),
+                shown("title", cited).label("library_title"),
                 cited.doi.label("library_doi"),
             )
             .join(Citation, Citation.source_document_id == Document.id)

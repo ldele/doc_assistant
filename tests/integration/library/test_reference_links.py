@@ -15,7 +15,18 @@ from doc_assistant.db.models import Base, Citation, Document
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest import record
 from doc_assistant.ingest.reference_entry import READER_VERSION
-from doc_assistant.library import reference_links, reingest
+from doc_assistant.library import (
+    clear_document_meta,
+    reference_links,
+    reingest,
+    set_document_meta,
+)
+from doc_assistant.library.bibtex import export_bibtex
+from doc_assistant.library.citations import (
+    DocumentReference,
+    credible_citation_pairs,
+    document_references,
+)
 from doc_assistant.library.reference_links import refresh_references
 
 ATTENTION = "[3] A. Vaswani and N. Shazeer. Attention is all you need. In _NeurIPS_, 2017."
@@ -187,3 +198,43 @@ def test_a_failed_refresh_does_not_lose_the_index_run(
 
 def test_an_empty_library_refreshes_to_nothing(db: Path) -> None:
     assert refresh_references(["gone"]) == {"reread": 0, "linked": 0, "unlinked": 0}
+
+
+def test_a_title_corrected_by_hand_is_the_one_references_are_matched_with(db: Path) -> None:
+    """The one the app read no longer counts: a wrong one would keep its wrong links."""
+    citing = _document(db, "citing", "The citing paper", CITING)
+    cited = _document(db, "cited", "Relational recurrent neural networks")  # read wrongly
+    record.run_index_passes([citing, cited])
+    assert _links(citing) == [None, cited, None]
+
+    set_document_meta(cited, title="Attention Is All You Need", authors="A. Vaswani", year=2017)
+    record.link_references_to([cited])
+    assert _links(citing) == [cited, None, None]
+    assert [r.library_title for r in _references(citing)] == [
+        "Attention Is All You Need",
+        None,
+        None,
+    ]
+    assert credible_citation_pairs() == [(citing, cited)]
+
+    clear_document_meta(cited)
+    record.link_references_to([cited])
+    assert _links(citing) == [None, cited, None]
+
+
+def _references(document_id: str) -> list[DocumentReference]:
+    view = document_references(document_id)
+    assert view is not None
+    return view.references
+
+
+def test_the_citation_export_has_what_the_person_wrote(db: Path) -> None:
+    paper = _document(db, "paper", "Read wrongly")
+    with session_scope() as session:
+        doc = session.get(Document, paper)
+        assert doc is not None
+        doc.format = "pdf"
+    set_document_meta(paper, title="Attention Is All You Need", authors="Vaswani, A.", year=2017)
+    out = export_bibtex()
+    assert "@article{vaswani_2017," in out
+    assert "title = {Attention Is All You Need}" in out and "Read wrongly" not in out

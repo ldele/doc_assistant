@@ -456,6 +456,8 @@ def set_document_meta(
 
     A value the user wrote earlier and sends again stays theirs even when a re-run has since found
     the same one: dropped, the next re-run could replace it with something else. Blank removes it.
+
+    The references that name the document follow its title: ``record.link_references_to``.
     """
     with session_scope() as session:
         doc = session.get(Document, document_id)

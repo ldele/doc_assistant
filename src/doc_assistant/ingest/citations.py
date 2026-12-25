@@ -39,6 +39,7 @@ from sqlalchemy import select
 
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
+from doc_assistant.db.shown import shown
 from doc_assistant.ingest import reading
 from doc_assistant.ingest.reference_entry import read_entry, read_year
 
@@ -951,11 +952,12 @@ class LibraryCandidate:
 
 
 def load_library_candidates() -> list[LibraryCandidate]:
-    """Every non-archived document, in one query. Pass to `match_to_library` to reuse it."""
+    """Every non-archived document in one query, with its details as shown: a title the person
+    corrected replaces the one that was read. Pass to `match_to_library` to reuse it."""
     with session_scope() as session:
         rows = session.execute(
             select(
-                Document.id, Document.title, Document.authors, Document.year, Document.doi
+                Document.id, shown("title"), shown("authors"), shown("year"), Document.doi
             ).where(Document.is_archived.is_(False))
         ).all()
     return [

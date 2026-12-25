@@ -6,7 +6,6 @@ import { API_BASE, apiFetch, errorDetail } from './_base'
 import type {
   FieldDetail,
   HierarchyEdgeRequest,
-  ProposedEdge,
   Proposals,
   TaxonomyView,
 } from '../types'
@@ -25,12 +24,15 @@ export async function getFieldDetail(fieldId: string): Promise<FieldDetail> {
   if (!r.ok) throw new Error(await errorDetail(r, 'field detail'))
   return (await r.json()) as FieldDetail
 }
-/** Every proposed hierarchy edge awaiting accept-or-delete (ADR-028 D8). An empty list is the
- *  ordinary state — nothing proposed, or everything already reviewed. */
-export async function getProposals(): Promise<ProposedEdge[]> {
-  const r = await apiFetch(`${API_BASE}/api/taxonomy/proposals`)
+/** One page of the proposed links awaiting accept-or-delete (ADR-028 D8), with how many of each
+ *  kind there are in all. `cursor` is the `next_cursor` of the page before. An empty list is the
+ *  ordinary state: nothing proposed, or everything already reviewed. */
+export async function getProposals(cursor: string | null, limit: number): Promise<Proposals> {
+  const params = new URLSearchParams({ limit: String(limit) })
+  if (cursor !== null) params.set('cursor', cursor)
+  const r = await apiFetch(`${API_BASE}/api/taxonomy/proposals?${params}`)
   if (!r.ok) throw new Error(await errorDetail(r, 'taxonomy proposals'))
-  return ((await r.json()) as Proposals).proposals
+  return (await r.json()) as Proposals
 }
 /** Add one curated hierarchy edge (`source --type--> target`). Attaching a concept to a field is
  *  just an `in_field` edge from the concept to the domain node — same endpoint. Surfaces the

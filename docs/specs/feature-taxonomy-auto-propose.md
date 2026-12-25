@@ -152,6 +152,14 @@ classifications, so the count cannot contradict the field pane), `LibraryTaxonom
 `is_a` proposals come from `knowledge/isa_propose.py` — deterministic, $0, a shared head rather than
 this file's LLM pass (`tests/eval/baselines/isa_head_suffix_2026-09-20.md`).
 
+**Paged since 2026-12-24 (KI-81).** `GET /api/taxonomy/proposals?limit=50&cursor=…` answers one page
+(`limit` 1 to 200) with the number of each kind over the whole list and a `next_cursor`, `null` on the
+last page. The order is `is_a`, then concepts in a field, then documents in a field, each by name. The
+cursor is a position in that order, not an offset: rows leave the list while it is read. The view takes
+an answered row out itself, once the engine has accepted the write, and reads the forest again when
+the clicks pause; if the engine refuses, the row stays, the reason shows and the list is read again.
+The *Proposed placements* row stays at zero, and the pane says how many of each kind there are (KI-69).
+
 Still out:
 - an "unplaced" queue to work through.
 - **RG-015:** measure placement precision on a sample before any coverage-based gap detector trusts it.

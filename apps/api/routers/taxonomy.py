@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 from apps.api.models.taxonomy import (
     FieldDetailPayload,
@@ -49,15 +49,25 @@ def get_field_detail(field_id: str) -> FieldDetailPayload:
 
 
 @router.get("/api/taxonomy/proposals")
-def get_proposals() -> ProposalsPayload:
-    """Every ``origin="proposed"`` hierarchy edge awaiting accept-or-delete (ADR-028 D8).
+def get_proposals(
+    limit: int = Query(default=50, ge=1, le=200), cursor: str | None = None
+) -> ProposalsPayload:
+    """One page of the ``origin="proposed"`` links awaiting accept-or-delete (ADR-028 D8), with
+    how many of each kind there are in all.
+
+    ``cursor`` is the ``next_cursor`` of the page before; ``400`` when it is not one. The page
+    after a review is still the right one: a cursor is a position in the list (KI-81).
 
     Accepting one is ``POST /api/taxonomy/hierarchy`` with the same triple — a curated write
     promotes the row in place — and rejecting it is ``DELETE`` on the same triple. An empty list
     is the ordinary state, not a 404: nothing proposed, or everything already reviewed."""
-    from doc_assistant.knowledge.taxonomy_view import load_proposals
+    from doc_assistant.knowledge.taxonomy_view import load_proposal_page
 
-    return ProposalsPayload.from_edges(load_proposals())
+    try:
+        page = load_proposal_page(limit=limit, cursor=cursor)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    return ProposalsPayload.from_page(page)
 
 
 @router.post("/api/taxonomy/hierarchy", status_code=201)

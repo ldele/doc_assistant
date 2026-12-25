@@ -21,9 +21,10 @@
     FieldDetail as FieldDetailData,
     LabelledOption,
     LibraryDocument,
-    ProposedEdge,
+    ProposalRef,
     TaxonomyView,
   } from '../../lib/core/types'
+  import type { ProposalList } from '../../lib/library/taxonomy'
   import Icon from '../../shell/Icon.svelte'
   import Dialog from '../../shell/Dialog.svelte'
   import FieldDetail from './FieldDetail.svelte'
@@ -34,6 +35,9 @@
     view,
     fieldDetail,
     proposals,
+    proposalsLoading,
+    proposalsFailed,
+    reviewing,
     loading,
     error,
     documents,
@@ -43,12 +47,16 @@
     onAddEdge,
     onRemoveEdge,
     onAttachDocument,
-    onDetachDocument,
+    onReviewProposal,
+    onMoreProposals,
     onClose,
   }: {
     view: TaxonomyView | null
     fieldDetail: FieldDetailData | null
-    proposals: ProposedEdge[] // auto-proposed edges awaiting accept-or-delete (ADR-028 D8)
+    proposals: ProposalList | null // auto-proposed edges awaiting accept-or-delete (ADR-028 D8)
+    proposalsLoading: boolean
+    proposalsFailed: boolean
+    reviewing: string[] // the proposals whose answer is on its way, by `proposalKey`
     loading: boolean
     error: string | null
     documents: LibraryDocument[]
@@ -59,7 +67,8 @@
     onAddEdge: (body: { source_id: string; target_id: string; type: 'is_a' | 'in_field' }) => void
     onRemoveEdge: (body: { source_id: string; target_id: string; type: 'is_a' | 'in_field' }) => void
     onAttachDocument: (docId: string, fieldId: string) => void
-    onDetachDocument: (docId: string, fieldId: string) => void
+    onReviewProposal: (p: ProposalRef, accept: boolean) => void
+    onMoreProposals: () => void
     onClose: () => void
   } = $props()
 
@@ -123,12 +132,21 @@
   {:else if view}
     <div class="cols">
       <!-- LEFT: the field forest -->
-      <FieldForest {view} {proposals} {selectedId} bind:pane onSelectField={selectField} />
+      <FieldForest
+        {view}
+        counts={proposals?.counts ?? null}
+        {selectedId}
+        bind:pane
+        onSelectField={selectField}
+      />
 
       <!-- RIGHT: the selected field's detail + placement controls -->
       <FieldDetail
         {pane}
         {proposals}
+        {proposalsLoading}
+        {proposalsFailed}
+        {reviewing}
         {selectedId}
         {fieldDetail}
         {documents}
@@ -137,7 +155,8 @@
         {onAddEdge}
         {onRemoveEdge}
         {onAttachDocument}
-        {onDetachDocument}
+        {onReviewProposal}
+        {onMoreProposals}
       />
     </div>
   {/if}

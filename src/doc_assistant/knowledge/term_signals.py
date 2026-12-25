@@ -52,6 +52,7 @@ from doc_assistant.knowledge.concept_skeleton import (
     FormMatcher,
     form_key,
     form_matcher,
+    passage_index,
     spelling_key,
     surface_forms,
 )
@@ -642,13 +643,6 @@ def _sentence_starts(text: str, pieces: list[Span]) -> tuple[list[int], list[int
     return starts, ends
 
 
-def _parent_index(chunk_key: str) -> int:
-    try:
-        return int(chunk_key.rsplit(":p", 1)[1])
-    except (IndexError, ValueError):
-        return 0
-
-
 def where_it_occurs(
     label: str,
     prose: Iterable[tuple[str, str, str]],
@@ -691,7 +685,7 @@ def where_it_occurs(
 
     by_document: dict[str, list[tuple[int, str, str]]] = defaultdict(list)
     for chunk_key, document_id, text in prose:
-        by_document[document_id].append((_parent_index(chunk_key), chunk_key, text))
+        by_document[document_id].append((passage_index(chunk_key), chunk_key, text))
     for document_id in sorted(by_document):
         rows = sorted(by_document[document_id])
         kept: dict[int, list[Span]] = defaultdict(list)

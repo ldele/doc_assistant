@@ -88,12 +88,13 @@
   import {
     checkTaxonomyFields,
     closeTaxonomy,
+    moreProposals,
     openTaxonomy,
+    reviewProposal,
     selectTaxonomyField,
     taxonomy,
     taxonomyAddEdge,
     taxonomyAttachDocument,
-    taxonomyDetachDocument,
     taxonomyDoors,
     taxonomyRemoveEdge,
   } from './lib/library/taxonomy.svelte'
@@ -1843,7 +1844,11 @@
     onAddEdge={taxonomyAddEdge}
     onRemoveEdge={taxonomyRemoveEdge}
     onAttachDocument={taxonomyAttachDocument}
-    onDetachDocument={taxonomyDetachDocument}
+    proposalsLoading={taxonomy.proposalsLoading}
+    proposalsFailed={taxonomy.proposalsFailed}
+    reviewing={taxonomy.reviewing}
+    onReviewProposal={reviewProposal}
+    onMoreProposals={moreProposals}
     onClose={closeTaxonomy}
   />
 {/if}

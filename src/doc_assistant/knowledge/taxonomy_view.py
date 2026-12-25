@@ -13,11 +13,12 @@ yet — the honest zero-state), which is a legitimate value, not a missing artif
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 
 import networkx as nx
-from sqlalchemy import func, select
-from sqlalchemy.orm import aliased
+from sqlalchemy import func, select, tuple_
+from sqlalchemy.orm import Session, aliased
 
 from doc_assistant.db.models import Concept, ConceptHierarchy, Document, DocumentField
 from doc_assistant.db.session import session_scope
@@ -281,77 +282,172 @@ class ProposedEdge:
     target_written: str | None = None
 
 
-def load_proposals() -> tuple[ProposedEdge, ...]:
-    """Every proposed link: ``is_a`` first, then concepts in a field, then documents.
+@dataclass(frozen=True)
+class ProposalCounts:
+    """How many proposals of each kind await review, over the whole library, not one page."""
 
-    Empty is the ordinary state — nothing has been proposed, or everything proposed has been
-    accepted or rejected. A row whose endpoint has since been deleted cannot occur (both tables'
-    foreign keys cascade), so no orphan filtering is needed here.
-    """
-    with session_scope() as session:
-        source = aliased(Concept)
-        target = aliased(Concept)
-        edge_rows = session.execute(
-            select(
-                ConceptHierarchy.source_id,
-                source.label,
-                source.kind,
-                ConceptHierarchy.target_id,
-                target.label,
-                ConceptHierarchy.type,
-                target.kind,
-            )
-            .join(source, source.id == ConceptHierarchy.source_id)
-            .join(target, target.id == ConceptHierarchy.target_id)
-            .where(ConceptHierarchy.origin == "proposed")
-        ).all()
-        # Only a concept end has a written form: a field's label is the taxonomy's own text.
-        concept_ends = {(str(r[0]), str(r[1])) for r in edge_rows if str(r[2]) == "concept"} | {
-            (str(r[3]), str(r[4])) for r in edge_rows if str(r[6]) == "concept"
-        }
-        shown = shown_labels(sorted(concept_ends), session=session)
-        doc_rows = session.execute(
-            select(
-                DocumentField.document_id,
-                Document.title,
-                Document.filename,
-                DocumentField.concept_id,
-                Concept.label,
-            )
-            .join(Document, Document.id == DocumentField.document_id)
-            .join(Concept, Concept.id == DocumentField.concept_id)
-            .where(DocumentField.origin == "proposed")
-        ).all()
+    is_a: int = 0
+    in_field: int = 0  # concepts placed in a field
+    documents: int = 0  # documents placed in a field
 
-    proposals = [
-        ProposedEdge(
-            source_id=str(r[0]),
-            source_label=str(r[1]),
-            source_kind=str(r[2]),
-            target_id=str(r[3]),
-            target_label=str(r[4]),
-            type=str(r[5]),
-            source_written=shown.get(str(r[0])),
-            target_written=shown.get(str(r[3])),
+
+@dataclass(frozen=True)
+class ProposalPage:
+    """One page of the review list. ``next_cursor`` is ``None`` on the last page."""
+
+    proposals: tuple[ProposedEdge, ...]
+    counts: ProposalCounts
+    next_cursor: str | None
+
+
+# The review list's three kinds, in the order it shows them.
+_PROPOSED_IS_A, _PROPOSED_IN_FIELD, _PROPOSED_DOCUMENT = range(3)
+
+
+def _read_cursor(cursor: str | None) -> tuple[int, tuple[str, str, str] | None]:
+    """``(kind, (label, source, target))`` to continue after; from the start for ``None``."""
+    if cursor is None:
+        return _PROPOSED_IS_A, None
+    try:
+        kind, label, source_id, target_id = json.loads(cursor)
+    except (ValueError, TypeError) as e:
+        raise ValueError(f"unreadable proposal cursor {cursor!r}") from e
+    texts = (label, source_id, target_id)
+    if kind not in range(3) or not all(isinstance(t, str) for t in texts):
+        raise ValueError(f"unreadable proposal cursor {cursor!r}")
+    return int(kind), texts
+
+
+def _proposed_edges(
+    session: Session, edge_kind: int, after: tuple[str, str, str] | None, limit: int
+) -> list[tuple[str, ProposedEdge]]:
+    source, target = aliased(Concept), aliased(Concept)
+    key = func.lower(source.label)
+    is_a = ConceptHierarchy.type == "is_a"
+    statement = (
+        select(
+            key,
+            ConceptHierarchy.source_id,
+            source.label,
+            source.kind,
+            ConceptHierarchy.target_id,
+            target.label,
+            target.kind,
+            ConceptHierarchy.type,
         )
-        for r in edge_rows
-    ]
-    proposals += [
-        ProposedEdge(
-            source_id=str(r[0]),
-            source_label=str(r[1] or r[2]),
-            source_kind="document",
-            target_id=str(r[3]),
-            target_label=str(r[4]),
-            type="in_field",
-        )
-        for r in doc_rows
-    ]
-    proposals.sort(
-        key=lambda p: (
-            p.type != "is_a",
-            p.source_kind == "document",
-            p.source_label.casefold(),
-        )
+        .join(source, source.id == ConceptHierarchy.source_id)
+        .join(target, target.id == ConceptHierarchy.target_id)
+        .where(ConceptHierarchy.origin == "proposed")
+        .where(is_a if edge_kind == _PROPOSED_IS_A else ~is_a)
+        .order_by(key, ConceptHierarchy.source_id, ConceptHierarchy.target_id)
+        .limit(limit)
     )
-    return tuple(proposals)
+    if after is not None:
+        position = tuple_(key, ConceptHierarchy.source_id, ConceptHierarchy.target_id)
+        statement = statement.where(position > after)
+    rows = session.execute(statement).all()
+    # Only a concept end has a written form: a field's label is the taxonomy's own text.
+    ends = {(str(r[1]), str(r[2])) for r in rows if str(r[3]) == "concept"} | {
+        (str(r[4]), str(r[5])) for r in rows if str(r[6]) == "concept"
+    }
+    shown = shown_labels(sorted(ends), session=session)
+    return [
+        (
+            str(r[0]),
+            ProposedEdge(
+                source_id=str(r[1]),
+                source_label=str(r[2]),
+                source_kind=str(r[3]),
+                target_id=str(r[4]),
+                target_label=str(r[5]),
+                type=str(r[7]),
+                source_written=shown.get(str(r[1])),
+                target_written=shown.get(str(r[4])),
+            ),
+        )
+        for r in rows
+    ]
+
+
+def _proposed_documents(
+    session: Session, after: tuple[str, str, str] | None, limit: int
+) -> list[tuple[str, ProposedEdge]]:
+    label = func.coalesce(func.nullif(Document.title, ""), Document.filename)
+    key = func.lower(label)
+    statement = (
+        select(key, DocumentField.document_id, label, DocumentField.concept_id, Concept.label)
+        .join(Document, Document.id == DocumentField.document_id)
+        .join(Concept, Concept.id == DocumentField.concept_id)
+        .where(DocumentField.origin == "proposed")
+        .order_by(key, DocumentField.document_id, DocumentField.concept_id)
+        .limit(limit)
+    )
+    if after is not None:
+        position = tuple_(key, DocumentField.document_id, DocumentField.concept_id)
+        statement = statement.where(position > after)
+    return [
+        (
+            str(r[0]),
+            ProposedEdge(
+                source_id=str(r[1]),
+                source_label=str(r[2]),
+                source_kind="document",
+                target_id=str(r[3]),
+                target_label=str(r[4]),
+                type="in_field",
+            ),
+        )
+        for r in session.execute(statement).all()
+    ]
+
+
+def _count_proposals(session: Session) -> ProposalCounts:
+    by_type: dict[str, int] = {
+        str(edge_type): int(n)
+        for edge_type, n in session.execute(
+            select(ConceptHierarchy.type, func.count())
+            .where(ConceptHierarchy.origin == "proposed")
+            .group_by(ConceptHierarchy.type)
+        ).all()
+    }
+    documents = session.execute(
+        select(func.count()).select_from(DocumentField).where(DocumentField.origin == "proposed")
+    ).scalar_one()
+    is_a = by_type.pop("is_a", 0)
+    return ProposalCounts(is_a=is_a, in_field=sum(by_type.values()), documents=int(documents))
+
+
+def load_proposal_page(*, limit: int, cursor: str | None = None) -> ProposalPage:
+    """One page of the proposed links: ``is_a`` first, then concepts in a field, then documents,
+    each by name.
+
+    Paged because the propose pass writes one link per unplaced document (KI-81). ``cursor`` is
+    the ``next_cursor`` of the page before and names a **position**, not a row or an offset: the
+    rows before it are accepted and rejected while the list is read, and an offset would then skip
+    as many as had gone. Raises ``ValueError`` on a cursor this did not write.
+
+    Empty is the ordinary state — nothing has been proposed, or everything has been reviewed. A
+    row whose endpoint has since been deleted cannot occur (both tables' foreign keys cascade).
+    """
+    kind, after = _read_cursor(cursor)
+    rows: list[tuple[int, str, ProposedEdge]] = []
+    with session_scope() as session:
+        counts = _count_proposals(session)
+        for current in range(kind, 3):
+            wanted = limit + 1 - len(rows)  # one more than the page: is there a next one?
+            if wanted <= 0:
+                break
+            if current == _PROPOSED_DOCUMENT:
+                found = _proposed_documents(session, after, wanted)
+            else:
+                found = _proposed_edges(session, current, after, wanted)
+            rows += [(current, key, edge) for key, edge in found]
+            after = None
+    next_cursor = None
+    if len(rows) > limit:
+        rows = rows[:limit]
+        last_kind, key, edge = rows[-1]
+        next_cursor = json.dumps([last_kind, key, edge.source_id, edge.target_id])
+    return ProposalPage(
+        proposals=tuple(edge for _, _, edge in rows), counts=counts, next_cursor=next_cursor
+    )

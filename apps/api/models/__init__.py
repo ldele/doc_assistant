@@ -44,14 +44,17 @@ from apps.api.models.compare import (
 )
 from apps.api.models.concepts import (
     ConceptCommunityPayload,
+    ConceptFormChangesPayload,
     ConceptGraphEdgePayload,
     ConceptGraphNodePayload,
     ConceptGraphPayload,
     ConceptPresencePayload,
+    FormChangePayload,
     GapListItemPayload,
     GapPayload,
     GapTriageRequest,
     GraphStalenessPayload,
+    ReferenceMentionsPayload,
 )
 from apps.api.models.connections import (
     CitedByPayload,
@@ -123,6 +126,7 @@ __all__ = [
     "CompareRowPayload",
     "CompareSourcePayload",
     "ConceptCommunityPayload",
+    "ConceptFormChangesPayload",
     "ConceptGraphEdgePayload",
     "ConceptGraphNodePayload",
     "ConceptGraphPayload",
@@ -144,6 +148,7 @@ __all__ = [
     "FolderCreate",
     "FolderMembers",
     "FolderRename",
+    "FormChangePayload",
     "GapListItemPayload",
     "GapPayload",
     "GapTriageRequest",
@@ -164,6 +169,7 @@ __all__ = [
     "LibraryFolderPayload",
     "LibraryParentPayload",
     "RagOverrides",
+    "ReferenceMentionsPayload",
     "ReferencePayload",
     "ReingestOptionsPayload",
     "ReingestOutcomePayload",

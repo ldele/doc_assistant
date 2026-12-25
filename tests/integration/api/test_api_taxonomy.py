@@ -247,6 +247,66 @@ def test_proposals_list_carries_both_edge_types_and_empties_as_they_are_reviewed
     assert client.get("/api/taxonomy/proposals").json()["proposals"] == []
 
 
+def test_proposals_are_paged_and_a_review_does_not_move_the_next_page(client: TestClient) -> None:
+    """KI-81. Rows leave the list while it is read; an offset would then skip as many as had gone.
+    The counts are over the whole list, by kind."""
+    from doc_assistant.knowledge.taxonomy import add_hierarchy_edge, attach_document_field
+
+    _seed_field("f1", "ML")
+    _seed_field("f2", "AI")
+    for cid in ("c1", "c2", "c3"):
+        _seed_field(cid, f"concept {cid}", kind="concept")
+    with session_scope() as s:
+        for i in range(5):  # `d1` and `D1` differ in case only: the ids decide their order
+            name = f"{'Dd'[i % 2]}ocument {i // 2}"
+            s.add(
+                Document(
+                    id=f"d{i}",
+                    filename=f"{i}.pdf",
+                    title=name if i < 4 else "",
+                    source_original="p",
+                    doc_hash=str(i),
+                    format="pdf",
+                )
+            )
+    with session_scope() as s:
+        add_hierarchy_edge(s, "c2", "c1", "is_a", origin="proposed")
+        add_hierarchy_edge(s, "c1", "f1", "in_field", origin="proposed")
+        add_hierarchy_edge(s, "c1", "f2", "in_field", origin="proposed")
+        add_hierarchy_edge(s, "c3", "f1", "in_field")  # the user's own: never in the list
+        for i in range(5):
+            attach_document_field(s, f"d{i}", "f1", origin="proposed")
+
+    url = "/api/taxonomy/proposals"
+    whole = client.get(url).json()
+    assert (whole["n_is_a"], whole["n_in_field"], whole["n_documents"]) == (1, 2, 5)
+    assert whole["next_cursor"] is None
+    order = [(p["source_id"], p["target_id"]) for p in whole["proposals"]]
+    assert order[:3] == [("c2", "c1"), ("c1", "f1"), ("c1", "f2")]
+    assert [source for source, _ in order[3:]] == ["d4", "d0", "d1", "d2", "d3"]
+    assert whole["proposals"][3]["source_label"] == "4.pdf"  # no title: its file name
+
+    seen: list[tuple[str, str]] = []
+    cursor: str | None = None
+    while True:
+        page = client.get(url, params={"limit": 3, **({"cursor": cursor} if cursor else {})})
+        body = page.json()
+        rows = [(p["source_id"], p["target_id"]) for p in body["proposals"]]
+        seen += rows
+        source, target = rows[0]
+        if source.startswith("d"):  # reject one row of each page before asking for the next
+            client.delete(f"/api/taxonomy/documents/{source}/fields/{target}")
+        cursor = body["next_cursor"]
+        if cursor is None:
+            break
+    assert seen == order
+    assert body["n_documents"] < 5
+
+    assert client.get(url, params={"cursor": "nonsense"}).status_code == 400
+    assert client.get(url, params={"cursor": '[7, "a", "b", "c"]'}).status_code == 400
+    assert client.get(url, params={"limit": 0}).status_code == 422
+
+
 def test_a_concepts_name_reaches_the_taxonomy_as_the_library_writes_it(client: TestClient) -> None:
     """ADR-054: the name on every surface. A concept placed under a field, and a concept on either
     end of a proposal, shows `Cre` for the stored `cre`; a field or a document has no written form

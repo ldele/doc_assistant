@@ -124,7 +124,7 @@
   </div>
 
   {#if railMode === 'gaps'}
-    <GapList {onSelectConcept} />
+    <GapList {onSelectConcept} builtFrom={nodes} />
   {:else if loading}
     <p class="railstate muted">Loading concept graph…</p>
   {:else if graphError}
@@ -389,10 +389,11 @@
     border-radius: 50%;
     flex: none;
   }
+  /* A long name takes a second line: cut to its first letters it names no concept (KI-70). */
   .clabel {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
   }
   .badge {
     grid-column: 2 / -1;

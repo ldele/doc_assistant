@@ -518,6 +518,30 @@ def load_gaps() -> list[Gap]:
         ]
 
 
+def count_gaps_from_another_graph(graph_version: str) -> int:
+    """How many **deterministic** gap rows were made from a graph other than ``graph_version``.
+
+    A skeleton rebuild on the command line leaves the gap rows as they were (ROADMAP 91). The
+    stochastic rows are left out: a suggestion keeps its status and its old version across a
+    rebuild by design, so its version says nothing about the list."""
+    from sqlalchemy import func, or_, select
+
+    from doc_assistant.db.models import GapRow
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as session:
+        return int(
+            session.execute(
+                select(func.count())
+                .select_from(GapRow)
+                .where(
+                    GapRow.determinism == "deterministic",
+                    or_(GapRow.graph_version.is_(None), GapRow.graph_version != graph_version),
+                )
+            ).scalar_one()
+        )
+
+
 def build_gaps(
     *,
     apply: bool,

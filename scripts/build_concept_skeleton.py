@@ -52,6 +52,11 @@ def _format_report(result: SkeletonResult) -> str:
         f"Beside presence (broad):    {result.n_broad_documents} document(s) over "
         f"{result.n_broad_concepts} concept(s)"
     )
+    # ROADMAP 95: a mention in a reference list is a count of its own, never presence.
+    out.append(
+        f"Named in reference lists:   {result.n_reference_pairs} concept-document pair(s), "
+        f"{result.n_reference_only_pairs} named nowhere else"
+    )
     out.append("=" * 76)
     if sk.communities:
         out.append("")

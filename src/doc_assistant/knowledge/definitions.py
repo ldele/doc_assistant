@@ -59,7 +59,7 @@ from doc_assistant.db.models import (
     ConceptDefinitionEvent,
     Document,
 )
-from doc_assistant.knowledge.concept_skeleton import form_matcher, form_source
+from doc_assistant.knowledge.concept_skeleton import form_matcher, form_source, passage_index
 
 log = structlog.get_logger(__name__)
 
@@ -191,26 +191,12 @@ def body_chunks(rows: list[tuple[str, str]]) -> list[tuple[str, str]]:
 def body_pieces(rows: list[tuple[str, str]]) -> list[tuple[int, int, int]]:
     """``(row, start, end)``: the parts of one document's chunks that are its own text.
 
-    The cut is the keyword layer's (``reference_section.body_spans``), read on the joined text and
-    mapped back onto the chunks. What follows the list, an appendix or the methods, is kept.
+    The cut every reader shares (``reference_section.passage_pieces``). What follows the list, an
+    appendix or the methods, is kept.
     """
-    from doc_assistant.knowledge.reference_section import body_spans
+    from doc_assistant.knowledge.reference_section import passage_pieces
 
-    spans = body_spans("\n".join(text for _, text in rows))
-    out: list[tuple[int, int, int]] = []
-    position = at = 0
-    for i, (_, text) in enumerate(rows):
-        end = position + len(text)
-        while at < len(spans) and spans[at][1] <= position:
-            at += 1
-        for start, stop in spans[at:]:
-            if start >= end:
-                break
-            piece = (i, max(start - position, 0), min(stop, end) - position)
-            if piece[1] < piece[2]:
-                out.append(piece)
-        position = end + 1
-    return out
+    return passage_pieces([text for _, text in rows])[0]
 
 
 def _form_patterns(form: str) -> tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]:
@@ -278,11 +264,7 @@ def document_sentences(
     text ``written_forms`` votes on (ADR-053 decision 3)."""
     ordered: dict[str, list[tuple[int, str, str]]] = defaultdict(list)
     for chunk_key, document_id, text in chunks:
-        try:
-            index = int(chunk_key.rsplit(":p", 1)[1])
-        except (IndexError, ValueError):
-            index = 0
-        ordered[document_id].append((index, chunk_key, text))
+        ordered[document_id].append((passage_index(chunk_key), chunk_key, text))
     sentences: dict[str, list[tuple[str, str, str]]] = {}
     for document_id, rows in ordered.items():
         rows.sort()

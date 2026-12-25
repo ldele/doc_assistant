@@ -441,11 +441,69 @@ def test_the_view_says_which_concept_it_is_behind_on_until_the_rebuild(
     view = load_graph_view()
     assert view is not None
     assert (view.staleness.stale, view.staleness.forms_changed_ids) == (True, (ids["kd"],))
+    # KI-68: which form, and how.
+    ((concept_id, changes),) = view.staleness.form_changes
+    assert concept_id == ids["kd"]
+    assert [(c.change, c.form) for c in changes] == [("now_broad", "distillation")]
 
     _build(env, ids)
     view = load_graph_view()
     assert view is not None
     assert (view.staleness.stale, view.staleness.forms_changed_ids) == (False, ())
+
+
+def test_what_a_reference_list_names_is_not_presence(
+    env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ROADMAP 95. `d2` names RAG and DPR in its reference list only, in one passage: that is no
+    presence row, no document, no shared passage for their link, and a count of its own. A graph
+    built before this says so until its rebuild."""
+    from doc_assistant.knowledge.concept_graph_view import load_graph_view
+
+    ids = _seed()
+    prose = "The network settles into one of two states after training. " * 20
+    cited = (
+        "## References\n\n"
+        "- Lewis, P. (2020). RAG for tasks. In NeurIPS.\n\n"
+        "- Karpukhin, V. (2020). DPR and RAG. In EMNLP.\n\n"
+        "- Doe, A. (2019). Sleep in mice. Neuron 12, 3-9.\n"
+    )
+
+    def loader(document_ids: list[str] | None = None) -> list[tuple[str, str, str]]:
+        return [
+            (f"{ids['d1']}:p0", ids["d1"], "RAG and DPR are evaluated together here."),
+            (f"{ids['d2']}:p0", ids["d2"], prose),
+            (f"{ids['d2']}:p1", ids["d2"], cited),
+        ]
+
+    skeleton_dir = env / "skeleton"
+    monkeypatch.setattr("doc_assistant.config.CONCEPT_SKELETON_DIR", skeleton_dir)
+    result = build_concept_skeleton(
+        apply=True, min_cooccurrence=1, presence_loader=loader, skeleton_dir=skeleton_dir
+    )
+    nodes = {n.label: n for n in result.skeleton.nodes}
+    assert nodes["RAG"].doc_ids == nodes["DPR"].doc_ids == (ids["d1"],)
+    assert nodes["RAG"].reference_mentions == ((ids["d2"], 2),)
+    assert nodes["DPR"].reference_mentions == ((ids["d2"], 1),)
+    assert [e.n_cooccurrence_chunks for e in result.skeleton.edges] == [1]
+    assert _count(ConceptPresenceRow) == 2
+    assert (result.n_reference_pairs, result.n_reference_only_pairs) == (2, 2)
+
+    view = load_graph_view()  # read back from skeleton.json
+    assert view is not None
+    assert {n.label: n.reference_mentions for n in view.skeleton.nodes} == {
+        "RAG": ((ids["d2"], 2),),
+        "DPR": ((ids["d2"], 1),),
+    }
+    assert view.staleness.reference_lists_apart is True
+
+    path = skeleton_dir / "skeleton.json"
+    older = json.loads(path.read_text(encoding="utf-8"))
+    del older["meta"]["reference_lists_apart"]
+    path.write_text(json.dumps(older), encoding="utf-8")
+    view = load_graph_view()
+    assert view is not None
+    assert (view.staleness.reference_lists_apart, view.staleness.stale) == (False, False)
 
 
 def test_a_broad_mark_on_the_name_itself_is_ignored(env: Path) -> None:

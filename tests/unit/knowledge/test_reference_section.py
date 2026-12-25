@@ -8,7 +8,12 @@ import pytest
 
 from doc_assistant.ingest import citations
 from doc_assistant.knowledge import reference_section
-from doc_assistant.knowledge.reference_section import body_spans, is_entry, reference_spans
+from doc_assistant.knowledge.reference_section import (
+    body_spans,
+    is_entry,
+    passage_pieces,
+    reference_spans,
+)
 
 BODY = (
     "## Results\n\n" + "The network settles into one of two states after training. " * 40 + "\n\n"
@@ -116,3 +121,24 @@ def test_the_entry_rules_match_the_reference_parser() -> None:
 def test_a_sentence_that_cites_is_not_an_entry() -> None:
     assert not is_entry("We follow Smith et al. (2019) and train for ten epochs.")
     assert not is_entry("The CamVid dataset (Brostow et al., 2009) has 701 images.")
+
+
+def test_passages_are_taken_apart_where_the_list_starts_and_ends() -> None:
+    """The heading sits in the second passage and the appendix in the last: each is split, and no
+    character is lost or counted twice."""
+    passages = [BODY, "The last finding.\n\n" + LIST[:60], LIST[60:] + APPENDIX, APPENDIX]
+    body, lists = passage_pieces(passages)
+    assert [passages[i][a:b] for i, a, b in body] == [
+        BODY,
+        "The last finding.\n\n",
+        APPENDIX,
+        APPENDIX,
+    ]
+    assert [i for i, _, _ in lists] == [1, 2]
+    pieces = sorted(body + lists)
+    assert "".join(passages[i][a:b] for i, a, b in pieces) == "".join(passages)
+
+
+def test_passages_with_no_list_come_back_whole() -> None:
+    assert passage_pieces([BODY, APPENDIX]) == ([(0, 0, len(BODY)), (1, 0, len(APPENDIX))], [])
+    assert passage_pieces([]) == ([], [])

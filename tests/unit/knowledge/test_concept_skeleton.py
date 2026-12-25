@@ -32,6 +32,7 @@ from doc_assistant.knowledge.concept_skeleton import (
     same_form,
     skeleton_from_dict,
     skeleton_to_dict,
+    split_reference_lists,
     tidy_spelling,
     word_case_key,
 )
@@ -887,3 +888,38 @@ def test_damage_keeps_the_written_case() -> None:
 def test_damage_counts_a_mention_once_beside_a_damaged_alias() -> None:
     matchers = concept_matchers("x", ["cross-encoder", "crossencoder"], {}, damage=True)
     assert [m.form for m in matchers] == ["cross-encoder"]
+
+
+# ---------- mentions in a reference list (ROADMAP 95, KI-59) ----------
+
+_PROSE = "The network settles into one of two states after training. " * 40
+_LIST = (
+    "## References\n\n"
+    "- Smith, J., and Doe, A. (2019). Dropout in mice. Neuron 12, 3-9.\n\n"
+    "- Kalchbrenner, N. and Blunsom, P. Attention and dropout. In EMNLP, 2013.\n\n"
+    "- Zhu Y, Li Q. Attention in the wild. Nature. 2021;5:1-9.\n\n"
+)
+
+
+def test_a_mention_in_a_reference_list_is_counted_apart() -> None:
+    """The passage at the end of the body holds both: its prose half counts, its list half is
+    counted with the list, and p10 is read after p9, not after p1."""
+    chunks = [
+        ("d:p10", "d", _LIST[60:] + "## A Details\n\nWe use attention here.\n"),
+        ("d:p9", "d", "We add dropout last.\n\n" + _LIST[:60]),
+        ("d:p1", "d", _PROSE),
+    ]
+    body, lists = split_reference_lists(chunks)
+    concepts = [("a", "attention"), ("o", "dropout"), ("s", "neuron")]
+    found = {
+        (p.concept_id, p.chunk_keys, p.n_mentions) for p in match_presence(concepts, {}, body)
+    }
+    assert found == {("a", ("d:p10",), 1), ("o", ("d:p9",), 1)}
+    cited = {p.concept_id: p.n_mentions for p in match_presence(concepts, {}, lists)}
+    assert cited == {"a": 2, "o": 2, "s": 1}
+
+
+def test_a_document_with_no_reference_list_is_unchanged() -> None:
+    chunks = [("d1:p0", "d1", _PROSE), ("d1:p1", "d1", "Attention."), ("x", "d2", "Dropout.")]
+    assert split_reference_lists(chunks) == (chunks, [])
+    assert split_reference_lists([]) == ([], [])

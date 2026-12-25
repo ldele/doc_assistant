@@ -31,6 +31,13 @@ if TYPE_CHECKING:
     from doc_assistant.knowledge.gaps import Gap
 
 
+class ReferenceMentionsPayload(BaseModel):
+    """How often one document's reference list names a concept (ROADMAP 95)."""
+
+    document_id: str
+    n_mentions: int
+
+
 class ConceptGraphNodePayload(BaseModel):
     """One concept node. `degree` and `community` are precomputed layout signal.
 
@@ -40,7 +47,10 @@ class ConceptGraphNodePayload(BaseModel):
 
     `doc_ids` is presence: the documents an **exact** form occurs in (ADR-054). `broad_doc_ids`
     are the documents only a form the user marked *broad* reaches, and `broad_forms` names those
-    forms. A client shows them beside the document count and never adds them to it."""
+    forms. A client shows them beside the document count and never adds them to it.
+
+    `reference_mentions` are the documents whose reference list names the concept, `doc_ids` or
+    not. A cited title is not the document's own text: shown apart, never added in."""
 
     id: str
     label: str
@@ -50,6 +60,7 @@ class ConceptGraphNodePayload(BaseModel):
     written: str | None = None
     broad_doc_ids: list[str] = []
     broad_forms: list[str] = []
+    reference_mentions: list[ReferenceMentionsPayload] = []
 
     @classmethod
     def from_node(cls, n: ConceptNode) -> ConceptGraphNodePayload:
@@ -62,6 +73,10 @@ class ConceptGraphNodePayload(BaseModel):
             written=n.written,
             broad_doc_ids=list(n.broad_doc_ids),
             broad_forms=list(n.broad_forms),
+            reference_mentions=[
+                ReferenceMentionsPayload(document_id=doc, n_mentions=count)
+                for doc, count in n.reference_mentions
+            ],
         )
 
 
@@ -178,6 +193,21 @@ class GapTriageRequest(BaseModel):
     status: Literal["surfaced", "promoted", "dismissed"]
 
 
+class FormChangePayload(BaseModel):
+    """One change to a concept's name or forms since the build (KI-68). `form` is the form, or for
+    `renamed` the concept's name now (the node keeps the one the graph was built with)."""
+
+    change: Literal["renamed", "added", "added_broad", "removed", "now_broad", "now_exact"]
+    form: str
+
+
+class ConceptFormChangesPayload(BaseModel):
+    """What changed about one concept's forms since the build."""
+
+    concept_id: str
+    changes: list[FormChangePayload]
+
+
 class GraphStalenessPayload(BaseModel):
     """How far the built graph has drifted from the live vocabulary.
 
@@ -201,6 +231,11 @@ class GraphStalenessPayload(BaseModel):
     forms_changed_ids: list[str] = []
     #: False for a graph built before forms were recorded: it cannot tell whether they changed.
     forms_recorded: bool = True
+    #: What changed about each of `forms_changed_ids`; a graph built before the forms themselves
+    #: were recorded names the concept there and has no entry here.
+    form_changes: list[ConceptFormChangesPayload] = []
+    #: False for a graph built when a mention in a reference list still counted as presence.
+    reference_lists_apart: bool = True
 
     @classmethod
     def from_staleness(cls, s: GraphStaleness) -> GraphStalenessPayload:
@@ -215,11 +250,22 @@ class GraphStalenessPayload(BaseModel):
             n_documents_in_library=s.n_documents_in_library,
             forms_changed_ids=list(s.forms_changed_ids),
             forms_recorded=s.forms_recorded,
+            form_changes=[
+                ConceptFormChangesPayload(
+                    concept_id=cid,
+                    changes=[FormChangePayload(change=c.change, form=c.form) for c in changes],
+                )
+                for cid, changes in s.form_changes
+            ],
+            reference_lists_apart=s.reference_lists_apart,
         )
 
 
 class ConceptGraphPayload(BaseModel):
-    """The whole read model for one render of the concept-graph view."""
+    """The whole read model for one render of the concept-graph view.
+
+    `n_gaps_from_another_graph`: computed gaps made from another graph than this one (ROADMAP 91);
+    above 0 the client says the gap list is behind. Suggested gaps are never counted."""
 
     graph_version: str
     nodes: list[ConceptGraphNodePayload]
@@ -227,6 +273,7 @@ class ConceptGraphPayload(BaseModel):
     communities: list[ConceptCommunityPayload]
     gaps: list[GapPayload]
     staleness: GraphStalenessPayload
+    n_gaps_from_another_graph: int = 0
 
     @classmethod
     def from_view(cls, v: GraphView) -> ConceptGraphPayload:
@@ -239,6 +286,7 @@ class ConceptGraphPayload(BaseModel):
             ],
             gaps=[GapPayload.from_gap(g) for g in v.gaps],
             staleness=GraphStalenessPayload.from_staleness(v.staleness),
+            n_gaps_from_another_graph=v.n_gaps_from_another_graph,
         )
 
 

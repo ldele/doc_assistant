@@ -1,23 +1,23 @@
 <script lang="ts">
-  // The field forest, the left side of the Taxonomy view: the *Proposed placements* row (shown
-  // while anything awaits review), the field search, and the research fields as an indented tree
+  // The field forest, the left side of the Taxonomy view: the *Proposed placements* row (always
+  // there, at zero too: KI-69), the field search, and the research fields as an indented tree
   // with their concept · document counts. Owns the search. Which field is selected and which pane
   // the right side shows are the view's: a field click is handed up, and the proposals row sets
   // the pane (bound).
-  import type { ProposedEdge, TaxonomyView } from '../../lib/core/types'
-  import { buildForest } from '../../lib/library/taxonomy'
+  import type { ProposalCounts, TaxonomyView } from '../../lib/core/types'
+  import { buildForest, proposalTotal } from '../../lib/library/taxonomy'
   import Icon from '../../shell/Icon.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
     view,
-    proposals,
+    counts,
     selectedId,
     pane = $bindable(),
     onSelectField,
   }: {
     view: TaxonomyView
-    proposals: ProposedEdge[] // counted on the row here; the right side lists them
+    counts: ProposalCounts | null // of the review list the right side shows; null until read
     selectedId: string | null
     pane: 'field' | 'proposals'
     onSelectField: (fieldId: string) => void
@@ -39,20 +39,21 @@
 </script>
 
 <section class="forest" aria-label="Field forest">
-  {#if proposals.length > 0}
-    <button
-      class="proposalsrow"
-      class:sel={pane === 'proposals'}
-      onclick={() => (pane = 'proposals')}
-      type="button"
-      aria-pressed={pane === 'proposals'}
-      use:tooltip={'List the placements proposed for you to accept or reject'}
-    >
-      <Icon name="tag" size={13} />
-      <span>Proposed placements</span>
-      <span class="pcount">{proposals.length}</span>
-    </button>
-  {/if}
+  <button
+    class="proposalsrow"
+    class:waiting={counts !== null && proposalTotal(counts) > 0}
+    class:sel={pane === 'proposals'}
+    onclick={() => (pane = 'proposals')}
+    type="button"
+    aria-pressed={pane === 'proposals'}
+    use:tooltip={'List the placements proposed for you to accept or reject'}
+  >
+    <Icon name="tag" size={13} />
+    <span>Proposed placements</span>
+    {#if counts !== null}
+      <span class="pcount">{proposalTotal(counts).toLocaleString('en-US')}</span>
+    {/if}
+  </button>
   <div class="searchrow small">
     <Icon name="search" size={13} />
     <input bind:value={query} placeholder="Search fields" aria-label="Search fields" />
@@ -179,12 +180,15 @@
     font: inherit;
     font-size: 0.8rem;
     color: var(--fg);
-    background: color-mix(in srgb, var(--warn-fg, var(--accent)) 10%, transparent);
+    background: none;
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 0.3rem 0.45rem;
     cursor: pointer;
     text-align: left;
+  }
+  .proposalsrow.waiting {
+    background: color-mix(in srgb, var(--warn-fg, var(--accent)) 10%, transparent);
   }
   .proposalsrow.sel {
     background: var(--accent);

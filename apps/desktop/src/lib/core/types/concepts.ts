@@ -22,6 +22,13 @@ export interface ConceptGraphNode {
   // document count, never added to it. Absent on a payload from an older API.
   broad_doc_ids?: string[]
   broad_forms?: string[]
+  // ROADMAP 95: the documents whose reference list names the concept, in `doc_ids` or not. A cited
+  // title is not the document's own text: shown apart, never added to the document count.
+  reference_mentions?: ReferenceMentions[]
+}
+export interface ReferenceMentions {
+  document_id: string
+  n_mentions: number
 }
 // `relation` is the deferred Node-B stance annotation — `null` on every edge until that pass runs,
 // so a renderer must not imply agreement/disagreement it does not have. Weights span a narrow
@@ -83,6 +90,19 @@ export interface GapListItem {
 }
 // The skeleton is a build artifact and the Manage-keywords view writes Concept rows live, so drift
 // is structural, not a defect: the UI reports it and offers a rebuild (never auto-rebuilds).
+export type FormChangeKind =
+  | 'renamed'
+  | 'added'
+  | 'added_broad'
+  | 'removed'
+  | 'now_broad'
+  | 'now_exact'
+// One change to a concept's name or forms since the build (KI-68). `form` is the form, or for
+// `renamed` the concept's name now: the node keeps the name the graph was built with.
+export interface FormChange {
+  change: FormChangeKind
+  form: string
+}
 export interface GraphStaleness {
   stale: boolean
   n_concepts_in_db: number
@@ -113,6 +133,11 @@ export interface GraphStaleness {
    * changed, so the view says that and offers the rebuild that starts the record.
    */
   forms_recorded?: boolean
+  /** What changed about each of `forms_changed_ids`. A graph built before the forms themselves were
+   *  recorded names the concept there and has no entry here. */
+  form_changes?: { concept_id: string; changes: FormChange[] }[]
+  /** `false` for a graph built when a mention in a reference list still counted as presence. */
+  reference_lists_apart?: boolean
 }
 export interface ConceptGraph {
   graph_version: string
@@ -121,6 +146,9 @@ export interface ConceptGraph {
   communities: ConceptCommunity[]
   gaps: Gap[]
   staleness: GraphStaleness
+  /** Computed gaps made from another graph than this one (ROADMAP 91). Above 0, the gap list is
+   *  behind the graph beside it. Suggested gaps are never counted: they outlive a rebuild. */
+  n_gaps_from_another_graph?: number
 }
 // `chunk_keys` are ADR-4 composite `"{document_id}:p{parent_index}"` — the navigation payload that
 // takes the ego view from a concept down to the chunks that mention it.

@@ -21,11 +21,12 @@
     ConceptPresence,
     Gap,
     LibraryDocument,
+    ReferenceMentions,
   } from '../../lib/core/types'
   import { authorLabel } from '../../lib/library/library'
   import { GAP_META, visibleConceptGaps } from '../../lib/graph/gaps'
   import { forceLayout, type Point } from '../../lib/graph/forceLayout'
-  import { broadSummary, shownLabel } from '../../lib/graph/labels'
+  import { broadSummary, referenceSummary, shownLabel } from '../../lib/graph/labels'
   import Icon from '../../shell/Icon.svelte'
   import Definition from './Definition.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -173,6 +174,16 @@
   // difference is something to open, not a number to take on trust.
   function broadDocIds(n: ConceptGraphNode): string[] {
     return (n.broad_doc_ids ?? []).filter((id) => docById.has(id))
+  }
+
+  // ROADMAP 95: the documents whose reference list names the concept, and among them those it is
+  // not counted in above. Only the second are listed: the first are, above.
+  function referenceDocs(n: ConceptGraphNode): ReferenceMentions[] {
+    return (n.reference_mentions ?? []).filter((r) => docById.has(r.document_id))
+  }
+  function referenceOnly(n: ConceptGraphNode): ReferenceMentions[] {
+    const own = new Set(n.doc_ids)
+    return referenceDocs(n).filter((r) => !own.has(r.document_id))
   }
 
   function persistZoom(): void {
@@ -443,14 +454,23 @@
           </p>
           <ul class="doclist">
             {#each broadDocIds(selectedNode) as docId (docId)}
-              <li class="docitem">
-                <button class="docrow" onclick={() => onOpenDocument(docId)} type="button" use:tooltip={'Open this document in the Library'}>
-                  <Icon name="file-text" size={14} />
-                  <span class="dtitle">{docTitle(docId)}</span>
-                  {#if docByline(docId)}<span class="dby muted">{docByline(docId)}</span>{/if}
-                  <Icon name="chevron-right" size={13} />
-                </button>
-              </li>
+              {@render besideRow(docId, 0)}
+            {/each}
+          </ul>
+        </div>
+      {/if}
+      {#if referenceDocs(selectedNode).length > 0}
+        <!-- Beside the count, never in it: a cited title is not the document's own text. -->
+        <div class="beside">
+          <p class="muted">
+            {referenceSummary(
+              referenceDocs(selectedNode).length,
+              referenceOnly(selectedNode).length,
+            )}
+          </p>
+          <ul class="doclist">
+            {#each referenceOnly(selectedNode) as r (r.document_id)}
+              {@render besideRow(r.document_id, r.n_mentions)}
             {/each}
           </ul>
         </div>
@@ -458,6 +478,18 @@
     </div>
   {/if}
 </section>
+
+{#snippet besideRow(docId: string, mentions: number)}
+  <li class="docitem">
+    <button class="docrow" onclick={() => onOpenDocument(docId)} type="button" use:tooltip={'Open this document in the Library'}>
+      <Icon name="file-text" size={14} />
+      <span class="dtitle">{docTitle(docId)}</span>
+      {#if docByline(docId)}<span class="dby muted">{docByline(docId)}</span>{/if}
+      {#if mentions > 0}<span class="dmentions">{mentions.toLocaleString('en-US')}×</span>{/if}
+      <Icon name="chevron-right" size={13} />
+    </button>
+  </li>
+{/snippet}
 
 <style>
   /* Also in Graph.svelte, which styles its own copies of these three: scoped CSS stops at the
@@ -549,7 +581,7 @@
     border-radius: 999px;
     padding: 0 0.45rem;
   }
-  /* The documents a broad form reaches: beside the concept's own, set apart by a rule. */
+  /* The documents a broad form or a reference list reaches: beside the concept's own, set apart by a rule. */
   .beside {
     margin-top: var(--space-3);
     padding-top: var(--space-2);

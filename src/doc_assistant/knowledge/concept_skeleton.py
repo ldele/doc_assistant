@@ -110,7 +110,12 @@ class ConceptNode:
     ``broad_doc_ids`` are the documents only a *broad* form reaches — kept beside presence and
     never added to it, so edges, degree and gaps do not see them — and ``broad_forms`` names the
     broad forms that matched, as the library writes them. Both are empty until the user marks a
-    form broad."""
+    form broad.
+
+    ``reference_mentions`` is ``(document_id, mentions)`` for each document whose **reference
+    list** names the concept through an exact form, whether or not its own text does (ROADMAP
+    95). A cited title is not the document's text, so these are a count of their own: nothing here
+    is in ``doc_ids``, the edges, the degree or the gaps."""
 
     id: str
     label: str
@@ -120,6 +125,7 @@ class ConceptNode:
     written: str | None = None
     broad_doc_ids: tuple[str, ...] = ()
     broad_forms: tuple[str, ...] = ()
+    reference_mentions: tuple[tuple[str, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -157,6 +163,8 @@ class SkeletonResult:
     n_cased_forms: int = 0  # of those, forms the library writes in a case — matched case-aware
     n_broad_concepts: int = 0  # concepts with a document only a broad form reaches (ADR-054)
     n_broad_documents: int = 0  # concept-document pairs kept beside presence, never in it
+    n_reference_pairs: int = 0  # concept-document pairs a reference list names (ROADMAP 95)
+    n_reference_only_pairs: int = 0  # of those, pairs the document's own text never names
 
 
 # ============================================================
@@ -560,6 +568,43 @@ def concept_matchers(
     return kept
 
 
+def passage_index(chunk_key: str) -> int:
+    """The ``N`` of an ADR-4 key ``"{document_id}:pN"``, the passage's place in its document; 0
+    for a key of another shape. Keys sort as text, where ``p10`` comes before ``p2``."""
+    try:
+        return int(chunk_key.rsplit(":p", 1)[1])
+    except (IndexError, ValueError):
+        return 0
+
+
+def split_reference_lists(
+    chunk_texts: Iterable[tuple[str, str, str]],
+) -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:
+    """Passages taken apart into ``(the documents' own text, their reference lists)``. Pure.
+
+    Both halves are ``(chunk_key, document_id, text)`` rows, what :func:`match_presence` reads, so
+    a mention in a reference list is counted by the same rule and in a count of its own (ROADMAP
+    95, KI-59). Back matter goes with the list, and an appendix after it is the document's text,
+    as every reader of the prose has it (``reference_section``).
+
+    **A passage where the body ends and the list begins is split there**, and each half keeps the
+    passage's key: a mention belongs to the half it sits in, and two concepts share that passage
+    only if its body half names both. A document with no list found comes back whole."""
+    from doc_assistant.knowledge.reference_section import passage_pieces
+
+    by_document: dict[str, list[tuple[int, str, str]]] = defaultdict(list)
+    for chunk_key, document_id, text in chunk_texts:
+        by_document[document_id].append((passage_index(chunk_key), chunk_key, text))
+    body: list[tuple[str, str, str]] = []
+    lists: list[tuple[str, str, str]] = []
+    for document_id, rows in by_document.items():
+        rows.sort()
+        kept, cut = passage_pieces([text for _, _, text in rows])
+        for pieces, out in ((kept, body), (cut, lists)):
+            out.extend((rows[i][1], document_id, rows[i][2][a:b]) for i, a, b in pieces)
+    return body, lists
+
+
 def match_presence(
     concepts: list[tuple[str, str]],
     aliases: dict[str, list[str]],
@@ -940,6 +985,27 @@ def forms_fingerprints(
     return out
 
 
+def forms_record(
+    concepts: Sequence[tuple[str, str]],
+    aliases: Mapping[str, Sequence[str]],
+    broad: Mapping[str, Sequence[str]],
+) -> dict[str, dict[str, Any]]:
+    """``{concept_id: {name, exact, broad}}``: the forms each concept is counted through, as
+    curated.
+
+    :func:`forms_fingerprints` says that a concept's forms changed; this is what lets the graph
+    view say which one, and how (KI-68). ``exact`` and ``broad`` hold the forms beside the name,
+    and are left out when there are none."""
+    out: dict[str, dict[str, Any]] = {}
+    for concept_id, label in concepts:
+        record: dict[str, Any] = {"name": label}
+        for key, forms in (("exact", aliases), ("broad", broad)):
+            if forms.get(concept_id):
+                record[key] = sorted(forms[concept_id])
+        out[concept_id] = record
+    return out
+
+
 def analyze_skeleton(
     nodes: list[ConceptNode],
     edges: list[SkeletonEdge],
@@ -979,16 +1045,7 @@ def analyze_skeleton(
         )
 
     analysed_nodes = tuple(
-        ConceptNode(
-            id=n.id,
-            label=n.label,
-            doc_ids=n.doc_ids,
-            degree=degree.get(n.id, 0),
-            community=community_of.get(n.id, -1),
-            written=n.written,
-            broad_doc_ids=n.broad_doc_ids,
-            broad_forms=n.broad_forms,
-        )
+        replace(n, degree=degree.get(n.id, 0), community=community_of.get(n.id, -1))
         for n in sorted(nodes, key=lambda n: n.id)
     )
     sorted_edges = tuple(sorted(edges, key=lambda e: (e.source_concept_id, e.target_concept_id)))
@@ -1032,6 +1089,11 @@ def skeleton_to_dict(skeleton: ConceptSkeleton) -> dict[str, Any]:
                 **({"written": n.written} if n.written else {}),
                 **({"broad_doc_ids": list(n.broad_doc_ids)} if n.broad_doc_ids else {}),
                 **({"broad_forms": list(n.broad_forms)} if n.broad_forms else {}),
+                **(
+                    {"reference_mentions": dict(n.reference_mentions)}
+                    if n.reference_mentions
+                    else {}
+                ),
             }
             for n in skeleton.nodes
         ],
@@ -1067,6 +1129,9 @@ def skeleton_from_dict(data: dict[str, Any]) -> ConceptSkeleton:
             written=n.get("written") or None,
             broad_doc_ids=tuple(n.get("broad_doc_ids", [])),
             broad_forms=tuple(n.get("broad_forms", [])),
+            reference_mentions=tuple(
+                sorted((doc, int(count)) for doc, count in n.get("reference_mentions", {}).items())
+            ),
         )
         for n in data.get("nodes", [])
     )
@@ -1942,6 +2007,10 @@ def build_concept_skeleton(
     ``broad_loader`` (``{concept_id: [alias]}``) and are matched separately: the documents only a
     broad form reaches land on the node as ``broad_doc_ids``, beside ``doc_ids`` and never in them.
     With no form marked broad the result is identical to a build that knows nothing of breadth.
+
+    ROADMAP 95: presence reads the documents' own text. What their reference lists name is matched
+    by the same rule and kept apart, on the node, as ``reference_mentions``
+    (:func:`split_reference_lists`); broad forms are looked for in the own text only.
     """
     from doc_assistant.config import (
         CONCEPT_SKELETON_DIR,
@@ -1993,11 +2062,15 @@ def build_concept_skeleton(
         written_forms = derive_written_forms(vocabulary, vocabulary_aliases, chunk_texts)
     spellings = spelling_map(written_forms)
 
-    presences = match_presence(concepts, aliases, chunk_texts, mode=mode, written=spellings)
+    body_texts, list_texts = split_reference_lists(chunk_texts)
+    presences = match_presence(concepts, aliases, body_texts, mode=mode, written=spellings)
+    cited: dict[str, list[tuple[str, int]]] = defaultdict(list)
+    for p in match_presence(concepts, aliases, list_texts, mode=mode, written=spellings):
+        cited[p.concept_id].append((p.document_id, p.n_mentions))
     doc_index = _concept_doc_index(presences)
     # ADR-054: the broad forms' documents, beside presence. Nothing below this line reads them
     # except the node fields, so edges, degree, communities and gaps rest on exact forms only.
-    broad_found = match_broad_presence(broad, chunk_texts, written=spellings) if broad else {}
+    broad_found = match_broad_presence(broad, body_texts, written=spellings) if broad else {}
 
     edges = cooccurrence_edges(presences, min_cooccurrence=min_cooc)
     edges = add_citation_provenance(edges, citation_pairs, doc_index)
@@ -2027,6 +2100,7 @@ def build_concept_skeleton(
                 broad_forms=tuple(
                     spellings.get((cid, form), form) for form in sorted(beside) if beside[form]
                 ),
+                reference_mentions=tuple(cited.get(cid, ())),
             )
         )
     n_documents = len({p.document_id for p in presences})
@@ -2043,6 +2117,10 @@ def build_concept_skeleton(
             # added, removed or marked the other way since (not part of `graph_version`: that
             # fingerprints the result, and sidecars key their own staleness on it).
             "forms": forms_fingerprints(concepts, aliases, broad),
+            "form_lists": forms_record(concepts, aliases, broad),
+            # Which reading of the text this build counted. A graph without it counted what the
+            # reference lists name as presence, and the view says so.
+            "reference_lists_apart": True,
         },
     )
 
@@ -2073,4 +2151,8 @@ def build_concept_skeleton(
         n_cased_forms=sum(1 for f in written_forms if f.cased),
         n_broad_concepts=sum(1 for n in skeleton.nodes if n.broad_doc_ids),
         n_broad_documents=sum(len(n.broad_doc_ids) for n in skeleton.nodes),
+        n_reference_pairs=sum(len(n.reference_mentions) for n in skeleton.nodes),
+        n_reference_only_pairs=sum(
+            1 for n in skeleton.nodes for doc, _ in n.reference_mentions if doc not in n.doc_ids
+        ),
     )

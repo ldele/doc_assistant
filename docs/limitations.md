@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-15 (citation coverage re-measured on the fixed build); 2026-11-09 (row 95 dated to 0.8.0; moved verbatim from the README's Limitations section, links re-based) · class: living -->
+<!-- status: active · updated: 2026-12-24 (a reference-list mention is counted apart); 2026-11-15 (citation coverage re-measured on the fixed build); 2026-11-09 (row 95 dated to 0.8.0; moved verbatim from the README's Limitations section, links re-based) · class: living -->
 
 # Limitations
 
@@ -36,13 +36,13 @@ development library on 2026-10-18 (104 documents, 3,341 pages) unless a date say
 
 ## The knowledge layer
 
-- **Text after a reference list goes unread, while a mention inside one counts.** The keyword,
-  definition and written-form passes stop at a document's References heading, so appendices,
-  methods and sections the PDF reader emitted late go unseen: 3.7% of the library's prose, in 32
-  documents (2026-10-09). Concept presence reads the whole text instead, so a concept named only in
-  a cited title counts as present: 111 of 1,079 concept–document pairs exist only past that
-  heading, 88 of them in reference lists or back matter. Both change together in 0.8.0,
-  with a before/after for every layer they move (ROADMAP 95).
+- **A reference list the app does not recognise is read as the document's own text.** Keywords,
+  definitions and concepts leave the list out and keep what follows it, and the Graph counts a
+  concept named only in a cited title apart from the documents that write about it. The list is
+  found by its heading and by what its entries look like: on 3 of 52 public papers all or part of
+  it is missed (a list read as a table, one with no heading, one whose heading comes partway down),
+  and what those lists name still counts (`tests/eval/baselines/reference_cut_2026-12-22.md`,
+  `reference_mentions_2026-12-24.md`).
 - **The map covers the concepts you choose; extracted keywords alone do not organise a library.**
   1,445 of 1,496 extracted keywords (97%) occur in a single document, so the graph is built from
   concepts you take on in Manage keywords, not from keywords: 13 on the development library, beside

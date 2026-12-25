@@ -39,9 +39,9 @@ export type {
   RecordWarning,
 } from './extractionRecord'
 export type { CompareEff, CompareResult, CompareRow, CompareSource } from './compare'
-export type { ConceptCommunity, ConceptGraph, ConceptGraphEdge, ConceptGraphNode, ConceptPresence, Gap, GapKind, GapListItem, GapStatus, GraphRebuildStatus, GraphStaleness } from './concepts'
+export type { ConceptCommunity, ConceptGraph, ConceptGraphEdge, ConceptGraphNode, ConceptPresence, FormChange, FormChangeKind, Gap, GapKind, GapListItem, GapStatus, GraphRebuildStatus, GraphStaleness, ReferenceMentions } from './concepts'
 export type { CitedAuthor, ConceptDefinitions, ConceptSignals, ConceptUsage, DefinitionCandidate, FormOffer, SignalExample, SignalPlace, SignalPlaceKind, UsageLine, VocabularyMatch } from './definitions'
-export type { FieldDetail, FieldMember, HierarchyEdgeRequest, LabelledOption, Proposals, ProposedEdge, TaxonomyField, TaxonomyView } from './taxonomy'
+export type { FieldDetail, FieldMember, HierarchyEdgeRequest, LabelledOption, ProposalCounts, ProposalRef, Proposals, ProposedEdge, TaxonomyField, TaxonomyView } from './taxonomy'
 export type { UpdateState, UpdateStatus } from './updates'
 export type { McpCall, McpCommandSetup, McpSetup, McpStatus } from './mcp'
 export type { LibraryInspection } from './libraries'

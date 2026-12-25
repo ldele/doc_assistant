@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-23 · class: living -->
+<!-- status: active · updated: 2026-12-24 · class: living -->
 
 # KNOWN ISSUES
 
@@ -9,7 +9,8 @@ document points to. To report a problem, open a GitHub issue.
 the workaround, the real fix or the ADR that holds it, and what must not be undone. An entry's dated
 story goes word for word to [history 001](archive/KNOWN_ISSUES-history-001.md); the fix's story is
 the DEVLOG's. When an issue closes, its entry moves word for word to a resolved archive
-([001](archive/KNOWN_ISSUES-resolved-001.md), [002](archive/KNOWN_ISSUES-resolved-002.md)) and one
+([001](archive/KNOWN_ISSUES-resolved-001.md), [002](archive/KNOWN_ISSUES-resolved-002.md),
+[003](archive/KNOWN_ISSUES-resolved-003.md)) and one
 row, the trap and the fix that must not be undone, goes to the
 [resolved index](archive/KNOWN_ISSUES-INDEX.md). A heading names only what is still open: the digest
 reads *fixed*, *resolved* or *closed* anywhere in it as a closed issue. Numbers are global and never
@@ -22,10 +23,53 @@ size, document name or subject of a private library, no personal path, no accoun
 file in `tests/eval/baselines/` already publishes may be quoted, with its path. An unfixed security
 hole is not described here until its fix is released.
 
-## KI-114 — Provider & model says *10 models installed, at no cost* under *Billing not known* — OPEN (filed 2026-12-19 by Claude Code, same walk)
+## KI-117 — the token estimate is low on tables and digits, so a prompt can pass the model's window — OPEN (filed 2026-12-24)
 
-For an Ollama address on another computer the card says *Billing not known* and the line under it says
-*at no cost*. The second line should drop the cost when the first does not know it. Wording only.
+**What happens.** `context.estimate_tokens` counts characters. Against the real count of `llama3.1:8b` it
+is 18 to 60% high on ordinary answer prompts, which only wastes room, and 30 to 51% low on tables and
+digits. Ten table passages: 6,616 estimated, 9,797 measured, window 8,192. The local server then drops
+the start of the prompt and says nothing.
+
+**Impact.** Rare: an answer written mostly from tables can lose its instructions or its first passages.
+**Workaround.** A larger `OLLAMA_CONTEXT_TOKENS`.
+
+**The real fix.** Count by kind of character. It changes which passages an answer reads, so it goes
+through the eval harness first.
+
+## KI-118 — two letters printed as one glyph named like `Q_u` keep only the first — OPEN, low (filed 2026-12-24)
+
+**What happens.** Some fonts print two letters as one glyph and name it by joining them with `_`. MuPDF
+keeps the first, so the stored text has *Qery*, *Atention*, *Te*. Of 28 public papers one is affected
+(`colbert_khattab_2020.pdf`): 107 of its 9,343 words. Common pairs (*fi*, *ffi*) are read whole. Not
+KI-64, which was about table cells.
+
+**Impact.** A search for the right word misses those places. The picture of the page is right.
+**Workaround.** None.
+
+**The real fix.** Give such a glyph all of its letters when the page's text is built. It changes the PDF
+fingerprint, so every library reads its PDFs again: do it with the next change that already does.
+
+## KI-119 — a table on a page saved turned is not found — OPEN (filed 2026-12-24)
+
+**What happens.** A landscape table on a page stored with a turn (`/Rotate 90`) is missed whole. The same
+table on an upright page is found.
+
+**Impact.** The table's words are read as running text, without rows or columns. **Workaround.** None tested.
+
+**The real fix.** Turn the words and rules by the page's own matrix in `table_rules._read`. It changes the
+PDF fingerprint too, so it belongs with KI-118.
+
+## KI-120 — `[CLS]` and formulas between `\[` and `\]` are counted as unreadable citations — OPEN, low (filed 2026-12-24)
+
+**What happens.** The check for citations nobody can read (`integrity/synthesis.py`) takes any bracket that
+looks like one: a token's name from a paper, or a displayed formula. In 1 of 8 answers judged *unreadable or
+out of range* a formula was the only cause. `[Table VI(a)]` is the same fault (KI-79).
+
+**Impact.** A release check on citations could fail on a good answer. The answer itself is shown as written.
+**Workaround.** Read the answers a failed check names.
+
+**The real fix.** Leave out formulas and known tokens before counting. It moves RG-012's verdict, so it is
+measured on the stored answers first.
 
 ## KI-113 — the concept map no longer matches the code: 19 layer breaks, 16 unowned modules, 9 import cycles — OPEN (filed 2026-12-16)
 
@@ -77,39 +121,6 @@ stop being an ingestion step.
 a stored property of the document; the keywords the user chooses (ROADMAP row 106) do not have
 this fault.
 
-## KI-99 — an error while the window mounts blanks the whole window, and nothing says what failed — OPEN (filed 2026-11-26 with an upgrade case, repaired the same day)
-
-**What happens.** No `<svelte:boundary>` sits at the window's root, so one error at mount leaves
-the window blank, the engine healthy and the page making no request. Seen after 0.8.0 was installed
-over 0.7.3: `TypeError: Cannot read properties of undefined (reading 'folders')` in the chat list,
-read through `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`.
-
-**That case, repaired in `739453bf` (0.8.0) — do not undo.** The window's saved lists
-(`provenote.lastSession.*`, `lib/core/lastSession.ts`) are stamped with the app version and read
-back only by the same version, so an upgrade or a downgrade starts without them
-(`lastSession.test.ts`). Every gate had started from a fresh window profile, which is why none saw it.
-
-**Workaround if it returns.** Remove the four `provenote.lastSession.*` keys through the debug port.
-
-**The real fix.** A boundary at the root that says what failed and offers a reload.
-
-The upgrade case in full: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-99.
-
-## KI-98 — the MCP bridge reads a first line that starts with a byte-order mark as "Not JSON" — OPEN (filed 2026-11-24)
-
-**What happens.** `doc-assistant-api --mcp-bridge` answers the client's `initialize` with
-`{"code": -32700, "message": "Not JSON"}`; every later line works. Seen in the 0.8.0 walkthrough
-(installed build, Windows Sandbox) from a client started through .NET's `Process.StandardInput`,
-which writes a UTF-8 byte-order mark before the first line.
-
-**Cause.** `apps/api/mcp_bridge.py` `forward` calls `json.loads(line)` on the line as read; a leading
-`﻿` is not JSON whitespace.
-
-**Who meets it.** An MCP client built on .NET or Windows PowerShell that writes a BOM. The JavaScript
-and Python clients send none, and A4 was driven from Claude Code over the bridge.
-
-**Fix (after 0.8.0).** Strip a leading `﻿` from each line before parsing, with a test.
-
 ## KI-97 — after a records answer, a small model repeats its note in the next answer — OPEN (filed 2026-11-24)
 
 **What happens.** In one chat, "How many documents are in folder X?" was answered from the records
@@ -123,29 +134,12 @@ the next question carries it, and the model echoes the note's words.
 **Who meets it.** Someone who mixes records questions and content questions in one chat on a small
 local model.
 
-**Not decided.** Leave records turns out of the history the rewrite reads, or carry only their
+**Measured 2026-12-24** (`tests/eval/baselines/rewrite_step_2026-12-24.md`): leaving out the answer's text
+removes ids and counts but not the subject, which the question itself carries; leaving the whole turn
+out would break follow-ups on it.
+
+**Not decided.** Goes with ROADMAP 124. Leave records turns out of the history the rewrite reads, or carry only their
 question; either is A6's history rule, and needs the conversation family's cases to show it.
-
-## KI-96 — a local model sometimes answers a question the library cannot answer with citation markers alone — OPEN (filed 2026-11-24)
-
-**What happens.** The whole answer is `[8][7]`: two citation buttons and no sentence. The person
-sees sources and nothing that says the library holds no answer.
-
-**Measured (eval stores, 2026-11-24).** 1 answer in 300 in the 0.8.0 release baseline
-(`absent_chinchilla_tokens_per_parameter`, `llama3.1:8b`, trial 2); 3 in 2,588 in the earlier
-store (H4's absent run, and twice in A7's *Critical reading* runs on
-`absent_pointer_networks_wmt_bleu`). All four are `llama3.1:8b`, all on a question the library
-cannot answer. `qwen2.5:7b`: none.
-
-**Cause.** Not traced. The model returns the markers as its whole reply; nothing in the app
-removes text. A likely reading: the model treats the citing rule as the answer when it finds
-nothing to say.
-
-**Who meets it.** Someone on `llama3.1:8b` asking about something their library lacks, rarely.
-
-**Not decided.** The window could say that an answer holds no text beyond its citations, which
-informs without hiding the reply. `no_invention` still scores such
-an answer as holding, since it invents nothing; no scorer flags it.
 
 ## KI-94 — a local Ollama reached through the OpenAI-compatible adapter cuts the answer prompt and the answer cites nothing — OPEN (filed 2026-11-15)
 
@@ -173,23 +167,6 @@ compatible server's window is unknown (KI-66's rule), or route an Ollama address
 adapter.
 
 The original account in full: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-94.
-
-## KI-90 — the installed engine keeps no log, so a one-off engine error cannot be read afterwards — OPEN (filed 2026-11-11)
-
-**What happens.** The packaged shell spawns the engine and copies its stderr to the shell's own
-console (`apps/desktop/src-tauri/src/lib.rs`, "Drain the sidecar's stderr"); a windowed app has
-none, and nothing writes a file. So when the installed window shows an error, the traceback that
-explains it is gone. Found 2026-11-11 explaining the 0.7.3 *"Couldn't load connections: TypeError:
-Failed to fetch"*: the message had three possible causes and no record could tell which. A sweep of
-every document's connections, references and figures on a copy of the library returned 200 for all.
-
-**Done since:** the error half. A route's unhandled error used to reach the window without CORS
-headers, so it read as a dead engine; `apps/api/server_errors.py` now answers it as a 500 the window
-can read (DEVLOG 2026-11-11).
-
-**Fix direction:** the bundled engine writes a size-capped log file in the data home (or the app's
-log folder), named in Settings or the about box so a user can send it; with KI-79's health poll,
-which tells "engine gone" from "engine error".
 
 ## KI-89 — the author scan stores a sentence of body text as a document's authors — OPEN (filed 2026-11-05; the guard landed in `9f5ee8c`, rows stored before it need a hand)
 
@@ -243,137 +220,6 @@ hash alike.
 
 The original account in full: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-88.
 
-## KI-87 — choosing a library opens the folder picker in the last folder used, which can be one level below a library — OPEN (filed 2026-11-05; the naming half built 2026-12-19)
-
-**What happens.** The library folder picker (`chooseLibrary`, no default path) starts in the last
-folder used. That can be a library's documents folder, one level below its data home, and a folder
-with no `library.db` whose parent holds one says nothing about it.
-
-**Built 2026-12-19 — do not undo.** *Settings › Documents* says *Documents folder* for the folder
-documents are read from, and the open library has its own page, *Settings › Storage*, headed by its
-path with *Open another library…* beside it. Before, the top line read *Library folder* and showed
-the documents folder, so a library could read as open when it was not.
-
-**Left.** The picker starts at the open library's parent; a word for a folder whose parent is a
-library; a drive in the installed build with two libraries.
-
-The original account in full: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-87.
-
-## KI-86 — an opened library whose folder has gone is silently recreated empty at launch — OPEN (filed 2026-11-05)
-
-**What happens (read in the code, not driven).** The shell remembers an opened library in its
-`library.json` and, at every launch, hands it to the engine as `DOC_DATA_DIR`
-(`apps/desktop/src-tauri/src/lib.rs` `spawn_backend`). Only *Open this library* checks that the
-folder holds a `library.db` (`open_library`); launch does not. The engine resolves the path
-(`config._resolve_data_path`) and `db/migrations.py:387` makes the folder with `mkdir(parents=True)`
-before `create_all`, so a library that was moved, renamed or deleted comes back as a new, empty one
-at the old path: 0 documents, no sentence, and a stray folder.
-
-**Why it matters.** Moving or renaming the folder that holds an opened library makes the app look as
-if it had lost everything. The documents are still where they were moved to. **Workaround:** put the
-folder back, or use *Open another library…* on its new place.
-
-**Fix direction** (with ROADMAP 100): at launch, a remembered folder with no `library.db` is a
-state, not a new library: the shell starts nothing on it and the window says where it looked, with
-*Choose the folder*, *Use the app's own library*, and nothing created.
-
-## KI-85 — an answer from a server that reports no token counts says *0 tokens* in its provenance header — OPEN (filed 2026-11-04)
-
-**What happens.** `_token_suffix` (`src/doc_assistant/chat_controller/helpers.py`) prints
-` · local` for a local model and otherwise the sum of the reported tokens. Since ADR-060 a turn is
-local only when it runs on this computer and nobody bills it, so an Ollama on another computer (or
-an Ollama cloud model, or a compatible server that reports no usage) falls to the sum, and the sum
-of nothing is printed as **0 tokens**. The usage line under the same answer is right: *Sent to
-<address>. Billing not known. (… the server reported no token counts.)* Seen in the installed
-0.7.2 build, in Windows Sandbox chatting to an Ollama on the host.
-
-**New in 0.7.2:** 0.7.1's `_is_local` was `provider == "ollama"`, so every Ollama printed *local*.
-**Fix direction:** carry "the server reported no counts" to the header (the usage line already
-knows it) and print nothing, or *no token count*, instead of a zero; a test with an Ollama host
-that is not this computer.
-
-## KI-84 — an ingest run builds its own copy of the embedding model, ~1.8 GB of committed memory in the engine — OPEN (filed 2026-11-04)
-
-**What happens.** `ingest.main()` calls `embeddings.get_embeddings()` on every run, and that
-constructs a fresh `HuggingFaceEmbeddings` (no cache), beside the one the chat pipeline already
-holds. In the installed 0.7.2 build (Windows Sandbox, 6 GB, fixed pagefile, 21 documents) the
-engine's private bytes went from **2.4 GB at launch to 4.25 GB after one run that embedded nothing**
-(20 files unchanged, 2 unreadable); the working set stayed under 0.7 GB. Repeated runs did not grow
-it further (six runs ended at 4.33 GB), so it is a one-time commit, not a per-run leak.
-
-**Why it matters.** Commit is what a fixed or small pagefile runs out of: after a run of eight
-30-page PDFs the sandbox's next run failed at once with *The paging file is too small for this
-operation to complete. (os error 1455)* (the `(os error N)` form is a Rust library's, most likely
-Chroma's core), and the screen showed *Indexing failed*. A restart gave the memory back and the
-same Retry then worked. A real machine with a system-managed pagefile grows it instead, so this is
-an 8 GB-laptop risk, not a sandbox-only one.
-
-**Not new in 0.7.2:** `main()` built its own embedder before ROADMAP 31; only the per-file loop is
-new. **Fix direction:** hand the controller's embedder to `ingest.main()` (the API already holds
-it), or cache `get_embeddings` per model name; then re-measure the commit before and after a run.
-Found driving the 0.7.2 walkthrough.
-
-## KI-81 — reviewing taxonomy proposals reloads everything on every click, so reviewing them all is quadratic — OPEN (filed 2026-11-02)
-
-**What happens.** `GET /api/taxonomy/proposals` returns every proposed link, unpaginated
-(`apps/api/routers/taxonomy.py:51`), and `LibraryTaxonomy.svelte` renders them all. Every accept
-or reject runs `reloadTaxonomy` (`apps/desktop/src/lib/library/taxonomy.svelte.ts:108`), which
-re-fetches the whole view and the full proposal list. The propose runner writes one proposal per
-unclassified document, so at 10,000 documents a review is about 10k clicks, each reloading about
-10k rows. Invisible on a small library. Found by the 2026-11-02 review (G4); by reading, not
-measured. Sits beside KI-69 (the same pane at zero). **Fix (not built):** page the list, and on
-accept or reject remove the row locally instead of reloading.
-
-## KI-70 — at a narrow window the Graph rail cuts concept names to about four letters — OPEN (filed 2026-10-26)
-
-**What happens.** Each rail row holds the concept's name, its gap chip (*Uncited in answers*,
-sometimes with "+1") and a count. At an 800-pixel window the chip takes the room and the names
-keep about four letters and an ellipsis; only short ones survive. Found by the
-0.7.0 pre-launch check in the dev app (2026-10-26). **Workaround:** widen the window, or hover a
-row. **Fix (not built):** let the name keep a minimum width and the chip shrink to its dot, or move
-the chip under the name. Checklist §6 asks for a usable window down to 640×480.
-
-## KI-69 — the proposals pane never says there is no `is_a` proposal, and hides itself at zero — OPEN (filed 2026-10-26)
-
-**What happens.** `LibraryTaxonomy.svelte` lists `is_a` and field proposals in one list and shows
-the *Proposed placements* entry only while that list is non-empty. When every proposal is a *belongs
-to*, nothing says that no *is a kind of* proposal exists; with zero proposals the entry is gone
-rather than saying so. Release checklist §2 row 73 asks for a sentence instead of a blank. Found by
-the 0.7.0 pre-launch check (2026-10-26). **Fix (not built):** keep the entry at zero with "Nothing to
-review", and under the list say how many of each kind there are ("0 *is a kind of*").
-
-## KI-68 — the graph's staleness notice names the concept that changed, not the form — OPEN (filed 2026-10-26)
-
-**What happens.** After a form is added to a concept in Manage keywords and marked broad, the Graph
-tab reads "Name or forms changed since this graph was built: <concept>." The concept is named; the
-form and what changed about it are not. Release checklist §4 row 97 asks for both. *Rebuild* clears
-the notice. Found by the 0.7.0 pre-launch check (2026-10-26). **Fix (not built):** carry the changed
-forms in `GraphStaleness` and list them after the concept ("<concept>: added *<form>* (broad)").
-
-## KI-59 — presence counts a mention that sits in a reference list — OPEN (found 2026-10-01 while measuring body-only presence; the cut itself put right 2026-12-22 in `cc3b0bf`)
-
-**Fixed: the text after the list.** `keywords.strip_reference_section` returned the text before the
-References heading, so appendices, methods and sections the extractor emitted late went with the
-list. Keywords, definition candidates, usage examples and written forms never saw them: 23% of what
-the cut removed on a private library (`tests/eval/baselines/prose_parents_2026-10-09.md` §5). It
-also missed every list whose heading sits before the halfway mark, which is where a long appendix
-puts it. `knowledge/reference_section.py` now says which spans are the list and its back matter, and
-all three readers keep the rest. Before and after:
-`tests/eval/baselines/reference_cut_2026-12-22.md`.
-
-**Open: presence.** Presence reads the whole text, reference lists included, so some
-concept–document pairs rest on a cited title alone. The owner decided on 2026-10-01 that such a
-mention is not presence. That is the second half of ROADMAP row 95.
-
-**Limits of the cut.** A list with no heading, or one read as a table, stays in the text. An appendix
-of sample output (translations, prompts) now counts towards a document's keywords.
-
-**Do not undo:** the cut itself. Without it a bibliography's surnames dominate the keywords, and
-reference titles pass for first mentions of a concept. And keep the entry runs cut from later
-sections: a page read out of order leaves part of a list under the heading of the section before it.
-
-The original account in full: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-59.
-
 ## KI-58 — CI on `main` goes red and nobody sees it: six times, the longest for five days and seven pushes including a release — OPEN (filed 2026-09-10)
 
 **What happens.** Every local gate passes on the Windows development machine while `main` fails on
@@ -397,7 +243,7 @@ offline it fails, which is the honest state. Tests run over a data directory of 
 commit with `git rev-parse origin/main` (it printed a stale run once, 2026-10-01, cause not
 established). A control that runs only in CI gets one run on Linux (WSL) before it is called done.
 
-**Still open.** A Windows CI job (ROADMAP 76). Something that audits between pushes (alerts or a
+**Still open.** A Windows test job and a Rust job are written (ROADMAP 76, 2026-12-24) and have not run on GitHub yet. Something that audits between pushes (alerts or a
 scheduled run), so a push does not pay for advisories published since the last one: not decided.
 
 Each instance in full: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-58.
@@ -453,53 +299,6 @@ the implicit path and let ADR-039 own recovery. The OCR's quality is measured in
 
 The original account in full: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-47.
 
-## KI-46 — the orphan sweep cannot see a zero-chunk document, so a recovered file leaves a permanent duplicate row — OPEN (filed 2026-08-19)
-
-**What happens.** A document whose extraction starts working (KI-47) gets a new identity, since
-`doc_hash` hashes the extracted text, and the old row survives every cleanup: the paper is in the
-library twice, one row healthy and one `broken` with 0 chunks.
-
-**Cause.** `ingest/cleanup.py::cleanup_orphans_sqlite` takes its candidates from the vector store's
-metadata, so only a document with chunks can be classed an orphan. Verified: a full ingest ran
-cleanup and left the duplicate. Every recovery has this shape, so ADR-039's OCR recovery would
-duplicate each scan it heals.
-
-**Workaround.** Delete the stale row with `session.delete(row)`, the call cleanup uses (its cascades
-drop outbound citations and similarities), guarded on `chunk_count == 0` and a healthy sibling. Not
-`library.documents.delete_document`: that is the user's delete and sends the source file to the
-Recycle Bin (ADR-014), and the surviving row needs the file.
-
-**The real fix.** Seed the orphan scan from the `documents` table as well, keeping the guard that
-leaves alone a source that extracts empty, so a passing extraction failure still cannot delete live
-chunks. Related: KI-43 (identity from content is why a recovery mints a new id).
-
-The original account in full: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-46.
-
-## KI-45 — a citation is matched to the library only when its document is parsed, so a paper added later is not linked from the references that name it — OPEN (filed 2026-08-10; its false-link half was repaired 2026-08-26)
-
-**What happens.** A citation row's `target_document_id` is computed when that document's
-references are parsed, and never again: `scripts/extract_citations.py::_persist` returns early when
-rows exist. A library that grows, or whose titles and DOIs are filled in later, misses true links.
-
-**Workaround.** `--reresolve` re-points the stored rows without re-extracting.
-
-**The real fix.** Resolution re-runs when the library changes: ingesting a paper re-points the
-references that name it.
-
-**Do not undo (the half repaired 2026-08-26).** Surname and year only narrow the candidates in
-`match_to_library`; the title decides, through `resolution_is_credible`, the same predicate the
-References block checks at read time. A word-coverage test (`MIN_TITLE_WORD_COVERAGE = 0.80`)
-catches two long titles that differ in one word: every false link scored 0.75, every true one 0.88
-or more. Keep the read-side check, since older code paths can still write rows, and do not raise
-its threshold to compensate (false links scored 0.11–0.37, true ones 0.93–0.99).
-
-**Readers of stored links that skip the read-side check:** `similarity.document_connections`
-(*Cited by*), `citations.graph_subgraph`, `knowledge/concept_skeleton.py`'s `citation_pairs`, and the
-CLI citation display in `commands.py`.
-
-The original two-defect account and the precision fix in full:
-[history 001](archive/KNOWN_ISSUES-history-001.md), § KI-45.
-
 ## KI-44 — a sidecar-only enrichment can only reach retrieval through a **global `--rebuild`**, so the figure pass is O(corpus) to publish — OPEN (filed 2026-08-09)
 
 **What happens.** After `describe_figures`, an `ingest` run is a silent no-op: every document reads
@@ -522,6 +321,9 @@ input it reads.
 
 The original account in full: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-44.
 
+**Measured 2026-12-24:** 2.4 s a document for a rebuild with the text already read; about 0.2 s in each
+store to replace one document's figure passages.
+
 ## KI-43 — a file that moves and reads differently in the same run becomes a new document, and its id-keyed sidecars are orphaned — OPEN (filed 2026-08-08; narrowed by ADR-047 on 2026-08-25)
 
 **What happens.** A re-ingest keeps a document's id through `ingest/store.py::_existing_document_id`:
@@ -529,6 +331,10 @@ the hash of its extracted text first, its source path second (ADR-047). A file m
 folder whose extracted text also changed in the same run (an extractor fix, a PDF-library upgrade,
 a table splice) matches neither, gets a new id, and every id-keyed sidecar (`figures`,
 `chunk_epistemics`, `concept_presence`) is cut loose. Nothing warns.
+
+**Narrower since 2026-12-24.** `ingest/moved.py` follows a file by its bytes, then its text, also when papers are
+renumbered or a whole library moved. Left: a text cached before its file's bytes were recorded. The old
+document then stays beside the new one if somebody worked on it.
 
 **Workaround.** After moving files and changing extraction together, re-run the enrichment chain:
 `extract_figures --apply` at minimum. It is idempotent and cheap.
@@ -575,6 +381,9 @@ malformed forms: a widened parser hides model drift (KI-35).
 
 The 2026-08 measurements, the citation forms seen and the header fix, in full:
 [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-36.
+
+**2026-12-24:** reading more written forms of a citation does not help: 97% of its uncited sentences name no
+source in any form (`tests/eval/baselines/written_citations_2026-12-24.md`).
 
 ## KI-33 — Node-B stance is judged without the document, and its verdict moves with list position — OPEN (filed 2026-08-03; contained in v0.4.1)
 
@@ -623,6 +432,8 @@ The measurements and the containment in full: [history 001](archive/KNOWN_ISSUES
 - **Note:** the literal `--python 3.12` pin (the old `just chat`/`chainlit` recipe) is **deleted** (M5); the
   only thing now holding the runtime at 3.12 is this native-dependency stability gate.
 
+`pyproject.toml` states it since 2026-12-24: `>=3.12,<3.13`.
+
 ## KI-4 — Anthropic-default credit leak on "local" enrichment runs — OPEN (workaround known)
 - **Symptom:** Enrichment / self-eval runs intended to be local (Ollama) silently bill the Anthropic API.
 - **Cause:** `.env` defaults are all-Anthropic; every generator/reviewer/judge inherits the default
@@ -651,72 +462,58 @@ The measurements and the containment in full: [history 001](archive/KNOWN_ISSUES
   `uv venv --clear --python …` → `uv sync --all-extras`). Behind a TLS-inspecting proxy, prefix uv
   commands with `UV_NATIVE_TLS=1`. Offline work (ingest/embeddings/retrieval) is unaffected either way.
 
-## KI-18 — knowledge layer: corpus-linear and quadratic hot paths fall over well before 10,000 documents — OPEN (filed 2026-07-19)
+## KI-18 — knowledge layer: a few passes still cost too much well before 10,000 documents — OPEN (filed 2026-07-19)
 
-**What happens.** Each knowledge cluster has at least one path whose cost grows with the corpus,
-invisible at about 50 documents. Read from the code, not measured past ~100:
-- presence loads every child chunk in one unpaged read, then rescans the corpus per concept; edge
-  provenance is a document × document product per edge (`knowledge/concept_skeleton.py`);
-- the in-app *Rebuild* runs `derive_written_forms` over the whole vocabulary against every prose
-  sentence, with a second sentence-split copy of the corpus in memory (`written_forms.py`);
-- the keyword extractor holds all corpus text in memory, even for one document
-  (`knowledge/keywords.py`); family Tier-2 is pairwise cosine, O(n²) (`keyword_families.py`);
-- the epistemics projection is a full O(chunks × concepts) regex scan (`knowledge/epistemics.py`),
-  ~34 s at about 50 documents;
-- the unsourced-claims sweep loads every stored claim (`knowledge/gaps.py`); wiki synthesis
-  re-summarises unchanged topics (`knowledge/wiki.py`);
-- *Look in my library* calls `chunks_mentioning` with no `top_docs`
-  (`apps/api/routers/definitions.py`), and vocabulary search loads every match before cutting to 20.
+**What happens.** Measured to 10,000 made-up documents on 2026-12-24 (`performance.md` §3), and the
+worst fixed with identical results. What is left:
+- a graph rebuild reads every document again whatever changed: 229 s at 10,000, plus the store read
+  (about a minute, projected);
+- the keyword extractor keeps every document's phrases in memory, 4 to 8 GB at 10,000 (projected;
+  script only, `knowledge/keywords.py`);
+- wiki synthesis writes unchanged topics again (`knowledge/wiki.py`);
+- *Look in my library* reads every document that has the word (`apps/api/routers/definitions.py`).
 
-**Impact.** Memory fails first, then rebuild time, then LLM-call volume (KI-19). Nothing is wrong
-at today's sizes. **Workaround:** do not bulk-ingest thousands of documents before the fixes.
+**Impact.** Waiting, and model calls for the wiki. Nothing is wrong in the results.
+**Workaround:** none needed under about 1,000 documents.
 
-**The real fix.** Page or stream the loads, invert the provenance loop, scope the regex pass, block
-the similarity, group the counts, skip unchanged topics, bound the claims sweep: no behaviour change.
-Bounding *Look in my library* is not a one-line `top_docs`: `find_passages` stores "N of the M
-documents" from what it is given, so the true count must be passed beside the capped chunks.
+**The real fix.** Keep each document's counts and add them up; a second pass instead of one memory
+for the keywords; a fingerprint per wiki topic. Bounding *Look in my library* is not a one-line
+`top_docs`: `find_passages` stores "N of the M documents" from what it is given, so the true count
+must be passed beside the capped chunks.
 
-The dated reviews and the line-level list in full: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-18.
+The dated reviews and the original account: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-18.
 
-## KI-19 — knowledge layer: corpus-tuned constants and unbounded LLM budgets encode about 50 documents — OPEN (filed 2026-07-19)
+## KI-19 — knowledge layer: corpus-tuned constants, and LLM passes without a budget — OPEN (filed 2026-07-19)
 
-**What happens.** Thresholds tuned on small corpora, read from the code:
-- `_DEFAULT_MIN_DEGREE=3` (`scripts/build_gaps.py`) is a snapshot of one small graph, though the
-  gaps docstring says "corpus-derived";
-- family Tier-2's `DEFAULT_EMBEDDING_THRESHOLD=0.86` sits above bge's measured same-domain ceiling
-  (~0.82), so the tier under-fires (`knowledge/keyword_families.py`);
-- `contested` fires on one disputing document, over half of all chunks at about 50 documents, while
-  `agreement_ratio` is computed and never read (`knowledge/concept_skeleton.py`; see KI-33);
-- the wiki clusters on absolute cosine 0.90, its fix inert behind `WIKI_USE_CONCEPT_COMMUNITIES=false`;
-- `CONCEPT_SKELETON_MIN_COOCCURRENCE=2` is checked on one corpus; `KEYWORD_MIN_CHARS=3` deletes
-  short specialist tokens instead of demoting them; `KEYWORD_CORPUS_TOP_K=60` is about today's
-  vocabulary size.
-Three LLM loops have no budget: Node B one call per document, `gap_suggest` one per thin concept,
-the wiki one per topic, singletons included.
+**What happens.** Each constant was measured at 10 to 10,000 documents on 2026-12-24
+(`performance.md` §3). Two deserve an experiment:
+- `_DEFAULT_MIN_DEGREE=3` (`scripts/build_gaps.py`) and the app's rebuild (the library's first
+  quartile) disagree at every size (RG-016);
+- `DEFAULT_EMBEDDING_THRESHOLD=0.86` (`knowledge/keyword_families.py`) needs labelled pairs, and at a
+  lower value families chain together as keywords grow (RG-017).
 
-**Impact.** Silent mis-ranking and saturation as the corpus grows; hour-long enrichment runs, costly
-when a paid provider is forced (KI-4).
+`CONCEPT_SKELETON_MIN_COOCCURRENCE=2` filters only below about 100 documents. `contested` and the
+wiki's 0.90 were settled apart (KI-33 and ADR-040, RG-018).
+Three LLM passes grow with the library: Node B one call per document, `gap_suggest` one per thin
+concept, the wiki one per topic. They say the number before the first call; none has a limit.
 
-**Workaround.** Treat each of these constants as suspect before citing it in a design argument.
+**Impact.** Hour-long enrichment runs, costly when a paid provider is forced (KI-4).
+**Workaround.** Read the printed number of calls before going on.
 
-**The real fix — measurement-gated only, never hand-tuned.** RG-016 (graph floors), RG-017 (family
-threshold), RG-018 (wiki communities), RG-019 (contested minimum), and one ADR for an LLM-budget
-policy shared by Node B, `gap_suggest` and the wiki.
+**The real fix — measurement-gated only, never hand-tuned.** RG-016, RG-017, and one ADR for an
+LLM-budget policy shared by the three passes.
 
-The original account with line references: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-19.
+The dated reviews and the original account: [history 001](archive/KNOWN_ISSUES-history-001.md), § KI-19.
 
-## KI-79 — what the 0.7.0 walkthrough left for after the tag — OPEN (2026-10-30)
+## KI-79 — what the 0.7.0 walkthrough left for after the tag — OPEN (2026-10-30; shortened 2026-12-24)
 
-Each was driven on the installed `d8a6b3c` build. None loses data, so they go to *Known limits*. The re-add sentence is the closest to rule 4's "mislabels": the file is in the folder and the document is not in the library.
+Each was driven on the installed `d8a6b3c` build. None loses data. The entry as it was filed, with
+what has been fixed since, is in [history 001](archive/KNOWN_ISSUES-history-001.md).
 
-- **Backend gone, window open.** The status bar stays green with the old count, and panels and chat show "TypeError: Failed to fetch". Not the zero-state, so the row's blocker did not return, but nothing polls `/api/health` after start-up. **Fixed 2026-12-20** (DEVLOG 2026-12-20 (11)): the window asks `/api/health` every 15 s while it is in view, when it comes to the front and after a failed turn. A lost engine reads *the engine stopped answering — retrying* in red, a question sent meanwhile waits in the box, and the window goes back to ready by itself when the engine returns. Driven on a development engine, not yet on the installed build.
-- **Port 8001 taken at launch.** The backend exits and the window stays on "starting the engine…" with no word of a conflict. `docs/release-ux-checklist.md` §6 expects a report.
-- **Re-adding a removed file** reads "Already in your library": *Remove from library* keeps the file and its `SourceFile` row (KI-52's reasoning), and `inspect` compares against the registry rather than the documents. Reachable through Settings → *Manage files*.
-- **Absolute figure paths.** `figures.image_path` stores the full path, so a moved data folder loses every image until *Figure images* is re-run. The app says so.
-- **A scan already in the library** says only "· broken" on its page and "0 chunks" on its card. Two different scans with the same page count extract to the same page markers, so by `doc_hash` the second may read as unchanged: not tried.
-- **A `text` re-run that changes a document's hash** leaves its old chunks in the keyword index until a relaunch. By reading; not driven.
-- **Polish.** Raw "[WinError 2]" in a stopped add; "1 figure lost their"; "1 chunks"; "1 setup steps left"; `[Table VI(a)]` counted as a malformed citation; the sanitised `<img>` left as a broken-image icon; the file picker opening in the install folder; "1 file ready: docs" for a folder; "about 25 min" for 60 small notes; "would be added" still shown after adding; the folder rename field has no accessible name.
-
-- **Keyboard reach.** A document's ⋯ and a chat's rename and pin are `display: none` until `:hover`, so neither the keyboard nor UI Automation reaches them, and Delete has no other door. Found 2026-10-30 with the host locked. **Fixed 2026-12-21** (DEVLOG 2026-12-21 (5)): both show while a key has put the focus on their row, hidden meanwhile in a way Tab still reaches, and Shift+F10 opens a document's ⋯ from its tile. Driven by keys on a development engine, not yet through UI Automation on the installed build.
-- **A deleted concept in the gap list** shows its id (`ce733efc-…`) until a rebuild, while the rail still shows its name.
-- **The "still starting" hint** says to restart the app, which does nothing when another program holds port 8001 (the row above).
+- `[Table VI(a)]` in an answer is counted as a malformed citation.
+- An image an answer names is removed for safety, and leaves a broken-image icon.
+- The estimate says *about 25 min* for 60 small notes.
+- A deleted concept shows its id in the gap list until a rebuild, while the side list still shows its
+  name.
+- **To be driven on an installed build:** the engine lost while the window is open, port 8001 taken at
+  launch (ADR-062), and the keyboard reach of a document's ⋯ and a chat's pin.

@@ -9,6 +9,7 @@ create a node/edge, degrade gracefully on a bad document, and stay idempotent + 
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -24,6 +25,7 @@ from doc_assistant.knowledge.concept_skeleton_enrich import (
     annotate_relations,
     build_messages,
     parse_annotations,
+    planned_calls,
     present_by_doc,
 )
 
@@ -253,3 +255,15 @@ def test_build_messages_shape():
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(pytest.main([__file__, "-q"]))
+
+
+@pytest.mark.parametrize("require", [frozenset(), frozenset({"citation"})])
+def test_the_number_of_calls_said_beforehand_is_the_number_made(require: frozenset[str]):
+    """KI-19: one call per document, so the count belongs before the first."""
+    cited = replace(_edge("b", "c"), provenance=frozenset({"cooccurrence", "citation"}))
+    sk = _skeleton([_node(c, c.upper()) for c in "abc"], [_edge("a", "b"), cited])
+    present = {"d1": ["a", "b"], "d2": ["a", "c"], "d3": ["b", "c"], "d4": ["c"], "d5": ["c", "b"]}
+    client = FakeClient(["{}"] * 5)
+    annotate_relations(sk, present, client, require_provenance=require)
+    assert planned_calls(sk, present, require_provenance=require) == len(client.calls)
+    assert len(client.calls) == (2 if require else 3)

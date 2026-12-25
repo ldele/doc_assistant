@@ -43,7 +43,7 @@ import itertools
 import json
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -60,6 +60,8 @@ from doc_assistant.db.models import (
     Document,
 )
 from doc_assistant.knowledge.concept_skeleton import form_matcher, form_source, passage_index
+from doc_assistant.knowledge.form_index import FormIndex
+from doc_assistant.knowledge.library_text import by_document
 
 log = structlog.get_logger(__name__)
 
@@ -275,6 +277,23 @@ def document_sentences(
     return sentences
 
 
+def mentioning_sentences(
+    passages: Iterable[tuple[str, str, str]], index: FormIndex
+) -> Iterator[tuple[str, str, str, Sequence[int]]]:
+    """One document's :func:`document_sentences`, only those of the passages that may mention a
+    form of ``index``: ``(chunk_key, span, low, positions)``.
+
+    ``positions`` are the forms the sentence's passage may mention, so the caller's matcher still
+    decides. A passage that can mention none is never split into sentences: a sentence is a piece
+    of its passage, cut at white space, so it cannot hold a form the passage does not."""
+    rows = sorted((passage_index(key), key, text) for key, _document_id, text in passages)
+    for chunk_key, text in body_chunks([(k, t) for _, k, t in rows]):
+        possible = index.candidates(text, text.casefold())
+        if possible:
+            for span in sentence_spans(text):
+                yield chunk_key, span, span.casefold(), possible
+
+
 def _scan(
     concepts: Sequence[tuple[str, str]],
     chunks: Iterable[tuple[str, str, str]],
@@ -285,20 +304,24 @@ def _scan(
     their own meanings in (``tests/eval/baselines/isa_head_suffix_2026-09-20.md``). ``written``
     maps ``concept_id`` → how the library writes the label (``written_forms.label_spellings``), so
     a sentence about ``Din`` is not a mention of ``dIN`` (ADR-053 decision 3)."""
-    sentences = document_sentences(chunks)
     spellings = written or {}
-    out: dict[str, _ConceptScan] = {}
-    for concept_id, label in concepts:
-        form = label.casefold().strip()
-        if not form:
-            continue
-        mention = form_matcher(form, spellings.get(concept_id))
-        coined_re, named_re, defining_re = _form_patterns(form)
-        scan = _ConceptScan()
-        for document_id, spans in sentences.items():
-            for chunk_key, span, low in spans:
-                if not mention.search(span, low):
+    forms = [(cid, form) for cid, label in concepts if (form := label.casefold().strip())]
+    mentions = [form_matcher(form, spellings.get(cid)) for cid, form in forms]
+    index = FormIndex([form for _, form in forms])
+    shapes: dict[int, tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]] = {}
+    scans: dict[int, _ConceptScan] = {}
+    # One document at a time: its sentences are let go before the next is read (KI-18).
+    for passages in by_document(chunks):
+        document_id = passages[0][1]
+        for chunk_key, span, low, possible in mentioning_sentences(passages, index):
+            for position in possible:
+                if not mentions[position].search(span, low):
                     continue
+                if position not in scans:
+                    scans[position] = _ConceptScan()
+                    shapes[position] = _form_patterns(forms[position][1])
+                scan = scans[position]
+                coined_re, named_re, defining_re = shapes[position]
                 scan.per_doc[document_id] += 1
                 if coined_re.search(low):
                     scan.shaped.append(("coined", document_id, chunk_key, span))
@@ -308,9 +331,7 @@ def _scan(
                     scan.shaped.append(("defining", document_id, chunk_key, span))
                 else:
                     scan.first_use.setdefault(document_id, (chunk_key, span))
-        if scan.per_doc:
-            out[concept_id] = scan
-    return out
+    return {cid: scans[i] for i, (cid, _form) in enumerate(forms) if i in scans}
 
 
 def find_usages(

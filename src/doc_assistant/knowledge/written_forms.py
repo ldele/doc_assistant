@@ -39,6 +39,8 @@ from doc_assistant.knowledge.concept_skeleton import (
     surface_forms,
     tidy_spelling,
 )
+from doc_assistant.knowledge.form_index import FormIndex
+from doc_assistant.knowledge.library_text import by_document
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -88,43 +90,68 @@ def derive_written_forms(
     voted on one line (``concept_skeleton.tidy_spelling``): ``SSp-bfd`` broken as "SSp- bfd" by
     the extraction is still ``SSp-bfd``.
     """
-    from doc_assistant.knowledge.definitions import document_sentences
+    from doc_assistant.knowledge.definitions import mentioning_sentences
 
-    sentences = document_sentences(chunks)
-    out: list[WrittenForm] = []
-    for concept_id, label in concepts:
-        for form in surface_forms(label, list(aliases.get(concept_id, []))):
-            pattern = re.compile(
-                rf"(?<![A-Za-z0-9]){form_source(form)}(?![A-Za-z0-9])", re.IGNORECASE
-            )
-            probe = form_probe(form)
-            per_doc: dict[str, Counter[str]] = defaultdict(Counter)
-            for document_id, spans in sentences.items():
-                for _chunk_key, span, low in spans:
-                    if probe not in low:
-                        continue
-                    for m in pattern.finditer(span):
-                        if _ALNUM.search(span, 0, m.start()):  # not the sentence's first word
-                            per_doc[document_id][tidy_spelling(m.group(0))] += 1
-            if not per_doc:
-                continue
-            variants: Counter[str] = Counter()
-            for counts in per_doc.values():
-                variants.update(counts)
-            votes = Counter(_favourite(counts) for counts in per_doc.values())
-            written = sorted(votes, key=lambda s: (-votes[s], -variants[s], s != s.lower(), s))[0]
-            out.append(
-                WrittenForm(
-                    concept_id=concept_id,
-                    form=form,
-                    written=written,
-                    uses=sum(variants.values()),
-                    documents=len(per_doc),
-                    variants=dict(variants.most_common()),
-                    votes=dict(votes.most_common()),
-                )
-            )
-    return out
+    forms = [
+        (concept_id, form)
+        for concept_id, label in concepts
+        for form in surface_forms(label, list(aliases.get(concept_id, [])))
+    ]
+    index = FormIndex([form for _, form in forms])
+    tallies: dict[int, _Tally] = {}
+    # One document at a time: its sentences are let go before the next is read (KI-18).
+    for passages in by_document(chunks):
+        in_document: dict[int, Counter[str]] = {}
+        for _chunk_key, span, low, possible in mentioning_sentences(passages, index):
+            for position in possible:
+                tally = tallies.get(position)
+                if tally is None:
+                    tally = tallies[position] = _Tally(forms[position][1])
+                if tally.probe not in low:
+                    continue
+                for m in tally.pattern.finditer(span):
+                    if _ALNUM.search(span, 0, m.start()):  # not the sentence's first word
+                        uses = in_document.setdefault(position, Counter())
+                        uses[tidy_spelling(m.group(0))] += 1
+        for position, uses in in_document.items():
+            tallies[position].add(uses)
+    return [
+        tallies[position].written_form(concept_id, form)
+        for position, (concept_id, form) in enumerate(forms)
+        if position in tallies and tallies[position].documents
+    ]
+
+
+class _Tally:
+    """One form's uses over the documents read so far, and the pattern that finds them."""
+
+    def __init__(self, form: str) -> None:
+        self.probe = form_probe(form)
+        self.pattern = re.compile(
+            rf"(?<![A-Za-z0-9]){form_source(form)}(?![A-Za-z0-9])", re.IGNORECASE
+        )
+        self.documents = 0
+        self._variants: Counter[str] = Counter()
+        self._votes: Counter[str] = Counter()
+
+    def add(self, uses: Counter[str]) -> None:
+        """Count one document's uses, and its one vote."""
+        self.documents += 1
+        self._variants.update(uses)
+        self._votes[_favourite(uses)] += 1
+
+    def written_form(self, concept_id: str, form: str) -> WrittenForm:
+        votes, variants = self._votes, self._variants
+        written = sorted(votes, key=lambda s: (-votes[s], -variants[s], s != s.lower(), s))[0]
+        return WrittenForm(
+            concept_id=concept_id,
+            form=form,
+            written=written,
+            uses=sum(variants.values()),
+            documents=self.documents,
+            variants=dict(variants.most_common()),
+            votes=dict(votes.most_common()),
+        )
 
 
 def spelling_map(forms: Iterable[WrittenForm]) -> dict[tuple[str, str], str]:

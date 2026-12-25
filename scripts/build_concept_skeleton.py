@@ -173,18 +173,25 @@ def _run_node_b(args: argparse.Namespace, result: SkeletonResult) -> int:
     from doc_assistant.knowledge.concept_skeleton_enrich import (
         annotate_relations,
         load_presence_rows,
+        planned_calls,
         present_by_doc,
     )
     from doc_assistant.providers.llm import assert_provider_intent, make_client
 
     provider = args.provider or config.CONCEPT_SKELETON_LLM_PROVIDER
     model = args.model or config.CONCEPT_SKELETON_LLM_MODEL
+    require = frozenset({"citation", "similarity"}) if args.corroborated else frozenset()
+    # Counted before the guard, so a run says what it will ask for before it asks (KI-19).
+    presences = load_presence_rows()
+    pbd = present_by_doc(presences)
+    planned = planned_calls(result.skeleton, pbd, require_provenance=require)
+    print(f"\nNode B: {planned} model call(s), one per document that joins two linked concepts.")
     assert_provider_intent(
         provider,
         operation="concept-skeleton Node B (LLM relation/stance)",
         apply=args.apply,
         model=model,
-        scope=str(CONCEPT_SKELETON_DIR / "skeleton.json"),
+        scope=f"{planned} model call(s), one per document",
     )
     if not args.apply:
         print(
@@ -193,16 +200,13 @@ def _run_node_b(args: argparse.Namespace, result: SkeletonResult) -> int:
         )
         return 0
 
-    presences = load_presence_rows()
-    pbd = present_by_doc(presences)
     if not pbd:
         print("\nNode B: no presence rows found — run Node A with --apply first.")
         return 1
 
     client = make_client(provider, model)
-    require = frozenset({"citation", "similarity"}) if args.corroborated else frozenset()
     scope_note = " (corroborated edges only)" if args.corroborated else ""
-    print(f"\nNode B: {provider}:{model} over {len(pbd)} document(s){scope_note}...")
+    print(f"\nNode B: {provider}:{model} over {planned} document(s){scope_note}...")
     enriched = annotate_relations(result.skeleton, pbd, client, require_provenance=require)
     write_skeleton(enriched, presences)
     print(_format_node_b_report(enriched, contested_edges(list(enriched.edges))))

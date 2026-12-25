@@ -20,7 +20,7 @@ there).
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Literal
 
@@ -158,6 +158,31 @@ def _tier1_morphological(names: list[str]) -> list[FamilyProposal]:
     return proposals
 
 
+#: How far below the threshold a pair may lie and still be handed to :func:`_cosine`. Not a
+#: setting: the two sums differ by rounding only, which is thousands of times smaller.
+_ROUNDING_MARGIN = 1e-9
+
+#: Rows compared at once: bounds the working memory, and changes nothing else.
+_PAIR_ROWS = 512
+
+
+def _near_pairs(vectors: list[list[float]], threshold: float) -> Iterator[tuple[int, int]]:
+    """Every pair ``i < j`` whose cosine may reach ``threshold``, in order.
+
+    The pairs grow with the square of the keywords, and :func:`_cosine` takes one pair at a time.
+    Here all are compared at once, only to leave out the pairs that are plainly far apart: the
+    caller still computes and judges each pair this gives with :func:`_cosine`."""
+    import numpy as np
+
+    matrix = np.asarray(vectors, dtype=np.float64)
+    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+    matrix = matrix / np.where(norms == 0.0, 1.0, norms)
+    for start in range(0, len(matrix), _PAIR_ROWS):
+        rows = matrix[start : start + _PAIR_ROWS] @ matrix[start:].T
+        for i, j in np.argwhere(np.triu(rows >= threshold - _ROUNDING_MARGIN, k=1)):
+            yield start + int(i), start + int(j)
+
+
 def _tier2_embedding(
     names: list[str],
     embed_fn: Callable[[list[str]], list[list[float]]],
@@ -185,13 +210,12 @@ def _tier2_embedding(
             parent[rj] = ri
 
     pair_scores: dict[tuple[int, int], float] = {}
-    for i in range(n):
-        for j in range(i + 1, n):
-            cosine = _cosine(vectors[i], vectors[j])
-            if cosine >= threshold:
-                union(i, j)
-                edit_sim = _edit_similarity(names[i].casefold(), names[j].casefold())
-                pair_scores[(i, j)] = 0.75 * cosine + 0.25 * edit_sim
+    for i, j in _near_pairs(vectors, threshold):
+        cosine = _cosine(vectors[i], vectors[j])
+        if cosine >= threshold:
+            union(i, j)
+            edit_sim = _edit_similarity(names[i].casefold(), names[j].casefold())
+            pair_scores[(i, j)] = 0.75 * cosine + 0.25 * edit_sim
 
     groups: dict[int, list[int]] = {}
     for i in range(n):

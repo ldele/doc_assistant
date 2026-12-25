@@ -89,7 +89,7 @@ def main() -> None:
 
     skeleton = _load(args.skeleton_dir)
     weights = node_weights_for_epistemics(skeleton)
-    doc_chunks = load_doc_chunks() + load_pc_parent_chunks()
+    doc_chunks = [*load_doc_chunks(), *load_pc_parent_chunks()]
     rows = project_chunk_weights(skeleton, weights, doc_chunks)
     assessed, segments = len(rows), len(doc_chunks)
     marked = sum(1 for r in rows if r.markers)

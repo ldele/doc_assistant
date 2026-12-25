@@ -27,6 +27,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter, defaultdict
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 import structlog
@@ -665,7 +666,7 @@ def _has_letter(token: str) -> bool:
 
 
 def tf_idf_keywords(
-    doc_terms: dict[str, list[str]], *, top_k: int
+    doc_terms: Mapping[str, Iterable[str]], *, top_k: int
 ) -> dict[str, list[ScoredKeyword]]:
     """Rank each document's candidate terms by TF-IDF; return the top ``top_k`` per doc.
 
@@ -701,7 +702,7 @@ def tf_idf_keywords(
 
 
 def corpus_band_keywords(
-    doc_terms: dict[str, list[str]], *, min_df: int, max_df: int, top_k: int
+    doc_terms: Mapping[str, Iterable[str]], *, min_df: int, max_df: int, top_k: int
 ) -> list[ScoredKeyword]:
     """Select a single corpus vocabulary of shared *mid-document-frequency* terms.
 
@@ -800,7 +801,7 @@ def weirdness(term: str, *, ref_ceiling: float) -> float:
 
 
 def contrastive_keywords(
-    doc_terms: dict[str, list[str]],
+    doc_terms: Mapping[str, Iterable[str]],
     *,
     top_k: int,
     ref_ceiling: float,
@@ -972,9 +973,9 @@ def _sweep_orphan_keywords() -> int:
     ``documents`` is empty, and the name does not match a promoted ``Concept`` label or
     ``ConceptAlias`` (never delete a curated concept's surface form). Returns the count.
     """
-    from sqlalchemy import select
+    from sqlalchemy import exists, select
 
-    from doc_assistant.db.models import Concept, ConceptAlias, Keyword
+    from doc_assistant.db.models import Concept, ConceptAlias, Keyword, document_keywords
     from doc_assistant.db.session import session_scope
 
     with session_scope() as session:
@@ -987,10 +988,11 @@ def _sweep_orphan_keywords() -> int:
             if alias
         }
         removed = 0
-        rows = session.execute(select(Keyword).where(Keyword.source == "extracted")).scalars()
+        linked = exists().where(document_keywords.c.keyword_id == Keyword.id)
+        rows = session.execute(
+            select(Keyword).where(Keyword.source == "extracted", ~linked)
+        ).scalars()
         for kw in rows:
-            if kw.documents:  # still linked to a live document
-                continue
             if kw.name.casefold() in curated:  # a promoted concept's surface form
                 continue
             session.delete(kw)
@@ -1034,11 +1036,15 @@ def extract_keywords(
     # then the bibliography. Order matters only in that direction — cutting the references first
     # would remove pages that the furniture pass needs in order to count repetition. Web addresses
     # go last, on the text the bibliography cut has already measured (5c).
-    doc_terms: dict[str, list[str]] = {}
+    # Counted as each document is read: only the counts are used, and a paper's phrases one by one
+    # are several times their count.
+    doc_terms: dict[str, Counter[str]] = {}
     for doc_id, _, text in corpus:
         tokens = tokenize(strip_urls(strip_reference_section(strip_page_furniture(text))))
-        doc_terms[doc_id] = candidate_terms(
-            tokens, ngram_max=ngram_max, min_chars=min_chars, cited=cited_authors(tokens)
+        doc_terms[doc_id] = Counter(
+            candidate_terms(
+                tokens, ngram_max=ngram_max, min_chars=min_chars, cited=cited_authors(tokens)
+            )
         )
 
     ranked: dict[str, list[ScoredKeyword]]

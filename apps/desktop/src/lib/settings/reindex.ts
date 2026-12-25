@@ -7,9 +7,10 @@
 
 import type { IngestPlan } from '../core/types/sources'
 
-/** How many files the run reads: new ones, plus changed ones unless only new files are asked for. */
+/** How many files the run reads: new ones, plus changed and outdated ones unless only new files are
+ *  asked for. */
 export function filesToRead(plan: IngestPlan, onlyNew: boolean): number {
-  return onlyNew ? plan.new : plan.new + plan.changed
+  return onlyNew ? plan.new : plan.new + plan.changed + plan.outdated
 }
 
 /**
@@ -37,9 +38,13 @@ function plural(n: number, one: string, many: string): string {
 export function planLines(plan: IngestPlan, onlyNew: boolean): string[] {
   const lines: string[] = []
   if (plan.new > 0) lines.push(`${plural(plan.new, 'new file', 'new files')}: indexed`)
+  const again = onlyNew ? 'keep the version already indexed' : 'read again'
   if (plan.changed > 0) {
-    const what = onlyNew ? 'keep the version already indexed' : 'read again'
-    lines.push(`${plural(plan.changed, 'file changed', 'files changed')} since indexing: ${what}`)
+    lines.push(`${plural(plan.changed, 'file changed', 'files changed')} since indexing: ${again}`)
+  }
+  // Not "changed": after an upgrade this can be every PDF, with no file touched.
+  if (plan.outdated > 0) {
+    lines.push(`${plural(plan.outdated, 'unchanged file', 'unchanged files')} with out-of-date text: ${again}`)
   }
   if (plan.unchanged > 0) {
     lines.push(`${plural(plan.unchanged, 'file', 'files')} already indexed: skipped`)

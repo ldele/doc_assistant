@@ -52,6 +52,26 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-25 (4) — Four flaws from the walk
+
+**What.** (1) `ingest/registry.py` has a fifth status, `outdated`, shown as *to read again*: the file is the one that
+was indexed and its stored text is out of date. *changed* is now said only of the file itself. The *Re-index* plan
+counts the two apart; a run still reads both. (2) A concept's row in *Manage keywords* gives the Graph's document
+count (`familyCount`), and *not in the graph yet* for one taken on since the last build; a term keeps *keyword in
+N docs*. The view loads the graph if its tab was not opened. (3) The links on the definition card have the card's
+text size; they inherited the page's. (4) The dot before a tile's year is its own piece, so the row's gap is on both
+its sides.
+
+**Why.** The owner's walk of 2026-12-22, stops 7 and 8. The 2026-12-21 fix had only labelled the keyword count;
+"keyword in 0 docs" beside the Graph's 19 still read as a fault.
+
+**Checked.** On the 28 public papers: 26 were *changed* with none edited, now 0 changed and 26 to read again; the 18
+concepts' counts equal the Graph's; links, their neighbours and the buttons at 13.9 px; 5.09 px on each side of the
+dot on 15 tiles. Dark, light, 375 px. The two new status checks fail on the code before.
+
+**Rejected.** *Read by an older version* as the word: letter-spacing entries and a lost cached text put a file there
+too, so the hover text says it. Both counts on a concept's row: two numbers for one thing is what was reported.
+
 ## 2026-12-25 (3) — The roadmap drops the second extractor
 
 **What.** The roadmap and the README no longer promise an in-depth reading mode for 0.9.0. Row 104 now has

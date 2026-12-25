@@ -97,6 +97,9 @@ export interface IngestPlan {
   new_bytes: number
   changed: number
   changed_bytes: number
+  /** The same file as was indexed, read again because its stored text is out of date. */
+  outdated: number
+  outdated_bytes: number
   unchanged: number
   excluded: number
   seconds_all: number | null
@@ -121,7 +124,8 @@ export interface SourceFile {
   format: string
   size: number
   mtime: number
-  status: 'new' | 'changed' | 'ingested' | 'missing'
+  /** `outdated`: the same file, but its stored text is not what this version would write. */
+  status: 'new' | 'changed' | 'outdated' | 'ingested' | 'missing'
   excluded: boolean
   doc_type: string | null
 }

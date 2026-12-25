@@ -451,6 +451,35 @@ export function graphVocabulary(families: KeywordFamily[]): KeywordFamily[] {
   return families.filter((f) => f.graph_include)
 }
 
+/** What a row of *Manage keywords* says about its documents, and the hover text that explains it.
+ *
+ *  Two counts exist: the documents whose **keywords** carry a form (what the Library's filter finds)
+ *  and, for a concept, the documents whose **text** names it (what the Graph shows). A concept leads
+ *  with the Graph's: "keyword in 0 docs" beside a concept the Graph finds in 19 read as a fault, even
+ *  with its label (the walk, 2026-12-22). `graphDocs` is documents per concept in the last built
+ *  graph, null when there is none; that graph holds every concept taken on when it was built, so one
+ *  it lacks was taken on since. */
+export function familyCount(
+  f: KeywordFamily,
+  graphDocs: ReadonlyMap<string, number> | null,
+): { text: string; hint: string } {
+  const docs = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'doc' : 'docs'}`
+  const carry = f.doc_count === 1 ? 'carries' : 'carry'
+  const asKeyword = `${docs(f.doc_count)} ${carry} it as a keyword, which is what the Library’s filter finds.`
+  if (!f.graph_include || graphDocs === null)
+    return {
+      text: `keyword in ${docs(f.doc_count)}`,
+      hint: 'Documents whose keywords carry this name or one of its forms, as the Library’s filter counts them.',
+    }
+  const found = graphDocs.get(f.id)
+  if (found === undefined)
+    return { text: 'not in the graph yet', hint: `The Graph counts it at its next Rebuild. ${asKeyword}` }
+  return {
+    text: `in ${docs(found)}`,
+    hint: `Documents whose text names it, counted when the Graph was last built. ${asKeyword}`,
+  }
+}
+
 // Concepts and terms (ADR-054). A row is a *concept* once the user has taken it on — the same
 // flag as the graph vocabulary above — and every other row is a *term*: a word the library uses.
 // The Manage-keywords view lists the two apart, because only a concept's forms count as presence.

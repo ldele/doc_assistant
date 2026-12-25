@@ -23,6 +23,7 @@ import {
   orderedUnits,
   remapSelection,
   deletionLosses,
+  familyCount,
   formToAdd,
   graphVocabulary,
   markKey,
@@ -473,4 +474,20 @@ test('a tile names the file type only when it is not PDF (interface review item 
   assert.equal(tileFormat({ format: 'pdf' }), '')
   assert.equal(tileFormat({ format: 'PDF' }), '')
   assert.equal(tileFormat({ format: 'epub' }), 'epub')
+})
+
+test('a concept leads with the documents the Graph finds, a term with the ones its keywords tag', () => {
+  const concept = { ...family('attention', [], 0), graph_include: true }
+  const graphDocs = new Map([[concept.id, 19]])
+  // The walk, 2026-12-22: "keyword in 0 docs" for this very concept.
+  assert.equal(familyCount(concept, graphDocs).text, 'in 19 docs')
+  assert.match(familyCount(concept, graphDocs).hint, /last built\. 0 docs carry it as a keyword/)
+  assert.equal(familyCount(concept, new Map([[concept.id, 1]])).text, 'in 1 doc')
+  assert.equal(familyCount(concept, new Map([[concept.id, 0]])).text, 'in 0 docs')
+  // Taken on since the graph was built: no count to give yet, and no zero to misread.
+  assert.equal(familyCount(concept, new Map()).text, 'not in the graph yet')
+  // No graph, or a term: the keyword count, named as one.
+  assert.equal(familyCount(concept, null).text, 'keyword in 0 docs')
+  const term = { ...family('beta', [], 1), graph_include: false }
+  assert.equal(familyCount(term, new Map([[term.id, 5]])).text, 'keyword in 1 doc')
 })

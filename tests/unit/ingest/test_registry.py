@@ -14,39 +14,40 @@ from doc_assistant.ingest.registry import (
     STATUS_INGESTED,
     STATUS_MISSING,
     STATUS_NEW,
+    STATUS_OUTDATED,
     InvalidSelection,
     derive_status,
     validate_selection,
 )
 
-# --- derive_status: the full truth table (2^3 = 8 combos → 4 statuses) -------------------
+# --- derive_status: the full truth table (2^4 = 16 combos → 5 statuses) ----------------
 
 
 @pytest.mark.parametrize(
-    "file_exists,cache_fresh,has_document,expected",
+    "file_exists,cache_fresh,has_document,file_differs,expected",
     [
-        # A vanished file is `missing` regardless of the other two.
-        (False, False, False, STATUS_MISSING),
-        (False, False, True, STATUS_MISSING),
-        (False, True, False, STATUS_MISSING),
-        (False, True, True, STATUS_MISSING),
+        # A vanished file is `missing` regardless of the other three.
+        *((False, *rest, STATUS_MISSING) for rest in itertools.product([False, True], repeat=3)),
         # File present, no Document row → `new` regardless of an incidental cache.
-        (True, False, False, STATUS_NEW),
-        (True, True, False, STATUS_NEW),
-        # File present, Document row → cache freshness splits ingested vs changed.
-        (True, True, True, STATUS_INGESTED),
-        (True, False, True, STATUS_CHANGED),
+        *((True, fresh, False, d, STATUS_NEW) for fresh in (False, True) for d in (False, True)),
+        # File present, Document row, text up to date → `ingested`.
+        (True, True, True, False, STATUS_INGESTED),
+        (True, True, True, True, STATUS_INGESTED),
+        # Text out of date: `changed` is said only when the file itself is another one.
+        (True, False, True, True, STATUS_CHANGED),
+        (True, False, True, False, STATUS_OUTDATED),
     ],
 )
-def test_derive_status_truth_table(file_exists, cache_fresh, has_document, expected):
-    assert derive_status(file_exists, cache_fresh, has_document) == expected
+def test_derive_status_truth_table(file_exists, cache_fresh, has_document, file_differs, expected):
+    status = derive_status(file_exists, cache_fresh, has_document, file_differs=file_differs)
+    assert status == expected
 
 
 def test_derive_status_is_total():
-    """Every one of the 8 input combinations returns one of the 4 known statuses."""
-    valid = {STATUS_NEW, STATUS_CHANGED, STATUS_INGESTED, STATUS_MISSING}
-    for combo in itertools.product([False, True], repeat=3):
-        assert derive_status(*combo) in valid
+    """Every one of the 16 input combinations returns one of the 5 known statuses."""
+    valid = {STATUS_NEW, STATUS_CHANGED, STATUS_OUTDATED, STATUS_INGESTED, STATUS_MISSING}
+    for *combo, differs in itertools.product([False, True], repeat=4):
+        assert derive_status(*combo, file_differs=differs) in valid
 
 
 # --- validate_selection: happy path -----------------------------------------------------

@@ -59,7 +59,7 @@
     <label class="check">
       <input type="checkbox" bind:checked={onlyNew} />
       Only index new files
-      <span class="muted small">Changed files keep the version already indexed.</span>
+      <span class="muted small">The others keep the version already indexed.</span>
     </label>
     <p class="muted small">You can pause or stop the run at any time; what finishes stays.</p>
   {/if}

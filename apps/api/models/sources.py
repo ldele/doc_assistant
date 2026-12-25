@@ -29,7 +29,7 @@ class IngestRequest(BaseModel):
     paths: list[str] | None = None
     rerun: Literal["failed", "remaining"] | None = None
     #: The Re-index confirmation's *Only index new files*: the library folder's files never
-    #: indexed, leaving changed ones at their current version. Exclusive with the two above.
+    #: indexed, leaving every other one at its current version. Exclusive with the two above.
     only_new: bool = False
 
 
@@ -44,6 +44,9 @@ class IngestPlanPayload(BaseModel):
     new_bytes: int
     changed: int
     changed_bytes: int
+    #: The same file as was indexed, read again because its stored text is out of date.
+    outdated: int
+    outdated_bytes: int
     unchanged: int
     excluded: int
     seconds_all: float | None

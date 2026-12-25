@@ -130,6 +130,8 @@ def ingest_plan() -> IngestPlanPayload:
         new_bytes=plan.new_bytes,
         changed=plan.changed,
         changed_bytes=plan.changed_bytes,
+        outdated=plan.outdated,
+        outdated_bytes=plan.outdated_bytes,
         unchanged=plan.unchanged,
         excluded=plan.excluded,
         seconds_all=plan.seconds(only_new=False),
@@ -237,8 +239,8 @@ def ingest_remove_item(request: Request, item_id: str) -> dict[str, Any]:
 @router.get("/api/sources")
 def list_sources(request: Request) -> list[SourceFilePayload]:
     """Selective ingestion (S1): each registered file as the last scan left it, with its derived
-    ingest status (new / changed / ingested / missing) and its ``excluded`` flag. Walks nothing
-    and writes nothing (S-17); ``POST /api/sources/scan`` finds what is new."""
+    ingest status (new / changed / outdated / ingested / missing) and its ``excluded`` flag. Walks
+    nothing and writes nothing (S-17); ``POST /api/sources/scan`` finds what is new."""
     from doc_assistant.ingest import registry
 
     with session_scope() as session:

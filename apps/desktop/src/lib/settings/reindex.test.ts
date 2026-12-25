@@ -18,6 +18,8 @@ function plan(over: Partial<IngestPlan> = {}): IngestPlan {
     new_bytes: 0,
     changed: 3,
     changed_bytes: 0,
+    outdated: 0,
+    outdated_bytes: 0,
     unchanged: 240,
     excluded: 0,
     seconds_all: 15 * 25,
@@ -61,6 +63,14 @@ test('each kind of file says what the run does with it', () => {
   ])
   assert.equal(planLines(plan(), true)[1], '3 files changed since indexing: keep the version already indexed')
   assert.deepEqual(planLines(plan({ new: 1, changed: 0, unchanged: 0 }), false), ['1 new file: indexed'])
+})
+
+test('a file read by an older version is not called changed, and is still read', () => {
+  const upgraded = plan({ new: 0, changed: 0, outdated: 28, unchanged: 0 })
+  assert.deepEqual(planLines(upgraded, false), ['28 unchanged files with out-of-date text: read again'])
+  assert.equal(planLines(upgraded, true)[0], '28 unchanged files with out-of-date text: keep the version already indexed')
+  assert.equal(planLines(plan({ new: 0, changed: 0, outdated: 1, unchanged: 0 }), false)[0], '1 unchanged file with out-of-date text: read again')
+  assert.equal(confirmLabel(upgraded, false), 'Index 28 files')
 })
 
 test('the button counts what it will do, and only new with none new cannot start', () => {

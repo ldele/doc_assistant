@@ -197,12 +197,12 @@ The engineering record is finer-grained than this file: per-change entries live 
   the next *Rebuild* of the graph.
 - **A web page or text file saved in an older encoding keeps its accents.** Files not in UTF-8 lost
   every accented letter, dash and curly quote without a word, and UTF-16 files came out unreadable.
-  **On updating:** web pages and Markdown, text and RTF files are listed as *changed* once, and
+  **On updating:** web pages and Markdown, text and RTF files are listed as *to read again* once, and
   indexing them again repairs the text, and a title or author list stored with its accented letters
   missing.
 - **Two files with the same name in one folder each keep their own text** (KI-116). *paper.html* and
   *paper.txt* shared one stored copy of their text, so one could show the other's title and authors.
-  **On updating:** every file that is not a PDF is listed as *changed* once; PDFs are not re-read.
+  **On updating:** every file that is not a PDF is listed as *to read again* once; PDFs are not re-read.
 - **A sentence that names people is no longer stored as the authors** (KI-115).
 - **An editor's name is no longer stored as the author** of a paper that prints its editor first.
 - **A page saved from arXiv gets the year on arXiv's stamp**, not a year in the file's name.
@@ -212,7 +212,7 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **A DOCX, EPUB, ODT or web page stays indexed from one start of the app to the next** (KI-112).
   How such a file is read was identified by a value that could differ each time the engine
   started, so the file could be listed as *changed* and read again with nothing changed.
-  **On updating:** each such document is listed as *changed* once more.
+  **On updating:** each such document is listed as *to read again* once more.
 - **A Word or ODT document that sets its headings in bold keeps them as headings**, also when one
   of them uses a heading style. That one used to switch the others off, so the document had a
   single section. **On updating:** the re-read every file that is not a PDF gets once finds them.
@@ -270,6 +270,12 @@ The engineering record is finer-grained than this file: per-change entries live 
   hold up the window.
 - A sentence with *vs.*, *e.g.* or *et al.* is no longer cut in two and marked *uncited*.
 - Folder questions keep working after a keyword index rebuild that failed.
+- **After an update, no file is said to have *changed* when it has not.** *Manage files* and the *Re-index*
+  window say *changed* only of a file that was edited or replaced. One whose stored text is out of date, because an
+  older version read it, reads *to read again*. *Select what needs indexing* (it was *Select new + changed*) ticks
+  the new files and both of these.
+- **A concept in *Manage keywords* shows the number of documents the Graph finds it in,** not how many carry it
+  as a keyword, which could be 0 beside the Graph's 19.
 - **A title, authors or year you corrected are used everywhere:** in the citation export (BibTeX), and to find
   which references name the document. Both kept using what the app had read.
 

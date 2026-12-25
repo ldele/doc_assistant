@@ -83,6 +83,13 @@ def _touch_newer_than_cache(file: Path) -> None:
     os.utime(file, (cm + 100, cm + 100))  # source newer than cache → changed
 
 
+def _read_by_an_older_version(file: Path) -> None:
+    """The file stays as it was; only the record of what read it is another extractor's."""
+    from doc_assistant.ingest.cache import _fingerprint_path, get_cache_path
+
+    _fingerprint_path(get_cache_path(file)).write_text("an-older-extractor", encoding="utf-8")
+
+
 # --- registry scan lifecycle ------------------------------------------------------------
 
 
@@ -108,6 +115,42 @@ def test_scan_lifecycle_new_ingested_changed_missing(sources_env: Path) -> None:
     with session_scope() as s:
         # the row survives the file's disappearance and derives `missing`
         assert _status(registry.scan_sources(s, src), "a.pdf") == "missing"
+
+
+def test_an_upgrade_does_not_say_the_files_changed(sources_env: Path) -> None:
+    """The walk, 2026-12-22: *changed* also meant "read by an older version", so an upgrade listed
+    every PDF as changed with none of them touched. Both are still read again by a run."""
+    from doc_assistant.ingest import estimate, registry
+    from doc_assistant.ingest.cache import get_cache_path
+
+    src = sources_env
+    for name in ("edited.pdf", "both.pdf", "older.pdf", "lost-text.pdf"):
+        (src / name).write_text(name)
+        _mark_ingested(src / name)
+    _touch_newer_than_cache(src / "edited.pdf")
+    _touch_newer_than_cache(src / "both.pdf")
+    _read_by_an_older_version(src / "both.pdf")
+    _read_by_an_older_version(src / "older.pdf")
+    get_cache_path(src / "lost-text.pdf").unlink()
+
+    with session_scope() as s:
+        scanned = registry.scan_sources(s, src)
+        statuses = {v.rel_path: v.status for v in scanned}
+        stored = {v.rel_path: v.status for v in registry.stored_sources(s)}
+        one = registry.view_for(s, src, "older.pdf")
+        plan = estimate.plan_library(s, src)
+        dry_run = registry.plan_files(s, sorted(src.glob("*.pdf")))
+    assert statuses == {
+        "edited.pdf": "changed",
+        "both.pdf": "changed",
+        "older.pdf": "outdated",
+        "lost-text.pdf": "outdated",
+    }
+    assert stored == statuses and one is not None and one.status == "outdated"
+    assert (plan.changed, plan.outdated, plan.unchanged) == (2, 2, 0)
+    assert plan.outdated_bytes == len("older.pdf") + len("lost-text.pdf")
+    assert plan.to_read(only_new=False) == 4 and plan.to_read(only_new=True) == 0
+    assert dry_run == {"would_add": 0, "would_reembed": 4, "skip_unchanged": 0}
 
 
 def test_scan_is_stat_only_and_persists_rows(sources_env: Path) -> None:
@@ -367,11 +410,13 @@ def test_a_document_with_no_passages_is_not_a_speed_measurement(speed_settings: 
 
 def test_the_plan_route_and_only_new_files(sources_env: Path, speed_settings: None) -> None:
     src = sources_env
-    for name in ("fresh.pdf", "same.pdf", "edited.pdf"):
+    for name in ("fresh.pdf", "same.pdf", "edited.pdf", "older.pdf"):
         (src / name).write_text(name)
     _mark_ingested(src / "same.pdf")
     _mark_ingested(src / "edited.pdf")
     _touch_newer_than_cache(src / "edited.pdf")
+    _mark_ingested(src / "older.pdf")
+    _read_by_an_older_version(src / "older.pdf")
     seen: dict[str, object] = {}
 
     def fake_ingest(
@@ -393,7 +438,7 @@ def test_the_plan_route_and_only_new_files(sources_env: Path, speed_settings: No
     )
     client.post("/api/sources/scan")  # the plan counts the registry the last scan left (S-17)
     plan = client.get("/api/ingest/plan").json()
-    assert (plan["new"], plan["changed"], plan["unchanged"]) == (1, 1, 1)
+    assert (plan["new"], plan["changed"], plan["outdated"], plan["unchanged"]) == (1, 1, 1, 1)
     assert plan["seconds_all"] is None and plan["measured_documents"] == 0
 
     # Only new files: the never-indexed one alone; the edited one keeps its current version.

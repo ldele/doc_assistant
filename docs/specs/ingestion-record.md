@@ -134,7 +134,7 @@ no entries" without knowing what kind of document it is.
 4. **The fingerprint covers the splice.** A PDF's `document_fingerprint` hashes the bytecode of
    `ingest/tables.py` and `ingest/regions.py` and pdfplumber's version. A change to table detection
    then re-reads PDFs, as a change to the extractor does (KI-40). **Consequence:** on the upgrade to
-   0.9.0 every PDF reads as *changed* and is re-read. The CHANGELOG's *Install* note says so, with
+   0.9.0 every PDF reads as *to read again* and is re-read. The CHANGELOG's *Install* note says so, with
    the cost.
 5. **Sidecar, additive, idempotent.** The record is a new table that `create_all` makes. It never
    touches the chunk store or the document's text. Re-running a pass writes a new record; it never

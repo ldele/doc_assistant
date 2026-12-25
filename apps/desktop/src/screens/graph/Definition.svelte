@@ -625,11 +625,12 @@
     color: var(--accent);
     cursor: pointer;
     font: inherit;
+    /* The card's own size: what it stands beside is --text-sm, the page around it is not. */
+    font-size: var(--text-sm);
     min-height: 24px;
     padding: 0;
   }
   .linkish.small {
-    font-size: var(--text-sm);
     align-self: flex-start;
   }
   .linkish:disabled {

@@ -108,8 +108,9 @@ export const TEXT_SIZES: Record<string, Allowed> = {
  *  117 on 2026-12-20, when the composer's turning ring moved; 116 on 2026-12-21 (colour, item 8);
  *  114 on 2026-12-21, when small buttons reached 24 px (item 10); 111 on 2026-12-23, when
  *  *Provider & model* was built again on the shared styles; 104 on 2026-12-24, when the text
- *  sizes met on one scale and the references got one layout. */
+ *  sizes met on one scale and the references got one layout; 103 on 2026-12-25, when the
+ *  definition card's links took the card's own size. */
 export const COPIED_RULES: Allowed = {
-  count: 104,
+  count: 103,
   why: 'ratchet, 2026-11-06: the copies left after ROADMAP 110 (d); a change that touches a copy moves it to shared.css',
 }

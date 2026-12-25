@@ -1483,6 +1483,16 @@
     await afterFamilyWrite(createFamily(p.canonical, p.members), false)
     dismissProposal(p.canonical)
   }
+  // A concept's row there leads with the Graph's own count, so the graph is loaded with the view when
+  // its tab has not been opened yet. Once per opening: the latch is not reactive, so a write made in
+  // the view does not fetch it again.
+  $effect(() => {
+    if (keywords.manageOpen && shell.status === 'ready' && !graphLoaded()) untrack(() => void loadConceptGraph())
+  })
+  const graphDocCounts = $derived(
+    graph.data ? new Map(graph.data.nodes.map((n) => [n.id, n.doc_ids.length])) : null,
+  )
+
   // A write in the view drops the graph's latch (`invalidateGraph`), and the graph is re-read on
   // entering its tab. Closed over the Graph there is no entering: re-read it now, so the notice
   // naming what changed is there when the view goes away.
@@ -1928,6 +1938,7 @@
     openOnConcepts={keywords.onConcepts}
     {allKeywords}
     keywordDocCounts={rawKeywordDocCounts}
+    graphDocs={graphDocCounts}
     proposals={keywords.proposals}
     detecting={keywords.detecting}
     detectError={keywords.detectError}

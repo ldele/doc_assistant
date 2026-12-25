@@ -283,7 +283,10 @@
             {#if missing.kinds[d.id]}<span class="nofile">{missingLabel(missing.kinds[d.id])}</span>{/if}
             {#if tileFormat(d)}<span class="fmt">{tileFormat(d)}</span>{/if}
             {#if authorLabel(d)}<span class="byline">{authorLabel(d)}</span>{/if}
-            {#if d.year != null}<span class="year">{authorLabel(d) ? `· ${d.year}` : d.year}</span>{/if}
+            {#if d.year != null}
+              <!-- The dot is a piece of its own, so the row's gap is the space on both its sides. -->
+              {#if authorLabel(d)}<span class="year">·</span>{/if}<span class="year">{d.year}</span>
+            {/if}
             {#if d.customized}<span class="editmark" title="Edited metadata"></span>{/if}
           </span>
           {#if showAdded}

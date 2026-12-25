@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from doc_assistant.db.models import LIBRARY_ROOT_ID, SourceFile, SourceRoot, _utcnow
 from doc_assistant.db.models import Document as DBDocument
-from doc_assistant.ingest.cache import get_cache_path, is_cache_fresh
+from doc_assistant.ingest.cache import get_cache_path, is_cache_fresh, source_differs
 from doc_assistant.ingest.extractors import SUPPORTED_EXTENSIONS, is_supported
 
 log = structlog.get_logger(__name__)
@@ -36,29 +36,37 @@ log = structlog.get_logger(__name__)
 # Derived ingestion status (Decision 3). Persisted nowhere — computed at read time.
 STATUS_NEW = "new"
 STATUS_CHANGED = "changed"
+STATUS_OUTDATED = "outdated"
 STATUS_INGESTED = "ingested"
 STATUS_MISSING = "missing"
 
 _DRIVE_RE = re.compile(r"^[A-Za-z]:")
 
 
-def derive_status(file_exists: bool, cache_fresh: bool, has_document: bool) -> str:
-    """The pure status truth table (Decision 3) — 8 input combos → 4 statuses.
+def derive_status(
+    file_exists: bool, cache_fresh: bool, has_document: bool, *, file_differs: bool
+) -> str:
+    """The pure status truth table (Decision 3) — 16 input combos → 5 statuses.
 
     - not ``file_exists``                      → ``missing``  (a row with no file on disk)
     - file, no ``Document`` row                → ``new``      (never successfully ingested)
     - file, ``Document`` row, cache fresh      → ``ingested``
-    - file, ``Document`` row, cache stale      → ``changed``  (source newer than cache → re-embed)
+    - file, ``Document`` row, cache stale      → ``changed`` when the file itself is another one
+      than was read (``file_differs``), else ``outdated``
 
-    ``cache_fresh`` collapses "no cache entry" and "stale cache entry" into one ``False``: both
-    mean the markdown cache does not reflect the current source bytes. A file with no ``Document``
-    row is ``new`` regardless of an incidental cache (it has no retrievable chunks yet).
+    Both of the last two are read again by a run. They are told apart because they say different
+    things to a person: after an upgrade every PDF can be stale with not one file changed.
+    ``outdated`` covers a text an older extractor wrote, one read under other letter-spacing
+    entries, and one that is gone from the cache. A file with no ``Document`` row is ``new``
+    regardless of an incidental cache (it has no retrievable chunks yet).
     """
     if not file_exists:
         return STATUS_MISSING
     if not has_document:
         return STATUS_NEW
-    return STATUS_INGESTED if cache_fresh else STATUS_CHANGED
+    if cache_fresh:
+        return STATUS_INGESTED
+    return STATUS_CHANGED if file_differs else STATUS_OUTDATED
 
 
 class InvalidSelection(ValueError):
@@ -203,13 +211,31 @@ def document_source_keys(session: Session) -> set[str]:
     return {_pathkey(files.now(s)) for s in stored}
 
 
+def _file_status(file: Path, doc_keys: set[str]) -> str:
+    """The status of a file that is on disk. Whether the file itself differs is asked only of an
+    indexed file whose text is stale, so a scan of an up-to-date library costs what it did."""
+    fresh, has_document = _cache_is_fresh(file), _pathkey(file) in doc_keys
+    differs = has_document and not fresh and _file_differs(file)
+    return derive_status(True, fresh, has_document, file_differs=differs)
+
+
+def _file_differs(file: Path) -> bool:
+    """`source_differs`, or False when there is no kept text to compare the file with: nothing
+    shows that it changed."""
+    try:
+        cached = get_cache_path(file)
+    except ValueError:
+        return False
+    return cached.exists() and source_differs(file, cached)
+
+
 def _cache_is_fresh(file: Path) -> bool:
     """`is_cache_fresh`, guarded so one unresolvable path cannot crash a whole scan.
 
     Since AD3b `get_cache_path` resolves for a file anywhere on disk — a referenced file gets a
     digest-keyed entry — so this no longer papers over "outside the library folder", which used to
     make every referenced file read as `new` forever. The guard stays because the scan runs over
-    whatever is on disk and one pathological path should degrade to `new`/`changed`, not take the
+    whatever is on disk and one pathological path should degrade to `new`/`outdated`, not take the
     listing down with it.
     """
     try:
@@ -456,12 +482,7 @@ def scan_root(
     views: list[SourceView] = []
     for rel, row in sorted(rows.items()):
         disk_path = on_disk.get(rel)
-        if disk_path is None:
-            status = derive_status(False, False, False)
-        else:
-            status = derive_status(
-                True, _cache_is_fresh(disk_path), _pathkey(disk_path) in doc_keys
-            )
+        status = STATUS_MISSING if disk_path is None else _file_status(disk_path, doc_keys)
         views.append(
             SourceView(
                 rel_path=rel,
@@ -515,9 +536,9 @@ def stored_sources(session: Session) -> list[SourceView]:
         for row in sorted(rows, key=lambda r: r.rel_path):
             path = base / row.rel_path
             if reachable and path.is_file():
-                status = derive_status(True, _cache_is_fresh(path), _pathkey(path) in doc_keys)
+                status = _file_status(path, doc_keys)
             else:
-                status = derive_status(False, False, False)
+                status = STATUS_MISSING
             views.append(
                 SourceView(
                     rel_path=row.rel_path,
@@ -580,9 +601,7 @@ def view_for(
     available = _root_available(root)
     disk_path = Path(root.path).resolve() / rel_path
     if available and disk_path.is_file():
-        status = derive_status(
-            True, _cache_is_fresh(disk_path), _pathkey(disk_path) in document_source_keys(session)
-        )
+        status = _file_status(disk_path, document_source_keys(session))
     else:
         status = STATUS_MISSING
     return SourceView(
@@ -624,10 +643,10 @@ def plan_files(session: Session, files: list[Path], *, rebuild: bool = False) ->
     doc_keys = document_source_keys(session)
     plan = {"would_add": 0, "would_reembed": 0, "skip_unchanged": 0}
     for f in files:
-        status = derive_status(True, _cache_is_fresh(f), _pathkey(f) in doc_keys)
+        status = _file_status(f, doc_keys)
         if status == STATUS_NEW:
             plan["would_add"] += 1
-        elif status == STATUS_CHANGED or rebuild:
+        elif status in (STATUS_CHANGED, STATUS_OUTDATED) or rebuild:
             plan["would_reembed"] += 1
         else:  # ingested
             plan["skip_unchanged"] += 1

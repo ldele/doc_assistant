@@ -49,6 +49,7 @@
     openOnConcepts = false,
     allKeywords,
     keywordDocCounts,
+    graphDocs,
     proposals,
     detecting,
     detectError,
@@ -70,6 +71,7 @@
     openOnConcepts?: boolean // open on the Concepts section (the Graph tab's door), not the top
     allKeywords: string[] // every raw keyword name across the corpus
     keywordDocCounts: Map<string, number> // documents per raw keyword (PR-2.7 F4)
+    graphDocs: ReadonlyMap<string, number> | null // documents per concept on the graph; null = no graph
     proposals: KeywordFamilyProposal[] // zero-LLM detection results (PR-2); [] until Detect runs
     detecting: boolean
     detectError: string | null
@@ -281,6 +283,7 @@
     {#snippet familyRow(f: KeywordFamily)}
       <FamilyRow
         family={f}
+        {graphDocs}
         highlighted={highlightId === f.id}
         bind:editingId
         bind:editingValue

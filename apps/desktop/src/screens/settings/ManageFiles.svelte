@@ -24,23 +24,23 @@
     cancelled = true
   })
 
-  // Only files that are on disk can be selected/ingested — a `missing` row (file gone) can't.
-  const selectable = $derived(rows.filter((r) => r.status !== 'missing'))
   const counts = $derived({
     total: rows.length,
     new: rows.filter((r) => r.status === 'new').length,
     changed: rows.filter((r) => r.status === 'changed').length,
+    outdated: rows.filter((r) => r.status === 'outdated').length,
     excluded: rows.filter((r) => r.excluded).length,
   })
-  const freshCount = $derived(
-    selectable.filter((r) => (r.status === 'new' || r.status === 'changed') && !r.excluded).length,
-  )
+  const TO_INDEX = new Set<SourceFile['status']>(['new', 'changed', 'outdated'])
+  // What a whole-folder run would read, and what the select button ticks. A `missing` file is on no
+  // disk, so it can be neither.
+  const toIndex = $derived(rows.filter((r) => TO_INDEX.has(r.status) && !r.excluded))
 
   void scan()
 
   useRunEnd((s) => {
     if (s.state === 'done') clearSelection()
-    void scan() // re-derive statuses (ingested files flip new/changed → ingested)
+    void scan() // re-derive statuses (what the run read flips to ingested)
   })
 
   async function scan(): Promise<void> {
@@ -67,12 +67,8 @@
     selected = next
   }
 
-  function selectNewChanged(): void {
-    selected = new Set(
-      selectable
-        .filter((r) => (r.status === 'new' || r.status === 'changed') && !r.excluded)
-        .map((r) => r.rel_path),
-    )
+  function selectToIndex(): void {
+    selected = new Set(toIndex.map((r) => r.rel_path))
   }
 
   function clearSelection(): void {
@@ -109,11 +105,17 @@
     }
   }
 
-  const STATUS_LABEL: Record<SourceFile['status'], string> = {
-    new: 'new',
-    changed: 'changed',
-    ingested: 'indexed',
-    missing: 'missing',
+  // "changed" is said only of the file itself. A file whose text is merely out of date reads *to read
+  // again*: after an upgrade that can be every PDF, with none of them changed (the walk, 2026-12-22).
+  const STATUS: Record<SourceFile['status'], { label: string; hint: string }> = {
+    new: { label: 'new', hint: 'Not indexed yet' },
+    changed: { label: 'changed', hint: 'The file is not the one that was indexed: it was edited or replaced since' },
+    outdated: {
+      label: 'to read again',
+      hint: 'The file has not changed. Its stored text is out of date: an older version of Provenote read it, or its letter spacing settings changed since',
+    },
+    ingested: { label: 'indexed', hint: 'Indexed, and up to date' },
+    missing: { label: 'missing', hint: 'The file is no longer in the folder' },
   }
 </script>
 
@@ -126,6 +128,7 @@
         {counts.total} file{counts.total === 1 ? '' : 's'}
         {#if counts.new > 0}· <span class="c-new">{counts.new} new</span>{/if}
         {#if counts.changed > 0}· <span class="c-changed">{counts.changed} changed</span>{/if}
+        {#if counts.outdated > 0}· {counts.outdated} to read again{/if}
         {#if counts.excluded > 0}· {counts.excluded} excluded{/if}
       {/if}
     </p>
@@ -140,8 +143,8 @@
     <p class="hint">No files in the source folder. Choose a folder above, then rescan.</p>
   {:else if rows.length > 0}
     <div class="actions">
-      <button class="btn btn-quiet" onclick={selectNewChanged} disabled={busy || freshCount === 0} use:tooltip={freshCount === 0 ? 'No file is new or changed' : 'Tick every file not indexed yet or changed since'}>
-        Select new + changed{freshCount > 0 ? ` (${freshCount})` : ''}
+      <button class="btn btn-quiet" onclick={selectToIndex} disabled={busy || toIndex.length === 0} use:tooltip={toIndex.length === 0 ? 'Every file is indexed and up to date' : 'Tick every file that is new, changed or to read again'}>
+        Select what needs indexing{toIndex.length > 0 ? ` (${toIndex.length.toLocaleString('en-US')})` : ''}
       </button>
       {#if selected.size > 0}
         <button class="btn btn-quiet" onclick={clearSelection} disabled={busy} use:tooltip={'Untick every file'}>Select none</button>
@@ -165,7 +168,7 @@
             />
             <span class="name" title={r.rel_path}>{r.rel_path}</span>
           </label>
-          <span class="chip c-{r.status}">{STATUS_LABEL[r.status]}</span>
+          <span class="chip c-{r.status}" title={STATUS[r.status].hint}>{STATUS[r.status].label}</span>
           <button
             class="excl"
             onclick={() => toggleExclude(r)}

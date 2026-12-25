@@ -5,7 +5,7 @@
 // (the API's CORS allowlist names the window's origin: `http://tauri.localhost` on Windows,
 // `tauri://localhost` on macOS and Linux — KI-67).
 
-import { needsToken, withToken } from '../launchToken'
+import { needsToken, withToken, withTokenAlways } from '../launchToken'
 import { launchToken } from '../tauri'
 
 export const API_BASE: string = import.meta.env.DEV ? '' : 'http://127.0.0.1:8001'
@@ -15,6 +15,11 @@ export const API_BASE: string = import.meta.env.DEV ? '' : 'http://127.0.0.1:800
  *  API through this, never `fetch` itself. */
 export async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
   return fetch(url, needsToken(init.method) ? withToken(init, await launchToken()) : init)
+}
+
+/** The same, for the one read that is asked who it comes from (`/api/health`). */
+export async function apiFetchAsSelf(url: string): Promise<Response> {
+  return fetch(url, withTokenAlways({}, await launchToken()))
 }
 
 // Shared error-detail unwrapper. FastAPI puts the message in `detail`, which is a string for

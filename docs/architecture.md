@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (the indexing line, the re-run report, the health reasons); 2026-12-24 (reference lists apart from presence, the paged review list); 2026-12-23 (*Provider & model*); 2026-12-23 (the queued questions, *Resend*); 2026-12-23 (the model menu in the frame row); 2026-12-22 (the abstract route; the document page's top, item 13); 2026-12-21 (the start screen's options line, StartOptions, interface review item 11); 2026-12-21 (the extraction passes have their own page; the stored record and the health signals as they are); 2026-12-20 (the extraction cache names a file other than a PDF by its full name, KI-116); 2026-12-19 (the backend's modules in packages, ADR-067); 2026-12-19 (the Settings window and its nine pages; opening the library); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (High-level flow: what the SQLite store holds; chunks live only in Chroma); 2026-12-07 (High-level flow: the eight formats the reader takes); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
+<!-- status: active · updated: 2026-12-24 (an engine that cannot open the library, and none at all, ADR-062); 2026-12-24 (the indexing line, the re-run report, the health reasons); 2026-12-24 (reference lists apart from presence, the paged review list); 2026-12-23 (*Provider & model*); 2026-12-23 (the queued questions, *Resend*); 2026-12-23 (the model menu in the frame row); 2026-12-22 (the abstract route; the document page's top, item 13); 2026-12-21 (the start screen's options line, StartOptions, interface review item 11); 2026-12-21 (the extraction passes have their own page; the stored record and the health signals as they are); 2026-12-20 (the extraction cache names a file other than a PDF by its full name, KI-116); 2026-12-19 (the backend's modules in packages, ADR-067); 2026-12-19 (the Settings window and its nine pages; opening the library); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (High-level flow: what the SQLite store holds; chunks live only in Chroma); 2026-12-07 (High-level flow: the eight formats the reader takes); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
 
 # Architecture
 
@@ -145,7 +145,7 @@ src/doc_assistant/    # core library — its top holds only config, logging, set
   chat_controller/    #   one chat turn, start to end
   integrity/          #   provenance, synthesis mode and the reviewer
   providers/          #   the models the app calls, their keys, token counts
-  services/           #   chats, exports, readiness, updates
+  services/           #   chats, exports, readiness, updates, a library's faults and repairs
   checks/             #   the checks docs/security.md names
   library/            #   documents, folders, citations and what acts on them
   read_surface/       #   what another program may read (MCP)
@@ -232,6 +232,8 @@ screen takes only `Icon`, `Dialog` and `ConfirmDialog` from `shell/`.
 | *Keyboard shortcuts* · *About Provenote* | app menu | `KeyboardShortcuts.svelte` · `About.svelte` |
 | Indexing (a run's progress) | the status bar's chip, *View indexing* in Settings | `Indexing.svelte` |
 | The library switch failed | start-up | `LibrarySwitchFailed.svelte` |
+| No engine answers: why, its last lines, what can be tried | by itself · *What can I do?* in the status bar | `EngineTrouble.svelte` |
+| The window could not be drawn | an error while it is built (`Root.svelte`'s boundary; `public/boot.js` before that) | `WindowFailed.svelte` |
 | A confirm (delete chats, stop indexing, switch library) · icons | several · every screen | `ConfirmDialog.svelte` · `Icon.svelte` |
 | The frame of every dialog (backdrop, Esc, focus, Tab kept inside) | every dialog | `Dialog.svelte` (its list of open dialogs: `lib/shell/dialogs.ts`) |
 | **Chat tab** | top bar | `screens/chat/` |
@@ -271,6 +273,7 @@ screen takes only `Icon`, `Dialog` and `ConfirmDialog` from `shell/`.
 | the window, its rail and search · its pages *Getting started*, *Documents*, *Storage*, *Letter spacing*, *Provider & model*, *MCP*, *Retrieval*, *General*, *Updates* (`lib/settings/sections.ts`) | the rail, or the rail's search | `Settings.svelte` · `GettingStarted.svelte`, `Documents.svelte`, `Storage.svelte`, `SpacingIgnoreList.svelte`, `ProviderSetup.svelte`, `Mcp.svelte`, `Retrieval.svelte`, `General.svelte`, `Updates.svelte` |
 | the providers: *Answering with* (the one in use) · the list of the others · a provider's settings, opened under its row · its model's list or box | *Provider & model* | `ProviderSetup.svelte` · `AnsweringWith.svelte` · `ProviderList.svelte` · `ProviderForm.svelte` · `ModelChoice.svelte`; state and requests in `lib/settings/providers.svelte.ts` |
 | *Manage files* | *Documents* | `ManageFiles.svelte` |
+| *Repair* and its question | *Storage*; *Repair* in the status bar | `Repair.svelte` |
 | *Re-index this folder?* · *Open this library?* | *Re-index*, in *Documents* · *Open another library…*, in *Storage* | `ReindexFolder.svelte` · `OpenLibrary.svelte` |
 
 ## Background work
@@ -304,6 +307,41 @@ graph rebuild checks neither, so the rebuild can read a library that is changing
 status is held in memory: a restart forgets a job, and none resumes. The threads are daemon
 threads, so closing the engine stops a job where it is. (`/mcp` also answers `202`, but that is
 the empty reply to a JSON-RPC notification, not a job.)
+
+## When the library or the engine cannot open
+
+Two layers answer (ADR-062), so Settings opens in every state and *Check for updates* works in each.
+
+**The engine answers, the library is closed.** `services/library_fault.py` sorts a failed open into
+one of five kinds, and `GET /api/health` answers `repair` with the `fault` and one sentence:
+
+| Fault | Found how | Repairs offered |
+|---|---|---|
+| `missing` | the shell said the library must exist (`DOC_LIBRARY_MUST_EXIST`) and there is no `library.db` | none: nothing is created |
+| `in_use` | SQLite's busy and locked codes | none: close the other program |
+| `unreadable` | permission and disk errors | none |
+| `damaged` | SQLite's not-a-database and corrupt codes, or `quick_check` | rebuild the library · start a new one |
+| `index_damaged` | the vector stores fail in a child process of their own (`services/index_probe.py`) | rebuild the search index |
+| not sorted | anything else | none: the error is shown as it is |
+
+*Reset settings* is offered whatever the fault. `services/library_repair.py` runs one repair at
+start, asked for by `DOC_REPAIR`, before anything opens the library. It checks the damage again, it
+refuses a library in use, and it only renames: into `repair/<date-time>/` inside the library, or the
+whole folder beside itself. A rename that fails half way is undone. `where-these-were.txt` in each
+folder says where each part was. A rebuilt index queues its documents by itself; until they are
+read, Storage counts the documents that are not searchable and offers to index them. That needs no
+memory of the repair, so an app closed half way loses nothing.
+
+`DOC_SAFE_START` starts the engine without opening the library: it checks the files and reports.
+
+**No engine answers.** The shell (`apps/desktop/src-tauri/src/`) knows why, and tells the window in
+the `engine-state` event and the `engine_state` command: `engine.rs` starts the engine, watches it
+and, when it dies while opening the library, starts it once more with `DOC_SAFE_START`; `port.rs`
+names the program that holds port 8001; `library.rs` checks that the remembered folder is there
+before anything is started; `engine_log.rs` keeps `engine.log` and `engine.previous.log` in the
+app's log folder, 5 MB each at most; `updates.rs` makes the update check, by the rules of
+`services/update_check.py` (one table of version pairs tests both). The shell never reads or
+changes what a library holds.
 
 ## Two-tier caching
 

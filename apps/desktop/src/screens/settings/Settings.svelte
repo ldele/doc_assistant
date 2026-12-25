@@ -19,6 +19,7 @@
     markLibrarySwitch,
     openLibrary,
     pickPaths,
+    switchLibrary,
     type LibraryState,
   } from '../../lib/core/tauri'
   import ConfirmDialog from '../../shell/ConfirmDialog.svelte'
@@ -45,8 +46,7 @@
     type SettingsSectionId,
   } from '../../lib/settings/sections'
   import { outstandingSteps } from '../../lib/settings/setup'
-  import { engineAnswers, shell } from '../../lib/shell/shell.svelte'
-  import { waitingLine } from '../../lib/shell/startup'
+  import { engineAnswers, libraryWait, shell } from '../../lib/shell/shell.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
   // `onCorpusChanged` re-reads /api/health after a provider switch. The end of an ingest reaches App
@@ -210,7 +210,9 @@
   // Re-index asks first (the user, 2026-11-04): how many files it reads, roughly how long, and
   // whether to take only the new ones. A first index has nothing indexed to skip and no measured
   // speed, so it starts at once, as before.
-  let reindexOpen = $state(false)
+  // A rebuilt library is empty, so App opens this window with the question asked (ADR-062).
+  let reindexOpen = $state(shell.reindexAsked)
+  shell.reindexAsked = false
 
   async function onIndexClick(): Promise<void> {
     const target = dir.trim()
@@ -279,7 +281,11 @@
       multiple: false,
       title: 'Choose a library folder (the one holding library.db)',
     })
-    if (picked && picked[0]) libraryToOpen = picked[0]
+    if (!picked?.[0]) return
+    // The check of the folder is the engine's; with none answering, the shell's own refusal of a
+    // folder that holds no library has to do.
+    if (engineAnswers()) libraryToOpen = picked[0]
+    else await switchLibrary(picked[0]).catch((e: unknown) => (libraryError = String(e)))
   }
 
   async function useOwnLibrary(): Promise<void> {
@@ -398,7 +404,10 @@
           <Updates bind:update bind:updateBusy bind:updateError />
         {:else if !settings}
           {#if shell.status !== 'ready'}
-            <p class="muted wait" role="status">{waitingLine(shell.opening)}</p>
+            <p class="muted wait" role="status">{libraryWait()}</p>
+            {#if active === 'documents' && shell.opening?.status === 'repair'}
+              <button class="btn again" type="button" onclick={() => void openPage('storage', 'repair')} use:tooltip={'See what can be done, on the Storage page'}>Storage: Repair</button>
+            {/if}
           {:else if loading || !loadError}
             <p class="muted wait" role="status">Loading…</p>
           {:else}

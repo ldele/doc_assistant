@@ -13,6 +13,7 @@
     getConceptPresence,
     getConversation,
     getHealth,
+    getRepair,
     isOpening,
     getSetup,
     exportConversation,
@@ -138,7 +139,9 @@
   import { sidebarPrefs, startSidebarResize } from './lib/shell/prefs.svelte'
   // Shell chrome state (leaf module — imports no sibling state). Phase 2 lets the pane components
   // import this directly instead of taking ~20 props each.
-  import { engineAnswers, shell } from './lib/shell/shell.svelte'
+  import { afterRepair } from './lib/settings/repair'
+  import { isOwnEngine } from './lib/shell/engine'
+  import { currentTrouble, engineAnswers, shell } from './lib/shell/shell.svelte'
   import {
     accept,
     clearPending,
@@ -149,8 +152,9 @@
   import { previewNames, remainderLabel, summarise } from './lib/library/accept'
   import { ingestRun, watchIngest } from './lib/core/ingest.svelte'
   import Indexing from './shell/Indexing.svelte'
+  import EngineTrouble from './shell/EngineTrouble.svelte'
   import LibrarySwitchFailed from './shell/LibrarySwitchFailed.svelte'
-  import { clearLibrarySwitch, pendingLibrarySwitch } from './lib/core/tauri'
+  import { clearLibrarySwitch, pendingLibrarySwitch, engineState, libraryOpened, onEngineState, takeRepairMark } from './lib/core/tauri'
   import { CHAT_COLUMN, WIDE_COLUMN, sideGap } from './lib/shell/column'
   import { HEARTBEAT_MS, OPENING_POLL_MS, backoffDelayMs, silentPhase, snapshotLine, startupPhase } from './lib/shell/startup'
   import {
@@ -199,6 +203,42 @@
   // ADR-061 choice 7: the library a switch just asked for ('' = the app's own), read once across the
   // reload the switch needs; cleared when the new backend answers.
   let switchAsked = $state<string | null>(pendingLibrarySwitch())
+
+  // ADR-062: what the shell knows of its engine. An exit is told when it happens, so the window
+  // asks at once instead of at the next heartbeat.
+  const engineKnown = engineState().then((s) => {
+    shell.engine = s
+  })
+  $effect(() =>
+    onEngineState((s) => {
+      shell.engine = s
+      if (s.state !== 'running') void checkEngine()
+    }),
+  )
+  const trouble = $derived(currentTrouble())
+
+  /** The engine's health, from this window's own engine only: another one on the port, left by an
+   *  earlier launch or a developer's, would answer this read and refuse every change. */
+  async function askHealth(): ReturnType<typeof getHealth> {
+    await engineKnown
+    const h = await getHealth()
+    if (!isOwnEngine(h, shell.engine)) throw new Error('another engine answers on the port')
+    return h
+  }
+
+  /** After a repair: its outcome, on the page that has the next step. */
+  async function showRepair(): Promise<void> {
+    if (!takeRepairMark()) return
+    let page: 'documents' | 'storage' = 'storage'
+    try {
+      page = afterRepair((await getRepair()).outcome)
+    } catch {
+      // The Storage page reads it again, and says so if it cannot.
+    }
+    shell.settingsSection = page
+    shell.reindexAsked = page === 'documents' && shell.status === 'ready'
+    shell.showSettings = true
+  }
   let viewing = $state<string | null>(null)
   let viewedConvo = $state<ConversationDetail | null>(null)
   // A past chat pressed and not on screen yet: its row is marked at once, and the chat pane says
@@ -455,7 +495,7 @@
   // reflect the new corpus (the backend rebuilds the controller before reporting "done").
   async function refreshHealth(): Promise<void> {
     try {
-      const h = await getHealth()
+      const h = await askHealth()
       if (!isOpening(h)) {
         shell.health = h
         shell.status = 'ready'
@@ -675,7 +715,7 @@
     void (async () => {
       for (let attempt = 0; !cancelled(); attempt++) {
         try {
-          const h = await getHealth()
+          const h = await askHealth()
           if (cancelled()) return
           if (isOpening(h)) {
             // The engine is there and its library is not open yet (ADR-062 choice 8). Provider
@@ -685,6 +725,7 @@
             shell.status = h.status === 'repair' ? 'down' : 'connecting'
             shell.startupPhase = startupPhase(Date.now() - startedAt)
             if (first) void refreshSetup()
+            if (h.status === 'repair') void showRepair()
             await new Promise((r) => setTimeout(r, OPENING_POLL_MS))
             continue
           }
@@ -695,6 +736,8 @@
           // A library switch that answered is done (ADR-061): no *Go back* for it any more.
           clearLibrarySwitch()
           switchAsked = null
+          libraryOpened()
+          void showRepair()
           void refreshSetup() // ADR-034 — what this install still needs, if anything
           void loadAccepts() // formats + limits the uploader states (security S-1/S-2)
           void refreshConversations()
@@ -738,7 +781,7 @@
   async function checkEngine(): Promise<void> {
     if (shell.status !== 'ready') return
     try {
-      const h = await getHealth()
+      const h = await askHealth()
       if (!isOpening(h)) {
         shell.health = h
         return
@@ -1535,7 +1578,7 @@
     <main bind:offsetWidth={mainWidth} style:--page-side="calc({pageSide}px + 1rem)">
       {#if lastSession && shell.status !== 'ready'}
         <p class="last-session" role="status">
-          {snapshotLine(shell.opening)}
+          {snapshotLine(shell.opening, trouble?.title ?? null)}
         </p>
       {/if}
       {#if shell.mode === 'library'}
@@ -1652,8 +1695,16 @@
   <Indexing />
 {/if}
 
-{#if switchAsked !== null && shell.status !== 'ready' && (shell.startupPhase === 'stalled' || shell.opening?.status === 'repair')}
+{#if switchAsked !== null && shell.status !== 'ready' && (shell.startupPhase === 'stalled' || trouble !== null || shell.opening?.status === 'repair')}
   <LibrarySwitchFailed asked={switchAsked} onDismiss={() => (switchAsked = null)} />
+{/if}
+
+{#if trouble && shell.engine && shell.troubleClosed !== trouble.title}
+  <EngineTrouble
+    engine={shell.engine}
+    {trouble}
+    onClose={() => (shell.troubleClosed = trouble.title)}
+  />
 {/if}
 
 {#if shell.showSettings}

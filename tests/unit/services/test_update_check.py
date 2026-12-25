@@ -8,8 +8,10 @@ stable install.
 
 from __future__ import annotations
 
+import json
 import urllib.error
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -61,6 +63,16 @@ def test_a_prerelease_is_older_than_its_own_release() -> None:
     """So a stable install is never pointed at an rc, and an rc is told the release wins."""
     assert update_check.is_newer("0.6.0-rc1", "0.6.0") is False
     assert update_check.is_newer("0.6.0", "0.6.0-rc1") is True
+
+
+def test_the_engine_orders_versions_as_the_shell_does() -> None:
+    """ADR-062 choice 2: the shell checks for updates when no engine answers. Both comparisons
+    read this table (`apps/desktop/src-tauri/src/updates.rs` is the other)."""
+    table = json.loads(
+        (Path(__file__).parents[2] / "fixtures" / "version_pairs.json").read_text(encoding="utf-8")
+    )
+    for candidate, current, newer in table["pairs"]:
+        assert update_check.is_newer(candidate, current) is newer, f"{candidate} over {current}"
 
 
 def test_is_newer_is_false_when_either_side_is_unparseable() -> None:

@@ -48,6 +48,7 @@ from typing import Any
 import structlog
 from langchain_core.documents import Document
 
+from doc_assistant.config import SPARSE_INDEX_FILENAME
 from doc_assistant.knowledge.keywords import tokenize
 
 log = structlog.get_logger(__name__)
@@ -56,7 +57,7 @@ log = structlog.get_logger(__name__)
 #: this) decides staleness, so an older database is rebuilt rather than misread.
 _SCHEMA_VERSION = 1
 
-INDEX_FILENAME = "sparse_index.sqlite3"
+INDEX_FILENAME = SPARSE_INDEX_FILENAME
 
 #: Rows per executemany batch during a build. Structural (bounded memory per batch), not tuned.
 _WRITE_BATCH = 2000

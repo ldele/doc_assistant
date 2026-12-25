@@ -52,7 +52,7 @@ export const SETTINGS_SECTIONS = [
     group: 'Library',
     label: 'Storage',
     icon: 'archive',
-    blurb: 'Which library is open, what it holds and how much disk it takes.',
+    blurb: 'Which library is open, how to repair it, what it holds and how much disk it takes.',
   },
   {
     id: 'spacing',
@@ -87,7 +87,7 @@ export const SETTINGS_SECTIONS = [
     group: 'App',
     label: 'General',
     icon: 'settings',
-    blurb: 'How the app looks, and your chat history.',
+    blurb: 'How the app looks, your chat history, and the log for reporting a problem.',
   },
   {
     id: 'updates',
@@ -123,6 +123,7 @@ export const SETTING_ENTRIES: readonly SettingEntry[] = [
   { page: 'documents', anchor: 'index', label: 'Index the folder', words: 're-index reindex ingest scan import run' },
   { page: 'documents', anchor: 'files', label: 'Manage files', words: 'selective indexing exclude include status changed new missing rescan' },
   { page: 'storage', anchor: 'library', label: 'Open another library', words: 'switch folder data home location path own' },
+  { page: 'storage', anchor: 'repair', label: 'Repair', words: 'damaged broken corrupt check rebuild library index reset settings recover set aside' },
   { page: 'storage', anchor: 'contents', label: 'Documents and chunks', words: 'corpus count how many' },
   { page: 'storage', anchor: 'search-model', label: 'Search model', words: 'embedding embeddings vectors bge find passages' },
   { page: 'storage', anchor: 'disk', label: 'Disk space', words: 'storage size gigabytes memory' },
@@ -139,6 +140,7 @@ export const SETTING_ENTRIES: readonly SettingEntry[] = [
   { page: 'answers', anchor: 'locked', label: 'Locked defaults', words: 'engine embeddings candidate pool weights chunk size parent child overlap' },
   { page: 'general', anchor: 'theme', label: 'Theme', words: 'dark light system appearance display colour color' },
   { page: 'general', anchor: 'history', label: 'Export all conversations', words: 'chat history markdown backup save delete' },
+  { page: 'general', anchor: 'log', label: 'Log', words: 'report problem bug error crash engine file folder' },
   { page: 'updates', anchor: 'version', label: 'Version and Check now', words: 'update new release upgrade' },
   { page: 'updates', anchor: 'auto-check', label: 'Check for updates automatically', words: 'daily github background' },
 ]

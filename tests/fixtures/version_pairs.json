@@ -1,0 +1,26 @@
+{
+  "about": "Two versions and whether the first is newer. Read by the engine's update check (tests/unit/services/test_update_check.py) and by the shell's (apps/desktop/src-tauri/src/updates.rs), so the two comparisons cannot drift (ADR-062, choice 2).",
+  "pairs": [
+    ["0.6.0", "0.5.0", true],
+    ["v0.6.0", "0.5.0", true],
+    ["0.5.1", "0.5.0", true],
+    ["1.0.0", "0.9.9", true],
+    ["0.10.0", "0.9.0", true],
+    ["0.5.0", "0.5.0", false],
+    ["v0.5.0", " 0.5.0 ", false],
+    ["0.5", "0.5.0", false],
+    ["0.4.2", "0.5.0", false],
+    ["0.6.0-rc1", "0.6.0", false],
+    ["0.6.0", "0.6.0-rc1", true],
+    ["0.6.0-rc2", "0.6.0-rc1", true],
+    ["0.6.0-rc1", "0.5.9", true],
+    ["0.6.0+build7", "0.6.0", false],
+    ["1.2.3abc", "1.1.0", true],
+    ["", "0.5.0", false],
+    ["latest", "0.5.0", false],
+    ["v", "0.5.0", false],
+    ["1.x.0", "0.5.0", false],
+    ["1.2.", "0.5.0", false],
+    ["0.6.0", "garbage", false]
+  ]
+}

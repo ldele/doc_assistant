@@ -48,16 +48,19 @@ export function openingLine(opening: LibraryOpening | null): string | null {
   return `${what}… ${Math.round(opening.seconds)} s`
 }
 
-/** What a page that reads from the library says until it is open. */
-export function waitingLine(opening: LibraryOpening | null): string {
+/** What a page that reads from the library says until it is open. `trouble`: why no engine
+ *  answers, when that is known; the page is then waiting for nothing by itself. */
+export function waitingLine(opening: LibraryOpening | null, trouble: string | null = null): string {
+  if (trouble) return `${trouble}. This page fills in once an engine answers again.`
   if (!opening) return 'Waiting for the engine. This page fills in by itself once it has started.'
   if (opening.status === 'repair') return openingLine(opening) ?? ''
   return 'Your library is opening. This page fills in by itself once it is open.'
 }
 
 /** The note over what the window remembers from last time, shown until the library is open. */
-export function snapshotLine(opening: LibraryOpening | null): string {
+export function snapshotLine(opening: LibraryOpening | null, trouble: string | null = null): string {
   const shown = 'Showing your library as it was last time'
+  if (trouble) return `${shown}. ${trouble}, so nothing here can be changed.`
   return opening?.status === 'repair'
     ? `${shown}. It could not be opened this time, so nothing here can be changed.`
     : `${shown} while the engine starts. Changes work once it is ready.`

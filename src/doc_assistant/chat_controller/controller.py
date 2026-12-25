@@ -183,6 +183,10 @@ class ChatController:
     def chunk_count(self) -> int:
         return self.rag.chunk_count()
 
+    def search_once(self) -> None:
+        """Raise when the search index cannot be searched (ADR-062)."""
+        self.rag.search_once()
+
     def corpus_stats(self) -> corpus_stats.CorpusStats:
         """What this corpus costs on this machine (ADR-037) — the Settings "Corpus" panel's facts.
 

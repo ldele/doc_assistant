@@ -58,3 +58,50 @@ test('the start screen uses the app\'s own colours, in both themes', () => {
       assert.equal(value(boot, `--boot-${t}`), value(theme, `--${t}`), `--${t}`)
     }
 })
+
+// ---- KI-99: a window that could not be drawn says what failed --------------------------------
+
+/** boot.js over a page whose #app holds `inside`; returns what `error` events do to it. */
+function bootPage(inside: 'boot' | 'app'): { fail: (event: object) => void; shown: () => string[] } {
+  let handler: ((event: object) => void) | null = null
+  let shown: string[] = []
+  const element = () => {
+    const children: { textContent: string }[] = []
+    return { children, setAttribute: () => {}, addEventListener: () => {}, append: (c: never) => children.push(c), textContent: '' }
+  }
+  const app = {
+    firstElementChild: {},
+    querySelector: () => (inside === 'boot' ? {} : null),
+    replaceChildren: (box: ReturnType<typeof element>) => (shown = box.children.map((c) => c.textContent)),
+  }
+  runInNewContext(script, {
+    localStorage: { getItem: () => null },
+    document: { documentElement: { dataset: {} }, getElementById: () => app, createElement: element },
+    addEventListener: (name: string, h: (event: object) => void) => {
+      if (name === 'error') handler = h
+    },
+  })
+  return { fail: (event) => handler?.(event), shown: () => shown }
+}
+
+test('an error before the app is drawn replaces the start screen with what failed', () => {
+  const page = bootPage('boot')
+  page.fail({ message: 'Uncaught TypeError: x is not a function' })
+  assert.match(page.shown().join(' '), /could not start.*x is not a function.*Load again/)
+})
+
+test('a script that does not load is named; a missing picture is not a failure', () => {
+  const page = bootPage('boot')
+  page.fail({ target: { tagName: 'IMG', src: '/favicon.png' } })
+  assert.deepEqual(page.shown(), [])
+  page.fail({ target: { tagName: 'SCRIPT', src: '/assets/index.js' } })
+  assert.match(page.shown().join(' '), /could not be loaded: \/assets\/index\.js/)
+})
+
+test('once the app is on the page its own boundary answers, and boot.js stays out of it', () => {
+  const page = bootPage('app')
+  page.fail({ message: 'boom' })
+  assert.deepEqual(page.shown(), [])
+  assert.match(read('./main.ts'), /mount\(Root,/)
+  assert.match(read('./Root.svelte'), /<svelte:boundary[\s\S]*<App \/>[\s\S]*#snippet failed\(error\)/)
+})

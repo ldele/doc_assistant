@@ -553,7 +553,7 @@ def _closed_library_step(sentence: str, *, fault: bool) -> SetupStep:
         detail=sentence,
         done=False,
         status="Not open" if fault else "Opening",
-        action="Restart Provenote, or open another library." if fault else None,
+        action="Repair it in Settings, under Storage, or open another library." if fault else None,
         offline=fault,
         waiting=not fault,
     )

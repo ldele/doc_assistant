@@ -2,13 +2,13 @@
 // Pairs with apps/api/routers/health.py and apps/api/start.py; see
 // docs/architecture.md, section "apps/ — the domain spine".
 
-import { API_BASE, apiFetch } from './_base'
+import { API_BASE, apiFetchAsSelf } from './_base'
 import type { Health, LibraryOpening } from '../types'
 
 /** The open library's facts, or how far the engine has got with opening it. Throws when nothing
  *  answered on the port. */
 export async function getHealth(): Promise<Health | LibraryOpening> {
-  const r = await apiFetch(`${API_BASE}/api/health`)
+  const r = await apiFetchAsSelf(`${API_BASE}/api/health`)
   if (r.status === 503) {
     const body = (await r.json()) as LibraryOpening
     if (isOpening(body)) return body

@@ -11,6 +11,9 @@
 // no-op unsubscribe, and the picker resolves to `null`. Callers branch on `isTauri()` to explain
 // themselves in the UI; they never need a try/catch.
 
+import type { RepairAction } from './types/repair'
+import type { UpdateStatus } from './types/updates'
+
 /** Payload of `tauri://drag-drop`, per `tauri/src/manager/window.rs` (`paths` + `position`). */
 interface DragDropPayload {
   paths?: string[]
@@ -220,6 +223,129 @@ export async function openLibrary(dataHome: string | null): Promise<void> {
   const invoke = api()?.core?.invoke
   if (!invoke) throw new Error('Libraries can be switched in the installed app only.')
   await invoke<void>('open_library', { dataHome })
+}
+
+/** What the shell knows of the engine it started (ADR-062). `src-tauri/src/engine.rs` writes it. */
+export interface EngineState {
+  /** `development`: no engine to start, the developer runs one. `running`: started, answering or
+   *  not. The others are the reasons no engine answers. */
+  state: 'development' | 'running' | 'not_in_install' | 'port_taken' | 'library_missing' | 'stopped'
+  /** What the system said, when it said something. */
+  detail: string | null
+  /** The program on the engine's port. `ours`: an engine of this app that no window uses, so it
+   *  may be ended. `other_window`: the engine of another open window of this app. */
+  holder: { pid: number; name: string; ours: boolean; other_window: boolean } | null
+  port: number
+  /** The remembered library folder, or null for the app's own. */
+  library: string | null
+  /** The last lines of the engine's log. */
+  log: string[]
+}
+
+/** The shell's engine state, or null in a browser. */
+export async function engineState(): Promise<EngineState | null> {
+  const invoke = api()?.core?.invoke
+  if (!invoke) return null
+  try {
+    return await invoke<EngineState>('engine_state')
+  } catch {
+    return null
+  }
+}
+
+/** Called when the engine's state changes: an exit is known when it happens, not when the next
+ *  request fails. Returns an unsubscribe function, always. */
+export function onEngineState(handler: (s: EngineState) => void): () => void {
+  const listen = api()?.event?.listen
+  if (!listen) return () => {}
+  let stop: (() => void) | null = null
+  let cancelled = false
+  void listen<EngineState>('engine-state', (e) => handler(e.payload)).then(
+    (unlisten) => {
+      if (cancelled) unlisten()
+      else stop = unlisten
+    },
+    () => {},
+  )
+  return () => {
+    cancelled = true
+    stop?.()
+    stop = null
+  }
+}
+
+async function command(name: string, args: Record<string, unknown> = {}): Promise<void> {
+  const invoke = api()?.core?.invoke
+  if (!invoke) throw new Error('This works in the installed app only.')
+  await invoke<void>(name, args)
+}
+
+/** End this app's engine and start it again, with a repair to carry out first or none. Resolves
+ *  once it has been started, not once it answers. Rejects with the shell's sentence. */
+export function restartEngine(repair: RepairAction | null = null): Promise<void> {
+  return command('restart_engine', { repair })
+}
+
+/** End the engine of this app that holds the port, then start this one. The shell checks again
+ *  that it is one, and refuses anything else. */
+export function endPortHolder(): Promise<void> {
+  return command('end_port_holder')
+}
+
+/** Tell the shell the library is open, so that an exit from here on is not taken for a library
+ *  that ends the engine that opens it. */
+export function libraryOpened(): void {
+  if (api()?.core?.invoke) void command('library_opened').catch(() => {})
+}
+
+/** Show the engine's log in the file manager. */
+export function openLogFolder(): Promise<void> {
+  return command('open_log_folder')
+}
+
+/** The update check made by the shell, for when no engine answers (ADR-062 choice 2); null in a
+ *  browser. The same three states as the engine's own check. */
+export async function shellUpdateCheck(): Promise<Omit<UpdateStatus, 'auto_check_enabled'> | null> {
+  const invoke = api()?.core?.invoke
+  if (!invoke) return null
+  const found = await invoke<Omit<UpdateStatus, 'auto_check_enabled' | 'checked_at'>>('check_updates')
+  return { ...found, checked_at: found.state === 'unknown' ? null : new Date().toISOString() }
+}
+
+const REPAIR_KEY = 'provenote-repair-asked'
+
+/** Remember, across the reload a repair needs, that one was asked for, so its outcome is shown
+ *  once the engine answers. Session storage, as for a library switch. */
+export function markRepair(): void {
+  try {
+    sessionStorage.setItem(REPAIR_KEY, '1')
+  } catch {
+    // No storage: the outcome is on the Storage page all the same.
+  }
+}
+
+/** Whether a repair was asked for before this reload; asking forgets it. */
+export function takeRepairMark(): boolean {
+  try {
+    const asked = sessionStorage.getItem(REPAIR_KEY) !== null
+    sessionStorage.removeItem(REPAIR_KEY)
+    return asked
+  } catch {
+    return false
+  }
+}
+
+/** Open a library without the engine's look at it first (for when none answers) and load the window
+ *  again on it. The shell still refuses a folder that holds no library. */
+export async function switchLibrary(dataHome: string | null): Promise<void> {
+  markLibrarySwitch(dataHome)
+  try {
+    await openLibrary(dataHome)
+  } catch (e) {
+    clearLibrarySwitch()
+    throw e
+  }
+  window.location.reload()
 }
 
 /**

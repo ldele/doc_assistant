@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -349,6 +349,22 @@ not *Metadata*: that word is the *Re-run…* part and the editor's.
 **Forbidden:** `ingestion report` (the record is not a report; `extraction_report` is the
 read-only diagnostic runner of session 2) · `none` for a part never looked for
 **Authoritative in:** `src/doc_assistant/ingest/record.py` + `docs/specs/ingestion-record.md`
+
+## U-012 — engine, repair, and what is set aside
+
+**Canonical:** `engine` (the program behind the window that reads the library) · `Repair` (the block
+in Settings › *Storage* for a library that does not open, and its four actions: *Rebuild the search
+index*, *Rebuild the library from its documents*, *Start a new library*, *Reset settings*) ·
+`set aside` (what a repair does to a damaged part: it is renamed, never deleted)
+**Definition:** *The engine* alone always means this app's own program, as in *starting the engine…*
+and *The engine stopped*. What writes the answers is the *model* or, before one is chosen, the
+*provider*; a sentence that needs both says *answer engine* for the second. A library that is *not
+open* has one of three reasons on screen: the engine is still opening it, the engine could not open
+it (*Repair* is offered), or no engine answers (*What can I do?* in the status bar).
+**Forbidden:** `backend`, `sidecar` and `safe mode` on a screen · `delete`, `remove` or `erase` for
+what a repair does · `restart the app` as advice: the window starts the engine again itself
+**Authoritative in:** `src/doc_assistant/services/library_repair.py` +
+`apps/desktop/src/lib/shell/engine.ts`
 
 ## U-011 — healthy, marginal, broken, and the re-run report
 

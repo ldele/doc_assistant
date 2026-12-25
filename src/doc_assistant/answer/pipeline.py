@@ -881,6 +881,16 @@ class RAGPipeline:
 
         yield from stoppable(source, stop)
 
+    def search_once(self) -> None:
+        """Search the vector store with one of its own passages, and raise when that fails.
+
+        Opening a store reads its counts, so a store whose vectors were cut short opens and then
+        fails at every question (measured 2026-12-24). Asked at start-up, where a failure can
+        still be named and repaired (ADR-062); an empty store has nothing to search."""
+        vectors = self.db.get(limit=1, include=["embeddings"]).get("embeddings")
+        if vectors is not None and len(vectors):
+            self.db.similarity_search_by_vector([float(x) for x in vectors[0]], k=1)
+
     def chunk_count(self) -> int:
         return len(get_all(self.db, include=[])["ids"])
 

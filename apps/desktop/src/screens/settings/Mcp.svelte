@@ -7,8 +7,7 @@
   import type { McpSetup, McpStatus } from '../../lib/core/types'
   import { getMcpSetup, getMcpStatus, replaceMcpToken, setMcpSettings } from '../../lib/core/api'
   import { callLine, toolsLine } from '../../lib/settings/mcp'
-  import { shell } from '../../lib/shell/shell.svelte'
-  import { waitingLine } from '../../lib/shell/startup'
+  import { libraryWait, shell } from '../../lib/shell/shell.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
   import ConfirmDialog from '../../shell/ConfirmDialog.svelte'
 
@@ -86,7 +85,7 @@
         it.
       </p>
       {#if !status && !error}
-        <p class="set-hint" role="status">{shell.status === 'ready' ? 'Loading…' : waitingLine(shell.opening)}</p>
+        <p class="set-hint" role="status">{shell.status === 'ready' ? 'Loading…' : libraryWait()}</p>
       {/if}
       {#if error}<p class="set-err" role="alert">{error}</p>{/if}
     </div>

@@ -46,4 +46,5 @@ export type { FieldDetail, FieldMember, HierarchyEdgeRequest, LabelledOption, Pr
 export type { UpdateState, UpdateStatus } from './updates'
 export type { McpCall, McpCommandSetup, McpSetup, McpStatus } from './mcp'
 export type { LibraryInspection } from './libraries'
+export type { LibraryFault, RepairAction, RepairOutcome, RepairPreview, RepairState, SetAside } from './repair'
 export type { ChatMode, ChatModeDeleted, ChatModeSaved } from './modes'

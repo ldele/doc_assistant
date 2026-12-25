@@ -55,3 +55,4 @@ export { getTaxonomy, getFieldDetail, getProposals, addHierarchyEdge, removeHier
 export { getUpdateStatus, checkForUpdate, setAutoUpdateCheck } from './updates'
 export { getMcpSetup, getMcpStatus, replaceMcpToken, setMcpSettings } from './mcp'
 export { inspectLibrary } from './libraries'
+export { checkLibrary, getRepair, indexUnindexed, showSetAside } from './repair'

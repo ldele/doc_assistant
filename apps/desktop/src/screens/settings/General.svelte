@@ -1,8 +1,10 @@
 <script lang="ts">
   // Settings > General: the theme, and every conversation exported to one Markdown file. The
-  // window holds the export's state, which it keeps while another page shows.
+  // window holds the export's state, which it keeps while another page shows. In the installed app,
+  // also the engine's log (KI-90).
   import { exportAllConversations } from '../../lib/core/api'
   import { shell } from '../../lib/shell/shell.svelte'
+  import { isTauri, openLogFolder } from '../../lib/core/tauri'
   import { getTheme, setTheme, applyTheme, type Theme } from '../../lib/core/theme'
   import { tooltip } from '../../lib/shell/tooltip'
 
@@ -21,6 +23,7 @@
   ]
 
   let theme = $state<Theme>(getTheme())
+  let logError = $state<string | null>(null)
 
   // The theme needs no engine; the conversations are in the library (KI-106). Only while it
   // *opens*: once it was open, the button stays pressable and a failure is shown.
@@ -30,6 +33,15 @@
     theme = t
     setTheme(t)
     applyTheme(t)
+  }
+
+  async function openLog(): Promise<void> {
+    logError = null
+    try {
+      await openLogFolder()
+    } catch (e) {
+      logError = `The log folder did not open: ${e instanceof Error ? e.message : String(e)}`
+    }
   }
 
   // A failure is shown, not swallowed: the whole point of the button is to be trusted before a
@@ -92,3 +104,22 @@
     </button>
   </div>
 </div>
+
+{#if isTauri()}
+  <h4 class="set-head">Problems</h4>
+  <div class="set-box">
+    <div class="set-row" data-set="log">
+      <div class="set-what">
+        <span class="set-name">Log</span>
+        <p class="set-hint">
+          What the engine did in this launch and the one before, for reporting a problem. It names
+          your files and folders, so read it before you share it. The app never sends it.
+        </p>
+        {#if logError}<p class="set-err" role="alert">{logError}</p>{/if}
+      </div>
+      <button class="btn" type="button" onclick={openLog} use:tooltip={"Show the engine's log in the file manager"}>
+        Open the log folder
+      </button>
+    </div>
+  </div>
+{/if}

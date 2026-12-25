@@ -9,8 +9,7 @@
   // out `AnsweringWith` (the provider in use) and `ProviderList` (the others); both draw a
   // provider's settings with `ProviderForm`.
   import { untrack } from 'svelte'
-  import { engineAnswers, shell } from '../../lib/shell/shell.svelte'
-  import { waitingLine } from '../../lib/shell/startup'
+  import { engineAnswers, libraryWait, shell } from '../../lib/shell/shell.svelte'
   import { answeringWith, providerGroups } from '../../lib/settings/setup'
   import { ProviderDesk } from '../../lib/settings/providers.svelte'
   import ConfirmDialog from '../../shell/ConfirmDialog.svelte'
@@ -41,7 +40,7 @@
 </script>
 
 {#if !setup && !engineAnswers()}
-  <p class="muted" role="status">{waitingLine(null)}</p>
+  <p class="muted" role="status">{libraryWait()}</p>
 {:else if desk.loadError}
   <p class="set-err" role="alert">Couldn't read the setup state: {desk.loadError}</p>
 {:else if !setup || !now}

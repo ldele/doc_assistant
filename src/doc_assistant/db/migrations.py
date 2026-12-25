@@ -23,7 +23,9 @@ from sqlalchemy import MetaData, Table, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.schema import CreateIndex, CreateTable
 
+from doc_assistant import config
 from doc_assistant.config import SQLITE_PATH
+from doc_assistant.db.errors import LibraryMissingError
 from doc_assistant.db.models import Base, DocumentMeta, _utcnow
 from doc_assistant.db.session import get_engine
 
@@ -393,7 +395,7 @@ def _migrate_legacy_definitions(engine: Engine) -> str | None:
     return f"concept_definitions (+{len(rows)} legacy definition(s) as chosen candidates)"
 
 
-def init_db(reset: bool = False) -> list[str]:
+def init_db(reset: bool = False, *, create: bool = False) -> list[str]:
     """Create all tables + apply additive column migrations. Safe to run repeatedly.
 
     Returns the additive columns added by this call (empty when the schema was already
@@ -401,8 +403,15 @@ def init_db(reset: bool = False) -> list[str]:
 
     Args:
         reset: If True, drops all tables first. WARNING: destroys data.
+        create: Make a new library even where one was expected: a repair has just set the old
+            one aside.
+
+    Raises :class:`LibraryMissingError`, having made nothing, when the library has to exist
+    already (``config.LIBRARY_MUST_EXIST``, ADR-062 choice 7) and does not.
     """
     db_path = Path(SQLITE_PATH)
+    if config.LIBRARY_MUST_EXIST and not create and not db_path.is_file():
+        raise LibraryMissingError(db_path.parent)
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
     engine = get_engine()

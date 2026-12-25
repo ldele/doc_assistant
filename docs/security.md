@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 (S26 closed: a chat's id names a file only if it is a plain token; the reporting policy moves to `.github/SECURITY.md`); 2026-12-20 (module paths, ADR-067); 2026-12-12 (0.8.2 refresh: §2 re-read against the diff since v0.8.1, one new window command, `open_release_page`, limited to the release pages; no new route, window sink or capability); 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
+<!-- status: active · updated: 2026-12-24 (the engine's log file, the shell's update check and its new commands, the repairs, ADR-062); 2026-12-21 (S26 closed: a chat's id names a file only if it is a plain token; the reporting policy moves to `.github/SECURITY.md`); 2026-12-20 (module paths, ADR-067); 2026-12-12 (0.8.2 refresh: §2 re-read against the diff since v0.8.1, one new window command, `open_release_page`, limited to the release pages; no new route, window sink or capability); 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
 
 # Security
 
@@ -91,7 +91,17 @@ Each line is a control as it stands, with the test that pins it where one exists
   needs), `library_state` (reads its setting), `open_library` (only a folder holding
   `library.db`, ADR-061) and `open_release_page` (0.8.2, KI-105: opens this repository's release
   pages in the browser and nothing else, whatever address the window sends; the `open` crate it
-  calls was already in the build). Pinned by `test_desktop_security_config.py`.
+  calls was already in the build). Since ADR-062 also `engine_state`, `restart_engine` (with one of
+  four named repairs, or a plain or a safe start), `library_opened`, `open_log_folder` (the app's
+  own log folder and no other), `check_updates` (below) and `end_port_holder`. None takes a path or
+  an address. Pinned by `test_desktop_security_config.py`.
+- **The shell can end one kind of program, on a press.** `end_port_holder` takes no process id from
+  the window: it reads again who holds port 8001 and ends it only when it is this app's engine by
+  name (`doc-assistant-api.exe`) and no other window of the app is open. Any other program is
+  named and left alone.
+- **The shell asks for the latest release itself when no engine can** (ADR-044's rules): one GET to
+  one fixed address, on a press, with the app's name and version and nothing else. The window's
+  `connect-src` still lists only the engine.
 
 **Documents and stored paths (T1, T3)**
 
@@ -107,6 +117,10 @@ Each line is a control as it stands, with the test that pins it where one exists
   `test_chunk_context.py`.
 - **The selective-ingest route validates its keys.** `ingest/registry.py` rejects absolute paths,
   `..`, unknown suffixes and unknown keys by name, after normalising backslashes.
+- **A repair renames and never deletes** (ADR-062). It moves only the library's own parts, by fixed
+  names, inside the library or beside it, and refuses while another program uses the library.
+  `test_library_repair.py` compares every file by content before and after. The repair is asked for
+  in the engine's environment, by the shell; no route starts one.
 - **A chat's id names a file only if it is a plain token** (S26). The id comes from the client, and
   the export and the session log put it in a file name: `services/export.py` takes letters, digits,
   `-` and `_` (1 to 128), and writes only a plain name that resolves inside the exports folder. The
@@ -170,8 +184,12 @@ Each line is a control as it stands, with the test that pins it where one exists
 
 **Logs and the installer**
 
-- **Logs go to stderr, never to a file.** No query, answer or document text is logged (read
-  2026-09-10); absolute paths are (§7). Each control above logs a `security_*` event with its name
+- **The installed app keeps the engine's log in two files** (ADR-062, KI-90): `engine.log` and
+  `engine.previous.log`, 5 MB each at most, in the app's log folder. The engine itself writes to
+  stderr only; the shell writes the file. No query, answer or document text is logged on purpose
+  (read 2026-09-10), but an error's traceback can quote one; absolute paths are logged (§7). The
+  window that says why no engine answers shows the last 40 lines, and *Copy details* copies what
+  it shows. Nothing sends them. Each control above logs a `security_*` event with its name
   and never the content (S-11).
 - **The installer reaches outside its folder twice.** It ends `doc-assistant-api.exe`, and in
   `%TEMP%` it deletes a `_MEI*` folder only if it holds our reranker model (KI-80).

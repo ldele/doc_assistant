@@ -371,16 +371,20 @@ def test_dispatch_library_query(monkeypatch, temp_db):
     assert result.route == "library"  # the eval's route scorer reads this
 
 
-def test_failing_command_is_surfaced_not_raised(monkeypatch):
+@pytest.mark.parametrize(
+    ("message", "entry"), [("/library", "library_command"), ("/similar x", "execute_command")]
+)
+def test_failing_command_is_surfaced_not_raised(monkeypatch, message, entry):
     # A command that raises (e.g. an empty/missing DB) must yield a graceful error result,
-    # never propagate out of the generator (which would break the SSE stream).
-    def _boom(cmd, arg):
+    # never propagate out of the generator (which would break the SSE stream). `/library` has an
+    # entry of its own: broken through the other one, this passed only where no database existed.
+    def _boom(*_args):
         raise RuntimeError("no such table: documents")
 
-    monkeypatch.setattr(chat_controller.controller, "execute_command", _boom)
+    monkeypatch.setattr(chat_controller.controller, entry, _boom)
     controller = ChatController(rag=FakeRAG([], []))
-    result = _final(_results(controller, Session(), "/library"))
-    assert "/library` failed" in result.answer and "no such table" in result.answer
+    result = _final(_results(controller, Session(), message))
+    assert f"{message.split()[0]}` failed" in result.answer and "no such table" in result.answer
     assert result.sources == [] and result.record_id is None
     assert result.route == "command"
 

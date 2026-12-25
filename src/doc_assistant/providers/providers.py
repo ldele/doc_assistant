@@ -495,6 +495,21 @@ def describe(provider: str, model: str | None = None) -> Facts:
     return Facts(route, Billing("unknown"))
 
 
+def answer_route(provider: str, model: str) -> Route:
+    """Where the text of an answer goes: its model's route, or the reviewer's when only that one
+    leaves this computer.
+
+    The reviewer follows the answering model unless ``REVIEWER_PROVIDER`` pins it. A pinned cloud
+    reviewer receives a flagged answer, so a window that said *on this computer* would be wrong.
+    """
+    from doc_assistant.providers import llm
+
+    answer = describe(provider, model).route
+    if answer.reach != "this_computer":
+        return answer
+    return describe(*llm.resolve_reviewer(provider, model)).route
+
+
 # ============================================================
 # What each form says
 # ============================================================

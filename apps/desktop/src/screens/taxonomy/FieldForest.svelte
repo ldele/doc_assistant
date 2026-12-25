@@ -108,8 +108,8 @@
     align-items: center;
     gap: 0.35rem;
     flex: none;
-    border: 1px solid var(--line, var(--border));
-    border-radius: var(--radius-sm, 6px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
     padding: 0.2rem 0.45rem;
     color: var(--fg-2);
   }

@@ -15,6 +15,9 @@
   --surface: #f8f7f3;
   --surface-2: #efece5;
   --border: #e5e1d8;
+  /* The outline of a field you type or choose in: 3:1 on every ground (WCAG 2.2 SC 1.4.11), where
+     --border is 1.1 to 1.5. Pinned by src/theme-contrast.test.ts. */
+  --field-border: #857f73;
   --fg: #23201b;
   --fg-2: #6b6559;
   --accent: #4a3fa6;
@@ -31,8 +34,7 @@
   --danger-fill-fg: #ffffff;
   --accent-wordmark: #5946d6;
   --danger: #c0392b;
-  --lavender: #6f62c9;
-  --warn-fg: #8a5300;
+  --warn-fg: #805807;
   --warn-bg: #fbeecb;
   /* A highlight under text: a weak claim, the cited passage in its context (0.8.0 walk, item 6).
      Its own token because --warn-bg is a note's panel, where a faint fill is right. Pinned by
@@ -66,9 +68,6 @@
 
   --shadow-1: 0 1px 2px rgba(30, 28, 24, 0.05), 0 1px 3px rgba(30, 28, 24, 0.04);
   --shadow-2: 0 10px 30px rgba(30, 28, 24, 0.12);
-  /* A side panel's shadow (a drawer, the narrow window's sidebar): the same in both themes, as
-     it was when each panel wrote its own. */
-  --shadow-side: 0 0 24px rgb(0 0 0 / 0.18);
 
   /* The backing of a page image, a crop or a figure: white in both themes, because a scan or a
      figure with a transparent background was drawn for white paper. */
@@ -80,10 +79,12 @@
      visible in the fallback. Local @font-face lives in fonts.css (no CDN). */
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Spectral', 'Iowan Old Style', Georgia, Cambria, 'Times New Roman', serif;
+  /* What is read character by character: code, paths, ids. */
+  --font-mono: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', Menlo, Consolas, monospace;
 
   /* Layout rhythm + reading measure (V2 — SPRINT-017). A small, coherent spacing + type scale so
      the shell has one vocabulary instead of ad-hoc rem values; --measure caps prose line length on
-     reading surfaces (~68ch is the classic 45–75-char comfortable range). Theme-independent (sizes,
+     reading surfaces (80ch is 86 characters a line in the serif, measured; it was 68ch, 73, until 2026-12-23). Theme-independent (sizes,
      not colors) — declared once here, referenced from the components a look pass touches. */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -95,12 +96,17 @@
   --text-sm: 0.82rem;
   --text-title: 1.25rem;
   --text-display: 1.6rem;
-  --measure: 68ch;
+  --measure: 80ch;
+  --radius-sm: 6px;
 
   /* Concept-graph structural strokes (PR-G2a). Derived from --fg via color-mix so they track BOTH
      themes from one declaration — no per-theme restatement needed (var() is late-bound at use). */
   --graph-edge: color-mix(in srgb, var(--fg) 18%, transparent);
   --graph-node-stroke: color-mix(in srgb, var(--fg) 32%, transparent);
+
+  /* Laid over a button while it is held down. The same trick: darker in the light theme, lighter in
+     the dark one. */
+  --pressed: color-mix(in srgb, var(--fg) 14%, transparent);
 
   /* Scrollbars, same color-mix trick — one declaration, both themes. Until 2026-08-05 the app
      shipped no scrollbar styling at all, so every scrolling pane drew the raw OS bar: a bright
@@ -134,6 +140,7 @@
   --surface: #23201a;
   --surface-2: #2e2a22;
   --border: #3b362c;
+  --field-border: #857f73;
   --fg: #ece5d6;
   --fg-2: #a79e8b;
   --accent: #9a8ff0;
@@ -144,7 +151,6 @@
   --danger-fill-fg: #ffffff;
   --accent-wordmark: #a596ff;
   --danger: #f2857a;
-  --lavender: #b0a4ff;
   --warn-fg: #efc06a;
   --warn-bg: #2f2712;
   --mark-bg: #54421a;
@@ -177,6 +183,7 @@
   --surface: #f8f7f3;
   --surface-2: #efece5;
   --border: #e5e1d8;
+  --field-border: #857f73;
   --fg: #23201b;
   --fg-2: #6b6559;
   --accent: #4a3fa6;
@@ -187,8 +194,7 @@
   --danger-fill-fg: #ffffff;
   --accent-wordmark: #5946d6;
   --danger: #c0392b;
-  --lavender: #6f62c9;
-  --warn-fg: #8a5300;
+  --warn-fg: #805807;
   --warn-bg: #fbeecb;
   --mark-bg: #fbeecb;
   --warn-border: #e6c987;
@@ -224,6 +230,7 @@
     --surface: #23201a;
     --surface-2: #2e2a22;
     --border: #3b362c;
+    --field-border: #857f73;
     --fg: #ece5d6;
     --fg-2: #a79e8b;
     --accent: #9a8ff0;
@@ -234,7 +241,6 @@
     --danger-fill-fg: #ffffff;
     --accent-wordmark: #a596ff;
     --danger: #f2857a;
-    --lavender: #b0a4ff;
     --warn-fg: #efc06a;
     --warn-bg: #2f2712;
     --mark-bg: #54421a;
@@ -301,6 +307,21 @@
 
 body {
   margin: 0;
+}
+
+/* Every button answers the press itself, the moment it is down: tabs, tiles and rows are buttons
+   too, so this one rule covers them (ADR-063, the note of 2026-12-20). A tint is laid over whatever
+   fill the button has, so no component writes a pressed look of its own. `!important` because a
+   component's own `:hover` background would otherwise win while the pointer is down. */
+button:active:not(:disabled),
+a.btn:active,
+summary:active {
+  background-image: linear-gradient(var(--pressed), var(--pressed)) !important;
+}
+
+/* A fold's heading is a control too, so it gets ADR-063's 24 px target, as every button does. */
+summary {
+  min-height: 24px;
 }
 
 /* Action roles (ADR-063, GLOSSARY U-003). A button's look says what kind of thing it does, the
@@ -415,4 +436,22 @@ body {
 }
 .app-tooltip[hidden] {
   display: none;
+}
+/* It fades in where it belongs and fades out where it was (lib/shell/tooltip.ts, FADE_MS). */
+.app-tooltip {
+  --tip-fade: 100ms;
+  opacity: 0;
+}
+.app-tooltip[data-show='on'] {
+  opacity: 1;
+  transition: opacity var(--tip-fade) ease-out;
+}
+.app-tooltip[data-show='leaving'] {
+  pointer-events: none;
+  transition: opacity var(--tip-fade) ease-in;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-tooltip[data-show] {
+    transition: none;
+  }
 }

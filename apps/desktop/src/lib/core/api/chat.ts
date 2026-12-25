@@ -2,7 +2,7 @@
 // Pairs with apps/api/routers/chat.py and apps/api/models/chat.py; see
 // docs/architecture.md, section "apps/ — the domain spine".
 
-import { API_BASE, apiFetch } from './_base'
+import { API_BASE, apiFetch, errorDetail } from './_base'
 import type {
   Decision,
   RagOverrides,
@@ -40,7 +40,9 @@ export async function* streamChat(
     }),
     signal,
   })
-  if (!r.ok || !r.body) throw new Error(`chat failed: ${r.status}`)
+  // A refused turn says the engine's reason ("Your library is still opening."), not its code.
+  if (!r.ok) throw new Error(await errorDetail(r, 'chat'))
+  if (!r.body) throw new Error(`chat failed: ${r.status}`)
 
   const reader = r.body.getReader()
   const decoder = new TextDecoder()
@@ -69,6 +71,20 @@ function parseEventBlock(block: string): SSEvent | null {
   }
   if (event === 'message' && data.length === 0) return null
   return { event, data: data.join('\n') }
+}
+/** Stop the answer this chat is writing; its own stream then ends with what was kept. */
+export async function stopChat(sessionId: string): Promise<void> {
+  const r = await apiFetch(`${API_BASE}/api/chat/stop`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ session_id: sessionId }),
+  })
+  if (!r.ok) throw new Error(`stop failed: ${r.status}`)
+}
+/** A question is being written: let the engine load what its search needs. It answers at once. */
+export async function prepareSearch(): Promise<void> {
+  const r = await apiFetch(`${API_BASE}/api/chat/prepare`, { method: 'POST' })
+  if (!r.ok) throw new Error(`prepare failed: ${r.status}`)
 }
 export async function adjudicate(
   claimId: string,

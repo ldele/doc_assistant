@@ -21,12 +21,27 @@ import { loadSnapshot, saveSnapshot, windowStorage } from '../core/lastSession'
 import type { LibraryDocument } from '../core/types'
 import { pick } from '../shell/selection'
 
+// The list is held raw, behind the accessors below: as a deep `$state` every keyword read went
+// through a proxy, which made the Library's passes over 10,000 documents (search, facets, sort)
+// about three times slower (the interface review, item 7). Nothing writes into a row; a change
+// is a refetch that replaces the whole list, which is what a raw value reacts to.
+let rawList = $state.raw<LibraryDocument[]>([])
+
 export const library = $state({
-  list: [] as LibraryDocument[],
+  get list(): LibraryDocument[] {
+    return rawList
+  },
+  set list(next: LibraryDocument[]) {
+    rawList = next
+  },
   /** Has a fetch ever come back? Read by the Library to tell "empty" from "not yet known", and
    *  by every lazy load as its latch. `$state`, not a plain flag: a non-reactive latch read by a
    *  component leaves the loading line up forever (svelte-check catches exactly this). */
   loaded: false,
+
+  /** The tile the open document was opened from, and the list it is in (`libraryKey`), so going
+   *  back ends on it. `null` when it was opened from a chat, the search or a link. */
+  openedFrom: null as { id: string; list: string } | null,
 
   /** *Edit metadata* (ADR-013): the document it edits; `null` while closed. */
   editingId: null as string | null,
@@ -49,7 +64,7 @@ export async function refreshDocuments(): Promise<void> {
   try {
     library.list = await listLibraryDocuments()
     library.loaded = true
-    saveSnapshot(windowStorage(), 'documents', $state.snapshot(library.list))
+    saveSnapshot(windowStorage(), 'documents', library.list)
   } catch {
     // keep the prior list
   }

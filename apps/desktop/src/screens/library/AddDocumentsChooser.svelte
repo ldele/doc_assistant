@@ -186,10 +186,10 @@
     color: var(--fg-2);
     cursor: pointer;
     padding: 0.2rem;
-    border-radius: var(--radius-sm, 4px);
+    border-radius: var(--radius-sm);
   }
   .x:hover {
-    background: var(--bg-2);
+    background: var(--surface-2);
     color: var(--fg);
   }
 
@@ -200,7 +200,7 @@
     gap: 0.35rem;
     padding: 1.5rem 1rem;
     border: 1.5px dashed var(--border);
-    border-radius: var(--radius, 10px);
+    border-radius: 10px;
     color: var(--fg-2);
     text-align: center;
     transition: border-color 120ms ease, background 120ms ease;
@@ -247,8 +247,8 @@
     gap: 0.4rem;
     padding: 0.5rem 0.6rem;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm, 6px);
-    background: var(--bg-2);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
     color: var(--fg);
     font-size: 0.9rem;
     cursor: pointer;

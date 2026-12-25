@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 import subprocess  # nosec B404
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -16,7 +16,16 @@ from typing import Any
 import structlog
 from sqlalchemy import func, select
 
-from doc_assistant.db.models import Document, DocumentMeta, Folder, Tag
+from doc_assistant.db.models import (
+    Document,
+    DocumentMeta,
+    Folder,
+    Keyword,
+    Tag,
+    document_folders,
+    document_keywords,
+    document_tags,
+)
 from doc_assistant.db.session import session_scope
 from doc_assistant.library.models import DocumentDetails, DocumentSummary
 
@@ -42,13 +51,18 @@ def effective_metadata(
     empty string falls back to the extracted value. ADR-013 clears a blank field rather than
     storing one, so this is a belt-and-braces path, not the normal one.
     """
-    title = (
-        meta.title_override if meta and meta.title_override is not None else None
-    ) or doc.title
+    return _merged(doc.title, doc.authors, doc.year, meta)
+
+
+def _merged(
+    title: str | None, authors: str | None, year: int | None, meta: DocumentMeta | None
+) -> tuple[str | None, str | None, int | None]:
+    """`effective_metadata` over the three extracted values, for a caller that holds no row."""
+    title = (meta.title_override if meta and meta.title_override is not None else None) or title
     authors = (
         meta.authors_override if meta and meta.authors_override is not None else None
-    ) or doc.authors
-    year = (meta.year_override if meta and meta.year_override is not None else None) or doc.year
+    ) or authors
+    year = (meta.year_override if meta and meta.year_override is not None else None) or year
     return title, authors, year
 
 
@@ -57,6 +71,10 @@ def is_customized(meta: DocumentMeta | None) -> bool:
     return meta is not None and any(
         v is not None for v in (meta.title_override, meta.authors_override, meta.year_override)
     )
+
+
+#: Ids bound into one `IN`: under 999, the oldest SQLite's limit on a statement's variables.
+_IN_LIMIT = 900
 
 
 def list_documents(
@@ -77,7 +95,8 @@ def list_documents(
     ``issue`` keeps the documents one of the library summary's counts names (`library.summary`
     ``ISSUES``: ``missing_year``, ``no_text``, …), through the very predicate that count sums, so
     *Show the N* opens exactly N. An unknown issue raises ``UnknownIssueError``. Applied after the
-    query rather than as an ``IN`` clause, which at 10,000 ids would meet SQLite's variable limit.
+    query, and also inside it when the ids are few: an ``IN`` of 10,000 would meet SQLite's
+    variable limit.
     """
     wanted: set[str] | None = None
     if issue is not None:
@@ -85,30 +104,92 @@ def list_documents(
 
         wanted = issue_document_ids(issue, folder_id)
     with session_scope() as session:
-        query = select(Document).where(Document.is_archived.is_(False))
+        # Columns and link rows, not ORM objects. Each summary reads three collections: loaded
+        # lazily that was three queries per document, and even loaded in bulk, building one object
+        # per document, folder, tag and keyword (160,000 at 10,000 documents) took 2 s of the
+        # Library's list where SQLite took 0.4 s (interface review 2026-12-20).
+        query = select(
+            Document.id,
+            Document.filename,
+            Document.title,
+            Document.authors,
+            Document.year,
+            Document.format,
+            Document.extraction_health,
+            Document.chunk_count,
+            Document.page_count,
+            Document.added_at,
+            Document.source_original,
+        ).where(Document.is_archived.is_(False))
 
         if health:
             query = query.where(Document.extraction_health == health)
         if format:
             query = query.where(Document.format == format)
         if tag:
-            query = query.join(Document.tags).where(Tag.name == tag)
+            tagged = select(document_tags.c.document_id).join(
+                Tag, Tag.id == document_tags.c.tag_id
+            )
+            query = query.where(Document.id.in_(tagged.where(Tag.name == tag)))
         if folder_id:
-            query = query.join(Document.folders).where(Folder.id == folder_id)
+            filed = select(document_folders.c.document_id).join(
+                Folder, Folder.id == document_folders.c.folder_id
+            )
+            query = query.where(Document.id.in_(filed.where(Folder.id == folder_id)))
+
+        if wanted is not None and len(wanted) <= _IN_LIMIT:
+            # A short issue list goes into the query, so the links below are read for it alone.
+            query = query.where(Document.id.in_(sorted(wanted)))
 
         query = query.order_by(Document.filename)
-        docs = session.execute(query).scalars().unique().all()
+        # Plain rows through the connection: the ORM's loader, which these columns do not need,
+        # cost as long as SQLite's own fetch over 150,000 link rows.
+        conn = session.connection()
+        docs = conn.execute(query).all()
         if wanted is not None:
             docs = [d for d in docs if str(d.id) in wanted]
 
         # Batch-load user overrides once, then merge effective = override ?? auto (ADR-013).
         overrides = {m.document_id: m for m in session.execute(select(DocumentMeta)).scalars()}
+        # The links of the documents listed, grouped by document. Through the query as a
+        # subquery, not `IN` the ids, which at 10,000 would meet SQLite's variable limit. The
+        # orders are the ones the relationships gave: keywords by rank then name
+        # (`Document.keywords`), folders and tags as their link table's key reads them.
+        listed = query.with_only_columns(Document.id).order_by(None).scalar_subquery()
+        folders = _grouped(
+            conn.execute(
+                select(document_folders.c.document_id, Folder.id, Folder.name)
+                .join(Folder, Folder.id == document_folders.c.folder_id)
+                .where(document_folders.c.document_id.in_(listed))
+                .order_by(document_folders.c.document_id, document_folders.c.folder_id)
+            ).all()
+        )
+        tags = _grouped(
+            conn.execute(
+                select(document_tags.c.document_id, Tag.name)
+                .join(Tag, Tag.id == document_tags.c.tag_id)
+                .where(document_tags.c.document_id.in_(listed))
+                .order_by(document_tags.c.document_id, document_tags.c.tag_id)
+            ).all()
+        )
+        keywords = _grouped(
+            conn.execute(
+                select(document_keywords.c.document_id, Keyword.name)
+                .join(Keyword, Keyword.id == document_keywords.c.keyword_id)
+                .where(document_keywords.c.document_id.in_(listed))
+                .order_by(
+                    document_keywords.c.document_id,
+                    document_keywords.c.rank.asc().nulls_last(),
+                    Keyword.name,
+                )
+            ).all()
+        )
 
         summaries: list[DocumentSummary] = []
         for d in docs:
             m = overrides.get(d.id)
-            title, authors, year = effective_metadata(d, m)
-            customized = is_customized(m)
+            title, authors, year = _merged(d.title, d.authors, d.year, m)
+            filed_in = folders.get(d.id, [])
             summaries.append(
                 DocumentSummary(
                     id=d.id,
@@ -120,16 +201,24 @@ def list_documents(
                     page_count=d.page_count,
                     authors=authors,
                     year=year,
-                    customized=customized,
-                    folders=[f.name for f in d.folders],
-                    folder_ids=[f.id for f in d.folders],
-                    tags=[t.name for t in d.tags],
-                    keywords=[k.name for k in d.keywords],
+                    customized=is_customized(m),
+                    folders=[f[1] for f in filed_in],
+                    folder_ids=[f[0] for f in filed_in],
+                    tags=[r[0] for r in tags.get(d.id, [])],
+                    keywords=[r[0] for r in keywords.get(d.id, [])],
                     added_at=d.added_at,
                     source_path=d.source_original,
                 )
             )
         return summaries
+
+
+def _grouped(rows: Sequence[Any]) -> dict[str, list[tuple[Any, ...]]]:
+    """Rows whose first column is a document id, as id → the rest of each row, in row order."""
+    out: dict[str, list[tuple[Any, ...]]] = {}
+    for row in rows:
+        out.setdefault(row[0], []).append(tuple(row[1:]))
+    return out
 
 
 def count_documents() -> int:
@@ -541,8 +630,9 @@ def delete_document(
       still-indexed file on disk. The registry row goes too — see below.
 
     **For a referenced document the caller must have shown the real path** before passing
-    ``delete_file=True``. That is a UI contract (ADR-046 §2) and cannot be enforced here; the
-    library exposes the path on ``DocumentSummary.source_path`` so the caller has no excuse.
+    ``delete_file=True``. That is a UI contract (ADR-046 §2) and cannot be enforced here;
+    ``source_view.get_source_view`` names the file this function bins (both resolve it through
+    ``resolve_source_path``), so the caller has no excuse.
 
     **KI-52, fixed here:** the ``SourceFile`` registry row used to survive every delete, so a file
     the user deleted *through the app* came back as ``missing`` in Sources — the app misreporting

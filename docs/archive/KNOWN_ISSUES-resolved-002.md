@@ -1,8 +1,8 @@
-<!-- status: archived · updated: 2026-12-20 · class: disposable -->
+<!-- status: archived · updated: 2026-12-22 · class: disposable -->
 
 # KNOWN ISSUES — resolved (archive 002)
 
-Closed entries moved **verbatim** out of `.claude/KNOWN_ISSUES.md` on 2026-09-10, and KI-48 on 2026-09-16 (the file's own shape rule: open issues in full, closed ones as one-line index rows). Same split as archive 001. Numbering is global and never reused. KI-60 (last entry) was filed and closed on 2026-10-01; its account here is the closed one, with the measurements taken after the fix. The last eight (KI-112, 106, 105, 93, 92, 91, 65, 57) came on 2026-12-20, word for word from the public file (ADR-074 point 5).
+Closed entries moved **verbatim** out of `.claude/KNOWN_ISSUES.md` on 2026-09-10, and KI-48 on 2026-09-16 (the file's own shape rule: open issues in full, closed ones as one-line index rows). Same split as archive 001. Numbering is global and never reused. KI-60 (last entry) was filed and closed on 2026-10-01; its account here is the closed one, with the measurements taken after the fix. The last eight (KI-112, 106, 105, 93, 92, 91, 65, 57) came on 2026-12-20, word for word from the public file (ADR-074 point 5). KI-26, the last entry, came on 2026-12-21, when the live file took its open-only shape.
 
 ## KI-52 — deleting a document from the Library left its registry row behind, so the app reported a file as *missing* that the user deleted through the app — **FIXED 2026-08-28**
 
@@ -1468,3 +1468,103 @@ patch a few.
 
 **Detector:** a page segment byte-identical to the one before it is the cheap, exact signal. It found
 every case in that book with no false positives, and needs no PDF comparison at all.
+
+## KI-26 — document metadata extraction: banner titles and wrong years — LARGELY FIXED (2026-07-25)
+
+- **What it was.** Three title faults: an access banner or other page furniture above the title
+  taken as the title (`OPEN ACCESS`, `Disclaimer`, `Graphical abstract`); the author line taken as
+  the title; and no title found at all in old scans. And a worse fault, because it is silently
+  *wrong* rather than missing: the year of a *cited* paper taken as the document's own
+  (`dpr_karpukhin_2020.pdf` recorded as 2012).
+- **Where it bites:** everywhere a title is the document's identity — the Library list, the
+  Connections panel, citations, and taxonomy auto-propose, which classified documents on the string
+  "OPEN ACCESS" and still returned a confident field. A wrong year can invert a direction verdict,
+  because `superseded_trend` is derived from the median year per side (G3/G6).
+- **Six fixes, each a different failure shape, each with a guard test**
+  (`tests/unit/ingest/test_metadata_extractor.py`, +11):
+  1. **Page furniture as title** — `OPEN ACCESS`, `Disclaimer`, `Graphical abstract`,
+     `ORIGINAL ARTICLE` … are headings *above* the title in publisher front matter. Added to
+     `_SKIP_HEADINGS` (exact-match only, so "Meta-analysis of X" is untouched).
+  2. **Frontiers title recovery** — the real title is in the self-citation block, so it is *read
+     back* rather than guessed: `(YYYY) <title> _Journal_`.
+  3. **Author line as title** — the title is a **bold line**, the authors are the **heading**;
+     preferring headings picked the authors. Now **position beats markup level**. *No capitalisation
+     heuristic can do this — it flags "Attention Is All You Need"; order separates them cleanly.*
+  4. **In-text citation years** — the loose scan ran over the whole head and read a *cited* paper's
+     year (DPR → 2012). It is now bounded to the front matter (cut at abstract/introduction).
+  5. **Tier order + reach** — `published`/`copyright`/`©` now outrank `received`/`accepted`
+     (submission ≠ publication), the keyword window may cross a line break (PMC manuscripts wrap),
+     a **journal running header** (`… VOL. 51, NO. 7, JULY 2004`) is a tier, and a **filename year**
+     fills in below all of them — but never overrides a date the document states about itself.
+  6. **Dead code found in passing** — `_JOURNAL_HEADER` was anchored `^[A-Z]` while
+     `_is_skippable_heading` lowercases first, so the journal-citation skip **never fired**; the old
+     H1-over-H2 preference had been masking it. Its own test (`test_title_prefers_h1_over_h2`) is
+     what caught the regression when that preference was removed.
+- **Still open (the honest floor).** Old scans (`mdl_tutorial_grunwald_2004.pdf`, for one) have **no
+  title anywhere in their extracted markdown**; `None` is the right answer, and the year comes from
+  the filename. A title stored before the fixes keeps its old value, because the runner will not
+  overwrite a value with `None`: correct it in the Library metadata editor (ADR-013), which survives
+  re-ingest. Books, lectures and primers that never state a year have none.
+- **2026-12-02:** a stale title is now *seen*: the record's `title_is_boilerplate` warning names a
+  stored machine title the extractor would skip, with *Re-run… > Metadata* as its fix. The extractor
+  also skips PubMed Central's manuscript banners and a bare link.
+- **Retained for the next reader:** *a wrong year is worse than a missing one* — it is shown in the
+  source-evaluation strip as fact and can invert a direction verdict. The tier order encodes that:
+  every tier above the loose scan is a statement the document makes about *itself*.
+
+## KI-116 — two files in one folder with the same name and different extensions share one cached text — FIXED 2026-12-20 in `41a8765` (filed 2026-12-19 by Claude Code, from the sandbox walk of the `ec6ab1e` build)
+
+**What happens.** For a file in the library folder, `get_cache_path` (`src/doc_assistant/ingest/cache.py:65`)
+replaces the extension with `.md`, so `paper.html` and `paper.txt` both write `cache/paper.md`. The last
+one read wins. In the walk, `fresh_1252.html` was given the authors line of `fresh_1252.txt`.
+
+**What it touches.** Everything that reads the cached text: metadata at indexing (seen), and by the code
+keywords, the document page and the Library summary (not driven). The losing file reads *changed* after
+every scan, and re-reading it moves the problem to the other. **The search passages are right**: each format has its
+own fingerprint, so one file is never indexed with the other's text (four pairs of formats checked).
+
+**Not affected:** referenced files (their cache path is a digest of the whole path). The code line dates
+from 2026-06-26, so 0.8.2 has it too (by the code; not driven there).
+
+**A fix to weigh.** Changing every path would re-read every library once. Giving an extension-bearing path
+only to a file whose stem is shared keeps the others, but the path then depends on its neighbours.
+
+**The fix (2026-12-20), neither of those.** A PDF keeps `<stem>.md`; every other format keeps its
+extension in the name, `paper.html` -> `paper.html.md` (`cache._library_cache_name`). A PDF whose stem
+ends in another format's extension (`x.html.pdf`) takes its full name too, so the two shapes cannot
+meet. No PDF is re-read: every stored cache path in the public set, the demo set and a copy of the
+owner's library comes out the same. Each other file is read once more on updating. The readers that
+rebuilt the path themselves (keywords, the citation, metadata and table runners) now share
+`cache.locate_cache`, whose last step matches a whole cache name, never a bare stem; a re-read clears
+the file's own entry, not a stored path a namesake may now own. Guards: `test_no_two_file_names_share_a_cache_entry`,
+`test_a_pdf_keeps_the_cache_path_it_always_had`, `test_a_file_beside_its_namesake_stays_fresh_and_keeps_its_own_text`
+(`tests/unit/ingest/test_extraction_cache_fingerprint.py`). **Left:** the old shared entry stays on disk
+as an unused file.
+
+## KI-115 — a sentence that names people is stored as the authors, and a re-read does not correct it — FIXED 2026-12-20 in `41a8765` (filed 2026-12-19 by Claude Code, same walk)
+
+**What happens.** Two parts, both seen in the installed build on short test files:
+
+- **A sentence passes as an author list.** `_reads_as_prose` (`src/doc_assistant/ingest/metadata_extractor.py`)
+  rejects a line only when it holds three lowercase words in a row, so "Quorvane notes by Miller and Garcia:
+  the cafe at Orleans measured 37 C, and estimates failed." is stored as the authors. What is left of KI-89.
+- **A value taken from badly decoded text stays.** The encoding fix (DEVLOG 2026-12-19 (5)) re-reads the
+  file and its passages come out right, but `fill_missing_metadata` fills only blank columns, so a title or
+  authors stored by 0.8.2 as "Mller" keeps that form.
+
+**A fix to weigh.** A colon or a closing full stop after a word, as signs of a sentence (measure on the
+52 public papers first). For the second part, replacing a stored value that the old text produced and the
+new text no longer does, never one the user edited or a catalogue filled.
+
+**The fix (2026-12-20).** A line is prose when a colon is followed by a lowercase word (`Garcia: the`)
+or a stop closes a lowercase word of four letters or more (`failed.`); `et al.`, initials and a label's
+colon (`Authors: Ada`) are not marks (`metadata_extractor._has_sentence_mark`). It changed no field on
+the 52 public papers, the 32 public format files, the demo set or a copy of the owner's library. For
+the second part, a web page, Markdown, text or RTF document is read at indexing even with no blank
+column, and a stored title or authors is replaced only when it is exactly what the old read (UTF-8,
+undecodable bytes dropped) makes of the value the text gives now: "Mller" for "Müller", never a
+catalogue's "Muller" (`metadata_enrich._damaged_by_the_old_read`). The user's edits are never on that
+row (ADR-013). Guards: `test_a_line_with_a_sentence_mark_is_prose`, `test_the_walks_files_store_no_authors`
+(`tests/unit/ingest/test_metadata_extractor.py`), `test_a_value_read_from_badly_decoded_text_is_repaired_on_the_re_read`
+(`tests/integration/ingest/test_ingest_fills_metadata.py`). **Left:** a UTF-16 file's old values were
+read from unreadable text and are not a damaged form of anything; *Re-run… › Metadata* replaces them.

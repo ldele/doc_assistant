@@ -78,6 +78,9 @@ and click; it is provable on the preview harness like L1.
   **inventory grid** (tiles: format chip, filename/title, `page_count`·`chunk_count`·`added_at`, up to 3
   keyword chips) or the **list** rows per `libraryView`; emits `onOpenDocument(id)`. Both themes; no body
   overflow; `grid-template-columns: repeat(auto-fill, minmax(150px, 1fr))`.
+  *Amended 2026-12-21 (interface review item 12, `docs/wireframes/library-tile.md`):* a tile holds the
+  title (three lines), author · year and one line of keywords; the format only when it is not PDF, the
+  date added only when sorted by it. Page and passage counts are in the list and on the document page.
 - `apps/desktop/src/lib/Sidebar.svelte` — in `library` mode, replace the flat doc list with the **nav
   tree** in order: "All documents" → **Collections** (Phase A: empty-state) → **Types** (group by
   `format`) → **Added** (buckets `Today`/`This week`/`This month`/`Earlier` from `added_at`). Types/Added

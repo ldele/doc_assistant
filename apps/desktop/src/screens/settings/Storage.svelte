@@ -102,8 +102,15 @@
     <div class="set-row" data-set="contents">
       <div class="set-what"><span class="set-name">Documents</span></div>
       <div class="set-control">
-        {corpus.documents.toLocaleString()} documents · {corpus.chunks.toLocaleString()} chunks
+        {corpus.documents.toLocaleString('en-US')} documents · {corpus.chunks.toLocaleString('en-US')} chunks
       </div>
+    </div>
+    <div class="set-row" data-set="search-model">
+      <div class="set-what">
+        <span class="set-name">Search model</span>
+        <p class="set-hint">Finds the passages for a question. It runs on this computer.</p>
+      </div>
+      <div class="set-control">{settings?.embedding_model}</div>
     </div>
     <div class="set-row" data-set="disk">
       <div class="set-what"><span class="set-name">Disk space</span></div>
@@ -122,11 +129,9 @@
       </div>
       <div class="set-control">
         <span class:degraded={index.degraded}>{index.label}</span>
-        {#if index.rebuildable}
-          <button class="btn" type="button" onclick={rebuildIndex} disabled={reindexing || busy} use:tooltip={'Build the keyword index again from the indexed text; no file is read again'}>
-            {reindexing ? 'Rebuilding…' : 'Rebuild'}
-          </button>
-        {/if}
+        <button class="btn" type="button" onclick={rebuildIndex} disabled={!index.rebuildable || reindexing || busy} use:tooltip={index.rebuildable ? 'Build the keyword index again from the indexed text; no file is read again' : 'Nothing to index yet: add documents first'}>
+          {reindexing ? 'Rebuilding…' : 'Rebuild'}
+        </button>
       </div>
     </div>
   </div>

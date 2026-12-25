@@ -11,10 +11,9 @@ const u = (over: Partial<Parameters<typeof usageLabel>[0] & object> = {}) => ({
   ...over,
 })
 
-// The count is grouped with `toLocaleString`, so the separator is the *reader's*, not ours — it
-// is an apostrophe on the machine this was written on. Building the expectation the same way keeps
-// the test about the label and not about where the developer happens to live.
-const N = (1204).toLocaleString()
+// A count is grouped in English on every machine, 1,204 (interface review item 9, 2026-12-21):
+// until then it followed the reader's region, an apostrophe on the machine this was written on.
+const N = '1,204'
 
 test('a metered turn shows what it cost', () => {
   assert.equal(usageLabel(u()), `${N} tokens · $0.0031`)

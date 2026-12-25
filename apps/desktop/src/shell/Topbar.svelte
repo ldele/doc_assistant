@@ -15,6 +15,7 @@
   import appMark from '../assets/brand/app-mark.png'
   import WindowControls from './WindowControls.svelte'
   import { tooltip } from '../lib/shell/tooltip'
+  import { menuKeys } from '../lib/shell/menu'
 
   interface Props {
     canBack: boolean
@@ -39,8 +40,8 @@
     onExport,
   }: Props = $props()
 
-  // The bar's height, for what opens under it: a movable window leaves the bar usable
-  // (shell/Dialog.svelte, shape `window`).
+  // The bar's height, for what opens under it: a movable window opens below the bar, which its
+  // backdrop still covers (shell/Dialog.svelte, shape `window`).
   let height = $state(0)
   $effect(() => {
     document.documentElement.style.setProperty('--topbar-h', `${height}px`)
@@ -48,8 +49,10 @@
 </script>
 
 <!-- The top bar is the window's title bar on Windows (ADR-065): its empty space drags the window and
-     a double-click maximises or restores it ("deep": anywhere in the bar; buttons and tabs never drag). -->
+     a double-click maximises or restores it ("deep": anywhere in the bar; buttons and tabs never drag).
+     The two sides take equal room, so the tabs sit in the middle of the window until a side needs more. -->
 <div class="topbar" data-tauri-drag-region="deep" bind:offsetHeight={height}>
+  <div class="tb-side">
   <div class="tb-cluster">
     <!-- Never a drag region: the open menu's backdrop covers the window, and a press on it closes the menu. -->
     <div class="menuwrap" data-tauri-drag-region="false">
@@ -65,7 +68,7 @@
       >
       {#if shell.appMenuOpen}
         <div class="menu-backdrop" onclick={() => (shell.appMenuOpen = false)} role="presentation"></div>
-        <div class="appmenu" role="menu">
+        <div class="appmenu" role="menu" use:menuKeys={() => (shell.appMenuOpen = false)}>
           <!-- The add-documents action lives in the Library header row (2026-08-24), where it sits
                with the other document actions. This entry is what keeps it reachable from Chat —
                without it, moving the button out of the toolbar would cost that reach entirely. -->
@@ -79,24 +82,23 @@
           >
             <Icon name="plus" size={15} /> Add documents…
           </button>
+          <button
+            class="appmenuitem"
+            role="menuitem"
+            disabled={shell.mode !== 'chat' || exportDisabled}
+            onclick={() => { shell.appMenuOpen = false; onExport() }}
+            type="button"
+            use:tooltip={shell.mode !== 'chat' ? 'Open a chat to export it' : exportDisabled ? 'Nothing to export yet' : 'Save this conversation to a file'}
+          >
+            <Icon name="download" size={15} /> Export transcript
+          </button>
+          <div class="appmenusep"></div>
           <button class="appmenuitem" role="menuitem" onclick={() => { shell.appMenuOpen = false; shell.showSettings = true }} type="button" use:tooltip={'Set up providers, documents and the app'}>
             <Icon name="settings" size={15} /> Settings
           </button>
           <button class="appmenuitem" role="menuitem" onclick={() => { shell.appMenuOpen = false; shell.showShortcuts = true }} type="button" use:tooltip={'List the keys that work in the app'}>
             <Icon name="keyboard" size={15} /> Keyboard shortcuts
           </button>
-          {#if shell.mode === 'chat'}
-            <button
-              class="appmenuitem"
-              role="menuitem"
-              disabled={exportDisabled}
-              onclick={() => { shell.appMenuOpen = false; onExport() }}
-              type="button"
-              use:tooltip={exportDisabled ? 'Nothing to export yet' : 'Save this conversation to a file'}
-            >
-              <Icon name="download" size={15} /> Export transcript
-            </button>
-          {/if}
           <div class="appmenusep"></div>
           <button class="appmenuitem" role="menuitem" onclick={() => { shell.appMenuOpen = false; shell.showAbout = true }} type="button" use:tooltip={'Show the version and what the app is'}>
             <Icon name="info" size={15} /> About Provenote
@@ -135,7 +137,7 @@
       onclick={onNavBack}
       disabled={!canBack}
       aria-label="Back"
-      use:tooltip={'Go back to the screen before this one'}
+      use:tooltip={'Go back to the screen before this one (Alt+←)'}
       type="button"><Icon name="arrow-left" size={16} /></button
     >
     <button
@@ -143,9 +145,10 @@
       onclick={onNavForward}
       disabled={!canForward}
       aria-label="Forward"
-      use:tooltip={'Go forward again'}
+      use:tooltip={'Go forward again (Alt+→)'}
       type="button"><Icon name="arrow-right" size={16} /></button
     >
+  </div>
   </div>
 
   <!-- Mode tabs (Chat/Library/Graph) — moved out of the sidebar into the toolbar. Each tab has an
@@ -158,7 +161,7 @@
       aria-selected={shell.mode === 'chat'}
       aria-label="Chat"
       onclick={() => onSelectMode('chat')}
-      use:tooltip={'Ask questions of your documents'}
+      use:tooltip={'Ask questions of your documents (Ctrl/⌘ 1)'}
       type="button"><Icon name="message-square" size={15} /><span class="tb-modelabel">Chat</span></button
     >
     <button
@@ -168,7 +171,7 @@
       aria-selected={shell.mode === 'library'}
       aria-label="Library"
       onclick={() => onSelectMode('library')}
-      use:tooltip={'Browse and manage your documents'}
+      use:tooltip={'Browse and manage your documents (Ctrl/⌘ 2)'}
       type="button"><Icon name="library" size={15} /><span class="tb-modelabel">Library</span></button
     >
     <!-- Hidden for 0.6 — see core/features.ts GRAPH_TAB_ENABLED for why, and to bring it back. -->
@@ -180,14 +183,13 @@
         aria-selected={shell.mode === 'graph'}
         aria-label="Graph"
         onclick={() => onSelectMode('graph')}
-        use:tooltip={'See how the concepts in your library connect'}
+        use:tooltip={'See how the concepts in your library connect (Ctrl/⌘ 3)'}
         type="button"><Icon name="waypoints" size={15} /><span class="tb-modelabel">Graph</span></button
       >
     {/if}
   </div>
 
-  <div class="tb-spacer"></div>
-
+  <div class="tb-side end">
   <div class="tb-cluster">
     <!-- Brand = identity anchor only (small mark + wordmark), parked on the right before the window
          controls. The corpus/model status lives in the bottom status bar — ambient, not navigation. -->
@@ -199,6 +201,7 @@
     </div>
   </div>
   <WindowControls />
+  </div>
 </div>
 
 <style>
@@ -221,9 +224,15 @@
     gap: 0.12rem;
     flex: none;
   }
-  .tb-spacer {
-    flex: 1;
-    min-width: var(--space-2);
+  .tb-side {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    gap: var(--space-3);
+  }
+  .tb-side.end {
+    justify-content: flex-end;
   }
   .tb-btn {
     display: inline-flex;
@@ -265,7 +274,7 @@
   .menu-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 60; /* above a movable window, which leaves this bar usable */
+    z-index: 60; /* above the dialogs' layers (from 40) */
   }
   .appmenu {
     position: absolute;
@@ -313,7 +322,7 @@
   .tb-modes {
     display: flex;
     align-items: center;
-    gap: 0.2rem;
+    gap: var(--space-1);
     flex: none;
     border: 1px solid var(--border);
     border-radius: 9px;
@@ -329,7 +338,7 @@
     cursor: pointer;
     border: none;
     border-radius: 7px;
-    padding: 0.28rem 0.6rem;
+    padding: 0.28rem var(--space-3);
     background: none;
     color: var(--fg-2);
   }

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-20 (A8b built: As built added; the spec's two sessions done); 2026-11-20 (A8a built: As built added; A8b to build); 2026-11-20 (accepted by the user as written, open question 1 as recommended; written from the approved wireframe and A8's four-question grill) · class: living -->
+<!-- status: active · updated: 2026-12-23 (Stop: a question sent meanwhile is queued, Resend, a stopped answer shows less); 2026-12-21 (interface review item 11: the setup card shows alone, the options sit on the question box); 2026-12-21 (G4 amended: a cited sentence is plain until pointed at); 2026-12-20 (Stop: what a stopped answer keeps); 2026-11-20 (A8b built: As built added; the spec's two sessions done); 2026-11-20 (A8a built: As built added; A8b to build); 2026-11-20 (accepted by the user as written, open question 1 as recommended; written from the approved wireframe and A8's four-question grill) · class: living -->
 
 # Spec — The chat interface pass: how a chat is set up, and what a turn shows (ROADMAP 103, sessions A8a and A8b)
 
@@ -47,7 +47,7 @@ exchanges. Each turn shows its cited claims, what it looked up, and what it carr
 | G1 | The build | Two sessions, one PR each: **A8a** how a chat is set up, **A8b** what a turn shows | — |
 | G2 | `/mode <name>` in an open chat | Changes nothing, and answers by opening *Continue in a new chat* prefilled with that mode. `/mode` alone lists the modes and names the chat's own. An open chat never changes mode | a person needs one chat to change mode for a reason carry-over cannot serve |
 | G3 | How much a new chat carries | The whole old chat, one tickbox (*Carry this chat's exchanges*). A5's fitting keeps what the window allows, newest first, and *What the answer carried* says how many made it. **The drawing's "last 4" is replaced** | carrying a long chat makes answers measurably worse on the eval's conversation family |
-| G4 | What the claim colours mean | Lilac: the sentence cites a passage (click opens it). Amber: it cites one that ranked low for the question, worded that way. Uncited sentences stay plain. **The drawing's amber key ("the reviewer did not find it in its source") is replaced**: the app runs no such check | the reviewer, or a later check, does verify a claim against its passage; then a third state can say so |
+| G4 | What the claim colours mean | **Amended 2026-12-21 by the user** (interface review item 8): a cited sentence reads plain, and turns lilac under the pointer, on keyboard focus and while its passage is open, because in a well-cited answer a lilac ground on nearly every sentence singled nothing out. What each colour means is unchanged. As first decided: Lilac: the sentence cites a passage (click opens it). Amber: it cites one that ranked low for the question, worded that way. Uncited sentences stay plain. **The drawing's amber key ("the reviewer did not find it in its source") is replaced**: the app runs no such check | the reviewer, or a later check, does verify a claim against its passage; then a third state can say so |
 
 Fixed without a question (stated during the grill, not objected to):
 
@@ -134,8 +134,9 @@ Fixed without a question (stated during the grill, not objected to):
 
 - The answer's sentences are matched to its stored claims by text, in order. A claim that is not
   found in the rendered text is not highlighted, and nothing is guessed.
-- `ok` with a citation: lilac, clickable, and opens its first cited passage in the source panel,
-  where that passage is marked. The open one is dark lilac. `weak`: amber, also clickable, with a
+- `ok` with a citation: plain until pointed at (G4 as amended 2026-12-21), then lilac, the whole
+  sentence at once; clickable, and opens its first cited passage in the source panel, where that
+  passage is marked. The open one is dark lilac. `weak`: amber, also clickable, with a
   tooltip "Cites a passage that ranked low for this question". `unsupported`: plain. The flagged
   list under the answer stays as it is.
 - Evidence-only turns (row 40) and records answers have no claims, and show none.
@@ -169,8 +170,10 @@ Fixed without a question (stated during the grill, not objected to):
 - No locked setting, prompt or retrieval knob changes. Carrying exchanges uses A5's history
   fitting and nothing else.
 - Claim colours say only what the marker measures (G4).
-- 0 documents: the start screen still shows (folders list empty, *All documents · 0*), and the
-  first question gets today's empty-library answer.
+- 0 documents: the setup card says to add documents, the question box stays open, and the first
+  question gets today's empty-library answer. *Amended 2026-12-21 (interface review item 11, the
+  user's choice): the start screen used to show under the card; the card now shows alone until
+  setup is done, so the window has one next step.*
 - Frontend: strict checks as `apps/desktop/CLAUDE.md` sets (ADR-063, GLOSSARY U-001). Every new
   control is named in `GLOSSARY.md` before use.
 - `structlog` only; `encoding="utf-8"` on file I/O; `uv run --no-sync mypy src`.
@@ -243,12 +246,15 @@ carried. Routes: `GET /api/conversations/scope` (the union for *Search in*),
 `ConversationSummaryPayload.mode_name` and `folders`; `ConversationDetailPayload.setup`. ADR-025
 has its addendum; `feature-conversation-resume.md` and `chat-modes.md` say what A8a superseded.
 
-**Window.** `screens/chat/StartScreen.svelte` (mode chips, *Search in*, the samples, *Make this my
-default*), `FolderTicks.svelte` (*All documents* set apart, the tick rules, the union line),
+**Window.** `screens/chat/StartScreen.svelte` (the heading and the samples),
+`StartOptions.svelte` (mode chips, *Search in*, *Make this my default*, on one line on the question
+box until the first question, outside the composer's `<footer>`; item 11,
+`docs/wireframes/start-screen.md`), `FolderTicks.svelte` (*All documents* set apart, the tick rules, the union line),
 `ModeChoice.svelte` (*Answer as*), `NewChatDefaults.svelte`, `ContinueInANewChat.svelte`,
 `ChatLine.svelte` (the line, *Continue in a new chat…*, continued-from, the folded carried
 exchanges). State in `lib/chat/setup.svelte.ts`, rules in `lib/chat/setup.ts` (tested). The
-composer is the text box and *Send* (and *Test override* while an override is set). The rail's
+composer is the text box and *Send* (and, while a trial setting is on, a line above it; *Amended
+2026-12-23* in `feature-ab-compare-sandbox.md`). The rail's
 sort menu gains *Group* and *Only chats that cited*, kept in `lib/shell/prefs`; rows' date lines
 carry their labels. The ticks and the chosen chip follow night mode through `accent-color` and the
 accent's tint (T-015's styling half).
@@ -285,7 +291,9 @@ assistant's. Corpus-agnostic, so the drawing's "receptor density" became a metho
 - **A7's `PATCH /api/conversations/{id}` with `mode_id`** is a 409 on a chat with turns (G2); on an
   empty chat it still sets the mode.
 - **The start screen shows under the first-run steps** when they are left (it was replaced by them),
-  so the 0-document start screen the hard constraints ask for is there.
+  so the 0-document start screen the hard constraints ask for is there. *Superseded 2026-12-21
+  (interface review item 11): the setup card shows alone while steps are left, with the defaults'
+  notice and a `/mode` reply under it; the hard constraint was amended to match.*
 - **Group by folder** groups by the folders a chat searches (its setup), not by what it cited (its
   labels, which the row's date line shows); a whole-library chat sits under "Whole library".
 - **Working out a pre-A8 chat's setup** skips a rule-answered turn (it records no scope) and a
@@ -349,3 +357,43 @@ fold. The words are `lib/chat/turnDetails.ts` (tested).
 unchanged. Driven over the scratch data home with a seeded chat (claims with decisions, a review, a
 records lookup, fitting counts) and a mocked live turn: `[s1]`, `[s7]`, `[s8]`, `[s10]`, both
 themes, the amber tooltip, a claim opening its passage, a records row opening its document.
+
+## Stop (2026-12-20)
+
+**Decision, the user's, 2026-12-20: a stopped answer is kept, marked stopped.** The words written by
+then and their sources are recorded (`answer_records.stopped`), and every place that shows the answer
+says it was stopped: the chat, a reopened chat, exports and the read surface. A follow-up remembers the
+words. Its claims are not segmented or checked and no reviewer is called. Not chosen: keeping it on
+screen only, and recording the question without its partial answer.
+
+- **Before the first word there is no answer**, so nothing is recorded or remembered. The question stays
+  on screen until the chat is left.
+- **The tokens of a stopped answer are recorded as unknown, not zero.** A call cut short never reports
+  them; the card says so, and that a provider may still bill the part it wrote.
+- **The model is cut off at once**, before its first word or between two: `answer/stopping.py` reads its
+  stream as an async task and cancels it, which closes the connection. The exception is a compatible
+  server (ADR-060), whose stream is read by a blocking client: it is closed at its next word.
+- **A rewrite or a search under way ends first.** The window does not wait for it: the turn ends on
+  screen at the press, and a question sent meanwhile starts when the engine is done.
+- **Once the last word is in, Stop is not offered.** What is left is the check of the claims.
+- **The question box is never locked.** Enter during an answer queues the question (*Amended
+  2026-12-23* below); until then it kept the draft and did not send it.
+- *Send* and *Stop* share one place, so a second press within 400 ms is ignored.
+
+**Amended 2026-12-23, the user's, after trying it.** A draft that was kept and never sent read as a fault.
+
+- **A question sent during an answer is queued** (`lib/chat/queue.ts`). It shows above the question box
+  with *Edit* and *Remove*, and goes by itself, in order, when the answer ends or is stopped. It does not
+  move the page or the keyboard. After a failed question the queue waits for *Send now* or another
+  question, because the next would most likely fail too. A new chat empties it.
+- ***Resend* and *Edit question*** stand under the last question once its answer has ended. A question that
+  left nothing behind (failed, or stopped before its first word) is replaced; a recorded answer stays
+  above the new one, because the chat's memory and its record hold it. Going back to an earlier question,
+  and dropping what follows, is not built: the engine cannot take a turn back.
+- **A stopped answer shows its words, its scope and its note only.** Its sources, their evaluation and *How this
+  answer was made* describe a whole answer; an [n] in its words still opens its passage. The note says when a
+  paid provider may still bill. The record and exports are unchanged.
+
+**Gate.** `lib/chat/queue.test.ts`, `tests/unit/answer/test_stopping.py`, `tests/integration/services/test_stopped_turn.py`,
+`test_api_chat_sse.py` (the route), `lib/chat/turn.test.ts`. The text of an answer is the same with and
+without the stop signal (one prompt, temperature 0, a local model).

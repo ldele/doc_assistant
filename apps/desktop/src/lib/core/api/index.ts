@@ -3,7 +3,7 @@
 // the import line then names the domain, and a route change is a one-file diff against
 // apps/api/routers/<domain>.py.
 
-export { streamChat, adjudicate, figureUrl } from './chat'
+export { streamChat, stopChat, prepareSearch, adjudicate, figureUrl } from './chat'
 export type { SSEvent } from './chat'
 export { getHealth, isOpening } from './health'
 export { listConversations, getConversation, updateConversationMeta, exportConversation, bulkUpdateConversations, exportAllConversations, previewScope, getChatSetup, continueInNewChat, resumeChat } from './conversations'
@@ -12,6 +12,7 @@ export { deleteDocument, getChunkContext, getDocumentFigures, getDocumentReferen
 export type { DeleteResult } from './library'
 export { getDocConnections } from './connections'
 export { getCollectionSummary, listIssueDocuments } from './summary'
+export { getDocumentAbstract } from './abstract'
 export { getDocumentTextCheck } from './textChecks'
 export { getExtractionRecord } from './extractionRecord'
 export { getDocumentSpacing, getIgnoreList, keepRunSpaced, removeIgnoreEntries, removeRunEntry, restoreIgnoreList, setKeepAllSpaced, setRunSpacing } from './spacing'

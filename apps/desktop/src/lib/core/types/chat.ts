@@ -48,6 +48,23 @@ export interface UsageView {
    *  Provenote does not know its price." `null` on Claude (priced) and on a local model. */
   billing: string | null
 }
+// The `step` event: what a turn is doing now. Mirrors apps/api/models/chat.py::StepPayload. The
+// words the reader sees are `lib/chat/steps.ts`'s; `name` and `status` are the engine's plain text.
+export interface FoundDocument {
+  document_id: string | null
+  filename: string
+  passages: number
+}
+export interface TurnStep {
+  name: string
+  status: string
+  phase: 'reading' | 'searching' | 'found' | 'checking' | null
+  /** searching: the documents in the chat's folders; null = the whole library. */
+  scope_documents: number | null
+  /** found: how many passages, and the documents they come from, best ranked first. */
+  passages: number | null
+  documents: FoundDocument[]
+}
 export interface TurnResult {
   answer: string
   mode: 'ai' | 'human'
@@ -81,6 +98,8 @@ export interface TurnResult {
   context?: TurnContext | null
   chat_mode?: string | null
   prompt_version?: string | null
+  // The reader stopped the answer: the part written by then, or '' before the first word.
+  stopped?: boolean
 }
 // A8b — one claim of an answer. `marker`: `ok` cites a well-ranked passage, `weak` cites one that
 // ranked low (or has no score), `unsupported` cites nothing. Mirrors TurnClaimPayload.

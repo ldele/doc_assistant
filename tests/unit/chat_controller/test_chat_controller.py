@@ -20,9 +20,11 @@ from doc_assistant import chat_controller, config
 from doc_assistant.chat_controller import (
     ChatController,
     Failure,
+    FoundDocument,
     RagOverrides,
     Result,
     Session,
+    Step,
     Token,
     TurnResult,
     _build_retrieved_chunks,
@@ -115,6 +117,7 @@ class FakeRAG:
         counter: object = None,
         llm: object = None,
         prompt: object = None,
+        stop: object = None,
     ) -> Iterator[str]:
         yield from self._tokens
 
@@ -401,6 +404,73 @@ def test_dispatch_rag_path_taken(monkeypatch, temp_db):
     assert result.sources[0].filename == "a.pdf"  # read by the eval's controller adapter
 
 
+def _phases(events: list[object]) -> list[str | None]:
+    return [e.phase for e in events if isinstance(e, Step)]
+
+
+def test_a_turn_names_each_step_as_it_starts(monkeypatch, temp_db):
+    """Search, then what it found, then the answer, then the checks: the reader's line while
+    they wait. The last step is sent before the checking runs, not after it."""
+    monkeypatch.setattr(chat_controller.controller, "answer_record_question", lambda t: None)
+    controller = ChatController(rag=FakeRAG(_three_clean_sources(), ["One. ", "Two [1]."]))
+    checked: list[str] = []
+    real = controller._capture_provenance_and_review
+
+    def capture(pin: object) -> object:
+        checked.append("ran")
+        return real(pin)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(controller, "_capture_provenance_and_review", capture)
+    events: list[object] = []
+    for event in controller.handle_message(Session(), "what is a neuron?"):
+        events.append(event)
+        if isinstance(event, Step) and event.phase == "checking":
+            assert checked == []
+    assert checked == ["ran"]
+    kinds = [e.phase if isinstance(e, Step) else type(e).__name__ for e in events]
+    assert kinds == ["searching", "found", "Token", "Token", "checking", "Result"]
+
+
+def test_a_follow_up_says_it_is_read_before_the_search(monkeypatch, temp_db):
+    monkeypatch.setattr(chat_controller.controller, "answer_record_question", lambda t: None)
+    controller = ChatController(rag=FakeRAG(_three_clean_sources(), ["One [1]."]))
+    session = Session()
+    _results(controller, session, "what is a neuron?")
+    assert _phases(_results(controller, session, "and a synapse?")) == [
+        "reading",
+        "searching",
+        "found",
+        "checking",
+    ]
+
+
+def test_found_documents_are_named_once_in_rank_order(monkeypatch, temp_db):
+    monkeypatch.setattr(chat_controller.controller, "answer_record_question", lambda t: None)
+    scored = [
+        (_doc("x", document_id="d2", chunk_index=0, filename="b.pdf"), 0.9),
+        (_doc("x", document_id="d1", chunk_index=0, filename="a.pdf"), 0.8),
+        (_doc("x", document_id="d2", chunk_index=1, filename="b.pdf"), 0.7),
+        (_doc("x", chunk_index=0, filename="old.pdf"), 0.6),
+    ]
+    events = _results(ChatController(rag=FakeRAG(scored, ["One [1]."])), Session(), "what is x?")
+    found = next(e for e in events if isinstance(e, Step) and e.phase == "found")
+    assert found.passages == 4
+    assert found.documents == [
+        FoundDocument("d2", "b.pdf", 2),
+        FoundDocument("d1", "a.pdf", 1),
+        FoundDocument(None, "old.pdf", 1),
+    ]
+
+
+def test_a_turn_with_nothing_found_checks_no_claims(monkeypatch, temp_db):
+    """0 documents: no answer is written, so there is nothing to check."""
+    monkeypatch.setattr(chat_controller.controller, "answer_record_question", lambda t: None)
+    events = _results(ChatController(rag=FakeRAG([], ["never"])), Session(), "what is x?")
+    assert _phases(events) == ["searching", "found"]
+    found = next(e for e in events if isinstance(e, Step) and e.phase == "found")
+    assert (found.passages, found.documents) == (0, [])
+
+
 class _UnreachableRAG(FakeRAG):
     """The answer engine refuses the connection, as Ollama does when it is not running."""
 
@@ -411,6 +481,7 @@ class _UnreachableRAG(FakeRAG):
         counter: object = None,
         llm: object = None,
         prompt: object = None,
+        stop: object = None,
     ) -> Iterator[str]:
         raise httpx.ConnectError("[WinError 10061] No connection could be made")
         yield ""  # unreachable: makes this a generator, like the real stream
@@ -1170,6 +1241,7 @@ class _SwitchMidStreamRAG(FakeRAG):
         counter: object = None,
         llm: object = None,
         prompt: object = None,
+        stop: object = None,
     ) -> Iterator[str]:
         yield "Neurons "
         # A concurrent POST /api/settings lands while tokens are still streaming.
@@ -1220,6 +1292,7 @@ class _NoSourcesRAG(FakeRAG):
         counter: object = None,
         llm: object = None,
         prompt: object = None,
+        stop: object = None,
     ) -> Iterator[str]:
         raise AssertionError("a zero-source turn reached the model")
 

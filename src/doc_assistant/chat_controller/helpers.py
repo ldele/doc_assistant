@@ -6,6 +6,7 @@ which is what makes the turn parity test
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -15,6 +16,7 @@ from langchain_core.documents import Document
 from doc_assistant import app_settings
 from doc_assistant.answer.pipeline import format_citation
 from doc_assistant.answer.retrieval_scope import scope_dict, scope_label, scope_summary
+from doc_assistant.chat_controller.events import FoundDocument
 from doc_assistant.chat_controller.session import RagOverrides, _TurnKnobs
 from doc_assistant.chat_controller.views import (
     ClaimView,
@@ -506,6 +508,19 @@ def _format_provenance_card(
     )
 
 
+def _format_stopped_card(prov: AnswerProvenance, *, is_local: bool) -> str:
+    """The provenance card of a stopped answer: what was not done, and what the record holds."""
+    billed = "" if is_local else " The provider may still bill the part it wrote."
+    return (
+        f"\n\n---\n"
+        f"**Provenance:** `{prov.id[:8]}` · {(prov.latency_ms or 0.0) / 1000.0:.1f}s · stopped  \n"
+        f"You stopped this answer before its end. Its claims were not checked, and its tokens "
+        f"were not counted.{billed}  \n"
+        f"**Model** `{prov.model_name or '?'}` · **Embedding** `{prov.embedding_model or '?'}`"
+        f"{_mode_suffix(prov)}"
+    )
+
+
 def _chunk_key(meta: dict[str, Any]) -> str | None:
     """Epistemics-format join key (ADR-2 / E1.1): ``{document_id}:{chunk_index}`` for a flat
     /baseline chunk, ``{document_id}:p{parent_index}`` for a PC parent (which carries
@@ -546,13 +561,80 @@ def _build_retrieved_chunks(
                 page=meta.get("page"),
                 section=meta.get("section"),
                 reranker_score=float(score),
-                chunk_excerpt=doc.page_content[:300],
+                chunk_excerpt=passage_excerpt(doc.page_content, STORED_EXCERPT_CHARS),
                 # Wider grounding for the reviewer (not persisted/displayed).
                 full_text=doc.page_content[:reviewer_evidence_chars],
                 chunk_key=_chunk_key(meta),
             )
         )
     return chunks
+
+
+#: How much of a passage the answer keeps with it (saved with the chat, exported) and how much the
+#: source panel shows. Both are cut at a sentence's end by ``passage_excerpt``.
+STORED_EXCERPT_CHARS = 400
+SHOWN_EXCERPT_CHARS = 800
+
+# A sentence ends at . ! ? or an ellipsis, with any closing quote or bracket, before a space.
+_SENTENCE_END = re.compile(r"[.!?\u2026][\"'\u201d\u2019)\]]*(?=\s)")
+_PARAGRAPH_END = re.compile(r"\n[ \t]*\n")
+# Words a full stop follows without ending the sentence, in the papers this app reads.
+_NOT_AN_END = frozenset(
+    {"al", "e.g", "i.e", "cf", "vs", "fig", "figs", "eq", "eqs", "ref", "refs", "sec", "tab", "no"}
+)
+
+
+def _ends_a_sentence(text: str, end: int) -> bool:
+    """Whether the stop that finishes at ``end`` closes a sentence: a capital or a new line
+    follows, and the word before it is not an abbreviation."""
+    stripped = text[end:].lstrip(" \t")
+    if not stripped or stripped[0] == "\n":
+        return True
+    if not stripped[0].isupper() and stripped[0] not in '"\u201c([':
+        return False
+    words = re.findall(r"[\w.]+", text[:end].rstrip(".!?\u2026\"'\u201d\u2019)]"))
+    return not (words and words[-1].lower() in _NOT_AN_END)
+
+
+def passage_excerpt(text: str, limit: int) -> str:
+    """The start of a passage, at most ``limit`` characters, ending where a sentence or a paragraph
+    ends.
+
+    When none ends in the second half of that span, it ends at the last whole word, followed by an
+    ellipsis, so it never stops in the middle of a word. A passage that fits is returned whole.
+    """
+    text = text.strip()
+    if len(text) <= limit:
+        return text
+    head = text[: limit + 1]
+    ends = [
+        m.end()
+        for m in _SENTENCE_END.finditer(head)
+        if m.end() <= limit and _ends_a_sentence(text, m.end())
+    ]
+    ends += [m.start() for m in _PARAGRAPH_END.finditer(head) if m.start() <= limit]
+    best = max(ends, default=0)
+    if best >= limit // 2:
+        return text[:best].rstrip()
+    cut = text[:limit]
+    space = max(cut.rfind(" "), cut.rfind("\n"))
+    if space >= limit // 2:
+        cut = cut[:space]
+    return cut.rstrip() + "\u2026"
+
+
+def _found_documents(scored: list[tuple[Document, float]]) -> list[FoundDocument]:
+    """The documents the passages come from, each once, in the order of its best passage."""
+    found: dict[str, FoundDocument] = {}
+    for doc, _score in scored:
+        document_id = doc.metadata.get("document_id") or None
+        filename = doc.metadata.get("filename") or "unknown"
+        seen = found.setdefault(
+            str(document_id or filename),
+            FoundDocument(str(document_id) if document_id else None, filename, 0),
+        )
+        seen.passages += 1
+    return list(found.values())
 
 
 def _build_source_views(
@@ -562,7 +644,7 @@ def _build_source_views(
     views: list[SourceView] = []
     for i, (doc, score) in enumerate(scored):
         meta = doc.metadata
-        preview = doc.page_content[:800] + ("..." if len(doc.page_content) > 800 else "")
+        preview = passage_excerpt(doc.page_content, SHOWN_EXCERPT_CHARS)
         figure_id = meta.get("figure_id") or None
         figure_path = fig_paths.get(figure_id) if figure_id else None
         views.append(
@@ -679,7 +761,7 @@ def _export_sources(
                 reranker_score=float(score),
                 is_figure=is_figure,
                 image_path=fig_paths.get(fig_id) if is_figure else None,
-                excerpt=doc.page_content[:300],
+                excerpt=passage_excerpt(doc.page_content, STORED_EXCERPT_CHARS),
             )
         )
     return sources
@@ -697,8 +779,8 @@ class _ProvenanceInputs:
     model_name: str | None
     embedding_model: str
     top_k: int
-    token_input: int
-    token_output: int
+    token_input: int | None
+    token_output: int | None
     latency_ms: float
     session_id: str
     scope_view: ScopeView | None
@@ -719,6 +801,8 @@ class _ProvenanceInputs:
     template_hash: str = ""
     chat_mode: str | None = None
     chat_mode_evaluated: bool | None = None
+    # The person stopped the answer: it is recorded, and nothing checks it.
+    stopped: bool = False
 
 
 @dataclass(frozen=True)

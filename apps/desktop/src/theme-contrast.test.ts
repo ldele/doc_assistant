@@ -1,4 +1,4 @@
-// The highlight token against each theme's page and text, read from app.css itself, so a change
+// The highlight token and the secondary text against each theme's grounds, read from app.css itself, so a change
 // of value is judged by its ratio and not by eye (0.8.0 walk, item 6: a weak claim and the cited
 // passage were near invisible in the dark theme, --warn-bg at 1.2:1 off the page).
 
@@ -35,12 +35,62 @@ for (const t of THEMES) {
   })
 }
 
+// The quiet text of a list: a keyword tag (--fg-2 on --surface-2) and a group's name in a side list
+// (--fg-2 on the rail's --surface or the page). ADR-063 asks 4.5:1; the lavender they replaced
+// read 3.9:1 and 4.1:1 in the light theme (interface review item 8, 2026-12-21).
+for (const t of THEMES) {
+  test(`${t.name}: secondary text reads at 4.5:1 on every ground it sits on`, () => {
+    const v = tokens(t.selector)
+    for (const ground of ['--bg', '--surface', '--surface-2']) {
+      assert.ok(v['--fg-2'] && v[ground], `the block defines --fg-2 and ${ground}`)
+      const r = contrastRatio(v['--fg-2'], v[ground])
+      assert.ok(r >= 4.5, `--fg-2 on ${ground} is ${r.toFixed(2)}:1, below 4.5:1`)
+    }
+  })
+}
+
+// A field's outline is what shows it is one (WCAG 2.2 SC 1.4.11): 3:1 on each ground it sits on.
+for (const t of THEMES) {
+  test(`${t.name}: a field stands apart from the page`, () => {
+    const v = tokens(t.selector)
+    for (const ground of ['--bg', '--surface', '--surface-2']) {
+      assert.ok(contrastRatio(v['--field-border'], v[ground]) >= 3, `--field-border on ${ground} below 3:1`)
+    }
+  })
+}
+
 // On a dark page the eye reads a fill by its lightness alone; on white a pale amber carries its
 // hue, so the off-the-page bar is asked of the dark themes only.
 for (const t of THEMES.filter((x) => x.dark)) {
   test(`${t.name}: a highlight stands off the page`, () => {
     const v = tokens(t.selector)
     assert.ok(contrastRatio(v['--mark-bg'], v['--bg']) >= 1.8, `--mark-bg on --bg below 1.8:1`)
+  })
+}
+/** The OKLCH hue of a colour, in degrees. */
+function hue(hex: string): number {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  const x = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
+  const y = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360
+}
+
+// A warning is amber (hue 75 to 90), never the orange beside it, and reads on every ground.
+for (const t of THEMES) {
+  test(`${t.name}: warning text is amber and reads at 4.5:1`, () => {
+    const v = tokens(t.selector)
+    const h = hue(v['--warn-fg'])
+    assert.ok(h >= 75 && h <= 90, `--warn-fg has hue ${h.toFixed(0)}`)
+    for (const ground of ['--bg', '--surface', '--surface-2', '--warn-bg']) {
+      assert.ok(v[ground], `the block defines ${ground}`)
+      const r = contrastRatio(v['--warn-fg'], v[ground])
+      assert.ok(r >= 4.5, `--warn-fg on ${ground} is ${r.toFixed(2)}:1, below 4.5:1`)
+    }
   })
 }
 

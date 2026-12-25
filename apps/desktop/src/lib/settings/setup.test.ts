@@ -9,15 +9,18 @@ import {
   addressChangeNote,
   answeringWith,
   clockTime,
-  engineDown,
   recheckDue,
   keyPrecedenceNote,
   keyRefusal,
+  listsModel,
   modelForProvider,
+  modelOptions,
   ollamaPending,
   outstandingSteps,
   providerGroups,
   providerStatusLabel,
+  rowAction,
+  rowFact,
   setupSummary,
   stepTone,
   suggestOllamaModel,
@@ -195,20 +198,60 @@ test('the card says what stands in the way, in the backend\'s words, when it can
   assert.equal(notSet.line, 'No model chosen yet.')
 })
 
-test('providers sit in the list of where their text goes, and an empty list is not drawn', () => {
+test('providers sit in the list of where their text goes', () => {
   const claude = provider({ id: 'anthropic', name: 'Claude', group: 'cloud' })
   assert.deepEqual(
     providerGroups([claude, provider()]).map((g) => [g.label, g.providers.map((p) => p.name)]),
     [
       ['On this computer', ['Ollama']],
       ['Cloud, with your own key', ['Claude']],
+      // Always there: a server of your own is added in it.
+      ['Your own server', []],
     ],
+  )
+  // The one answering now has the card above the list, and a list left empty is not drawn.
+  assert.deepEqual(
+    providerGroups([claude, provider()], 'ollama').map((g) => g.label),
+    ['Cloud, with your own key', 'Your own server'],
   )
   // An Ollama on another machine is not on this computer, whatever its name suggests.
   assert.deepEqual(
     providerGroups([provider({ group: 'server' })]).map((g) => g.label),
     ['Your own server'],
   )
+})
+
+test('a row offers the next thing the provider needs, and *Use* only when it can answer', () => {
+  const cloud = { id: 'openai', name: 'OpenAI', takes_key: true }
+  const says = (over: Partial<ProviderReadiness>, model = 'm') => {
+    const { does, label } = rowAction(provider({ ...cloud, ...over }), model)
+    return [does, label]
+  }
+  assert.deepEqual(says({ configured: false, ready: false }), ['open', 'Add key'])
+  assert.deepEqual(says({ key_status: 'refused', ready: false }), ['open', 'Replace key'])
+  assert.deepEqual(says({ takes_key: false, reachable: false, ready: false }), ['open', 'Set up'])
+  assert.deepEqual(says({}, ' '), ['open', 'Choose model'])
+  assert.deepEqual(says({}), ['use', 'Use'])
+})
+
+test("a row's fact is who bills, with the host for a server of your own", () => {
+  assert.equal(rowFact(provider({ billing: 'Not billed' })), 'Not billed')
+  assert.equal(
+    rowFact(provider({ kind: 'server', address: 'http://10.0.0.4:8000/v1', billing: 'Billing not known' })),
+    '10.0.0.4:8000 · Billing not known',
+  )
+})
+
+test('the model box is a list only while its model is one the server named', () => {
+  assert.equal(listsModel('a', ['a', 'b']), true)
+  assert.equal(listsModel('typed-by-hand', ['a', 'b']), false)
+  assert.equal(listsModel('a', []), false)
+})
+
+test('with no list to show, the model in use stands alone; it is never added to a real list', () => {
+  assert.deepEqual(modelOptions('llama3.1:8b', []), ['llama3.1:8b'])
+  assert.deepEqual(modelOptions('gone', ['a', 'b']), ['a', 'b'])
+  assert.deepEqual(modelOptions('', []), [])
 })
 
 test('keyPrecedenceNote warns only when .env shadows the key saved in the app', () => {
@@ -300,15 +343,6 @@ test('a fetch time reads as the clock, and nothing when there is none', () => {
   assert.match(clockTime('2026-11-02T13:02:00+00:00'), /^\d\d:\d\d$/)
   assert.equal(clockTime(null), '')
   assert.equal(clockTime('not a date'), '')
-})
-
-test('engineDown names the engine in use once its probe failed (walk item 12)', () => {
-  assert.equal(engineDown(null), null)
-  assert.equal(engineDown(state()), null)
-  const down = state({ steps: [step({ done: false, offline: true, status: 'Engine offline' })] })
-  assert.equal(engineDown(down), 'Ollama is not answering')
-  // A step nobody has done yet is not an engine that stopped answering.
-  assert.equal(engineDown(state({ steps: [step({ done: false, offline: false, status: 'Not set' })] })), null)
 })
 
 test('recheckDue holds focus probes to one per gap', () => {

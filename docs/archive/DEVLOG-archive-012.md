@@ -1,8 +1,243 @@
-<!-- status: archived · updated: 2026-12-21 · class: append-only -->
+<!-- status: archived · updated: 2026-12-08 · class: append-only -->
 
-# DEVLOG — archive 012 (2026-12-04 (7) → 2026-12-19)
+# DEVLOG — archive 012 (2026-12-04 (7) → 2026-12-20 (7))
 
 Rotated DEVLOG entries — moved here from `docs/DEVLOG.md` once it held more than 20, **verbatim** per cpc ADR-023 rule 13b and cpc ADR-053. Newest entry on top. Append-only; never edited.
+
+## 2026-12-20 (7) — The search model loads while the question is typed
+
+**What changed:** when the question box goes from empty to not empty, the window sends
+`POST /api/chat/prepare` (`useSearchReady`), and `ChatController.prepare_search` starts loading the
+reranker on a thread. The route answers at once. The pipeline loads it under a lock, so a question sent
+before the load ends waits for that load instead of starting a second one. It is asked once a question
+and the engine decides: nothing is loaded for an empty library, or when it is in memory. That also covers
+the load after an indexing, which builds a new pipeline. A load that fails is logged, and the question
+tries again and reports it.
+
+**Why:** the reranker was left out of launch to save 4.4 s, so the first question paid for it (interface
+review, 2026-12-20). In fresh engines on the processor, from sent to found: 8.96 s before, 5.82 s when
+typing took 6 s (median of 8 each), no gain when it took 1 s. Launch is unchanged and the passages and
+scores are identical. In the window, one load for the first question and none for the second.
+
+**Rejected:** loading after launch, in the background: every launch would pay 506 MB and some seconds of
+processor for a session that may only read the library. Loading when the box is focused: the app
+focuses it itself, as on *New chat*, with no question in view.
+
+**Opens:** the rest of the wait is scoring, slowed by padding (`docs/performance.md`, per turn). Smaller
+batches gain about a fifth with the same order, and change the recorded scores in the seventh decimal.
+
+## 2026-12-20 (6) — An answer can be stopped, and the question box stays open
+
+**What changed:** *Send* becomes *Stop* while an answer is written. `POST /api/chat/stop` sets the turn's
+`StopSignal`; `stream_answer(stop=…)` then reads the model's stream as an async task
+(`answer/stopping.py`) and the stop cancels it, which closes the connection. Without a signal (the eval
+harness, the scripts) the stream is read as before. The words written by then are recorded with their
+sources, `answer_records.stopped` set, tokens unknown, claims and reviewer skipped; the chat, a reopened
+chat, exports and the read surface say *stopped*. Before the first word nothing is recorded. In the
+window, `lib/chat/turn.ts` holds a turn's rules, the box is never disabled, and `App.svelte` keeps the
+running turn so that the next question waits for a stopped one to end in the engine.
+
+**Why:** from Enter to the end of the check the box was locked, 16.1 s for a 260-word answer at the
+scripted pace (interface review, 2026-12-20), and an answer going the wrong way could not be stopped.
+What a stopped answer keeps is the user's decision, in `docs/specs/chat-interface-pass.md` § Stop.
+With a scripted engine the turn ends on screen 2 to 4 ms after the press, with no further word, and a key
+typed during an answer takes 1.0 ms at most. With `llama3.1:8b` on the 28 public papers, the model server logged the
+call cancelled 57 ms after a stop at word 50, and 0.8 s after one before the first word. The same prompt
+gives the same text with and without a signal. Checked at 1400 px light and 375 px dark.
+
+**Rejected:** a flag read between two words, which leaves a local model working through its passages until
+its first word. Closing the stream on the window's side only: the engine ran on, and billed. Queueing a
+question sent during an answer: it may no longer be the right one once the answer is read.
+
+**Opens:** a compatible server (ADR-060) stops at its next word, not before its first one. A rewrite or a
+search under way ends before the engine takes the next question.
+
+## 2026-12-20 (5) — A turn says what it is doing
+
+**What changed:** `Step` carries a `phase` (`reading`, `searching`, `found`, `checking`), the number of
+documents in the chat's folders, and, for `found`, the documents the passages come from, sent once the
+passages that do not fit the model's window are gone, so the list matches the sources. `reading` is now
+sent before a follow-up's rewrite, not after it. `checking` is new: it goes out after the last word,
+before the claims are checked and the reviewer may run. The wire model is `StepPayload`; the words are
+`lib/chat/steps.ts`'s, and `TurnProgress.svelte` shows them under the question with the documents found,
+until the first word and again after the last one. The composer's turning ring moved to `shared.css`.
+
+**Why:** the engine sent "Found N relevant passages" and the window ignored it, so the longest wait in
+the app showed a blinking cursor (interface review, 2026-12-20). Nothing arrives sooner. One run on the
+28 public papers with a local model (`llama3.1:8b`, not yet loaded): the first word came at 36.0 s and
+the documents found at 6.6 s. With a scripted engine the line changed within 10 ms of each step being
+sent. Checked at 1400 and 375 px, light and dark, plus a failed turn, a records answer, nothing found and
+a step without a phase, at 640 px.
+
+**Rejected:** showing the engine's own `status` text, which puts the reader's words in the backend and
+cannot name the documents as the Library does. A progress bar: no step knows how long it will take.
+
+## 2026-12-20 (4) — The Library and the chats keep the reader's place
+
+**What changed:** `lib/shell/places.ts` remembers, for the session, how far each list was scrolled: one
+Library folder in one layout and order, or one chat. `use:keepPlace` puts a list back there, and waits
+for content that arrives late (the Summary). On the way back from a document, `Library.svelte` moves the
+focus to the tile it was opened from and marks it for 1.6 s; the focus stays put when the reader pressed
+the top bar or the folder list. A past chat opens at its latest question, or at the very top when it has
+one. The live chat still follows a streaming answer, and no longer scrolls a past chat that is on screen
+meanwhile. The start screen is read from its top: the old autoscroll opened it part-way down in a small
+window.
+
+**Why:** a tab change takes the whole screen down, so every list came back at its top, with the focus on
+nothing (interface review, 2026-12-20). Checked in the built app with a script, over the demo library
+(28 public papers) and 2,000 made-up documents, at 1400, 640 and 375 px, light and dark: each list came
+back to the pixel (571 px in the grid, 131 px in a chat; both were 0 before).
+
+**Rejected:** keeping all three screens mounted and hiding two, which keeps every place for free but
+leaves their effects and, on a large library, thousands of tiles alive. Saving places across launches: a
+fresh start begins at the top, as with the open Chunks block.
+
+**Opens:** a document's own page still opens at its top. ROADMAP 105 can take it.
+
+## 2026-12-20 (3) — Every press answers at once (ADR-063, note of the day)
+
+**What changed:** one rule in `app.css` tints every button while it is held (`--pressed`), so tabs, tiles
+and rows have it too; a sixth check in `ui-rules.test.ts` keeps components from drawing their own. A past
+chat's row is marked on the press. A line appears when the chat takes over 150 ms, and a failure is
+shown with *Try again*; it used to reach only the developer console. When two chats are pressed in a
+row, the last one wins: the slower answer used to (`lib/chat/opener.ts`). Dialogs close at once.
+
+**Why:** four of five controls looked the same held as hovered, a slow chat showed nothing until it was
+loaded, and closing Settings took 164 ms. Now all the controls tried differ while held (9 kinds, both
+themes), the row is marked within 7 ms with 300 ms added to the request, and Settings is gone in 1 to
+4 ms.
+
+**Rejected:** a pressed look per role (`.btn-primary:active` and so on): most rows and tiles are plain
+buttons with no role, and each would need its own rule.
+
+**Opens:** nothing.
+
+## 2026-12-20 (2) — Eight closed issues move to the archive (ADR-074 point 5)
+
+**What changed:** KI-57, 65, 91, 92, 93, 105, 106 and 112 leave `docs/KNOWN_ISSUES.md` for
+`docs/archive/KNOWN_ISSUES-resolved-002.md`, word for word. Each leaves a row in the index with the trap,
+the fix that must stay and the test that guards it.
+
+**Why:** the public file should show what is still open. All eight fixes are committed.
+
+**Rejected:** moving KI-99 with them: its fix shipped, but an error at start still blanks the window.
+
+**Opens:** KI-65 and KI-106 each keep one unfinished point, named in their rows.
+
+## 2026-12-20 — The known issues are public (ADR-074)
+
+**What changed:** `docs/KNOWN_ISSUES.md` is tracked again, at the same path, rewritten for a reader who
+has only the repository. A private library's size, document names and subjects, local paths and one
+network address are out; the original text of each changed section is kept locally. Entries that still
+said "uncommitted" name their commit and release. `tests/unit/repo/test_known_issues.py` fails when a
+tracked file names a `KI-nn` with no entry, or when the file holds a personal path.
+
+**Why:** 372 tracked files name a known issue, and 61 of the 111 issues they name had no full account in
+a clone. Closed issues were already public, and each one risked carrying a private detail when it moved
+to the archive.
+
+**Rejected:** keeping it local; moving the issues to GitHub (the code says `KI-nn`, and a session reads
+the file offline); a generated short list beside a private full file.
+
+**Opens:** eight closed entries still in full move to archive 002 in a separate change. The test cannot
+recognise a document name in a sentence, so a new entry is read before its commit. Older specs and
+baselines still name the file's old place in `.claude/`.
+
+## 2026-12-19 (5) — A text file is read in the encoding it was saved in
+
+**What changed:** the HTML, Markdown, plain-text and RTF readers decode through
+`extractors._decode_text`: byte order mark, then valid UTF-8, then the declared encoding, then
+UTF-8 without stray bytes when most of it is valid, then Windows-1252. No new dependency.
+
+**Why:** all four read UTF-8 and dropped every byte that was not. A Windows-1252 page lost its
+accents, dashes and curly quotes with no warning, even when it declared its encoding; a UTF-16
+file came out as garbage. The cleaning plan named it on 2026-12-05 and it was never measured,
+because the 32 public files are all UTF-8.
+
+**Measured:** the 32 files and the fixtures read the same, byte for byte. Eleven made-up files (UTF-8 with and
+without a byte order mark, UTF-16, Windows-1252, Shift JIS) read right, where ten did not. The PDF, EPUB, DOCX and ODT fingerprints are unchanged.
+HTML, Markdown, text and RTF documents are read again at the next indexing, which repairs the ones
+already stored.
+
+**Rejected:** a detection library (statistical guesses on short files, and a dependency).
+
+**Opens:** a guessed encoding is not shown to the user; a warning in the extraction record would.
+
+## 2026-12-19 (4) — The backend's modules live in packages (ADR-067)
+
+**What changed:** 44 modules left the top of `src/doc_assistant/` for a package: the new `answer/`,
+`integrity/`, `providers/`, `services/` and `checks/`, and the existing `ingest/`, `library/` and
+`read_surface/`. The top keeps `config`, `logging_config`, `app_settings` and `chroma_read`. No old
+path is kept alive. The tests follow in `tests/<tier>/<package>/`, with `api/` for the HTTP layer
+and `repo/` for checks on the repository. Two guards hold it: `test_package_layout.py` and
+`test_patch_targets.py`.
+
+**Why:** a new module had no obvious place, and the next ingestion work adds several. The owner
+accepted the ADR's eight choices today.
+
+**Proved as a move only:** with docstrings and import paths set aside, the syntax tree of 520 Python
+files is the same before and after, except the planned fingerprint fix and folder depths in tests.
+All ten extraction fingerprints are unchanged, so no library re-reads a document. The packaged engine,
+frozen from this tree, starts and indexes a PDF; the installer was not built.
+
+**What went wrong on the way:** the rewrite also rewrote the fingerprint's fixed name, which would
+have re-read every PDF, and it wrapped a string in a JSON fixture. The digest comparison and the
+suite caught them. The fingerprint test now pins the name in a form no rename can touch.
+
+**Rejected:** shims at the old paths, and exports from the new packages (ADR-067, choices 3 and 4).
+
+**Opens:** the document on the extraction passes, and splitting the large `ingest/` modules (the
+0.9.0 plan).
+
+## 2026-12-19 (3) — A document's own statements fill its metadata, and check it
+
+**What changed:** `src/doc_assistant/self_statements.py` reads what a document prints about itself
+outside its title block: the DOI at the foot of the first page or on half the pages, the
+version-of-record date, and the year and names in its citation or running line.
+`metadata_extractor` uses them when the title block gives nothing or is overruled. Extraction record
+version 8 keeps them, and three warnings (`year_disagrees`, `authors_disagree`, `doi_disagrees`)
+name a stored value that differs, on the document page and in the Library summary. A value the user
+typed is not checked, and nothing is changed by a warning.
+
+**Measured** (52 public papers, one fresh index each side, same truth and scorer): first author
+50 → 51, year 44 → 48, DOI 13 → 20, none wrong; titles and the other warnings unchanged. The three
+warnings: no false alarm; every planted wrong value named on the papers that state the field (18, 11
+and 9 of 52). On a larger private library every changed field was right and nothing else moved.
+
+**Why a warning as well as a better reader:** indexing fills blanks and never replaces a value, so a
+wrong value stored by an older version stays until *Re-run… > Metadata*.
+
+**Rejected:** the year inside the DOI and a copyright line alone as evidence against a year (false
+alarms: a DOI registered a year before the paper, arXiv version years, a template's line); a file-name check (the
+52 files are named from the truth, so it cannot be scored); correcting a value by itself (the plan:
+no source here outranks another).
+
+**Found on the way:** the first version crashed on a text with no page markers (HTML, DOCX), which
+neither PDF set could show; the unit tests did. The scorer could match no hyphenated family name.
+
+**Opens:** 32 of the 52 have no DOI; the lookup by title needs its own ADR (the plan, the owner's).
+
+## 2026-12-19 (2) — The engine answers first, and opens the library behind it
+
+**What changed:** the port opens on `apps/api/start.py`, a small app that serves health, provider
+setup, updates and the library check. One thread then loads the search stack, migrates the database
+and opens the index, after which every request goes to `apps.api.main`. Health is a 503 that says
+`starting` with its stage, or `repair` with the reason. A library that cannot be opened no longer
+ends the engine. `guards.py` holds the host guard, CORS and launch token for both apps, and
+`compatible_chat.py` keeps LangChain out of the provider setup's imports. The window shows the
+stage and fills each page in when the library is open.
+
+**Why:** choosing a model needs a settings file; searching needs torch and the vector store. Served
+together, the quick part waited for the slow one (ADR-062, choice 8; ROADMAP 100).
+
+**Measured:** first answer 2.1–4.7 s instead of 21–35 s, provider setup 4.7–7.5 s; the library opens
+no sooner (`docs/performance.md`). Development engine, not the installed build.
+
+**Rejected:** a 200 while opening (the release harness, the container check and the latency script
+read a 200 as *ready to answer*); a second process (two ports and two tokens for one window).
+
+**Opens:** the rest of ADR-062 (the shell's own screen and log, fault kinds, safe start, Repair),
+and a run of the installed build.
 
 ## 2026-12-19 — Settings is a window, not a side drawer
 

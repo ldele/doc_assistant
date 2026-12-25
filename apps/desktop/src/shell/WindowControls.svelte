@@ -102,6 +102,7 @@
     background: none;
     color: var(--fg);
     cursor: default;
+    --pressed: transparent; /* these draw the platform's own press, below (ADR-065) */
   }
   .wc-btn svg {
     fill: none;

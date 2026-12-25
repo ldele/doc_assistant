@@ -146,8 +146,10 @@
       {#if selected.size > 0}
         <button class="btn btn-quiet" onclick={clearSelection} disabled={busy} use:tooltip={'Untick every file'}>Select none</button>
       {/if}
-      <button class="btn btn-primary ingest" onclick={ingestSelected} disabled={busy || selected.size === 0} use:tooltip={selected.size === 0 ? 'Tick files first' : 'Index the ticked files now, excluded ones included'}>
-        {busy ? 'Indexing…' : `Ingest selected (${selected.size})`}
+      <!-- An ordinary action: the page's one primary is Re-index above, and both index (interface
+           review item 9: two filled buttons and two verbs for one act). -->
+      <button class="btn ingest" type="button" onclick={ingestSelected} disabled={busy || selected.size === 0} use:tooltip={selected.size === 0 ? 'Tick files first' : 'Index the ticked files now, excluded ones included'}>
+        {busy ? 'Indexing…' : `Index selected (${selected.size.toLocaleString('en-US')})`}
       </button>
     </div>
 

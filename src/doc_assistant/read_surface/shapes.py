@@ -255,6 +255,9 @@ class Turn:
     folder: str | None = None
     #: What the turn was limited to; ``None`` for the whole library (added in A7b, same version).
     scope: TurnScope | None = None
+    #: The person stopped this answer before its end, so it is a part of one and its claims were
+    #: not checked (added with *Stop*, same version).
+    stopped: bool = False
 
 
 @dataclass(frozen=True)

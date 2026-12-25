@@ -89,7 +89,7 @@ def test_compare_endpoint() -> None:
     body = client.post("/api/compare", json={"text": "q", "overrides": None}).json()
     assert len(body["sources_a"]) == len(body["sources_b"]) == 2
     assert all(r["status"] == "in_both" for r in body["rows"])
-    assert "doesn't change retrieval" in body["note"]
+    assert "not which passages are found" in body["note"]
 
     # --- guard: no module-global was mutated (ADR-010 isolation) ---
     assert top_k_default == config.TOP_K

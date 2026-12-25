@@ -1,21 +1,24 @@
 <script lang="ts">
   // The document page (feature-library-browser.md L1 + the 2026-08-09 user feedback).
   //
-  // Five blocks in a fixed order — Metadata → Connections → Chunks → Figures → References —
+  // Blocks in a fixed order — About → What indexing found → Connections → Chunks → Figures →
+  // References —
   // each with a heading and an anchor the page's index jumps to. The organisation was already
   // liked; what was missing was that it read as one undifferentiated scroll.
   //
   // This file keeps the block order and its anchors, and the split that puts the source pane
   // beside the page. Its parts, each in its own file: `PageIndex` (the index, *Source*,
-  // *Re-run…*), `DocumentHeader` (title and metadata: the Metadata block), the letter-spacing
-  // block, the text-check block (`TextCheck`, A2b), `Connections`, `Chunks` (which owns its
+  // *Re-run…*), `FirstPage` and `DocumentHeader` (what the document is: the About block), the
+  // letter-spacing block, `NotDoneYet` (work waiting, in one line), `TextCheck` (A2b), `WhatIndexingFound`, `Connections`, `Chunks` (which owns its
   // fetch: collapsed means not fetched),
   // `Figures`, `References`, and `SourceViewer`.
-  import type { LibraryDocument } from '../../lib/core/types'
+  import type { DocumentAbstract, LibraryDocument, TextCheckState } from '../../lib/core/types'
   import Chunks from './Chunks.svelte'
   import Connections from './Connections.svelte'
   import DocumentHeader from './DocumentHeader.svelte'
+  import FirstPage from './FirstPage.svelte'
   import Figures from './Figures.svelte'
+  import NotDoneYet from './NotDoneYet.svelte'
   import PageIndex from './PageIndex.svelte'
   import References from './References.svelte'
   import LetterSpacing from './LetterSpacing.svelte'
@@ -23,7 +26,8 @@
   import WhatIndexingFound from './WhatIndexingFound.svelte'
   import { shell } from '../../lib/shell/shell.svelte'
   import SourceViewer from './SourceViewer.svelte'
-  import { clampSplit } from '../../lib/library/sourceviewer'
+  import { clampSplit, type SourceMode } from '../../lib/library/sourceviewer'
+  import type { RecordView } from '../../lib/library/extractionRecord'
   import { libPrefs, setSourceSplit } from '../../lib/library/prefs.svelte'
 
   let {
@@ -48,6 +52,22 @@
   // opened without asking for its place in the original. `SourceViewer` treats null as "page 1,
   // claiming nothing", which is the honest reading (ADR-050 D2).
   let viewerPage = $state<number | null>(null)
+
+  // --- the top of the page (docs/wireframes/document-page.md) --------------------------------
+  //
+  // The parts read their own data; what one needs from another passes through here.
+  let abstractState = $state<DocumentAbstract['state'] | 'loading' | 'failed'>('loading')
+  let source = $state<SourceMode>('loading')
+  let pageBeside = $state(false)
+  let check = $state<TextCheckState | null>(null)
+  let record = $state<RecordView | null>(null)
+  let scrollerWidth = $state(0)
+  // Room for a page beside a readable column of text; under it, *Source* opens the page. With the
+  // source pane open the page is already on screen.
+  // The scroller's own width: 900 for the two columns, and the page's 1rem on each side.
+  const PAGE_BESIDE_MIN = 934
+  const room = $derived(scrollerWidth >= PAGE_BESIDE_MIN && !viewerOpen && abstractState !== 'loading')
+  const large = $derived(abstractState !== 'found')
 
   // --- the splitter ------------------------------------------------------------------------
   //
@@ -116,9 +136,9 @@
   })
 
   // The index and the block order are the same list — a block cannot be added to one and
-  // forgotten in the other. Each id is an anchor below (`doc-metadata` is on DocumentHeader).
+  // forgotten in the other. Each id is an anchor below (`doc-about` is on DocumentHeader).
   const BLOCKS = [
-    { id: 'doc-metadata', label: 'Metadata' },
+    { id: 'doc-about', label: 'About' },
     { id: 'doc-found', label: 'What indexing found' },
     { id: 'doc-connections', label: 'Connections' },
     { id: 'doc-chunks', label: 'Chunks' },
@@ -134,13 +154,26 @@
     <PageIndex blocks={BLOCKS} {docId} {doc} bind:viewerOpen bind:viewerPage />
 
     <div class="split" bind:this={splitEl}>
-    <div class="scroller">
-    <DocumentHeader {doc} />
+    <div class="scroller edge-scroll" class:split-open={viewerOpen} bind:clientWidth={scrollerWidth}>
+    <FirstPage
+      {docId}
+      {room}
+      {large}
+      onOpen={() => {
+        viewerOpen = true
+        viewerPage = null
+      }}
+      bind:mode={source}
+      bind:shown={pageBeside}
+    />
+    <DocumentHeader {docId} {doc} {source} {pageBeside} bind:abstractState />
     <!-- A2b: paragraphs of this document written to an AI rather than a reader. Renders nothing
-         for a document checked with nothing found, which is nearly every document. -->
+         for a document with nothing found, which is nearly every document. -->
+    <div class="beside" class:under={!large}>
     <TextCheck
       {docId}
       listed={doc}
+      bind:check
       onShowPage={(page) => {
         viewerOpen = true
         viewerPage = page
@@ -149,16 +182,18 @@
 
     <!-- 0.9.0: the document's extraction record (docs/wireframes/extraction-record.md S2/S3). -->
     <div class="block" id="doc-found">
-      <WhatIndexingFound {docId} listed={doc} />
+      <NotDoneYet {docId} listed={doc} {check} {record} />
+      <WhatIndexingFound {docId} listed={doc} bind:record />
+    </div>
     </div>
 
     <!-- E4 (ADR-027 D1): what this document is *near* + who cites it. What it cites is the
          References block at the foot. Advisory; degrades to one quiet line on failure. -->
-    <div class="block" id="doc-connections">
+    <div class="block beside" id="doc-connections">
       <Connections {docId} {onOpenDocument} />
     </div>
 
-    <div class="block" id="doc-chunks">
+    <div class="block under" id="doc-chunks">
       <Chunks {docId} {doc} bind:viewerOpen bind:viewerPage />
     </div>
 
@@ -244,7 +279,12 @@
     flex: 1;
     overflow-y: auto;
     min-height: 0;
-    padding: 0.8rem 0;
+    padding-block: 0.8rem;
+  }
+  /* The source pane is on the right then, so only the left side is free. */
+  .scroller.split-open {
+    margin-right: 0;
+    padding-right: 0;
   }
   /* A 3px rule with a 9px grab area: thin enough to read as a divider, wide enough to catch a
      pointer. The cursor is the affordance — nothing else advertises it, and nothing needs to. */
@@ -285,6 +325,13 @@
       flex-direction: column;
       overflow-y: auto;
     }
+  }
+  /* Beside the first page while it lasts, as a column of its own; `under` starts below it. */
+  .beside {
+    display: flow-root;
+  }
+  .under {
+    clear: right;
   }
   .hint {
     color: var(--fg-2);

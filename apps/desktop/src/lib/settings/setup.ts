@@ -122,7 +122,8 @@ export function answeringWith(state: SetupState, probing: boolean): AnsweringWit
 }
 
 // Providers are listed by where the text goes, nearest first. A provider joins a list by its
-// `group` from the backend, and a list with nobody in it is not drawn.
+// `group` from the backend. The one answering now is left out: it has the card above the list. A
+// list with nobody in it is not drawn, except *Your own server*, where one is added.
 const PROVIDER_GROUPS: readonly { id: ProviderReadiness['group']; label: string }[] = [
   { id: 'local', label: 'On this computer' },
   { id: 'cloud', label: 'Cloud, with your own key' },
@@ -131,10 +132,43 @@ const PROVIDER_GROUPS: readonly { id: ProviderReadiness['group']; label: string 
 
 export function providerGroups(
   providers: ProviderReadiness[],
+  active: string | null = null,
 ): { id: string; label: string; providers: ProviderReadiness[] }[] {
-  return PROVIDER_GROUPS.map((g) => ({ ...g, providers: providers.filter((p) => p.group === g.id) })).filter(
-    (g) => g.providers.length > 0,
-  )
+  return PROVIDER_GROUPS.map((g) => ({
+    ...g,
+    providers: providers.filter((p) => p.group === g.id && p.id !== active),
+  })).filter((g) => g.providers.length > 0 || g.id === 'server')
+}
+
+/** What a row's button does next: use the provider when it can answer with the model in its box, and
+ *  otherwise open its settings at what is missing. */
+export function rowAction(
+  p: ProviderReadiness,
+  model: string,
+): { does: 'use' | 'open'; label: string; hover: string } {
+  if (p.key_status === 'refused') return { does: 'open', label: 'Replace key', hover: 'Paste another key' }
+  if (p.takes_key && !p.configured) return { does: 'open', label: 'Add key', hover: 'Paste your key for this provider' }
+  if (!p.ready) return { does: 'open', label: 'Set up', hover: 'See what it needs before it can answer' }
+  if (!model.trim()) return { does: 'open', label: 'Choose model', hover: 'Choose which of its models answers' }
+  return { does: 'use', label: 'Use', hover: `Answer your questions with ${p.name}, ${model.trim()}` }
+}
+
+/** The fact beside a provider's name: who bills, and for a server of your own, where it is. */
+export function rowFact(p: ProviderReadiness): string {
+  if (p.kind !== 'server') return p.billing
+  return `${p.address.replace(/^https?:\/\//, '').replace(/\/.*$/, '')} · ${p.billing}`
+}
+
+/** What the list of models offers: the ones the server named, and the one in use while there is no
+ *  list to show (Ollama is not running, or has not been asked yet). */
+export function modelOptions(model: string, listed: string[]): string[] {
+  return listed.length > 0 || !model.trim() ? listed : [model.trim()]
+}
+
+/** Whether the model box can be a plain list: the server named its models and the one in the box is
+ *  among them. A name it does not list stays typed. */
+export function listsModel(model: string, listed: string[]): boolean {
+  return listed.includes(model.trim())
 }
 
 /** What a refused key reads as, next to the key field: what happened, then the server's reason
@@ -184,17 +218,6 @@ export function providerStatusLabel(p: ProviderReadiness, probing = false): stri
   if (p.reachable === false) return p.reach === 'this_computer' ? 'Not running' : 'Not reached'
   if (!p.configured) return 'Needs a key'
   return 'Not ready'
-}
-
-/** The status bar's warning when the engine in use stopped answering, or `null` while it answers
- *  or nobody has asked it. Read from the last probe's verdict (the provider step's `offline`), so
- *  it is as live as that probe: at launch, when the window comes back to the front, and on the
- *  bar's *Check now* (0.8.0 walk, item 12). */
-export function engineDown(state: SetupState | null): string | null {
-  const step = state?.steps.find((s) => s.id === 'provider')
-  if (!state || !step || !step.offline) return null
-  const name = state.active_name || state.active_provider
-  return `${name} is not answering`
 }
 
 /** The shortest wait between two probes started by the window coming to the front. A switch of

@@ -31,6 +31,38 @@
   color: var(--fg-2);
 }
 
+/* A group's name in a side list (Pinned, Recent, Folders, Types, Added): plain text that heads its
+   rows, so it does not read as a button. Until 2026-12-21 a lavender tab, 4.1:1 in the light
+   theme and drawn the same in two components (interface review item 8). */
+.section-header {
+  margin: var(--space-3) 0.55rem var(--space-1);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--fg-2);
+}
+
+/* Work under way: a small turning ring in the colour of the text beside it. */
+.spinner {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
 /* The parts of a chat's setup dialogs (A8a: New chat defaults, Continue in a new chat). */
 .setup-sub {
   margin: 0 0 var(--space-2);
@@ -103,6 +135,7 @@
   gap: 0.5rem;
   max-width: 100%;
   font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .set-input {
@@ -111,7 +144,7 @@
   font: inherit;
   font-size: 0.85rem;
   padding: 0.45rem 0.55rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: 8px;
   background: var(--bg);
   color: var(--fg);
@@ -121,7 +154,7 @@
 }
 /* A path, an address: anything read character by character. */
 .set-path {
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.76rem;
   overflow-wrap: anywhere;
 }
@@ -145,13 +178,14 @@
   background: var(--warn-bg);
   color: var(--warn-fg);
 }
-/* On or off: a checkbox drawn as a switch, so it keeps a checkbox's keys and its label. */
+/* On or off: a checkbox drawn as a switch, so it keeps a checkbox's keys and its label. 24 px
+   high, the smallest target ADR-063 allows. */
 .set-switch {
   appearance: none;
   flex: none;
   position: relative;
-  width: 2.1rem;
-  height: 1.2rem;
+  width: 2.5rem;
+  height: 24px;
   margin: 0;
   border: 1px solid var(--fg-2);
   border-radius: 999px;
@@ -162,9 +196,9 @@
   content: '';
   position: absolute;
   top: 50%;
-  left: 0.18rem;
-  width: 0.75rem;
-  height: 0.75rem;
+  left: 0.2rem;
+  width: 0.95rem;
+  height: 0.95rem;
   border-radius: 50%;
   background: var(--fg-2);
   transform: translateY(-50%);
@@ -175,7 +209,7 @@
 }
 .set-switch:checked::after {
   left: auto;
-  right: 0.18rem;
+  right: 0.2rem;
   background: var(--accent-fill-fg);
 }
 .set-switch:focus-visible {
@@ -232,4 +266,46 @@
 .set-pill.down {
   color: var(--danger);
   border-color: var(--danger);
+}
+
+/* A scrolling area that reaches the window's edges, so the wheel works beside its column too. Its
+   content stays in the column: the sides it takes back from <main> (`--page-side`, App.svelte) it
+   gives again as padding. `--edge-pad` is a gutter of its own, when it needs one. */
+.edge-scroll {
+  margin-inline: calc(-1 * var(--page-side, 0px));
+  padding-inline: calc(var(--page-side, 0px) + var(--edge-pad, 0px));
+}
+
+/* The status bar's states (shell/StatusBar.svelte, shell/ModelMenu.svelte): a dot, then a few quiet
+   words. A state nobody has checked is an empty circle, so it is not told by its colour alone. */
+.status-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fg-2);
+}
+.status-dot.ok {
+  background: var(--ok-fg);
+}
+.status-dot.wait {
+  background: var(--warn-fg);
+}
+.status-dot.off,
+.status-dot.down {
+  background: var(--danger);
+}
+.status-dot.unknown {
+  background: none;
+  border: 1.5px solid var(--fg-2);
+}
+.status-meta {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-meta);
+  color: var(--fg-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }

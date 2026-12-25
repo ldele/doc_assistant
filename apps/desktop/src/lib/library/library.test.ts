@@ -9,7 +9,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  tileFormat,
   blockPreview,
+  metaLine,
   collectionLabel,
   docsFor,
   sameCollection,
@@ -497,4 +499,17 @@ test('two issue collections are the same only in the same scope', () => {
   assert.equal(sameCollection({ ...lib, ids: [] }, { ...lib, ids: ['x'] }), true)
   assert.equal(sameCollection({ ...lib, ids: [] }, { ...inFolder, ids: [] }), false)
   assert.equal(sameCollection({ kind: 'folder', value: 'f1' }, { kind: 'folder', value: 'f1' }), true)
+})
+
+test('metaLine puts one spaced dot between the parts it has, and none around a missing one', () => {
+  assert.equal(metaLine(['pdf', '2017', '15 pages']), 'pdf · 2017 · 15 pages')
+  assert.equal(metaLine(['pdf', null, '15 pages', undefined, false, '']), 'pdf · 15 pages')
+  assert.equal(metaLine(['pdf']), 'pdf')
+  assert.equal(metaLine([]), '')
+})
+
+test('a tile names the file type only when it is not PDF (interface review item 12)', () => {
+  assert.equal(tileFormat({ format: 'pdf' }), '')
+  assert.equal(tileFormat({ format: 'PDF' }), '')
+  assert.equal(tileFormat({ format: 'epub' }), 'epub')
 })

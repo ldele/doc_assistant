@@ -9,6 +9,12 @@ pre-build option 4 on the assumption that users want more knobs; validate with r
 (`docs/decisions/ADR-010-rag-sandbox-nonpersistent-overrides.md`, Confidence line). This is that
 validate-first slice.
 
+**Amended 2026-12-23, the user's.** The button beside *Send* read as random, and the way back was in
+Settings only. While a trial setting is on, a line above the question box names it, with *Compare with
+defaults* and *Back to defaults* (`TrialSettings.svelte`). The two columns are one list: the passages
+only one side found come first, the shared ones are folded (`lib/chat/compare.ts`). What is compared is
+unchanged.
+
 **Requirement.** U1 lets a user override query-time RAG knobs for the session, but gives no way to *see*
 what the override did. **A/B compare** runs the **same query** under the **locked defaults** (A, the
 control) and under the **current session `RagOverrides`** (B, the test), and shows the two **retrieved

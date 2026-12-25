@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from apps.api.main import create_app
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import create_engine, event, func, select
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
@@ -163,6 +163,65 @@ def test_a_document_can_live_in_two_folders(env: Path) -> None:
     summary = next(d for d in list_documents() if d.id == doc_id)
     assert sorted(summary.folders) == ["Demo corpus", "Papers"]
     assert sorted(summary.folder_ids) == sorted([a, b])
+
+
+def test_the_list_keeps_each_collections_order_in_a_fixed_number_of_queries(env: Path) -> None:
+    """The list reads columns and link rows, not objects (interface review 2026-12-20, item 7).
+
+    Its collections come in the orders the relationships gave: keywords by rank, unranked ones
+    after them by name; folders and tags by their link table's key. And the statement count does
+    not grow with the documents, which is what made 10,000 of them take 7 s.
+    """
+    from doc_assistant.db.models import (
+        DocumentMeta,
+        Keyword,
+        Tag,
+        document_keywords,
+        document_tags,
+    )
+    from doc_assistant.library import add_documents_to_folder, list_documents
+
+    folders = [_make_folder(name) for name in ("Zeta", "Alpha", "Mid")]
+    ids = [_seed_doc(f"doc{i}.pdf") for i in range(30)]
+    _seed_doc("gone.pdf", archived=True)
+    for f in folders:
+        add_documents_to_folder(f, ids[:2])
+    with session_scope() as session:
+        tags = [Tag(name=n) for n in ("beta", "alpha")]
+        kws = [Keyword(name=n) for n in ("zebra", "apple", "mango", "kiwi")]
+        session.add_all([*tags, *kws])
+        session.flush()
+        for tag in tags:
+            session.execute(document_tags.insert().values(document_id=ids[0], tag_id=tag.id))
+        for kw, rank in zip(kws, (2, None, 1, None), strict=True):
+            session.execute(
+                document_keywords.insert().values(document_id=ids[0], keyword_id=kw.id, rank=rank)
+            )
+        session.add(DocumentMeta(document_id=ids[1], title_override="Mine"))
+        tag_order = [t.name for t in sorted(tags, key=lambda t: t.id)]
+
+    statements: list[str] = []
+
+    def count(_conn: object, _cursor: object, statement: str, *_rest: object) -> None:
+        statements.append(statement)
+
+    engine = session_mod._engine
+    assert engine is not None
+    event.listen(engine, "before_cursor_execute", count)
+    try:
+        docs = {d.id: d for d in list_documents()}
+    finally:
+        event.remove(engine, "before_cursor_execute", count)
+
+    assert len(docs) == 30
+    first = docs[ids[0]]
+    assert first.keywords == ["mango", "zebra", "apple", "kiwi"]
+    assert first.tags == tag_order
+    assert first.folder_ids == sorted(folders)
+    names = dict(zip(folders, ("Zeta", "Alpha", "Mid"), strict=True))
+    assert first.folders == [names[f] for f in sorted(folders)]
+    assert docs[ids[1]].title == "Mine" and docs[ids[1]].customized
+    assert len(statements) <= 6, statements
 
 
 def test_doc_count_and_membership_exclude_archived(env: Path) -> None:

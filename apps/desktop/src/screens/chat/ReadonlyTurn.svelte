@@ -12,6 +12,7 @@
   import ScopeChip from './ScopeChip.svelte'
   import RecordsCard from './RecordsCard.svelte'
   import CarriedCard from './CarriedCard.svelte'
+  import StoppedNote from './StoppedNote.svelte'
   import { CITED_TOOLTIP, WEAK_TOOLTIP, claimKind } from '../../lib/chat/claims'
   import { decisionLines, reviewLine } from '../../lib/chat/turnDetails'
 
@@ -48,14 +49,15 @@
     }),
   )
   const decisions = $derived(decisionLines(claims))
-  const showMade = $derived(Boolean(turn && (turn.context || turn.chat_mode)))
+  // A stopped answer shows its words and its note, as the live one does (Turn.svelte).
+  const showMade = $derived(Boolean(turn && !turn.stopped && (turn.context || turn.chat_mode)))
   function clickClaim(key: string): void {
     const c = claims.find((x) => String(x.n) === key)
     if (c && c.sources.length > 0) onClaimClick?.(c.n, c.sources)
   }
 </script>
 
-<div class="turn">
+<div class="turn" data-exchange>
   <div class="you">
     <span class="who">You</span>
     <p>{question}</p>
@@ -73,6 +75,7 @@
       activeClaimKey={activeClaimN === null ? null : String(activeClaimN)}
       onClaimClick={clickClaim}
     />
+    {#if turn?.stopped}<StoppedNote {answer} />{/if}
     {#if turn?.records}
       <RecordsCard records={turn.records} {onOpenRecord} />
     {/if}

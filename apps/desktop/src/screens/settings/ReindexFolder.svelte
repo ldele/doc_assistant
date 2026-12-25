@@ -124,6 +124,6 @@
     font-size: 0.85rem;
   }
   .mono {
-    font-family: var(--font-mono, ui-monospace, monospace);
+    font-family: var(--font-mono);
   }
 </style>

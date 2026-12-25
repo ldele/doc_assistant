@@ -2,7 +2,8 @@
 // matching and the colour rules are pinned by `claims.test.ts`; Markdown.svelte wraps the spans.
 //
 // What a colour means is only what the retrieval marker measures:
-//   - `cited` (lilac): the sentence cites a passage that ranked well (`ok` with a citation);
+//   - `cited` (lilac under the pointer, on focus and while open; plain otherwise, G4 amended
+//     2026-12-21): the sentence cites a passage that ranked well (`ok` with a citation);
 //   - `weak` (amber): it cites one that ranked low for the question, or one with no score;
 //   - no colour: it cites nothing (`unsupported`), or it was not found in the text.
 // The marker never checks that a sentence says what its passage says, so no colour claims that.

@@ -1,4 +1,4 @@
-<!-- status: mostly-built · updated: 2026-07-23 · class: append-only -->
+<!-- status: mostly-built · updated: 2026-12-22 · class: append-only -->
 
 # Spec — Concept graph (a corroboration/coverage instrument that is also a navigation surface)
 
@@ -298,3 +298,9 @@ detection as the north star, the layer was already built and Ollama-validated, a
 findings. **The user's own framing independently matched the detector** (*"having a single source is not
 good"* ≡ `single_source`). Two grill premises were later disproved by RG-014 and are corrected in ADR-017 and
 in `## The verdict` above.
+
+## Amendment 2026-12-22 — the tab opens on a concept (B3)
+
+The tab opens on one neighbourhood, never on an empty pane: the last concept picked, or the best
+connected one when there is none or it left the graph (`lib/graph/opening.ts`). When the app chose,
+the panel says so. B3 holds: still one ego at depth 1, no picture of the whole graph.

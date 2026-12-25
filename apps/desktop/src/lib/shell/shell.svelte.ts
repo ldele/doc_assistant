@@ -15,6 +15,7 @@
 
 import type { Health, LibraryOpening, SetupState } from '../core/types'
 import type { SettingsSectionId } from '../settings/sections'
+import type { LastAnswer } from './modelstate'
 import type { StartupPhase } from './startup'
 
 export type Mode = 'chat' | 'library' | 'graph'
@@ -64,6 +65,9 @@ export const shell = $state({
    *  provider/corpus change. `null` while unknown — the chat pane shows no setup banner until
    *  the answer is in, because guessing would flash "not set up" at a set-up install. */
   setup: null as SetupState | null,
+
+  /** How the last question to a model ended: the status bar's evidence for a cloud model. */
+  lastAnswer: null as LastAnswer | null,
 })
 
 /** Whether the engine answers at all, its library open or not: what provider setup needs. */

@@ -16,6 +16,7 @@
 import { getConceptGraph, getGraphRebuildStatus, rebuildConceptGraph } from '../core/api'
 import { loadSnapshot, saveSnapshot, windowStorage } from '../core/lastSession'
 import type { ConceptGraph, GraphRebuildStatus } from '../core/types'
+import { openingConcept } from './opening'
 
 export const graph = $state({
   /** `null` after a load = "never built" (a 404 — the normal first run); the view renders a
@@ -30,6 +31,9 @@ export const graph = $state({
   /** A concept reached by the vocabulary search that is not a graph node (ADR-053). Kept apart
    *  from `selectedId`, which the hygiene effect below clears whenever it names no node. */
   offGraph: null as { id: string; label: string } | null,
+  /** The concept the app opened the tab on by itself; the panel says so while it is the one
+   *  shown. Null once the person picks. */
+  chosenId: null as string | null,
   showUnderConnected: false,
 })
 
@@ -119,6 +123,31 @@ export function useGraphHygiene(): void {
       !graph.data.nodes.some((n) => n.id === graph.selectedId)
     ) {
       graph.selectedId = null
+    }
+  })
+}
+
+// The last concept the person looked at, kept in the window's storage like the graph's zoom. An id
+// from another library, or one a rebuild dropped, names no node and is passed over.
+const LAST_CONCEPT = 'graphConcept'
+
+/** The Graph tab opens on a concept, not on an empty pane (interface review item 14). Called once
+ *  from App.svelte, after `useGraphHygiene`; `shown` says whether the Graph tab is in front. A term
+ *  open from the vocabulary search is left alone. */
+export function useGraphOpening(shown: () => boolean): void {
+  $effect(() => {
+    if (!shown() || !graph.data || graph.selectedId !== null || graph.offGraph !== null) return
+    const open = openingConcept(graph.data.nodes, windowStorage()?.getItem(LAST_CONCEPT) ?? null)
+    if (open === null) return
+    graph.chosenId = open.chosen ? open.id : null
+    graph.selectedId = open.id
+  })
+  $effect(() => {
+    if (graph.selectedId === null || graph.selectedId === graph.chosenId) return
+    try {
+      windowStorage()?.setItem(LAST_CONCEPT, graph.selectedId)
+    } catch {
+      /* a full or refused store: the next visit opens on the best connected concept */
     }
   })
 }

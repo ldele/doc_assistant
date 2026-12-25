@@ -139,7 +139,7 @@
     <!-- Right: live preview of the matching documents -->
     <section class="pane preview" aria-label="Matching documents">
       <p class="previewhead">
-        {previewDocs.length.toLocaleString()} document{previewDocs.length === 1 ? '' : 's'}
+        {previewDocs.length.toLocaleString('en-US')} document{previewDocs.length === 1 ? '' : 's'}
       </p>
       <div class="doclist">
         {#each previewDocs as d (d.id)}
@@ -316,7 +316,7 @@
     color: var(--fg);
   }
   .rarehint {
-    color: var(--fg-3, var(--fg-2));
+    color: var(--fg-2);
     font-size: 0.7rem;
   }
   .chev {

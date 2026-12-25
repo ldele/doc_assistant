@@ -41,6 +41,7 @@ from doc_assistant.chat_controller.controller import (
 )
 from doc_assistant.chat_controller.events import (
     Failure,
+    FoundDocument,
     Result,
     Step,
     Token,
@@ -87,6 +88,7 @@ __all__ = [
     "ChatController",
     "ClaimView",
     "Failure",
+    "FoundDocument",
     "RagOverrides",
     "Result",
     "ScopeView",

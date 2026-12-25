@@ -6,7 +6,7 @@
 // Domains mirror apps/api/models/ exactly. See docs/architecture.md,
 // section "apps/ — the domain spine".
 
-export type { ClaimView, Decision, ModeOffer, RagOverrides, RecordsView, ReviewView, SourceEpistemics, SourceEvalSummary, SourceView, TurnClaim, TurnContext, TurnResult, TurnScope, UsageView } from './chat'
+export type { ClaimView, Decision, FoundDocument, ModeOffer, RagOverrides, RecordsView, ReviewView, SourceEpistemics, SourceEvalSummary, SourceView, TurnClaim, TurnContext, TurnResult, TurnScope, TurnStep, UsageView } from './chat'
 export type { Health, LibraryOpening } from './health'
 export type { ChatSetup, ContinuedFrom, ContinueRequest, ContinueResult, ConversationDetail, ConversationSource, ConversationSummary, ConversationTurn, ResumeResult } from './conversations'
 export type { NewChatDefaults, ProviderOption, Settings } from './settings'
@@ -30,6 +30,7 @@ export type { CitedByDoc, DocConnections, RelatedDoc } from './connections'
 export type { DocReferences, DocumentReference } from './references'
 export type { CollectionSummary, SummaryIssue } from './summary'
 export type { DocumentSpacing, IgnoreList, IgnoreListEntry, IgnoreListRemoved, SpacingRow, SpacingState } from './spacing'
+export type { AbstractPart, DocumentAbstract } from './abstract'
 export type { DocumentTextCheck, TextCheckState, TextFinding } from './textChecks'
 export type {
   DocumentExtractionRecord,

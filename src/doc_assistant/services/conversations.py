@@ -105,6 +105,8 @@ class ConversationTurn:
     context: dict[str, Any] | None = None
     prompt_version: str | None = None
     review: ReviewView | None = None
+    # The person stopped the answer: the text is the part written by then, not checked.
+    stopped: bool = False
 
 
 @dataclass(frozen=True)
@@ -455,6 +457,7 @@ def conversation_export_turns(session_id: str) -> list[ExportTurn]:
                     model_name=row.model_name,
                     embedding_model=row.embedding_model,
                     record_id=str(row.id),
+                    stopped=bool(row.stopped),
                 )
             )
     return turns
@@ -492,6 +495,7 @@ def get_conversation(session_id: str) -> ConversationDetail | None:
                 context=read_context(row.context_json),
                 prompt_version=row.prompt_version,
                 review=reviews.get(str(row.id)),
+                stopped=bool(row.stopped),
             )
             for row in rows
         ]

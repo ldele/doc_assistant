@@ -22,7 +22,7 @@
     type LibraryState,
   } from '../../lib/core/tauri'
   import ConfirmDialog from '../../shell/ConfirmDialog.svelte'
-  import AiPrograms from './AiPrograms.svelte'
+  import Mcp from './Mcp.svelte'
   import Dialog from '../../shell/Dialog.svelte'
   import { indexLocked, ingestRun, noteIngestStarted, useRunEnd } from '../../lib/core/ingest.svelte'
   import GettingStarted from './GettingStarted.svelte'
@@ -380,7 +380,7 @@
             }}
           />
         {:else if active === 'programs'}
-          <AiPrograms />
+          <Mcp />
         {:else if active === 'storage'}
           <Storage
             bind:settings
@@ -505,9 +505,9 @@
   }
   .group {
     padding: 0.7rem 0.6rem 0.2rem;
-    font-size: 0.72rem;
+    font-size: var(--text-sm);
     font-weight: 600;
-    color: var(--fg-2);
+    color: color-mix(in srgb, var(--fg) 60%, var(--fg-2));
   }
   .list button {
     flex: none;
@@ -600,6 +600,12 @@
   /* A row the search opened: lit, then back to itself. */
   .pane :global(.set-found) {
     animation: found 1.6s ease-out;
+  }
+  /* Less motion: lit for the same time, then off, with no fade (the end removes the class). */
+  @media (prefers-reduced-motion: reduce) {
+    .pane :global(.set-found) {
+      animation-timing-function: steps(1);
+    }
   }
   @keyframes found {
     from {

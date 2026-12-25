@@ -10,8 +10,10 @@
   // (lib/shell/dialogs.ts) decides which one *Esc* closes and puts a dialog opened from another
   // above it.
   //
-  // A `window` opens in the middle, under the top bar, which on Windows is the app's own title bar
-  // and stays usable. Its strip carries `label` and the close button; a double-click on the strip
+  // A `window` opens in the middle, under the top bar, which on Windows is the app's own title bar.
+  // Its backdrop covers the bar, window controls included, as every dialog's does (ADR-065 choice 6,
+  // kept by the user on 2026-12-21: until then this one shape left the bar usable, interface review
+  // item 9). Its strip carries `label` and the close button; a double-click on the strip
   // puts it back in the middle at its first size. Where it may go is lib/shell/windowFrame.ts.
   import type { Snippet } from 'svelte'
   import { onDestroy, tick } from 'svelte'
@@ -88,6 +90,8 @@
     typeof window === 'undefined' ||
     !window.matchMedia ||
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Only the opening moves. Closing is at once: the reader has finished with the dialog, and a fade
+  // kept the screen behind it out of reach for 150 ms more.
   const duration = $derived(!motion || shape === 'card' ? 0 : shape === 'side' ? 180 : 150)
 
   function enter(node: Element): ReturnType<typeof fly> {
@@ -169,12 +173,11 @@
 
 <div
   class="scrim"
-  class:below-bar={shape === 'window'}
   bind:this={scrim}
   style:z-index={layer}
   onclick={() => !locked && onClose()}
   role="presentation"
-  transition:fade={{ duration }}
+  in:fade={{ duration }}
 ></div>
 
 <div
@@ -199,7 +202,7 @@
   tabindex="-1"
   bind:this={frame}
   onkeydown={onFrameKey}
-  transition:enter
+  in:enter
 >
   {#if shape === 'window'}
     <!-- Moving it is a pointer's convenience: it opens in the middle, whole and usable, so no key
@@ -267,7 +270,7 @@
     overflow: hidden;
     background: var(--bg);
     border-left: 1px solid var(--border);
-    box-shadow: var(--shadow-side);
+    box-shadow: var(--shadow-2);
   }
   .side.scroll {
     overflow-y: auto;
@@ -283,9 +286,6 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     box-shadow: var(--shadow-2);
-  }
-  .below-bar {
-    top: var(--topbar-h, 0px);
   }
   .window {
     inset: var(--topbar-h, 0px) 0 0;

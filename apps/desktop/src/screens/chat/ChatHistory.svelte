@@ -11,7 +11,9 @@
   import type { ConversationSummary, LibraryDocument, LibraryFolder } from '../../lib/core/types'
   import Icon from '../../shell/Icon.svelte'
   import { isSelectClick, pick, selectAllLabel, selectAllOrNone } from '../../lib/shell/selection'
+  import { fitTitle } from '../../lib/chat/fitTitle'
   import { tooltip } from '../../lib/shell/tooltip'
+  import { menuKeys } from '../../lib/shell/menu'
   import { listConversations } from '../../lib/core/api'
   import {
     GROUP_KEYS,
@@ -27,6 +29,7 @@
     conversationsLoaded,
     liveSessionId,
     viewingSessionId,
+    openingSessionId = null,
     onNew,
     onDefaults,
     folders = [],
@@ -44,6 +47,8 @@
     conversationsLoaded: boolean
     liveSessionId: string
     viewingSessionId: string | null
+    /** A chat pressed and still being read: marked at once, before it is on screen. */
+    openingSessionId?: string | null
     onNew: () => void
     /** Opens *New chat defaults* (A8a, W2). */
     onDefaults: () => void
@@ -64,6 +69,19 @@
      *  away — unlike delete, which routes through a confirm in the parent. */
     onArchiveMany: (sessionIds: string[], archived: boolean) => void
   } = $props()
+
+  // The chat whose title did not fit its row, read as the pointer or the focus arrives: only that
+  // row's hover text repeats the title.
+  let cutChat = $state<string | null>(null)
+  function noteCut(e: Event): void {
+    const row = e.currentTarget as HTMLElement
+    const title = row.querySelector('.title')
+    cutChat = title?.hasAttribute('data-cut') ? (row.dataset.chat ?? null) : null
+  }
+  function rowHint(c: ConversationSummary): string {
+    const does = isActive(c.session_id) ? 'The chat you are in' : 'Open this chat (Ctrl-click or Shift-click starts selecting)'
+    return cutChat === c.session_id ? `“${c.title}”. ${does}` : does
+  }
 
   // Inline rename: "Rename" in the ⋯ menu turns the row's title into an editable input.
   let editingId = $state<string | null>(null)
@@ -303,6 +321,13 @@
     return () => window.removeEventListener('pointerdown', onDown)
   })
 
+  // The row's second line, one spaced dot between its parts. In markup, Svelte 5 dropped the space
+  // that opens an `{#if}`, which wrote `1 turn· Demo corpus` (interface review item 9).
+  function rowMeta(c: ConversationSummary): string {
+    const turns = `${c.turn_count.toLocaleString('en-US')} turn${c.turn_count === 1 ? '' : 's'}`
+    return [relTime(c.last_at), turns, labelLine(c.labels)].filter(Boolean).join(' · ')
+  }
+
   function relTime(iso: string): string {
     const then = new Date(iso).getTime()
     if (Number.isNaN(then)) return ''
@@ -319,7 +344,7 @@
 
   // The row shown in the main pane: the viewed chat, or the live chat when nothing is being viewed.
   function isActive(sid: string): boolean {
-    return viewingSessionId === null ? sid === liveSessionId : sid === viewingSessionId
+    return sid === (openingSessionId ?? viewingSessionId ?? liveSessionId)
   }
 </script>
 
@@ -353,7 +378,7 @@
         type="button"><Icon name="arrow-up-down" size={15} /></button
       >
       {#if sortOpen}
-        <div class="sortmenu" role="menu">
+        <div class="sortmenu" role="menu" use:menuKeys={() => (sortOpen = false)}>
           {#each SORT_KEYS as k}
             <button
               class="sortitem"
@@ -435,6 +460,7 @@
       <button
         class="rowmain pickrow"
         aria-pressed={selected.includes(c.session_id)}
+        aria-label={`${c.title} · ${rowMeta(c)}`}
         onmousedown={noTextSelect}
         onclick={(e) => pickRow(c.session_id, e.shiftKey)}
         type="button"
@@ -444,9 +470,9 @@
           {#if selected.includes(c.session_id)}<Icon name="check" size={12} />{/if}
         </span>
         <span class="pickbody">
-          <span class="title">{c.title}</span>
+          <span class="title" use:fitTitle={c.title}></span>
           <span class="rowmeta">
-            <span>{relTime(c.last_at)} · {c.turn_count} turn{c.turn_count === 1 ? '' : 's'}{#if labelLine(c.labels)} · {labelLine(c.labels)}{/if}</span>
+            <span>{rowMeta(c)}</span>
           </span>
         </span>
       </button>
@@ -468,13 +494,17 @@
         onmousedown={noTextSelect}
         onclick={(e) =>
           isSelectClick(e) ? startSelectFrom(c.session_id, e.shiftKey) : onSelect(c.session_id)}
+        onpointerenter={noteCut}
+        onfocus={noteCut}
         type="button"
-        use:tooltip={isActive(c.session_id) ? 'The chat you are in' : 'Open this chat (Ctrl-click or Shift-click starts selecting)'}
+        data-chat={c.session_id}
+        aria-label={`${c.title} · ${rowMeta(c)}`}
+        use:tooltip={rowHint(c)}
       >
-        <span class="title">{c.title}</span>
+        <span class="title" use:fitTitle={c.title}></span>
         <span class="rowmeta">
           {#if c.session_id === liveSessionId}<span class="dot" title="Current chat" aria-hidden="true"></span>{/if}
-          <span class="metatext">{relTime(c.last_at)} · {c.turn_count} turn{c.turn_count === 1 ? '' : 's'}{#if labelLine(c.labels)} · {labelLine(c.labels)}{/if}</span>
+          <span class="metatext">{rowMeta(c)}</span>
         </span>
       </button>
       <div class="rowactions">
@@ -536,7 +566,7 @@
        each rail opens with the same slim row idiom instead of a chunky filled button. -->
   {#if !selectMode}
     <div class="newrow">
-      <button class="treerow" onclick={onNew} type="button" use:tooltip={'Start an empty conversation, from the New chat defaults'}>
+      <button class="treerow" onclick={onNew} type="button" use:tooltip={'Start an empty conversation, from the New chat defaults (Ctrl/⌘ N)'}>
         <span class="treeicon"><Icon name="plus" size={14} /></span>
         <span class="treelabel">New chat</span>
       </button>
@@ -576,7 +606,7 @@
 
 {#if openMenuFor && menuConvo}
   <div class="menu-backdrop" onclick={closeMenu} role="presentation"></div>
-  <div class="menu" style="left: {menuPos.x}px; top: {menuPos.y}px" role="menu">
+  <div class="menu" style="left: {menuPos.x}px; top: {menuPos.y}px" role="menu" use:menuKeys={closeMenu}>
     <button class="menuitem" role="menuitem" onclick={menuPin} type="button" use:tooltip={menuConvo.pinned ? 'Move this chat back among the others' : 'Keep this chat in the pinned section at the top'}>
       <Icon name="pin" size={14} /> {menuConvo.pinned ? 'Unpin' : 'Pin'}
     </button>
@@ -766,20 +796,10 @@
     padding: 0.6rem;
     line-height: 1.4;
   }
-  /* Lavender "tab" labels for Pinned / Recent — grouped + legible (user request). */
-  .section-header {
-    align-self: flex-start;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--lavender);
-    background: color-mix(in srgb, var(--lavender) 14%, transparent);
-    border-radius: 6px;
-    margin: 0.55rem 0.1rem 0.3rem;
-    padding: 0.16rem 0.5rem;
-  }
   /* Chat row: a container (main button + hover-revealed pin + ⋯). */
   .convrow {
+    /* Holds its hidden `.rowactions`: without it a long list stretched the page past the window. */
+    position: relative;
     display: flex;
     align-items: center;
     border: 1px solid transparent;
@@ -858,6 +878,7 @@
     padding-inline: 0.5rem;
   }
   .rowmain {
+    border-radius: 7px; /* the shape of its press (app.css), inside the row's own corner */
     text-align: left;
     font: inherit;
     cursor: pointer;
@@ -887,17 +908,31 @@
     outline: none;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
   }
-  /* Actions show only on mouse hover, or while this row's menu is open (item 6: no focus-within). */
+  /* Actions show on mouse hover, while this row's menu is open, or while a key has put the focus
+     in the row (interface review item 10). Not `:focus-within`: a click leaves the focus there and
+     kept the icons up after it (item 6); `:focus-visible` is set by keys only. Hidden by clipping,
+     not `display: none`: between leaving the title and reaching the pin, nothing in the row has
+     the focus for a moment, and a hidden-by-display pin could not take it, so Tab skipped it. */
   .rowactions {
-    display: none;
+    display: flex;
     align-items: center;
     gap: 0.05rem;
     padding-right: 0.25rem;
     flex: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .convrow:hover .rowactions,
+  .convrow:has(:focus-visible) .rowactions,
   .convrow.menuopen .rowactions {
-    display: flex;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
   }
   .act {
     font: inherit;
@@ -960,8 +995,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* One line, cut after a word (lib/chat/fitTitle.ts); the row's hover text says it whole. */
   .title {
     font-size: 0.85rem;
+    display: block;
+    width: 100%;
+    min-height: 1lh;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

@@ -4,8 +4,9 @@ import hashlib
 import re
 import sqlite3
 import threading
+import time
 from collections import OrderedDict
-from collections.abc import Generator, Iterator
+from collections.abc import AsyncIterator, Generator, Iterator
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -15,12 +16,14 @@ from langchain_classic.retrievers import EnsembleRetriever
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.retrievers import BaseRetriever
+from langchain_core.runnables import RunnableConfig
 from pydantic import ConfigDict
 from sentence_transformers import CrossEncoder
 
 from doc_assistant.answer import sparse_index
 from doc_assistant.answer.prompts import ANSWER_PROMPT, MULTI_QUERY_PROMPT, REWRITE_PROMPT
 from doc_assistant.answer.sparse_index import SparseIndex
+from doc_assistant.answer.stopping import StopSignal, stoppable
 from doc_assistant.chroma_read import get_all, iter_pages
 from doc_assistant.config import (
     BM25_WEIGHT,
@@ -32,6 +35,7 @@ from doc_assistant.config import (
     OLLAMA_HOST,
     PC_CHROMA_PATH,
     RERANK_CANDIDATE_CAP,
+    RERANK_CPU_BATCH,
     TOP_K,
     USE_MULTI_QUERY,
     USE_PARENT_CHILD,
@@ -215,9 +219,20 @@ class SparseRetriever(BaseRetriever):
         return self.index.search(query, self.k, scope=self.scope)
 
 
+def _on_processor(model: object) -> bool:
+    """True when the cross-encoder runs on the processor, where small groups score faster.
+
+    A stand-in with no ``device`` (the tests' fakes) counts as not on the processor, so it is
+    called exactly as before.
+    """
+    return getattr(getattr(model, "device", None), "type", None) == "cpu"
+
+
 class RAGPipeline:
     _llm_lock = threading.Lock()
     """One answer model is built or swapped at a time (:attr:`llm`)."""
+    _reranker_lock = threading.Lock()
+    """The reranker is loaded once, however many ask for it at once (:attr:`reranker`)."""
 
     def __init__(self, *, bm25_weight: float | None = None) -> None:
         weights = resolve_ensemble_weights(bm25_weight)
@@ -550,20 +565,32 @@ class RAGPipeline:
         does in its lifespan, before any question exists — does not pay the weight load. Callers
         still read ``self.reranker``, so the seam is invisible to them; a test stubbing the
         reranker can keep assigning to it (the setter below) or set ``_reranker`` directly.
-        """
-        if self._reranker is None:
-            log.info("loading_reranker")
-            from doc_assistant.providers.embeddings import RERANKER_ID, RERANKER_REVISION
 
-            self._reranker = CrossEncoder(
-                RERANKER_ID, revision=RERANKER_REVISION, **_sigmoid_activation_kwarg()
-            )
-        return self._reranker
+        Under a lock, because the app starts the load while a question is being typed
+        (``ChatController.prepare_search``): a question sent before it ends waits for that load
+        instead of starting a second one.
+        """
+        with self._reranker_lock:
+            if self._reranker is None:
+                log.info("loading_reranker")
+                from doc_assistant.providers.embeddings import RERANKER_ID, RERANKER_REVISION
+
+                started = time.monotonic()
+                self._reranker = CrossEncoder(
+                    RERANKER_ID, revision=RERANKER_REVISION, **_sigmoid_activation_kwarg()
+                )
+                log.info("reranker_loaded", seconds=round(time.monotonic() - started, 1))
+            return self._reranker
 
     @reranker.setter
     def reranker(self, value: CrossEncoder) -> None:
         """Kept so existing code (and tests) can inject a fake by plain assignment."""
         self._reranker = value
+
+    @property
+    def reranker_loaded(self) -> bool:
+        """Whether the cross-encoder is in memory. Reading it never loads it."""
+        return self._reranker is not None
 
     @property
     def llm(self) -> Any:
@@ -756,7 +783,10 @@ class RAGPipeline:
         # is what surfaced it — the eager attribute had been inferred as untyped, so this call site
         # was never checked at all. Runtime shape is unchanged.
         pairs = [[query, self._rerank_text(doc)] for doc in all_candidates]
-        scores = self.reranker.predict(pairs)  # type: ignore[arg-type]
+        if _on_processor(self.reranker):
+            scores = self.reranker.predict(pairs, batch_size=RERANK_CPU_BATCH)  # type: ignore[arg-type]
+        else:
+            scores = self.reranker.predict(pairs)  # type: ignore[arg-type]
         ranked: list[tuple[Document, float]] = sorted(
             zip(all_candidates, scores, strict=True),
             key=lambda x: x[1],
@@ -820,23 +850,36 @@ class RAGPipeline:
         counter: Any = None,
         llm: Any | None = None,
         prompt: ChatPromptTemplate | None = None,
+        stop: StopSignal | None = None,
     ) -> Generator[str, None, None]:
         """Stream the answer over ``docs``. ``llm`` (ADR-011) pins the turn to a caller's
         snapshot of the generation model: this is a generator, so the chain binds lazily at
         the first token — without the pin, a concurrent ``set_chat_model`` landing between
         the caller's snapshot and that first token would stream on a model the caller never
         recorded. ``None`` = bind ``self.llm`` live (pre-ADR-011 behaviour). ``prompt`` (A7) is
-        the turn's chat-mode answer prompt; ``None`` = the default mode's ``ANSWER_PROMPT``."""
+        the turn's chat-mode answer prompt; ``None`` = the default mode's ``ANSWER_PROMPT``.
+        ``stop``: ends the stream and the model's work when it is asked for (`answer.stopping`);
+        the request sent is the same with or without it."""
         context = format_docs_for_prompt(docs)
         chain = (prompt if prompt is not None else ANSWER_PROMPT) | (
             llm if llm is not None else self.llm
         )
-        callbacks = [counter] if counter else []
-        for chunk in chain.stream(
-            {"context": context, "question": question},
-            config={"callbacks": callbacks},
-        ):
-            yield content_text(chunk.content) if hasattr(chunk, "content") else str(chunk)
+        asked = {"context": context, "question": question}
+        config: RunnableConfig = {"callbacks": [counter] if counter else []}
+
+        def words(chunk: Any) -> str:
+            return content_text(chunk.content) if hasattr(chunk, "content") else str(chunk)
+
+        if stop is None:
+            for chunk in chain.stream(asked, config=config):
+                yield words(chunk)
+            return
+
+        async def source() -> AsyncIterator[str]:
+            async for chunk in chain.astream(asked, config=config):
+                yield words(chunk)
+
+        yield from stoppable(source, stop)
 
     def chunk_count(self) -> int:
         return len(get_all(self.db, include=[])["ids"])

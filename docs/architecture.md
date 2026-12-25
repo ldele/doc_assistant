@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 (the extraction passes have their own page; the stored record and the health signals as they are); 2026-12-20 (the extraction cache names a file other than a PDF by its full name, KI-116); 2026-12-19 (the backend's modules in packages, ADR-067); 2026-12-19 (the Settings window and its nine pages; opening the library); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (High-level flow: what the SQLite store holds; chunks live only in Chroma); 2026-12-07 (High-level flow: the eight formats the reader takes); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
+<!-- status: active · updated: 2026-12-23 (*Provider & model*); 2026-12-23 (the queued questions, *Resend*); 2026-12-23 (the model menu in the frame row); 2026-12-22 (the abstract route; the document page's top, item 13); 2026-12-21 (the start screen's options line, StartOptions, interface review item 11); 2026-12-21 (the extraction passes have their own page; the stored record and the health signals as they are); 2026-12-20 (the extraction cache names a file other than a PDF by its full name, KI-116); 2026-12-19 (the backend's modules in packages, ADR-067); 2026-12-19 (the Settings window and its nine pages; opening the library); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (High-level flow: what the SQLite store holds; chunks live only in Chroma); 2026-12-07 (High-level flow: the eight formats the reader takes); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
 
 # Architecture
 
@@ -102,7 +102,7 @@ flowchart LR
 | `doc_assistant.answer.pipeline` | RAG runtime: retrieve, rerank, generate | Returns `Answer` with citations; raises `PipelineError` |
 | `doc_assistant.chat_controller` (package — `session` · `views` · `events` · `helpers` · `controller`; direction is strictly session/views → events/helpers → controller) | UI-agnostic turn orchestration | Yields `TurnEvent`s → `TurnResult`; no UI-framework import (PR-M0) |
 | `doc_assistant.ingest.health` | Document health scoring and classification | Pure function; no I/O; returns `HealthResult` |
-| `doc_assistant.library` (package — `models` · `documents` · `pins` · `folders` · `keywords` · `chunks` · `citations` · `similarity` · `source_view` · `spacing`; sub-domain names match `apps/api/routers/library/`) | Document store queries (browse, filter, tag) + the Library's write paths: `DocumentMeta` overrides (ADR-013) and `delete_document` (ADR-014 — trash-first source-file recycle, then row/meta/chunks/figures/cache) | Queries + two explicit, ADR-recorded write paths; UI-framework-agnostic |
+| `doc_assistant.library` (package — `models` · `documents` · `pins` · `folders` · `keywords` · `chunks` · `citations` · `similarity` · `source_view` · `spacing` · `abstract`; sub-domain names match `apps/api/routers/library/`) | Document store queries (browse, filter, tag) + the Library's write paths: `DocumentMeta` overrides (ADR-013) and `delete_document` (ADR-014 — trash-first source-file recycle, then row/meta/chunks/figures/cache) | Queries + two explicit, ADR-recorded write paths; UI-framework-agnostic |
 | `doc_assistant.knowledge` (package — `keywords` · `keyword_families` · `concept_skeleton` (Node A) · `concept_skeleton_enrich` (Node B) · `concept_curation` · `concept_semantics` · `concept_graph_view` · `wiki` · `gaps` · `gap_suggest` · `epistemics`) | The Phase-7 knowledge layer: mined vocabulary, curated concept skeleton, wiki notes, gap detection, chunk epistemics — all derived *from* the corpus (ADR-023) | Enrichment-Layer Pattern throughout: additive sidecars, idempotent `scripts/` runners, never writes the chunk store; the answer path reads it but never depends on it |
 | `doc_assistant.answer.prompts` | Prompt templates | Pure string interpolation; no I/O |
 | `doc_assistant.providers.tracking` | Token usage tracking and cost estimation | Append-only; never raises |
@@ -181,12 +181,13 @@ the screens (next section, ADR-064), and the last column says where a domain is 
 | folders | `models/folders.py` | `routers/library/folders.py` | `screens/library/ManageFolders.svelte` |
 | keywords | `models/keywords.py` | `routers/library/keywords.py` | `screens/manage-keywords/ManageKeywords.svelte` |
 | spacing | `models/spacing.py` | `routers/library/spacing.py` | `screens/document-page/LetterSpacing.svelte`, `screens/settings/SpacingIgnoreList.svelte` |
+| abstract | `models/abstract.py` | `routers/library/abstract.py` | `screens/document-page/DocumentHeader.svelte` |
 | text checks | `models/text_checks.py` | `routers/library/text_checks.py` | `screens/document-page/TextCheck.svelte` |
 | concepts / graph | `models/concepts.py` | `routers/concepts.py` | `screens/graph/` (Graph, ConceptIndex, GapList) |
 | taxonomy | `models/taxonomy.py` | `routers/taxonomy.py` | `screens/taxonomy/Taxonomy.svelte` |
 | definitions | `models/definitions.py` | `routers/definitions.py` | `screens/graph/Definition.svelte` (in the concept panel) |
 | settings | `models/settings.py` | `routers/settings.py` | `screens/settings/Settings.svelte` |
-| mcp | `models/mcp.py` | `routers/mcp.py` (`POST /mcp` and `/api/mcp*`; the bridge is `mcp_bridge.py`) | `screens/settings/AiPrograms.svelte` |
+| mcp | `models/mcp.py` | `routers/mcp.py` (`POST /mcp` and `/api/mcp*`; the bridge is `mcp_bridge.py`) | `screens/settings/Mcp.svelte` |
 | setup (first run) | `models/setup.py` | `routers/setup.py` | `screens/settings/GettingStarted.svelte` · `ProviderSetup.svelte` |
 | sources (ingestion) | `models/sources.py` | `routers/sources.py` | `screens/settings/ManageFiles.svelte` (*Manage files*) |
 | health | — | `routers/health.py` | `shell/StatusBar.svelte` |
@@ -196,7 +197,8 @@ Two frontend folders have no API counterpart, by design:
 - `src/shell/` — the frame around every screen (top bar, sidebar, status bar), the windows it opens
   (search, keyboard shortcuts, about, indexing), and the three components every screen uses,
   `Icon.svelte`, `Dialog.svelte` (the one dialog frame: backdrop, Esc, focus; ADR-063 choice 8)
-  and `ConfirmDialog.svelte`. Its state and tested logic are `lib/shell/`.
+  and `ConfirmDialog.svelte`. Its state and tested logic are `lib/shell/`. The centred column is
+  `lib/shell/column.ts`: what scrolls in a page reaches the window's edges (`.edge-scroll`).
 - `lib/core/` — the wire boundary itself, split by the same domain names: `api/<domain>.ts`
   (thin fetch clients, shared base + error unwrapper in `_base.ts`) and `types/<domain>.ts`
   (mirrors `apps/api/models/<domain>.py`), plus `theme.ts` and `fonts.css`. Both carry an
@@ -224,7 +226,7 @@ screen takes only `Icon`, `Dialog` and `ConfirmDialog` from `shell/`.
 | What the app shows | Its doors | File (`apps/desktop/src/`) |
 |---|---|---|
 | **Frame** | | `shell/` |
-| Top bar, the window's title bar on Windows (ADR-065) · Sidebar (collapse, resize, the tab's rail) · Status bar, its indexing chip | always | `Topbar.svelte`, `WindowControls.svelte` · `Sidebar.svelte` · `StatusBar.svelte`, `IngestChip.svelte` |
+| Top bar, the window's title bar on Windows (ADR-065) · Sidebar (collapse, resize, the tab's rail) · Status bar, its model menu, its indexing chip | always | `Topbar.svelte`, `WindowControls.svelte` · `Sidebar.svelte` · `StatusBar.svelte`, `ModelMenu.svelte`, `IngestChip.svelte` |
 | *Search chats and documents* | top bar, Ctrl/⌘ K | `GlobalSearch.svelte` |
 | *Keyboard shortcuts* · *About Provenote* | app menu | `KeyboardShortcuts.svelte` · `About.svelte` |
 | Indexing (a run's progress) | the status bar's chip, *View indexing* in Settings | `Indexing.svelte` |
@@ -234,12 +236,13 @@ screen takes only `Icon`, `Dialog` and `ConfirmDialog` from `shell/`.
 | **Chat tab** | top bar | `screens/chat/` |
 | the tab | *Chat* | `Chat.svelte` |
 | Chat history (the sidebar rail: filter, select mode, sort with *Group* and *Only chats that cited*, a row's ⋯ menu) | sidebar, Chat | `ChatHistory.svelte` (App hands it to the sidebar frame) |
-| the start screen (mode chips, *Search in*, sample questions, *Make this my default*) and its folder list | *New chat* | `StartScreen.svelte` · `FolderTicks.svelte` |
+| the start screen (heading, sample questions) and its options line on the question box (mode chips, *Search in*, *Make this my default*), with the folder list; the setup card alone while setup is left | *New chat* | `StartScreen.svelte` · `StartOptions.svelte` · `FolderTicks.svelte` |
 | the chat line (mode and folders, continued-from, the carried exchanges) | the top of a chat | `ChatLine.svelte` |
 | *New chat defaults* · *Continue in a new chat* (both with *Answer as*) | the ⚙ beside *New chat* · *Continue in a new chat…*, `/mode <name>` | `NewChatDefaults.svelte` · `ContinueInANewChat.svelte` · `ModeChoice.svelte` |
 | an answer and its parts (claims coloured in `Markdown`; *How this answer was made*; *What the answer carried*; *What it looked up*) | | `Turn`, `ReadonlyTurn`, `ScopeChip`, `Markdown`, `Provenance`, `CarriedCard`, `RecordsCard`, `ClaimReview`, `SourceEvaluation` |
-| the comparison | *Test override* | `CompareCard.svelte` |
-| a citation's source | an answer's [n] | `SourcePanel`, `SourceCard`, `ChunkContextView` |
+| the questions queued while an answer is written, above the question box; *Resend* and *Edit question* under the last answer | *Enter* during an answer | `QueuedQuestions.svelte` · `TurnActions.svelte` |
+| the trial settings in force, above the question box · the comparison with the defaults | a changed value in *Settings › Retrieval* · *Compare with defaults* | `TrialSettings.svelte` · `CompareCard.svelte` |
+| a citation's source: a column beside the answer from 1,100 px, a side panel below (ADR-063, amended 2026-12-20); its passage as formatted text | an answer's [n] | `SourcePanel`, `SourceCard`, `Passage`, `ChunkContextView` |
 | **Library tab** | top bar | `screens/library/` |
 | the tab, the empty Library · the header bar and the select bar · the grid or list · the keyword filter strip · the library summary | *Library* · *Select* · · · the layout toggle's *Summary* | `Library.svelte` · `HeaderBar.svelte` · `DocumentGrid.svelte` · `FilterStrip.svelte` · `Summary.svelte` |
 | Library navigation (the sidebar rail) | sidebar, Library | inside `shell/Sidebar.svelte`: its styles are the frame's tree rows and filter (ADR-064 choice 6) |
@@ -248,22 +251,23 @@ screen takes only `Icon`, `Dialog` and `ConfirmDialog` from `shell/`.
 | *Edit metadata* · *Delete this document?* | a tile's ⋯ menu | `EditMetadata.svelte` · `DeleteDocument.svelte` |
 | *Add documents*, first step · its review sheet | app menu, the empty Library, a drop · the staged-files bar's *Review* | `AddDocumentsChooser.svelte` · `AddDocumentsReview.svelte` |
 | **Document page** | a document in the Library, Search, a graph concept | `screens/document-page/` |
-| the page · its index (*Metadata* … *References*, *Source*, *Re-run…*) · its header · the Chunks block | | `DocumentPage.svelte` · `PageIndex.svelte` · `DocumentHeader.svelte` · `Chunks.svelte` |
+| the page · its index (*About* … *References*, *Source*, *Re-run…*) · its header · the first page beside it · the Chunks block | | `DocumentPage.svelte` · `PageIndex.svelte` · `DocumentHeader.svelte` · `FirstPage.svelte` · `Chunks.svelte` |
+| the line for work not done, *Run them…* · *What indexing found* | the page, when something waits · the page's index | `NotDoneYet.svelte` · `WhatIndexingFound.svelte` |
 | Connections · Figures · References | the page's index | `Connections.svelte` · `Figures.svelte` · `References.svelte` |
 | the figure viewer · the source viewer | a figure · *Source* | `FigureViewer.svelte` · `SourceViewer.svelte` |
 | *Letter-spacing on this document* · *Edit spacing* | the page · a run's *Edit spacing* | `LetterSpacing.svelte` · `EditSpacing.svelte` |
-| *Text addressed to an AI* (A2b) | the page, for a marked document or one not checked | `TextCheck.svelte` |
+| *Text addressed to an AI* (A2b) | the page, for a marked document | `TextCheck.svelte` |
 | *Re-run ingestion* | *Re-run…*, *Re-run text now…* (page and Settings), the Library's select bar | `RerunIngestion.svelte` |
 | **Graph tab** | top bar | `screens/graph/` |
 | the tab, its empty states, the graph bar · the concept panel | *Graph* · a concept | `Graph.svelte` · `ConceptPanel.svelte` |
 | *Definition* · the concept index (the sidebar rail) · the gap list | the concept panel · sidebar, Graph · the rail's *Gaps* | `Definition.svelte` · `ConceptIndex.svelte` · `GapList.svelte` |
-| ***Manage keywords*** | *Manage keywords…* in *Filter by keyword*; on the Graph tab, *Manage keywords* (the graph bar and the empty state) and a concept's *Edit* | `screens/manage-keywords/ManageKeywords.svelte` |
+| ***Manage keywords*** | *Manage keywords…* in *Filter by keyword*; on the Graph tab, *Manage keywords…* (the graph bar and the empty state) and a concept's *Edit…* | `screens/manage-keywords/ManageKeywords.svelte` |
 | *Detect proposals* · *New family* · *Concepts* · *Terms* · one family's row | | `DetectProposals.svelte` · `NewFamily.svelte` · `Concepts.svelte` · `Terms.svelte` · `FamilyRow.svelte` |
 | ***Taxonomy*** | the concept index's footer, *Place* on a concept | `screens/taxonomy/Taxonomy.svelte` |
 | the field forest · a field's detail and *Proposed placements* | | `FieldForest.svelte` · `FieldDetail.svelte` |
 | ***Settings*** | top bar, app menu, *Finish setup…* on the Chat tab, the letter-spacing block's link; a window over the app that moves and resizes (`Dialog` with `shape="window"`, `lib/shell/windowFrame.ts`) | `screens/settings/` |
-| the window, its rail and search · its pages *Getting started*, *Documents*, *Storage*, *Letter spacing*, *Provider & model*, *AI programs*, *Retrieval*, *General*, *Updates* (`lib/settings/sections.ts`) | the rail, or the rail's search | `Settings.svelte` · `GettingStarted.svelte`, `Documents.svelte`, `Storage.svelte`, `SpacingIgnoreList.svelte`, `ProviderSetup.svelte`, `AiPrograms.svelte`, `Retrieval.svelte`, `General.svelte`, `Updates.svelte` |
-| the providers: *Answering with* · the list · the open provider's form | *Provider & model* | `ProviderSetup.svelte` · `AnsweringWith.svelte` · `ProviderList.svelte` · `ProviderForm.svelte` |
+| the window, its rail and search · its pages *Getting started*, *Documents*, *Storage*, *Letter spacing*, *Provider & model*, *MCP*, *Retrieval*, *General*, *Updates* (`lib/settings/sections.ts`) | the rail, or the rail's search | `Settings.svelte` · `GettingStarted.svelte`, `Documents.svelte`, `Storage.svelte`, `SpacingIgnoreList.svelte`, `ProviderSetup.svelte`, `Mcp.svelte`, `Retrieval.svelte`, `General.svelte`, `Updates.svelte` |
+| the providers: *Answering with* (the one in use) · the list of the others · a provider's settings, opened under its row · its model's list or box | *Provider & model* | `ProviderSetup.svelte` · `AnsweringWith.svelte` · `ProviderList.svelte` · `ProviderForm.svelte` · `ModelChoice.svelte`; state and requests in `lib/settings/providers.svelte.ts` |
 | *Manage files* | *Documents* | `ManageFiles.svelte` |
 | *Re-index this folder?* · *Open this library?* | *Re-index*, in *Documents* · *Open another library…*, in *Storage* | `ReindexFolder.svelte` · `OpenLibrary.svelte` |
 
@@ -277,7 +281,8 @@ design: a server with several clients would need a queue and `anyio.to_thread`
 | Work | How it runs | How the app follows it | What it refuses |
 |---|---|---|---|
 | Opening the library | The port opens on a small app (`apps/api/start.py`: health, provider setup, updates, libraries), and one `open-library` thread loads the search stack, migrates the database and opens the index; then every request goes to `apps.api.main` (ADR-062, choice 8). Both apps wear the same guards (`apps/api/guards.py`) | `GET /api/health`: a 503 whose body says `starting` with its stage, or `repair` with the reason; a 200 only when questions can be answered | every library route, with a 503 that says why |
-| A chat turn | `POST /api/chat`: `handle_message` is a blocking generator, so `routers/chat._event_stream` runs it on a thread per turn and passes its events to the SSE stream through an `asyncio.Queue` | the stream itself (`token`, `step`, `result`, `error`, `done`) | nothing: turns can overlap each other and any job |
+| A chat turn | `POST /api/chat`: `handle_message` is a blocking generator, so `routers/chat._event_stream` runs it on a thread per turn and passes its events to the SSE stream through an `asyncio.Queue`. `POST /api/chat/stop` sets the turn's `StopSignal`, which cancels the model's stream (`answer/stopping.py`, one event loop on its own thread) | the stream itself (`token`, `step`, `result`, `error`, `done`) | nothing: turns can overlap each other and any job |
+| Getting the search ready | `POST /api/chat/prepare`, sent when a question is begun: `ChatController.prepare_search` loads the reranker on the `prepare-search` thread and answers at once | not followed: a question sent before the load ends waits for it | a second load, and any load for an empty library (`loading: false`) |
 | Indexing and re-runs: one list (A8″) | `POST /api/ingest` (a selection, an add's files or the library folder) and `POST /api/library/documents/reingest` (one row per document) put items at the end of the engine's one list and answer `202`; one `ingest` thread runs it in order (`ingest/queue.py`): consecutive files as one batch through `ingest.main`, the folder as its files once it starts, a re-run one document at a time | `GET /api/ingest/status` and `/api/ingest/files`, polled by `lib/core/ingest.svelte.ts`; `GET /api/library/reingest/status` follows the latest re-run's rows for `RerunIngestion.svelte`; pause and stop act on the whole list between documents (`ingest/run.py`); `DELETE /api/ingest/items/{id}` removes a waiting item | nothing because something else runs; an *Undo all* of files already being read (`409`) |
 | The concept-graph rebuild | `POST /api/concepts/graph/rebuild` answers `202` and starts the `graph-rebuild` thread | `GET /api/concepts/graph/rebuild/status`, polled by `lib/graph/graph.svelte.ts` | a second rebuild (`409`) |
 | The provider checks | `readiness._all_readiness` probes every local engine at once on a thread pool, under one time budget; a probe that misses it reads as not running and finishes on its own | the readiness route's answer | — |

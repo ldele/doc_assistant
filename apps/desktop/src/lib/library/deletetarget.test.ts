@@ -15,7 +15,7 @@ test('a short path is shown whole', () => {
 })
 
 test('a long path keeps both ends, because both ends identify the file', () => {
-  const long = 'C:\\Users\\Lucas\\Zotero\\storage\\ABC123XYZ789\\cajal-textura-1899.pdf'
+  const long = 'C:\\Users\\Reader\\Zotero\\storage\\ABC123XYZ789\\cajal-textura-1899.pdf'
   const out = shortenPath(long, 40)
   assert.equal(out.length, 40)
   assert.ok(out.startsWith('C:\\Users'), 'the drive and user must survive')
@@ -29,7 +29,7 @@ test('shortenPath degenerates safely rather than throwing', () => {
 })
 
 test('the destructive option names the destination', () => {
-  const detail = deleteFileDetail({ source_path: 'C:\\lib\\a.pdf' })
+  const detail = deleteFileDetail('C:\\lib\\a.pdf')
   assert.ok(detail && detail.includes('C:\\lib\\a.pdf'))
   assert.ok(detail.includes('Recycle Bin'))
 })
@@ -37,8 +37,8 @@ test('the destructive option names the destination', () => {
 test('with no path recorded there is no sentence — so the caller must not offer the option', () => {
   // ADR-046 makes naming the destination part of the decision. Offering "also delete the file"
   // without being able to say which file is the version the ADR rejected.
-  assert.equal(deleteFileDetail({ source_path: null }), null)
-  assert.equal(deleteFileDetail({ source_path: '   ' }), null)
+  assert.equal(deleteFileDetail(null), null)
+  assert.equal(deleteFileDetail('   '), null)
 })
 
 test('the safe option says the file stays, and counts passages only when there are some', () => {

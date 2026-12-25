@@ -1,64 +1,67 @@
 <script lang="ts">
-  // Settings > Provider & model > *Answering with*: the card on top of the page, naming the model in
-  // use and its provider, its status, where the text goes, who bills, and what to do when nothing
-  // can answer yet. Draws `answeringWith()`'s reading of `/api/setup` (ADR-034: a verdict, not one
-  // formed here); owns nothing.
+  // Settings > Provider & model > *Answering with*, the top of the page: the model in use, which can
+  // be changed here, its provider and status, where the text goes and who bills, then what that
+  // provider still needs or has set. Draws `answeringWith()`'s reading of `/api/setup` (ADR-034: a
+  // verdict, not one formed here).
+  import type { ProviderReadiness } from '../../lib/core/types/setup'
+  import type { ProviderDesk } from '../../lib/settings/providers.svelte'
   import type { AnsweringWith } from '../../lib/settings/setup'
+  import { tooltip } from '../../lib/shell/tooltip'
+  import ModelChoice from './ModelChoice.svelte'
+  import ProviderForm from './ProviderForm.svelte'
 
-  let { now }: { now: AnsweringWith } = $props()
+  let { desk, now, p }: { desk: ProviderDesk; now: AnsweringWith; p: ProviderReadiness | null } = $props()
+
+  const model = $derived((p && desk.models[p.id]?.trim()) || '')
+  // A model picked but not in use yet: the one thing this card then asks.
+  const changed = $derived(model !== '' && model !== desk.setup?.active_model)
 </script>
 
-<div class="set-box card now" data-set="answering">
-  <div class="now-head">
-    <div class="now-what">
-      <span class="eyebrow">Answering with</span>
-      {#if now.model}<strong class="model">{now.model} <span class="on">on {now.provider}</span></strong>{/if}
-    </div>
-    <span class="set-pill {now.tone}">{now.status}</span>
+<section data-set="answering" aria-labelledby="answering-title">
+  <h4 class="set-head" id="answering-title" tabindex="-1">Answering with</h4>
+  <div class="now">
+    {#if p && p.configured}
+      <ModelChoice {desk} {p} />
+      <span class="on">on {now.provider}</span>
+    {:else}
+      <strong>{now.provider}</strong>
+    {/if}
+    <span class="status {now.tone}">{now.status}</span>
+    {#if p && changed}
+      <button class="btn btn-primary" type="button" onclick={() => desk.use(p)} disabled={desk.busy} use:tooltip={'Answer your questions with this model from now on'}>Use this model</button>
+    {/if}
+    {#if p?.reach === 'this_computer'}
+      <button class="btn check" type="button" onclick={() => desk.refresh()} disabled={desk.busy || desk.probing} use:tooltip={'Ask the server whether it answers, and which models it has'}>Check now</button>
+    {/if}
   </div>
-  <p class="detail">{now.line}</p>
-  {#if now.billing}<p class="detail">{now.billing}.</p>{/if}
-  {#if now.action}<p class="detail fix">{now.action}</p>{/if}
-</div>
+  <p class="set-hint">{now.line}{#if now.billing}{' '}{now.billing}.{/if}</p>
+  {#if p}
+    {#key p.id}<ProviderForm {desk} {p} inCard />{/key}
+  {/if}
+</section>
 
 <style>
-  .card {
-    padding: 0.7rem 0.85rem;
-  }
-  .now-head {
+  .now {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-2);
+    font-size: 0.86rem;
   }
-  .now-what {
-    min-width: 0;
+  .now + .set-hint {
+    margin-bottom: var(--space-2);
   }
-  .eyebrow {
-    display: block;
-    font-size: 0.72rem;
+  .status {
     color: var(--fg-2);
   }
-  .model {
-    display: block;
-    font-size: 0.95rem;
-    overflow-wrap: anywhere;
+  .status.ok {
+    color: var(--ok-fg);
   }
-  .now .detail {
-    margin: 0.3rem 0 0;
-    overflow-wrap: anywhere;
+  .status.down {
+    color: var(--danger);
   }
-  .now .fix {
-    color: var(--fg);
-  }
-  .detail {
-    margin: 0 0 0.35rem;
-    font-size: 0.78rem;
-    color: var(--fg-2);
-  }
-  .on {
-    font-weight: 400;
-    font-size: 0.8rem;
-    color: var(--fg-2);
+  .check {
+    margin-left: auto;
   }
 </style>

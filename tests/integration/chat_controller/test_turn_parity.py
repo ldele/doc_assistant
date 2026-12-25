@@ -90,6 +90,7 @@ class FakeRAG:
         counter: object = None,
         llm: object = None,
         prompt: object = None,
+        stop: object = None,
     ) -> Iterator[str]:
         yield from self._tokens
 

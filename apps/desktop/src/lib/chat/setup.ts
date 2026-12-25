@@ -27,6 +27,15 @@ export function pruneChoice(choice: FolderChoice, known: string[]): FolderChoice
 export const RESEARCH_ASSISTANT = 'research-assistant'
 export const CRITICAL_READING = 'critical-reading'
 
+/** What a mode does, in one line: under its name, beside the question box and on hover. The two
+ *  built-in lines say what their framings ask for (`chat_modes.py`); a person's own is theirs. */
+export function modeAbout(mode: { id: string }): string {
+  if (mode.id === RESEARCH_ASSISTANT) return 'Answers from your documents, citing each claim.'
+  if (mode.id === CRITICAL_READING)
+    return 'Also says where your sources agree, disagree or have limits, when they show it.'
+  return 'Your own mode. Its answers are marked not evaluated.'
+}
+
 /** Three sample questions per built-in mode (the spec's open question 2). Corpus-agnostic: they
  *  run on any library. A person's own mode shows Research assistant's. */
 export const SAMPLE_QUESTIONS: Record<string, string[]> = {
@@ -54,7 +63,7 @@ export interface FolderLike {
 }
 
 function documents(n: number): string {
-  return `${n} document${n === 1 ? '' : 's'}`
+  return `${n.toLocaleString('en-US')} document${n === 1 ? '' : 's'}`
 }
 
 /** *Search in*'s button: "All documents · 85", "Thesis ch.2 + Methods · 21", "3 folders · 30".
@@ -66,10 +75,10 @@ export function searchInLabel(
   libraryCount: number,
   union: number | null,
 ): string {
-  if (choice === null) return `All documents · ${libraryCount}`
+  if (choice === null) return `All documents · ${libraryCount.toLocaleString('en-US')}`
   const names = choice.map((id) => folders.find((f) => f.id === id)?.name ?? 'a folder that no longer exists')
   const head = names.length <= 2 ? names.join(' + ') : `${names.length} folders`
-  return union === null ? head : `${head} · ${union}`
+  return union === null ? head : `${head} · ${union.toLocaleString('en-US')}`
 }
 
 /** The count line under the folder list: "The whole library · 85 documents", "2 folders · 21

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-02 (built; build note appended) · class: append-only -->
+<!-- status: active · updated: 2026-12-23 (choice 8 amended); 2026-11-02 (built; build note appended) · class: append-only -->
 
 # ADR-060 — Other answer providers come through one OpenAI-compatible adapter, and the address says where the text goes
 
@@ -431,3 +431,11 @@ the vendors' docs on 2026-11-02. Three places differ from the text above, each i
 Also measured: a probe of a server on this computer connects within 0.5 s inside the 2 s budget,
 because Windows retries a port nobody listens on (LM Studio's probe took 4 s). Not yet run: the
 RG-012 turn in the frozen build (test 9) and a paid message on any preset.
+
+## Amendment 2026-12-23: choice 8, a typed name is not offered for Ollama
+
+On *Provider & model* the user picks an Ollama model from the installed ones and cannot type a name
+there: Ollama answers only with a model it has, so a typed name could only fail (the user's walk).
+While Ollama is not running, the list holds the model in use and is greyed. Every other provider
+keeps both: its server's list, and a typed name that is named as unlisted and still saved. The
+route accepts any name, as before.

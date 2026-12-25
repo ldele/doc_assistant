@@ -5,9 +5,13 @@
 //   3. a literal colour (hex, rgb(), hsl()) appears in a component's styles (tokens live in app.css);
 //   4. a component draws a modal dialog of its own (the frame is shell/Dialog.svelte);
 //   5. a style rule is written word for word in more than one component (shared.css takes it).
-// Plus two with no allow-list: a `<button>` never carries the native `title` (the tooltip replaces
-// it, WCAG 2.2 SC 1.4.13), and an icon-only one has an `aria-label`. Reads the source tree as text;
-// it imports nothing from the app.
+// Plus a sixth, for the press: app.css draws every button held down, so no component draws its own.
+// Plus three with no allow-list: a `<button>` never carries the native `title` (the tooltip replaces
+// it, WCAG 2.2 SC 1.4.13), an icon-only one has an `aria-label`, and every one is styled, so none
+// shows the browser's own grey box (interface review item 9). Last, four from the conventions pass of
+// 2026-12-22: tokens are defined and used, a control that opens a dialog ends in "…", movement has
+// a still version, and wide content in an answer scrolls in its own box. Reads the source tree as
+// text; it imports nothing from the app.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -185,6 +189,89 @@ export function unnamedIconButtons(text: string): number[] {
   return out
 }
 
+/**
+ * What some rule in `css` gives its own background or border, so that a `<button>` it reaches is
+ * styled: one reached by none shows the browser's grey box with a black edge (interface review
+ * item 9: the document page's Back). `classes`: a class in the last compound of a selector
+ * (`.bar .x:hover` styles `.x`). `containers`: for a selector ending in the element, `.set-choice
+ * button`, the class of the element it must sit in; a bare `button` rule gives `*`.
+ */
+export function resetting(css: string): { classes: Set<string>; containers: Set<string> } {
+  const classes = new Set<string>()
+  const containers = new Set<string>()
+  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) {
+    if (!/(?:^|;)\s*(?:background(?:-color)?|border)\s*:/.test(m[2])) continue
+    for (const sel of m[1].split(',')) {
+      const parts = sel.trim().replace(/:global\(([^)]*)\)/g, '$1').split(/[\s>+~]+/)
+      const last = parts[parts.length - 1]
+      for (const c of last.matchAll(/\.([\w-]+)/g)) classes.add(c[1])
+      if (!/^button(?![\w-])/.test(last)) continue
+      if (parts.length === 1) containers.add('*')
+      const ancestor = [...parts[parts.length - 2]?.matchAll(/\.([\w-]+)/g) ?? []].pop()
+      if (ancestor) containers.add(ancestor[1])
+    }
+  }
+  return { classes, containers }
+}
+
+/** The static class names a tag carries: `class="a {x ? 'b' : ''}"` gives `a`, and `class:on={…}`
+ *  gives `on`; `null` when the whole class is an expression (it cannot be read). */
+export function staticClasses(tag: string): string[] | null {
+  const out: string[] = []
+  const quoted = tag.match(/\sclass="([^"]*)"/)
+  if (quoted) out.push(...quoted[1].replace(/\{[^}]*\}/g, ' ').split(/\s+/).filter(Boolean))
+  else if (/\sclass=\{/.test(tag)) return null
+  for (const d of tag.matchAll(/\sclass:([\w-]+)/g)) out.push(d[1])
+  return out
+}
+
+/** The spans of markup inside an element carrying class `name`: from its opening tag to the close
+ *  that balances it (same tag name, nested ones counted). */
+function spansOf(markup: string, name: string): [number, number][] {
+  const out: [number, number][] = []
+  for (const m of markup.matchAll(/<([a-z][\w-]*)(?=[\s>/])/g)) {
+    const end = tagEnd(markup, m.index + 1)
+    if (end < 0) continue
+    const classes = staticClasses(markup.slice(m.index, end + 1)) ?? []
+    if (!classes.includes(name)) continue
+    const t = m[1]
+    let depth = 1
+    const re = new RegExp(`<(/?)${t}(?=[\\s>/])`, 'g')
+    re.lastIndex = end + 1
+    let close = markup.length
+    for (let n = re.exec(markup); n; n = re.exec(markup)) {
+      depth += n[1] ? -1 : 1
+      if (depth === 0) {
+        close = n.index
+        break
+      }
+    }
+    out.push([m.index, close])
+  }
+  return out
+}
+
+/** Lines of the `<button>`s that nothing styles: no class with a background or border of its own
+ *  (in the component, shared.css or app.css), and inside no element a `… button` rule reaches. */
+export function unstyledButtons(text: string, globalCss: string): number[] {
+  const global = resetting(globalCss)
+  const own = resetting(styleOf(text))
+  const classes = new Set([...global.classes, ...own.classes])
+  const containers = [...new Set([...global.containers, ...own.containers])]
+  const markup = markupOf(text)
+  const spans = containers.filter((c) => c !== '*').flatMap((c) => spansOf(markup, c))
+  const out: number[] = []
+  for (const m of markup.matchAll(/<button(?=[\s>/])/g)) {
+    const end = tagEnd(markup, m.index + 1)
+    if (end < 0) continue
+    const found = staticClasses(markup.slice(m.index, end + 1))
+    if (found === null || containers.includes('*') || found.some((c) => classes.has(c))) continue
+    if (spans.some(([a, b]) => m.index > a && m.index < b)) continue
+    out.push(markup.slice(0, m.index).split('\n').length)
+  }
+  return out
+}
+
 const LOCAL_CLASS = /\.(primary|ghost|danger)(?![\w-])/g
 const LITERAL_COLOUR = /#[0-9a-fA-F]{3,8}(?![\w-])|\b(?:rgba?|hsla?)\(/g
 /** The named colours a component is likely to reach for (CSS has 148; these are the plausible
@@ -313,6 +400,26 @@ test('5. a rule is written once: copies between components only fall (shared.css
   assert.ok(total >= COPIED_RULES.count, `${total} copied rules, listed ${COPIED_RULES.count}: lower COPIED_RULES.count`)
 })
 
+/** Not buttons of the app: what is dragged stays lit (two handles, the graph's hand), and the
+ *  window's own controls draw the platform's press (ADR-065). */
+const OWN_PRESS = [
+  'App.svelte: .resizer:active',
+  'screens/chat/SourcePanel.svelte: .resize-handle:active',
+  'screens/graph/ConceptPanel.svelte: .graph:active',
+  'shell/WindowControls.svelte: .wc-btn:active',
+  'shell/WindowControls.svelte: .wc-close:active',
+]
+
+test('6. a button held down looks pressed, and app.css alone draws it (every button gets it)', () => {
+  const app = readFileSync(join(SRC, 'app.css'), 'utf-8')
+  assert.match(app, /\nbutton:active:not\(:disabled\),[^{]*\{[^}]*var\(--pressed\)/)
+  const own = [...source].flatMap(([f, text]) =>
+    [...styleOf(text).matchAll(/[^\s,{}]*:active\b[^\s,{}]*/g)]
+      .map((m) => `${f}: ${m[0]}`),
+  )
+  assert.deepEqual(own, OWN_PRESS)
+})
+
 test('a <button> never carries the native title (the tooltip replaces it)', () => {
   const bad = [...source].flatMap(([f, text]) =>
     buttonsOf(text)
@@ -352,4 +459,71 @@ test('the scanner reads a tag past an arrow function and a quoted ">"', () => {
   assert.deepEqual(rulesOf('<style>a { color: red;  margin: 0 }\n@media (x) { a {margin:0;color:red;} }</style>'), [
     'a {color: red; margin: 0}',
   ])
+})
+
+test('every <button> is styled: a role, or a class of its own with a background or border', () => {
+  const globalCss = readFileSync(join(SRC, 'app.css'), 'utf-8') + readFileSync(join(SRC, 'shared.css'), 'utf-8')
+  const bad = [...source].flatMap(([f, text]) => unstyledButtons(text, globalCss).map((l) => `${f}:${l}`))
+  assert.deepEqual(bad, [], 'give it a role from app.css (btn, btn-quiet, ...) or style its class')
+  const sample = [
+    '<button class="back" onclick={go}>Back</button>',
+    '<button class="btn" onclick={go}>Save</button>',
+    '<div class="pick"><button onclick={go}>A</button></div>',
+    '<button onclick={go}>B</button>',
+    '<style>.back { padding: 0 } .pick button { border: none }</style>',
+  ].join('\n')
+  assert.deepEqual(unstyledButtons(sample, '.btn { border: 1px solid }'), [1, 4])
+})
+
+const appCss = readFileSync(join(SRC, 'app.css'), 'utf-8')
+const sharedCss = readFileSync(join(SRC, 'shared.css'), 'utf-8')
+
+test('every token a style uses is defined, and every token app.css defines is used', () => {
+  const all = [appCss, sharedCss, ...source.values()].join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
+  const defined = new Set([...appCss.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((m) => m[1]))
+  // A component may set its own (`--w`, inline, in its style or by setProperty); anything else comes from app.css.
+  const local = new Set([...all.matchAll(/(--[a-z0-9-]+)(?::|=|', )/g)].map((m) => m[1]))
+  const used = new Set([...all.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))
+  assert.deepEqual([...used].filter((t) => !local.has(t) && t !== '--comm-'), [], 'used, defined nowhere')
+  // The graph's twelve colours are picked by number (`--comm-${n}`).
+  assert.deepEqual([...defined].filter((t) => !used.has(t) && !/^--comm-\d+$/.test(t)), [], 'defined, used nowhere')
+})
+
+/** Dialogs that ask for something before anything happens, by the name on their doors. */
+const ASKING = ['Add documents', 'Edit metadata', 'Edit spacing', 'Manage keywords', 'Filter by keyword']
+
+/** The words a reader sees on each `<button>`: its text, and the strings of its expressions. */
+function labelsOf(text: string): { line: number; label: string }[] {
+  const markup = markupOf(text)
+  const out: { line: number; label: string }[] = []
+  for (const m of markup.matchAll(/<button\b/g)) {
+    const open = tagEnd(markup, m.index + 1)
+    const inner = markup.slice(open + 1, markup.indexOf('</button>', open)).replace(/<[^>]*>/g, ' ')
+    const line = markup.slice(0, m.index).split('\n').length
+    const strings = [...inner.matchAll(/'([^']*)'/g)].map((s) => s[1])
+    for (const label of [inner.replace(/\{[^}]*\}/g, ' '), ...strings]) out.push({ line, label: label.replace(/\s+/g, ' ').trim() })
+  }
+  return out
+}
+
+test('a button that opens a dialog which asks for something ends in "…"', () => {
+  const bad = [...source].flatMap(([f, text]) =>
+    labelsOf(text)
+      .filter((l) => ASKING.includes(l.label))
+      .map((l) => `${f}:${l.line} ${l.label}`),
+  )
+  assert.deepEqual(bad, [])
+  assert.deepEqual(labelsOf('<button onclick={() => go()}><Icon name="x" /> Re-run</button>')[0], { line: 1, label: 'Re-run' })
+})
+
+test('an animation has a still version for a reader who asked for less motion', () => {
+  const still = /@media \(prefers-reduced-motion: reduce\)/
+  const bad = [...source].filter(([, text]) => /^\s*animation:/m.test(styleOf(text)) && !still.test(styleOf(text)))
+  assert.deepEqual(bad.map(([f]) => f), [])
+  assert.match(sharedCss, still)
+})
+
+test('a wide table or code block in an answer scrolls in its own box', () => {
+  const md = styleOf(source.get('screens/chat/Markdown.svelte') ?? '')
+  for (const box of ['pre', '.tablebox']) assert.match(md, new RegExp(`:global\\(\\${box}\\) \\{[^}]*overflow-x: auto`))
 })

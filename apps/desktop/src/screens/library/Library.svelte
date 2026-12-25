@@ -17,6 +17,9 @@
   import FilterStrip from './FilterStrip.svelte'
   import HeaderBar from './HeaderBar.svelte'
   import Summary from './Summary.svelte'
+  import { tick, untrack } from 'svelte'
+  import { keepPlace } from '../../lib/shell/keepPlace'
+  import { libraryKey } from '../../lib/shell/places'
   import { shell } from '../../lib/shell/shell.svelte'
   import { libPrefs } from '../../lib/library/prefs.svelte'
   import { library, pickDocument } from '../../lib/library/documents.svelte'
@@ -84,6 +87,77 @@
   )
   const showSummary = $derived(libPrefs.summaryOpen && summaryScope !== null)
 
+  // The list on show, as its scroll position is remembered: one folder in one layout and order.
+  const listKey = $derived(
+    libraryKey(
+      libraryCollection.kind,
+      libraryCollection.kind === 'all'
+        ? ''
+        : libraryCollection.kind === 'issue'
+          ? `${libraryCollection.value} ${libraryCollection.folder ?? ''}`
+          : libraryCollection.value,
+      showSummary ? 'summary' : libPrefs.view,
+      libPrefs.sort,
+    ),
+  )
+
+  function openFromList(id: string): void {
+    const list = listKey
+    onOpenDocument(id)
+    library.openedFrom = { id, list }
+  }
+  // A document opened from another's page still goes back to the tile the reading started from.
+  function openFromDocument(id: string): void {
+    const from = library.openedFrom
+    onOpenDocument(id)
+    library.openedFrom = from
+  }
+
+  // Back from a document: the keyboard is on the tile it was opened from, and the tile is marked
+  // for a moment, so the reader sees where they are in the list.
+  const MARK_MS = 1600
+  let listEl = $state<HTMLElement | null>(null)
+  let grid = $state<ReturnType<typeof DocumentGrid> | null>(null)
+  let returnedId = $state<string | null>(null)
+  let unmark: ReturnType<typeof setTimeout> | undefined
+  let reading: string | null = null
+  $effect(() => {
+    const was = reading
+    reading = libraryDocId
+    if (was !== null && libraryDocId === null) untrack(() => void comeBack(was))
+  })
+  $effect(() => () => clearTimeout(unmark))
+
+  async function comeBack(read: string): Promise<void> {
+    const from = library.openedFrom
+    library.openedFrom = null
+    if (from !== null && from.list !== listKey) return // another folder was chosen instead
+    const id = from?.id ?? read
+    returnedId = id
+    clearTimeout(unmark)
+    unmark = setTimeout(() => (returnedId = null), MARK_MS)
+    await tick()
+    // The grid draws only the tiles near the view: a tile out of it is brought in, and the list
+    // may still be measuring its rows, so a few tries are given (timers, not animation frames,
+    // which stop in a window in the background).
+    let tile: HTMLElement | null = null
+    for (let attempt = 0; attempt < 20 && tile === null; attempt++) {
+      tile = listEl?.querySelector<HTMLElement>(`[data-doc="${CSS.escape(id)}"]`) ?? null
+      if (tile === null) {
+        grid?.reveal(id)
+        await new Promise((done) => setTimeout(done, 16))
+      }
+    }
+    if (!tile) return
+    // A tile the reader pressed is where they left it; one reached another way may be out of view.
+    if (from === null) tile.scrollIntoView({ block: 'nearest' })
+    // The focus moves only when going back took it away, not from the folder list or the top bar.
+    const at = document.activeElement
+    if (at === null || at === document.body || at.closest('.library')) {
+      tile.focus({ preventScroll: true })
+    }
+  }
+
   function openFilesInSettings(): void {
     // The files that are not in the library are listed, with their state, in Settings > Documents.
     shell.settingsSection = 'documents'
@@ -111,11 +185,11 @@
       <DocumentPage
         docId={libraryDocId}
         doc={openDoc}
-        onOpenDocument={onOpenDocument}
+        onOpenDocument={openFromDocument}
         {sourceJump}
       />
     {:else}
-      <section class="libmain">
+      <section class="libmain edge-scroll" bind:this={listEl} use:keepPlace={listKey}>
         {#if showSummary && summaryScope !== null}
           <Summary
             folderId={summaryScope.folder}
@@ -153,7 +227,7 @@
                 {/if}
                 <button class="emptyadd" onclick={openChooser} type="button" use:tooltip={'Choose files or a folder to add to your library'}>
                   <Icon name="plus" size={15} />
-                  Add documents
+                  Add documents…
                 </button>
               {:else}
                 <!-- Honest degradation rather than a dead button: in a browser the accept surface
@@ -197,6 +271,8 @@
             </div>
           {:else}
             <DocumentGrid
+              bind:this={grid}
+              scroller={listEl}
               documents={visibleDocs}
               view={libPrefs.view}
               activeKeywords={libraryKeywords}
@@ -204,7 +280,9 @@
               selectMode={library.selectMode}
               selectedIds={library.selected}
               onPick={(id, shift) => pickDocument(visibleDocs.map((d) => d.id), id, shift)}
-              onOpenDocument={onOpenDocument}
+              onOpenDocument={openFromList}
+              {returnedId}
+              showAdded={libPrefs.sort === 'added-desc'}
             />
           {/if}
         {/if}

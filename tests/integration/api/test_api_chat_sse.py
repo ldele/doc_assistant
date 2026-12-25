@@ -7,7 +7,9 @@ LLM, or network (cpc §13). Uses FastAPI's ``TestClient``.
 
 from __future__ import annotations
 
+import dataclasses
 import json
+import threading
 from collections.abc import Iterator
 
 from apps.api.main import create_app
@@ -17,6 +19,7 @@ from doc_assistant import __version__
 from doc_assistant.chat_controller import (
     ClaimView,
     Failure,
+    FoundDocument,
     Result,
     SourceView,
     Step,
@@ -92,10 +95,17 @@ class FakeController:
         overrides: object = None,
         scope_folder_ids: list[str] | None = None,
         mode_id: str | None = None,
+        stop: object = None,
     ) -> Iterator[object]:
         self.received_overrides.append(overrides)
         self.received_scopes.append(scope_folder_ids)
-        yield Step("Searching documents", "Found 1 passage")
+        yield Step(
+            "Searching documents",
+            "Found 1 passage",
+            phase="found",
+            passages=1,
+            documents=[FoundDocument("d1", "a.pdf", 1)],
+        )
         yield Token("Hello ")
         yield Token("world [1].")
         yield Result(_turn_result())
@@ -147,6 +157,10 @@ def test_health():
     assert body["status"] == "ok"
     assert body["chunk_count"] == 7
     assert "model" in body and "embedding_model" in body
+    # What the status bar says: how many documents, and where an answer's text goes.
+    assert body["document_count"] is None or body["document_count"] >= 0
+    assert body["text_reach"] in {"this_computer", "local_network", "elsewhere"}
+    assert body["text_sentence"]
     assert body["version"] == __version__  # the About dialog's version, the one preflight checks
 
 
@@ -163,6 +177,16 @@ def test_chat_streams_sse_events_in_order():
     # token order preserved
     tokens = [e["data"] for e in events if e["event"] == "token"]
     assert "".join(tokens) == "Hello world [1]."
+    # the step says what the turn is doing, and what the search found
+    step = json.loads(next(e for e in events if e["event"] == "step")["data"])
+    assert step == {
+        "name": "Searching documents",
+        "status": "Found 1 passage",
+        "phase": "found",
+        "scope_documents": None,
+        "passages": 1,
+        "documents": [{"document_id": "d1", "filename": "a.pdf", "passages": 1}],
+    }
     # the result event carries a valid TurnResult payload
     result = next(e for e in events if e["event"] == "result")
     payload = json.loads(result["data"])
@@ -186,6 +210,7 @@ class _FailingController(FakeController):
         overrides: object = None,
         scope_folder_ids: list[str] | None = None,
         mode_id: str | None = None,
+        stop: object = None,
     ) -> Iterator[object]:
         yield Token("Partial ")
         if self.escapes:
@@ -345,3 +370,49 @@ def test_settings_post_still_writable_only_via_source_dir():
     client = _client()
     r = client.post("/api/settings", json={"source_dir": "/nonexistent/path/xyz"})
     assert r.status_code == 400  # rejected for not-a-directory, not for the shape
+
+
+def test_stop_ends_the_running_turn_with_its_result() -> None:
+    """``/api/chat/stop`` reaches the turn, whose own stream then ends with what it returns."""
+    answering = threading.Event()
+
+    class Slow(FakeController):
+        def handle_message(self, session, text, *, stop=None, **kw):  # type: ignore[no-untyped-def]
+            asked = threading.Event()
+            stop.on_stop(asked.set)
+            yield Token("Hello ")
+            answering.set()
+            assert asked.wait(10), "the stop never arrived"
+            yield Result(dataclasses.replace(_turn_result(), answer="Hello ", stopped=True))
+
+    client = _client(Slow())
+    body = {"text": "hi", "session_id": "s1"}
+    assert client.post("/api/chat/stop", json={"session_id": "s1"}).json() == {"stopping": False}
+    streamed: list[str] = []
+    turn = threading.Thread(
+        target=lambda: streamed.append(client.post("/api/chat", json=body).text), daemon=True
+    )
+    turn.start()
+    assert answering.wait(10)
+    other = client.post("/api/chat/stop", json={"session_id": "another chat"})
+    assert other.json() == {"stopping": False}
+    assert client.post("/api/chat/stop", json={"session_id": "s1"}).json() == {"stopping": True}
+    turn.join(10)
+    events = _parse_sse(iter(streamed[0].splitlines()))
+    assert [e["event"] for e in events] == ["token", "result", "done"]
+    assert json.loads(events[1]["data"])["stopped"] is True
+    # The turn is over, so there is nothing left to stop.
+    assert client.post("/api/chat/stop", json={"session_id": "s1"}).json() == {"stopping": False}
+
+
+def test_prepare_says_whether_a_load_was_started() -> None:
+    class Ready(FakeController):
+        asked = 0
+
+        def prepare_search(self) -> bool:
+            self.asked += 1
+            return self.asked == 1
+
+    client = _client(Ready())
+    assert client.post("/api/chat/prepare").json() == {"loading": True}
+    assert client.post("/api/chat/prepare").json() == {"loading": False}

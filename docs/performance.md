@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-21 (the Library list drawn near the view); 2026-12-20 (the reranker scores 8 passages at a time on the processor); 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -85,7 +85,35 @@ measured ~35 s against ~2.4 s warm. That is the file cache, not the code.
 | Ensemble (both arms + fusion) | 162 ms | 228 ms |
 | **`retrieve_with_scores` (retrieve + rerank + parent expand)** | **279 ms** on disk · 336 ms in RAM | 907 ms (in RAM) |
 | ⇒ cross-encoder rerank + expand, by difference | ~134 ms (45%) | ~680 ms (75%) |
-| **First question of a session pays, on top** | **~5.0-5.3 s** | ~3.7 s |
+| **First question of a session pays, on top** (nothing since 2026-12-20, if it took a few seconds to type) | **~5.0-5.3 s** | ~3.7 s |
+
+**The reranker loads while the question is typed, measured 2026-12-20.** Seconds from the question
+being sent to the passages found, each in a fresh engine (development, CPU only), the same question
+on the 28 public papers, eight runs an arm, the arms interleaved:
+
+| | Median | Range |
+|---|---:|---|
+| Loaded by the question, as before | 8.96 | 8.34-12.09 |
+| Loading began 6 s before | **5.82** | 5.20-8.83 |
+| Loading began 1 s before | 8.92 | 7.84-22.08 |
+
+So a question typed in a second gains nothing that shows. The engine was ready after 18 s in every
+arm, and the passages and scores of four questions are identical to the code before. Once loaded, the
+first question costs what the next ones do (2.8, 2.8 and 2.4 s in one engine). The machine was in use
+for other work, so the absolute times move by up to a factor of two between runs.
+
+**Where the rest goes (CPU).** Of that question's 4.4 s after the load, 4.2 s is the reranker's
+scoring and 0.2 s both searches. Scoring is slowed by padding: passages are scored 32 at a time, each
+padded to the longest of its batch, and one passage of 280 tokens among passages of about 100 doubles
+the time. Scoring 8 at a time takes 0.89 s instead of 1.13 s at the median (12 questions, 3 passes
+each); the order of the passages was the same in all 36, the scores differing by 7e-7 at most.
+
+**Changed the same day: 8 at a time on the processor** (`RERANK_CPU_BATCH`). Through the whole search
+(`retrieve_with_scores`), the same 12 questions, 3 passes a size, interleaved, in one engine: **1.22 s**
+at the median against 1.42 s at 32, a pass of the 12 in 14.8 s against 18.9 s. The same passages came
+back in the same order in every pass; the recorded scores move by 3e-7 at most. A graphics card keeps
+the library's 32: one run there also favoured 8 (0.32 s against 0.44 s for the scoring, same order in
+all 36), but the card was busy with another program, so it is not changed on that evidence.
 
 ### Ingest (per document)
 
@@ -365,7 +393,7 @@ Every row is a trade, not a free win. This is the section to read before "improv
 
 | Optimisation | Bought | Cost / trade | Shape at scale | Off switch |
 |---|---|---|---|---|
-| **Lazy reranker** (2026-07-28) | **4.4 s off every launch** | The **first question is ~5.0-5.3 s slower** (re-measured today on `cu130`; the recorded 3.7 s was a CPU figure — loading onto the GPU is slower, scoring is ~5x faster once warm). The +506 MB also arrives at first question, not at launch | Neutral: model weights are a constant | None. Hardcoded property; a knob candidate |
+| **Lazy reranker** (2026-07-28) | **4.4 s off every launch** | The **first question is ~5.0-5.3 s slower** (re-measured today on `cu130`; the recorded 3.7 s was a CPU figure — loading onto the GPU is slower, scoring is ~5x faster once warm). The +506 MB also arrives at first question, not at launch. **Since 2026-12-20 both come when the question is begun** (`POST /api/chat/prepare`), so a question that takes a few seconds to type no longer waits | Neutral: model weights are a constant | None. Hardcoded property; a knob candidate |
 | **CUDA wheel** (`cu130`, 2026-07-29) | Query **3.1x**, embed **8.3x**, re-embed 17 min → 2.1 min | **Launch ~0.4 s worse** (CUDA context buys nothing there). Per-machine venv discipline: the frozen sidecar build needs a **CPU** sync first (KI-3), so **the shipped binary is CPU** and a tester sees the CPU column, not this one | Helps the per-turn constant and the embed slope. **Does nothing for extraction**, the dominant ingest cost | `uv sync --extra cpu` |
 | **BM25 snapshot** (ADR-035, 2026-07-29) — **retired 2026-08-01, ADR-038** | Launch BM25 stage **2.7x** (interleaved A/B) | **40 MB on disk** (85 MB before KI-32 step 1) duplicating chunk text already in Chroma; the first launch after an ingest pays the write (~0.3 s); a `pickle` file in the data home | **Lowered the constant, kept the O(corpus) slope.** Deleted with the arm it cached | — (gone) |
 | **Scoped-ensemble LRU** (4 entries, RH1) | Alternating between folders stops rebuilding BM25 every turn | Up to 4 subset indexes held in RAM. Scoped BM25 scores against **subset statistics**, so scoped and unscoped scores are not comparable (RG-020) | Each entry is subset-sized, so it inherits the same memory shape | None (structural constant) |
@@ -376,6 +404,7 @@ Every row is a trade, not a free win. This is the section to read before "improv
 | **Deduplicated parent text** (KI-32 step 1, 2026-07-30) | Heap **265 → 195 MB (1.36x)**, snapshot **85 → 40 MB (2.1x)**, retrieval **identical** | A per-turn lookup instead of a carried string, and a second place the parent text can come from (metadata first, then the map). Snapshot payload v2, so an existing snapshot is rebuilt once | Cuts the per-document term ~26%: the wall moves ~3,700 → ~5,000 documents on 16 GB. **Does not change the shape** | None (the map *is* the corpus now) |
 | **Sparse arm on disk** (ADR-036 / KI-32 step 2, 2026-07-30; sole arm since ADR-038) | Heap **195 → 21 MB (8.8x, no corpus resident)**, construction **4.53 → 2.79 s**, sparse query **66.6 → 27.4 ms**, per turn **336 → 279 ms** | **Retrieval changes**: FTS5's BM25 (k1=1.2, no IDF floor) is not `rank_bm25`'s. Re-measured on the private 35-case set (2026-08-01): **post-rerank recall identical**, pre-rerank +0.0147 to the on-disk arm — but **9 of 35 queries return a different evidence set**. Plus a 41 MB on-disk artifact | **Changes the shape.** Memory stops scaling with the corpus altogether; launch keeps an O(corpus) id scan | — (no fallback since ADR-038; a failed build is vector-only and reported) |
 | **A page's drawings read once** (ADR-071's table finder, 2026-12-02) | The table splice **18.4 → 8.6 s** over the 52 public papers (median **0.18 → 0.11 s** a paper, slowest **4.7 → 1.3 s**), **the same output on every one of 1,057 pages**, gated and ungated | One re-read of every PDF: the finder's bytecode is in the PDF fingerprint (0.9.0 pays it once either way, `6f75916` had moved it). A chart's strokes are counted by MuPDF's rule written out, which two tests pin to PyMuPDF's own | **Lowers the constant per page, keeps the slope:** what is left is `get_drawings` itself, linear in a page's drawings | None: the output is identical, so there is nothing to turn off |
+| **The Library list drawn near the view** (2026-12-21, interface review item 7) | Engine list **7.2 → 0.5 s** at 10,000 documents (1.47 → 0.07 s at 2,000), the same output; opening the Library **1,988 → 20 ms**, scrolling with no task over 50 ms | Rows read as columns, not ORM objects: a new field is added in two places. Only tiles near the view exist, so a find-in-page misses the rest and going back reveals a tile by index. The delete dialog makes one request for the path | Drawing is bounded by the window; the list's first arrival still grows with the library (6 MB, 64 ms at 10,000) | — |
 | **Test schema copied, suite on processes** (2026-12-04) | Serial suite **16 min 56 s → 7 min 09 s**, six processes **2 min 40 s**, the same counts | Test databases come from a per-process template, not a fresh build: a test of `create_all` itself must opt out (`DOC_TESTS_REAL_CREATE_ALL=1`), and six processes hold up to ~12 GB of memory | The copy is constant per test whatever the schema grows to; processes are bounded by memory, not cores | `DOC_TESTS_REAL_CREATE_ALL=1`; `just test` stays serial |
 
 **The meta-trade worth naming.** The first four of these lowered a *constant* on the launch path.
@@ -475,6 +504,21 @@ letter-spacing count stays in the one route. **The finding this measurement was 
 the unfiltered document list, unchanged here, takes 6.5 s and 4.2 MB at the contract's size, and the
 Library pane waits for it on opening. Paging that list is not built; recorded in §6.
 
+**Re-measured 2026-12-21** (interface review item 7), on a copy of a 2,000-document test library
+grown to 10,000 (150,000 keyword links), by `local/uiprobe/lib7.mjs` in a headless browser against
+a production build. The list route is now 0.76–0.90 s and 6.0 MB over HTTP (0.29 s, 1.2 MB at
+2,000). In the window, before → after, ms:
+
+| Action | 2,000 | 10,000 |
+|---|---:|---:|
+| Library tab, first time | 448 → 45 | 2,309 → 68 |
+| Chat → Library | 366 → 20 | 1,988 → 20 |
+| Back from a document | 358 → 18 | 1,914 → 18 |
+| Clear the search | 300 → 17 | 1,982 → 49 |
+| Scroll 20 × 700 px, tasks over 50 ms | 0 → 0 | 20 → 0 |
+
+The one task over 50 ms left is the list's first arrival at 10,000 (64 ms).
+
 ---
 
 ## 4. The knobs — what can be changed, and what it costs
@@ -485,7 +529,8 @@ money only. That distinction is what decides whether a knob is safe to expose (�
 | Knob | Default | Trades | Changeable today | Output-neutral |
 |---|---|---|---|---|
 | torch extra (`cu130` / `cpu`) | per machine | ~3x query, ~8x embed | install time (`uv sync --extra …`) | yes (numerically near-identical, not bit-identical) |
-| reranker laziness | lazy | 4.4 s launch vs ~5 s first answer | **not exposed** (hardcoded) | **yes** |
+| `RERANK_CPU_BATCH` | 8 (the processor only; a graphics card keeps 32) | about a fifth of each search on the processor vs nothing found | **not exposed** (constant in `config.py`) | **yes** (same order; scores move in the 7th decimal) |
+| reranker laziness | lazy, loaded when a question is begun | 4.4 s launch vs ~5 s for a first question typed at once | **not exposed** (hardcoded) | **yes** |
 | `_SCOPED_ENSEMBLE_CACHE_SIZE` | 4 | folder-switch latency vs RAM | **not exposed** (structural constant) | **yes** |
 | `MARKER_MAX_WORKERS` | 2 | table-extraction throughput vs CPU/RAM | env var | yes |
 | `MAX_VLM_CALLS_PER_DOC` | 30 | figure descriptions vs **API spend** | env var | no (changes derived data) |
@@ -544,10 +589,9 @@ settings stay locked.
   measuring run is `scan_trial.py haiku` on the five trial papers (about $0.01, blocked
   2026-12-08 by an empty credit balance) plus five figures through `describe_figures`. Thinking
   tokens on Haiku 5.5 are the largest unknown.
-- **The Library pane loads the whole document list, 6.5 s and 4.2 MB at 10,000 documents**
-  (measured 2026-11-05 on an invented library, §3). Nothing pages it; the grid, the rail's counts
-  and the search all read that one list. Measured over HTTP only; how long the grid then takes to
-  render 10,000 tiles was not measured.
+- **The Library pane still loads the whole document list once a window: 0.8 s and 6 MB at 10,000
+  documents** (re-measured 2026-12-21, §3; it was 6.5 s). Drawing is now bounded by the window.
+  Nothing pages the list: the facets, counts and sorts read all of it in the window.
 - **Launch was never re-measured end to end after the BM25 snapshot landed**, nor after the on-disk
   arm replaced it. Construction alone is measured (4.53 → 2.79 s); the whole-launch figure of record
   is still 12.10 s from before both.

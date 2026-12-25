@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -248,7 +248,7 @@ helper) + `apps/desktop/src/lib/shell/tooltip.ts` (the tooltip) + `apps/desktop/
 
 **Canonical:** the tabs `Chat` · `Library` · `Graph`; `document page`; on the Graph tab, `concept
 panel` (a concept's side, ADR-053) and `concept index` (its sidebar rail); the views `Manage
-keywords` (U-001) · `Taxonomy` · `Settings`; the frame, `top bar` · `sidebar` · `status bar`
+keywords` (U-001) · `Taxonomy` · `Settings` (its page `MCP`); the frame, `top bar` · `sidebar` · `status bar` (its `model menu`)
 **Definition:** A *screen* is a place you go: a tab, the document page, or a view that covers what
 is under it and has parts of its own. A *dialog* asks one thing and closes, and is called by its
 heading (*Re-run ingestion*, *Edit metadata*). Each screen has one folder under
@@ -256,7 +256,8 @@ heading (*Re-run ingestion*, *Edit metadata*). Each screen has one folder under
 the frame is `src/shell/` (ADR-064). *Settings* is a window over the app that moves and resizes,
 with nine *pages* in its rail (`lib/settings/sections.ts`). A dialog lives with the screen whose thing it acts on,
 whichever screen has the door, so a file is found by the name on the screen.
-**Forbidden:** `concept view` (the concept panel; ROADMAP 111's name for it), `browser` / `Library
+**Forbidden:** `concept view` (the concept panel; ROADMAP 111's name for it), `AI programs` (the
+*MCP* page, renamed 2026-12-22), `browser` / `Library
 browser` (the document page), `Sources panel` (the Manage files list), `drawer` / `tab` (Settings
 and its pages; a tab is `Chat`, `Library` or `Graph`)
 **Authoritative in:** `docs/decisions/ADR-064-the-frontends-folders-follow-the-screens.md` +
@@ -313,15 +314,18 @@ it. Changing it means *Continue in a new chat*, which leaves the old chat as it 
 chat settings` (the defaults window is not Settings). In prose: an open chat never changes mode
 (G2), so no control offers to change it in place.
 **Authoritative in:** `src/doc_assistant/services/chat_setup.py` + `docs/specs/chat-interface-pass.md` +
-`apps/desktop/src/screens/chat/StartScreen.svelte` + `apps/desktop/src/screens/chat/ChatLine.svelte`
+`apps/desktop/src/screens/chat/StartScreen.svelte` + `apps/desktop/src/screens/chat/StartOptions.svelte` + `apps/desktop/src/screens/chat/ChatLine.svelte`
 
 ## U-008 — what a turn shows besides its answer
 
-**Canonical:** `cited claim` (a sentence highlighted lilac: it cites a passage that ranked well;
-click opens that passage) · `weak claim` (amber: it cites a passage that ranked low for the
+**Canonical:** `cited claim` (a sentence that cites a passage that ranked well: plain, lilac under
+the pointer and while its passage is open; click opens that passage) · `weak claim` (amber: it cites a passage that ranked low for the
 question) · `How this answer was made` (the fold under an answer) · `What the answer carried`
 (its card: earlier messages, carried exchanges, passages, the window, the mode) · `What it looked
-up` (a records answer's card: the lookup, its arguments, its rows)
+up` (a records answer's card: the lookup, its arguments, its rows) · `Stop` (the button that ends an
+answer being written) · `stopped answer` (the part written by then, kept and not checked)
+· `queued question` (sent while an answer is written; it goes by itself when that one ends) · `Resend`
+(ask the last question again) · `Edit question` (put it back in the question box)
 **Definition:** A claim's colour says only what its retrieval marker measures (A8b, G4): whether
 the sentence cites a passage and how that passage ranked. It never says the sentence is true or
 that a reviewer checked it, and an uncited sentence stays plain. *How this answer was made* holds
@@ -339,7 +343,9 @@ claim` (no check the app runs says so)
 (references, figures, tables), the counts, and the parser's own reasons. A warning is one predicate
 over the newest record, read alike by the document page, the indexing window's finished row and the
 Library summary. *Not looked for yet* is not *none found*: it marks a document indexed before
-indexing read these parts.
+indexing read these parts. The document page puts it, and a text check not made yet, in one line
+with *Run them…* (`NotDoneYet.svelte`). The page's first block, what the document is, is *About*,
+not *Metadata*: that word is the *Re-run…* part and the editor's.
 **Forbidden:** `ingestion report` (the record is not a report; `extraction_report` is the
 read-only diagnostic runner of session 2) · `none` for a part never looked for
 **Authoritative in:** `src/doc_assistant/ingest/record.py` + `docs/specs/ingestion-record.md`
@@ -352,10 +358,12 @@ chunks cut from it)
 **Definition:** A document's passage count is recorded when it is indexed and belongs to the
 document: the indexing window, the Library summary and an answer from the library's records give
 it, and their totals add up across documents. The chunk count is the size of the search index in
-use, which stores more entries than there are passages: the status bar and Settings' *Corpus*
-give it. The two numbers differ for the same library and neither is wrong. A sentence for a person
+use, which stores more entries than there are passages: Settings' *Storage* and *About Provenote*
+give it. The status bar gives neither: it counts documents. The two numbers differ for the same library and neither is wrong. A sentence for a person
 about how much text a document or the library holds says *passages*; *chunks* is for the index
 and for the document page's *Chunks* block, which lists what was stored.
+**Also:** the model that finds passages is the *search model* on every screen (`embedding model` in
+code and docs), apart from the model that answers.
 **Forbidden:** none as a bare word: both words are in use. What is ruled out is the chunk word
 for a document's or the library's passage count (KI-111), and one count shown under both words
 on one screen.

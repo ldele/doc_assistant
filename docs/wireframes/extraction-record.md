@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-27 (approved by the owner as drawn, no markup; drawn for 0.9.0 session 3) · class: living -->
+<!-- status: active · updated: 2026-12-22 (S3 folded into one line on the document page, item 13); 2026-11-27 (approved by the owner as drawn, no markup; drawn for 0.9.0 session 3) · class: living -->
 
 # Wireframe: what indexing found (the extraction record)
 
@@ -18,7 +18,8 @@ drawing is invented or from the public papers; none comes from the owner's libra
    *Edit details*), then one line per pass and one for metadata (`[s2-fact0]` to `[s2-fact3]`).
 3. **S3, the same block when there is nothing current** (`[s3]`): never recorded, the document indexed
    before 0.9.0 (`[s3-card]`); recorded for an earlier reading of the file (`[s3-card2]`). Both offer
-   *Re-run…*.
+   *Re-run…*. *Amended 2026-12-22 ([`document-page.md`](document-page.md)):* both are now one line
+   shared with the text check, with *Run them…*; S2's box is unchanged.
 4. **S4, the Library summary's *Found in each document* card** (`[s4-card]`): references counted by
    state, *Not looked for yet* last (`[s4-row1]` to `[s4-row4]`), figures with the uncaptioned
    count (`[s4-row5]`), tables with the documents whose pages name a table none was extracted

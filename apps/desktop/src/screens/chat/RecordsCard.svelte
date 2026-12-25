@@ -70,7 +70,7 @@
     margin: 0 0 0.4rem;
     font-size: 0.8rem;
     color: var(--fg-2);
-    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-family: var(--font-mono);
   }
   ul {
     list-style: none;

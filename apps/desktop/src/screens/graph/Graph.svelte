@@ -20,6 +20,7 @@
   import Icon from '../../shell/Icon.svelte'
   import ConceptPanel from './ConceptPanel.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
+  import { library } from '../../lib/library/documents.svelte'
 
   let {
     graph,
@@ -28,6 +29,7 @@
     documents,
     rebuildState,
     selectedId,
+    chosenId,
     showUnderConnected,
     onRebuild,
     onOpenDocument,
@@ -45,6 +47,8 @@
     documents: LibraryDocument[]
     rebuildState: GraphRebuildStatus['state']
     selectedId: string | null
+    /** The concept the app opened the tab on by itself (interface review item 14). */
+    chosenId: string | null
     showUnderConnected: boolean
     onRebuild: () => void
     onOpenDocument: (docId: string) => void
@@ -54,7 +58,8 @@
      *  "curate the vocabulary" and "edit this concept" are different intents, and a call
      *  site passing `('', '')` is the kind of thing that survives long enough to mislead. */
     onCurateVocabulary: () => void
-    onPlaceConcept: (conceptId: string, label: string) => void
+    /** `null` unless Taxonomy has fields: the Place button is hidden (interface review item 9). */
+    onPlaceConcept: ((conceptId: string, label: string) => void) | null
     onSelectConcept: (id: string) => void
     loadPresence: (conceptId: string) => Promise<ConceptPresence[]>
     /** A concept reached by the vocabulary search that is not a graph node (ADR-053): the
@@ -76,14 +81,21 @@
   let panY = $state(0)
 
   // Selection arrives as a prop (the rail lives in the sidebar): each change resets the per-concept
-  // panel state and fetches presence. The cancellation flag guards rapid re-selection — a stale
-  // response must not overwrite the newer concept's data.
+  // panel state.
   $effect(() => {
-    const id = selectedId
+    void selectedId
     expandedDocId = null
     presence = []
     panX = 0
     panY = 0
+  })
+  // Presence is fetched for each selection, and again when the graph is loaded again: at launch the
+  // tab opens on the last session's copy before the engine answers, and that first fetch fails. The
+  // cancellation flag guards rapid re-selection — a stale response must not overwrite the newer
+  // concept's data.
+  $effect(() => {
+    const id = selectedId
+    void graph
     if (id === null) {
       presenceLoading = false
       return
@@ -146,13 +158,22 @@
     <div class="state">
       <span class="state-mark"><Icon name="waypoints" size={28} /></span>
       <strong>No concept graph yet</strong>
-      <p class="muted">
-        The graph maps how the concepts in your library connect, and surfaces which are backed by
-        only one source. Building it is a local, offline pass (~7&nbsp;seconds).
-      </p>
-      <button class="btn btn-primary" onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph from your library and your keywords. A few seconds, no model.'}>
-        {rebuilding ? 'Building…' : 'Build the graph'}
-      </button>
+      <!-- No time is promised: the build's length grows with the library (interface review item 9:
+           "~7 seconds" showed over an empty one). With no documents there is nothing to build. -->
+      {#if library.loaded && documents.length === 0}
+        <p class="muted">
+          The graph maps how the concepts in your library connect. Your library has no documents
+          yet, so there is nothing to build it from: add documents in the Library first.
+        </p>
+      {:else}
+        <p class="muted">
+          The graph maps how the concepts in your library connect, and surfaces which are backed by
+          only one source. Building it runs on this computer, without a model.
+        </p>
+        <button class="btn btn-primary" onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph from your library and your keywords. No model.'}>
+          {rebuilding ? 'Building…' : 'Build the graph'}
+        </button>
+      {/if}
     </div>
   {:else if graph.nodes.length === 0}
     <!-- Built, and empty. Distinct from the branch above, and the distinction is the whole point:
@@ -172,7 +193,7 @@
         Choose which concepts belong on it in <strong>Manage keywords</strong>, then rebuild.
       </p>
       <!-- The view has one name on every door that opens it (GLOSSARY U-001). -->
-      <button class="btn btn-primary" onclick={onCurateVocabulary} type="button" use:tooltip={'Choose which concepts go on the graph'}>Manage keywords</button>
+      <button class="btn btn-primary" onclick={onCurateVocabulary} type="button" use:tooltip={'Choose which concepts go on the graph'}>Manage keywords…</button>
       <button class="btn" onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph again from your keywords as they are now'}>
         {rebuilding ? 'Rebuilding…' : 'Rebuild'}
       </button>
@@ -224,7 +245,7 @@
           type="button"
           use:tooltip={'Mark forms, rename or add concepts'}
         >
-          <Icon name="pencil" size={13} /> Manage keywords
+          <Icon name="pencil" size={13} /> Manage keywords…
         </button>
       </div>
     </div>
@@ -234,6 +255,7 @@
       {graph}
       {documents}
       {selectedId}
+      {chosenId}
       {showUnderConnected}
       {offGraphConcept}
       {presence}
@@ -336,11 +358,5 @@
     border: 2px solid var(--border);
     border-top-color: var(--accent);
     border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
   }
 </style>

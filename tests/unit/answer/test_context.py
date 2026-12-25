@@ -18,7 +18,7 @@ from langchain_core.documents import Document
 from doc_assistant import config
 from doc_assistant.answer import context
 from doc_assistant.answer.pipeline import fence_passage
-from doc_assistant.chat_controller import ChatController, Result, Session, TurnResult
+from doc_assistant.chat_controller import ChatController, Result, Session, Step, TurnResult
 
 # --- the estimate and the window -------------------------------------------------------------- #
 
@@ -186,6 +186,7 @@ class _Rag:
         counter: object = None,
         llm: object = None,
         prompt: object = None,
+        stop: object = None,
     ) -> Iterator[str]:
         self.answer_docs.append(list(docs))
         yield "An answer [1]."
@@ -258,10 +259,14 @@ def test_a_passage_left_out_of_the_prompt_is_left_out_of_the_sources(
 ) -> None:
     monkeypatch.setattr(config, "OLLAMA_CONTEXT_TOKENS", 1800)
     rag = _Rag(_scored(5, words=150))
-    result = _final(ChatController(rag=rag), Session(), "what does it say?")  # type: ignore[arg-type]
+    controller = ChatController(rag=rag)  # type: ignore[arg-type]
+    events = list(controller.handle_message(Session(), "what does it say?"))
+    (result,) = [e.result for e in events if isinstance(e, Result)]
     (given,) = rag.answer_docs
     assert 0 < len(given) < 5
     assert len(result.sources) == len(given), "no source the model never saw"
+    (found,) = [e for e in events if isinstance(e, Step) and e.phase == "found"]
+    assert [d.document_id for d in found.documents] == [d.metadata["document_id"] for d in given]
     assert "passage" in (result.citation_note_md or "")
 
 

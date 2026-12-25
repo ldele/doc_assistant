@@ -9,7 +9,6 @@ lookups. The ``_sse``/``_event_stream`` helpers live here because only this surf
 from __future__ import annotations
 
 import asyncio
-import json
 import threading
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -24,6 +23,8 @@ from apps.api.models.chat import (
     AdjudicateRequest,
     ChatRequest,
     ExportRequest,
+    StepPayload,
+    StopRequest,
     TurnResultPayload,
 )
 from apps.api.models.compare import CompareRequest, CompareResultPayload
@@ -51,9 +52,7 @@ def _sse(event: object) -> ServerSentEvent | None:
     if isinstance(event, Token):
         return ServerSentEvent(event="token", data=event.text)
     if isinstance(event, Step):
-        return ServerSentEvent(
-            event="step", data=json.dumps({"name": event.name, "status": event.status})
-        )
+        return ServerSentEvent(event="step", data=StepPayload.from_step(event).model_dump_json())
     if isinstance(event, Result):
         return ServerSentEvent(
             event="result",
@@ -80,6 +79,7 @@ async def _event_stream(
     loop it stalls SSE flushing, so the whole answer bursts out at the end. Instead, run it
     in a worker thread and hand events to the loop through a queue: the loop stays free to
     flush each token as the model produces it (M2 ADR-2; the threadpool note made good)."""
+    stop = session.begin_turn()  # before the thread starts, so no stop can come too early
     loop = asyncio.get_running_loop()
     queue: asyncio.Queue[object] = asyncio.Queue()
     done = object()
@@ -92,6 +92,7 @@ async def _event_stream(
                 overrides=overrides,
                 scope_folder_ids=scope_folder_ids,
                 mode_id=mode_id,
+                stop=stop,
             ):
                 loop.call_soon_threadsafe(queue.put_nowait, event)
         except Exception as e:
@@ -100,6 +101,7 @@ async def _event_stream(
             log.error("chat_worker_failed", error=type(e).__name__, exc_info=True)
             loop.call_soon_threadsafe(queue.put_nowait, Failure(_WORKER_FAILED))
         finally:
+            session.end_turn(stop)
             loop.call_soon_threadsafe(queue.put_nowait, done)
 
     threading.Thread(target=worker, daemon=True).start()
@@ -140,6 +142,23 @@ async def chat(request: Request, body: ChatRequest) -> EventSourceResponse:
             mode_id=body.mode_id,
         )
     )
+
+
+@router.post("/api/chat/stop")
+def stop_chat(request: Request, body: StopRequest) -> dict[str, bool]:
+    """Stop the answer this chat is writing. The turn's own stream then ends with its result.
+    ``stopping`` is false when no turn was running, which is not an error: it had just ended."""
+    sessions: SessionStore = request.app.state.sessions
+    session = sessions.get(body.session_id)
+    return {"stopping": session is not None and session.stop_turn()}
+
+
+@router.post("/api/chat/prepare")
+def prepare_chat(request: Request) -> dict[str, bool]:
+    """A question is being typed: load what its search needs. Answers at once; ``loading`` is
+    false when there is nothing to load."""
+    controller: ChatController = request.app.state.controller
+    return {"loading": controller.prepare_search()}
 
 
 @router.post("/api/compare")

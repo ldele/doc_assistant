@@ -8,6 +8,7 @@ import {
   FIRST_LAUNCH_HINT_MS,
   STALLED_MS,
   backoffDelayMs,
+  silentPhase,
   openingLine,
   snapshotLine,
   startupPhase,
@@ -93,4 +94,15 @@ test('the hint fires before the RG-012 cold-start measurement, and stalled well 
   assert.ok(FIRST_LAUNCH_HINT_MS < 30_000, 'the hint must appear before a NORMAL cold start ends')
   // ...and a normal cold start must never be labelled a fault.
   assert.ok(STALLED_MS > 30_000, 'a normal cold start must not read as stalled')
+})
+
+test('an engine that had answered and went silent is lost, at once and for as long as it lasts', () => {
+  assert.equal(silentPhase(0, true), 'lost')
+  assert.equal(silentPhase(STALLED_MS * 10, true), 'lost')
+})
+
+test('an engine that never answered keeps the launch story', () => {
+  assert.equal(silentPhase(0, false), 'connecting')
+  assert.equal(silentPhase(FIRST_LAUNCH_HINT_MS, false), 'slow')
+  assert.equal(silentPhase(STALLED_MS, false), 'stalled')
 })

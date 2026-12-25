@@ -1,5 +1,5 @@
-// Settings > AI programs: the words for what an outside program did (ADR-066 choice 9, A4).
-// Pure, so `node:test` runs it; the section that shows it is `screens/settings/AiPrograms.svelte`.
+// Settings > MCP: the words for what an outside program did (ADR-066 choice 9, A4).
+// Pure, so `node:test` runs it; the section that shows it is `screens/settings/Mcp.svelte`.
 
 import type { McpCall } from '../core/types/mcp'
 

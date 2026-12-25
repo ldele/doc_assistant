@@ -163,6 +163,11 @@ export function authorLabel(d: LibraryDocument): string {
   return `${names[0]} et al.`
 }
 
+/** The file type a tile names, or '' for PDF: nearly every document is one, so it says nothing. */
+export function tileFormat(d: Pick<LibraryDocument, 'format'>): string {
+  return d.format.toLowerCase() === 'pdf' ? '' : d.format
+}
+
 // Library sort order — a client-side sort over the already-filtered collection. Directions match
 // the useful default per key (dates newest-first, names A→Z).
 export type LibrarySort = 'title-az' | 'author-az' | 'pub-desc' | 'added-desc'
@@ -566,4 +571,13 @@ export function filterByQuery<T>(items: T[], query: string, textOf: (item: T) =>
   const q = query.trim().toLowerCase()
   if (q === '') return items
   return items.filter((i) => textOf(i).toLowerCase().includes(q))
+}
+
+/**
+ * A line of facts about a document, `pdf · 2017 · 15 pages`: the present parts, one ` · ` between
+ * each. Built here rather than in markup because Svelte 5 drops the space that opens an `{#if}`
+ * block, which wrote `pdf· 2017· 15 pages` (interface review item 9).
+ */
+export function metaLine(parts: (string | null | undefined | false)[]): string {
+  return parts.filter((p): p is string => typeof p === 'string' && p.trim() !== '').join(' · ')
 }

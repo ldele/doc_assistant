@@ -59,6 +59,7 @@ docs/archive/lab4tech/
 docs/plans/PLAN_*.md
 docs/reviews/REVIEW_*.md
 docs/ui-checklist.md
+docs/ui-conventions.md
 # Archived working docs of the same classes (closed PLAN_/REVIEW_ docs, rotated CONTEXT/RIGOR narrative)
 # — local-only like their sources; docs/archive/ itself stays tracked (DEVLOG/KI/ROADMAP archives).
 docs/archive/local/

@@ -176,8 +176,8 @@ def delete_library_document(
     preserved. 404 if unknown; 409 if the source file could not be moved to the Recycle Bin.
 
     A client asking for ``delete_file=true`` on a *referenced* document is asserting it showed the
-    user the real path first (ADR-046 §2). That is a UI contract; the path ships on every library
-    row as ``source_path`` so the client can honour it.
+    user the real path first (ADR-046 §2). That is a UI contract; ``/source`` gives the path,
+    resolved by the same ``resolve_source_path`` this delete bins, so the client can honour it.
     """
     from doc_assistant.library import delete_document
 

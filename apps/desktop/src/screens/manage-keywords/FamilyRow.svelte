@@ -109,12 +109,13 @@
       </button>
       <!-- The library filter's count: documents that carry the keyword. The graph counts
            mentions in the text, so the two numbers differ for the same concept, and a
-           bare "1 doc" beside a concept the graph shows in eleven reads as a fault. -->
+           bare "1 doc" beside a concept the graph shows in eleven reads as a fault: the row says
+           which count it is (interface review item 9). -->
       <span
         class="doccount"
         title="Documents whose keywords carry this name or one of its forms, as the library filter counts them. The graph counts mentions in the text instead."
       >
-        {f.doc_count} doc{f.doc_count === 1 ? '' : 's'}
+        keyword in {f.doc_count.toLocaleString('en-US')} doc{f.doc_count === 1 ? '' : 's'}
       </span>
       <button
         class="iconbtn graph"
@@ -270,6 +271,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
     padding: 0.2rem;
     border: none;
     background: none;
@@ -318,6 +321,7 @@
     background: none;
     border: none;
     cursor: pointer;
+    min-height: 24px;
     padding: 0;
     text-align: left;
   }
@@ -401,6 +405,7 @@
     color: var(--fg-2);
     background: var(--bg);
     border: none;
+    min-height: 24px;
     padding: 0.05rem 0.4rem;
   }
   .segbtn + .segbtn {
@@ -429,6 +434,9 @@
     margin-left: 0.3rem;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
     padding: 0.1rem;
     border: none;
     background: none;

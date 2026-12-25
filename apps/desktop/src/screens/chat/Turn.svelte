@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { TurnResult } from '../../lib/core/types'
+  import type { ComponentProps } from 'svelte'
+  import type { TurnResult, TurnStep } from '../../lib/core/types'
   import Markdown from './Markdown.svelte'
   import ClaimReview from './ClaimReview.svelte'
   import Provenance from './Provenance.svelte'
@@ -7,6 +8,10 @@
   import Icon from '../../shell/Icon.svelte'
   import ScopeChip from './ScopeChip.svelte'
   import RecordsCard from './RecordsCard.svelte'
+  import TurnProgress from './TurnProgress.svelte'
+  import StoppedNote from './StoppedNote.svelte'
+  import TurnActions from './TurnActions.svelte'
+  import { showsStep } from '../../lib/chat/steps'
   import { usageLabel } from '../../lib/chat/usage'
   import { CITED_TOOLTIP, WEAK_TOOLTIP, claimKind } from '../../lib/chat/claims'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -15,8 +20,11 @@
     question,
     answer,
     result,
+    step = null,
     streaming = false,
+    stopped = false,
     error = null,
+    again = null,
     onCitationClick,
     activeCitationN = null,
     onClaimClick,
@@ -26,8 +34,14 @@
     question: string
     answer: string
     result: TurnResult | null
+    /** What the turn is doing now, until its result is in. */
+    step?: TurnStep | null
     streaming?: boolean
+    /** The reader stopped it: the answer is the part written by then. */
+    stopped?: boolean
     error?: string | null
+    /** *Resend* and *Edit question*: the live chat's last turn has them, once it has ended. */
+    again?: ComponentProps<typeof TurnActions> | null
     onCitationClick?: (n: number) => void
     activeCitationN?: number | null
     /** A8b: a coloured claim was clicked: open every passage it cites. */
@@ -76,55 +90,65 @@
         activeClaimKey={activeClaimN === null ? null : String(activeClaimN)}
         onClaimClick={clickClaim}
       />
+      {#if stopped}<StoppedNote answer={result.answer} billed={!result.usage.is_local} />{/if}
       {#if result.records}
         <RecordsCard records={result.records} {onOpenRecord} />
       {/if}
-      {#if result.sources.length}
-        <details class="sources">
-          <summary
-            >{result.sources.length} source{result.sources.length === 1 ? '' : 's'}</summary
+      {#if !stopped}
+        <!-- These describe a whole answer. A stopped one keeps its words, whose [n] still open their
+             passages, and its note. -->
+        {#if result.sources.length}
+          <details class="sources">
+            <summary
+              >{result.sources.length} source{result.sources.length === 1 ? '' : 's'}</summary
+            >
+            <ul class="citelist">
+              {#each result.sources as s (s.n)}
+                <li>
+                  <button
+                    type="button"
+                    class="citelink"
+                    class:active={activeCitationN === s.n}
+                    onclick={() => onCitationClick?.(s.n)}
+                    use:tooltip={'Open this source in the side panel'}
+                  >
+                    {s.citation}
+                  </button>
+                  {#if s.markers.length || s.addressed_to_ai?.length}
+                    <span class="cite-marker" title={[...s.markers, ...(s.addressed_to_ai?.length ? ['contains text addressed to an AI'] : [])].join(', ')}>
+                      <Icon name="triangle-alert" size={11} />
+                    </span>
+                  {/if}
+                </li>
+              {/each}
+            </ul>
+          </details>
+        {/if}
+        {#if result.source_eval && result.sources.length}
+          <!-- ADR-027 D3: always-on per-source epistemic evaluation, below the answer. Advisory —
+               it never gates the answer and is independent of the epistemics-influence toggle. -->
+          <SourceEvaluation sources={result.sources} summary={result.source_eval} />
+        {/if}
+        <ClaimReview claims={result.flagged_claims} />
+        <Provenance {result} />
+        {#if usage}
+          <div
+            class="usage"
+            title={`in ${usage.turn_input.toLocaleString('en-US')} · out ${usage.turn_output.toLocaleString('en-US')} · session ${usage.session_total.toLocaleString('en-US')} tokens`}
           >
-          <ul class="citelist">
-            {#each result.sources as s (s.n)}
-              <li>
-                <button
-                  type="button"
-                  class="citelink"
-                  class:active={activeCitationN === s.n}
-                  onclick={() => onCitationClick?.(s.n)}
-                  use:tooltip={'Open this source in the side panel'}
-                >
-                  {s.citation}
-                </button>
-                {#if s.markers.length || s.addressed_to_ai?.length}
-                  <span class="cite-marker" title={[...s.markers, ...(s.addressed_to_ai?.length ? ['contains text addressed to an AI'] : [])].join(', ')}>
-                    <Icon name="triangle-alert" size={11} />
-                  </span>
-                {/if}
-              </li>
-            {/each}
-          </ul>
-        </details>
-      {/if}
-      {#if result.source_eval && result.sources.length}
-        <!-- ADR-027 D3: always-on per-source epistemic evaluation, below the answer. Advisory —
-             it never gates the answer and is independent of the epistemics-influence toggle. -->
-        <SourceEvaluation sources={result.sources} summary={result.source_eval} />
-      {/if}
-      <ClaimReview claims={result.flagged_claims} />
-      <Provenance {result} />
-      {#if usage}
-        <div
-          class="usage"
-          title={`in ${usage.turn_input.toLocaleString()} · out ${usage.turn_output.toLocaleString()} · session ${usage.session_total.toLocaleString()} tokens`}
-        >
-          {usageText}
-        </div>
+            {usageText}
+          </div>
+        {/if}
       {/if}
     {:else}
       <Markdown source={answer} allowedLinks={[]} />
-      {#if streaming}<span class="cursor">▍</span>{/if}
+      {#if stopped}
+        <StoppedNote {answer} />
+      {:else if streaming}
+        {#if showsStep(step, answer)}<TurnProgress {step} />{:else}<span class="cursor">▍</span>{/if}
+      {/if}
     {/if}
+    {#if again}<TurnActions {...again} />{/if}
   </div>
 </div>
 
@@ -223,6 +247,11 @@
   }
   .cursor {
     animation: blink 1s steps(2) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cursor {
+      animation: none;
+    }
   }
   .error {
     color: var(--warn-fg);

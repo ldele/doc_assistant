@@ -4,8 +4,8 @@
   // *Reset view* / *Edit* / *Place*, its gap notice, the depth-1 ego graph (hand-rolled SVG + the
   // seeded force layout: wheel-zoom, drag-pan, click a neighbour to recentre), its Definition card
   // and the documents it appears in (concept → document → the chunks where it appears). A term the
-  // vocabulary search reached shows its name and definition without a neighbourhood; with nothing
-  // selected, a hint.
+  // vocabulary search reached shows its name and definition without a neighbourhood. The tab opens on
+  // a concept (interface review item 14); when the app picked it, one line says so.
   //
   // Owns what is drawn from the graph (the ego subgraph, its layout, the counts, the gap lens) and
   // the zoom preference. What a new selection resets (the presence fetch, the open document row,
@@ -34,6 +34,7 @@
     graph,
     documents,
     selectedId,
+    chosenId,
     showUnderConnected,
     offGraphConcept,
     presence,
@@ -50,6 +51,8 @@
     graph: ConceptGraph
     documents: LibraryDocument[]
     selectedId: string | null
+    /** The concept the app opened the tab on by itself; null once the person picks one. */
+    chosenId: string | null
     showUnderConnected: boolean
     /** A concept reached by the vocabulary search that is not a graph node (ADR-053): the
      *  panel shows its definition without a neighbourhood. */
@@ -65,7 +68,8 @@
     panY: number
     onOpenDocument: (docId: string) => void
     onManageConcept: (conceptId: string, label: string) => void
-    onPlaceConcept: (conceptId: string, label: string) => void
+    /** `null` unless Taxonomy has fields: the Place button is hidden (interface review item 9). */
+    onPlaceConcept: ((conceptId: string, label: string) => void) | null
     onSelectConcept: (id: string) => void
     /** Open a passage where it was written — the path a chat citation takes. */
     onOpenPassage: (chunkKey: string) => void
@@ -255,7 +259,7 @@
           type="button"
           use:tooltip={'Take this term on as a concept in Manage keywords'}
         >
-          <Icon name="pencil" size={13} /> Manage keywords
+          <Icon name="pencil" size={13} /> Manage keywords…
         </button>
       </div>
     </div>
@@ -267,12 +271,7 @@
       graph in Manage keywords.
     </p>
     <Definition conceptId={offGraphConcept.id} {onOpenPassage} />
-  {:else if !selectedNode}
-    <div class="ego-hint muted">
-      <Icon name="waypoints" size={24} />
-      <p>Select a concept to explore its neighbourhood and sources.</p>
-    </div>
-  {:else}
+  {:else if selectedNode}
     <div class="ego-head">
       <div class="eh-title">
         <span class="dot lg" style="background:{commColor(selectedNode)}" aria-hidden="true"></span>
@@ -287,18 +286,28 @@
           type="button"
           use:tooltip={'Edit this concept in Manage keywords'}
         >
-          <Icon name="pencil" size={13} /> Edit
+          <Icon name="pencil" size={13} /> Edit…
         </button>
-        <button
-          class="btn"
-          onclick={() => onPlaceConcept(selectedNode.id, selectedNode.label)}
-          type="button"
-          use:tooltip={'Place this concept in the field taxonomy'}
-        >
-          <Icon name="tag" size={13} /> Place
-        </button>
+        {#if onPlaceConcept}
+          <button
+            class="btn"
+            onclick={() => onPlaceConcept?.(selectedNode.id, selectedNode.label)}
+            type="button"
+            use:tooltip={'Place this concept in the field taxonomy'}
+          >
+            <Icon name="tag" size={13} /> Place…
+          </button>
+        {/if}
       </div>
     </div>
+
+    {#if selectedNode.id === chosenId}
+      <p class="muted chosen">
+        {selectedNode.degree > 0
+          ? 'Opened on your best connected concept. Pick another in the list, or press one on the graph.'
+          : 'None of your concepts are linked yet. Pick another in the list.'}
+      </p>
+    {/if}
 
     {#if visibleGaps(selectedNode.id).length > 0}
       <div class="gap-notes">
@@ -462,6 +471,7 @@
     color: var(--accent);
     cursor: pointer;
     font: inherit;
+    min-height: 24px;
     padding: 0;
   }
 
@@ -491,15 +501,6 @@
      `:global` because the definition card is a child component's root. */
   .ego > :global(*) {
     flex-shrink: 0;
-  }
-  .ego-hint {
-    margin: auto;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--fg-2);
   }
   .ego-head {
     display: flex;
@@ -532,6 +533,7 @@
     color: var(--fg-2);
     white-space: nowrap;
   }
+  .chosen,
   .offgraph {
     margin: 0;
     font-size: var(--text-sm);

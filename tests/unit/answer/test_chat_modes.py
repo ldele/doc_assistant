@@ -169,6 +169,7 @@ class CountingRAG:
         counter: object = None,
         llm: object = None,
         prompt: object = None,
+        stop: object = None,
     ) -> Iterator[str]:
         self.model_calls.append("answer")
         self.prompts.append(prompt)

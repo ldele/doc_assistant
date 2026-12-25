@@ -21,6 +21,7 @@
   // for a label no sentence uses — where it does occur. Only what the user's answers supported
   // (tests/eval/baselines/term_signals_2026-10-14.md); offered, never applied — a form is added in
   // Manage keywords. The server marks each example; the card only renders the marks.
+  import { untrack } from 'svelte'
   import type { ConceptDefinitions, ConceptSignals, ConceptUsage, DefinitionCandidate, SignalExample } from '../../lib/core/types'
   import {
     addDefinition,
@@ -51,6 +52,7 @@
     readScope,
     silentLine,
   } from '../../lib/graph/signals'
+  import { shell } from '../../lib/shell/shell.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
@@ -89,19 +91,35 @@
   // Reload whenever the selected concept changes; a stale answer for the previous concept is
   // dropped rather than painted over the new one.
   $effect(() => {
-    const id = conceptId
-    loading = true
-    error = null
+    void conceptId
     writing = false
     draft = ''
     showDismissed = false
     looked = false
+    untrack(load)
+  })
+  // The Graph tab can open on last session's copy, before the engine answers: the card then waits,
+  // and loads when it does. Only what is still owed is asked again, so an engine that comes back
+  // while a definition is being written does not clear the draft.
+  let owed = false
+  $effect(() => {
+    if (shell.status === 'ready' && owed) untrack(load)
+  })
+
+  function load(): void {
+    const id = conceptId
+    loading = true
+    error = null
+    owed = shell.status !== 'ready'
+    if (owed) return
     getDefinitions(id)
       .then((v) => {
         if (id === conceptId) view = v
       })
       .catch((e) => {
-        if (id === conceptId) error = e instanceof Error ? e.message : String(e)
+        if (id !== conceptId) return
+        error = e instanceof Error ? e.message : String(e)
+        owed = true
       })
       .finally(() => {
         if (id === conceptId) loading = false
@@ -124,7 +142,7 @@
       .catch((e) => {
         if (id === conceptId) signalsError = e instanceof Error ? e.message : String(e)
       })
-  })
+  }
 
   async function run(op: () => Promise<ConceptDefinitions>): Promise<void> {
     if (busy) return
@@ -612,6 +630,7 @@
     color: var(--accent);
     cursor: pointer;
     font: inherit;
+    min-height: 24px;
     padding: 0;
   }
   .linkish.small {

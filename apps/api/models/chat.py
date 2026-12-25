@@ -25,6 +25,7 @@ if TYPE_CHECKING:
         SourceEpistemics,
         SourceEvalSummary,
         SourceView,
+        Step,
         TurnResult,
         UsageView,
     )
@@ -78,6 +79,12 @@ class ModeOfferPayload(BaseModel):
 
     action: Literal["continue", "set"]
     mode_id: str
+
+
+class StopRequest(BaseModel):
+    """*Stop*: the chat whose answer is being written."""
+
+    session_id: str
 
 
 class AdjudicateRequest(BaseModel):
@@ -312,6 +319,42 @@ class ReviewPayload(BaseModel):
         )
 
 
+class FoundDocumentPayload(BaseModel):
+    """One document a turn's search found passages in. `document_id` is absent on an old index."""
+
+    document_id: str | None = None
+    filename: str
+    passages: int
+
+
+class StepPayload(BaseModel):
+    """The `step` event: what the turn is doing now (``chat_controller.events.Step``). `phase`
+    says which step, for the reader's line; `name` and `status` are the same in plain text."""
+
+    name: str
+    status: str
+    phase: Literal["reading", "searching", "found", "checking"] | None = None
+    scope_documents: int | None = None  # searching: the scope's documents; null = the library
+    passages: int | None = None  # found
+    documents: list[FoundDocumentPayload] = []  # found: best ranked first
+
+    @classmethod
+    def from_step(cls, s: Step) -> StepPayload:
+        return cls(
+            name=s.name,
+            status=s.status,
+            phase=s.phase,
+            scope_documents=s.scope_documents,
+            passages=s.passages,
+            documents=[
+                FoundDocumentPayload(
+                    document_id=d.document_id, filename=d.filename, passages=d.passages
+                )
+                for d in s.documents
+            ],
+        )
+
+
 class TurnResultPayload(BaseModel):
     answer: str
     mode: Literal["ai", "human"]
@@ -341,6 +384,8 @@ class TurnResultPayload(BaseModel):
     context: dict[str, Any] | None = None
     chat_mode: str | None = None
     prompt_version: str | None = None
+    # The person stopped the answer: the part written by then, or "" before the first word.
+    stopped: bool = False
 
     @classmethod
     def from_turn_result(cls, r: TurnResult) -> TurnResultPayload:
@@ -375,4 +420,5 @@ class TurnResultPayload(BaseModel):
             context=r.context,
             chat_mode=r.chat_mode,
             prompt_version=r.prompt_version,
+            stopped=r.stopped,
         )

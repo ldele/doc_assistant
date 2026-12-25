@@ -34,8 +34,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 CAPS: dict[str, int] = {
     # Rotated 2026-08-15 at 2,550 lines (8,244 -> archive-002). Busiest days add ~250 lines.
     "docs/DEVLOG.md": 4000,
-    # Public since ADR-074. Rotates resolved issues to docs/archive/KNOWN_ISSUES-resolved-NNN.md.
-    "docs/KNOWN_ISSUES.md": 1800,
+    # Public since ADR-074. Open issues only since 2026-12-21, at 755 lines: closed ones move to
+    # docs/archive/KNOWN_ISSUES-resolved-NNN.md, an entry's history to KNOWN_ISSUES-history-NNN.md.
+    "docs/KNOWN_ISSUES.md": 1100,
     # Local-only. No archive yet; closed RG entries are the ones to move when this trips.
     ".claude/RIGOR_TODO.md": 1500,
 }

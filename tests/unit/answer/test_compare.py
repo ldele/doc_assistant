@@ -49,14 +49,14 @@ def test_diff_sources_superset_is_depth_only() -> None:
 def test_compare_note_no_retrieval_change() -> None:
     eff = {"top_k": 5, "use_multi_query": True}
     note = compare_note(eff, dict(eff))
-    assert "doesn't change retrieval" in note
+    assert "not which passages are found" in note
 
 
 def test_compare_note_top_k_depth_only() -> None:
     note = compare_note(
         {"top_k": 5, "use_multi_query": True}, {"top_k": 10, "use_multi_query": True}
     )
-    assert "5 more source(s)" in note and "depth only" in note
+    assert "same order" in note and "go further down" in note
 
 
 def test_compare_note_multi_query_moves_membership_is_silent() -> None:
@@ -75,4 +75,4 @@ def test_build_result_assembles() -> None:
     )
     assert result.query == "q"
     assert len(result.rows) == 2
-    assert "depth only" in result.note
+    assert "same order" in result.note

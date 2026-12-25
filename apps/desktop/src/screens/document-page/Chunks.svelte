@@ -141,7 +141,7 @@
            counts below are a different number, and one screen used to show both
            unlabelled (L1 review finding, 2026-07-13). It is the document's passage
            count (GLOSSARY U-010), so it says so. -->
-      {doc.chunk_count.toLocaleString()} passages recorded at ingest
+      {doc.chunk_count.toLocaleString('en-US')} passages recorded at ingest
     {/if}
   </span>
 </h3>
@@ -211,6 +211,7 @@
   .blocktoggle {
     background: none;
     border: none;
+    min-height: 24px;
     padding: 0;
     font: inherit;
     color: var(--fg);

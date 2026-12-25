@@ -12,14 +12,19 @@
   //
   // A8a (docs/specs/chat-interface-pass.md): a chat's mode and folders are chosen on the start
   // screen, then fixed and named by the chat line at the top; the composer holds the text box and
-  // *Send* only (plus *Test override* while an override is set).
+  // *Send* only. Trial settings, while some are on, have their own line above it.
   import Icon from '../../shell/Icon.svelte'
   import Turn from './Turn.svelte'
   import ReadonlyTurn from './ReadonlyTurn.svelte'
   import CompareCard from './CompareCard.svelte'
   import StartScreen from './StartScreen.svelte'
+  import StartOptions from './StartOptions.svelte'
   import ChatLine from './ChatLine.svelte'
+  import QueuedQuestions from './QueuedQuestions.svelte'
+  import TrialSettings from './TrialSettings.svelte'
   import { autogrow, chat, onConvoScroll } from '../../lib/chat/chat.svelte'
+  import { canStop, leftNothing, type TurnState } from '../../lib/chat/turn'
+  import { waitingNote } from '../../lib/chat/waiting'
   import { shell } from '../../lib/shell/shell.svelte'
   import { outstandingSteps } from '../../lib/settings/setup'
   import type {
@@ -36,6 +41,10 @@
     viewing: string | null
     viewedConvo: ConversationDetail | null
     resumedHistory: ConversationDetail | null
+    /** A past chat that is slow to open, or could not be: the chat on screen stays until then. */
+    openingChat: { title: string; failed: boolean } | null
+    onRetryOpening: () => void
+    onDismissOpening: () => void
     folders: LibraryFolder[]
     libraryCount: number
     modes: ChatMode[]
@@ -48,12 +57,18 @@
     liveSetup: ChatSetup | null
     /** The exchanges the live chat carried in, as they were answered. */
     carried: ConversationTurn[]
-    /** Only true while a retrieval-affecting override is set — with none, both sides of a compare
-     *  retrieve identically and the button is dead weight. */
-    hasRetrievalOverride: boolean
     onSend: () => void
+    onStop: () => void
+    /** The last question again, or back in the box. */
+    onResend: (turn: TurnState) => void
+    onEditTurn: (turn: TurnState) => void
+    onEditQueued: (id: number) => void
+    onRemoveQueued: (id: number) => void
+    onSendQueued: () => void
     onKey: (e: KeyboardEvent) => void
     onCompare: () => void
+    /** Trial settings dropped: the defaults again. */
+    onResetTrial: () => void
     onUseSample: (q: string) => void
     onResume: () => void
     onBackToCurrent: () => void
@@ -64,11 +79,10 @@
     onOpenRecord: (kind: 'document' | 'folder' | 'concept', id: string) => void
   }
   let {
-    viewing, viewedConvo, resumedHistory, folders, libraryCount, modes,
+    viewing, viewedConvo, resumedHistory, openingChat, onRetryOpening, onDismissOpening, folders, libraryCount, modes,
     startModeId = $bindable(), startFolders = $bindable(), startNotice, savedNote,
     liveSetup, carried,
-    hasRetrievalOverride,
-    onSend, onKey, onCompare, onUseSample, onResume, onBackToCurrent, onMakeDefault,
+    onSend, onStop, onResend, onEditTurn, onEditQueued, onRemoveQueued, onSendQueued, onKey, onCompare, onResetTrial, onUseSample, onResume, onBackToCurrent, onMakeDefault,
     onContinueNew, onOpenChat, onOpenRecord,
   }: Props = $props()
 
@@ -78,6 +92,17 @@
   const showStart = $derived(
     chat.turns.length === 0 && !resumedHistory && !liveSetup?.continued_from,
   )
+  const stoppable = $derived(chat.sending && canStop(chat.turns.at(-1)))
+  // *Resend* and *Edit question*, under the last question once its answer has ended.
+  function again(t: TurnState) {
+    if (chat.sending || t.streaming || t.id !== chat.turns.at(-1)?.id) return null
+    return {
+      replaces: leftNothing(t),
+      boxFull: chat.input.trim() !== '',
+      onResend: () => onResend(t),
+      onEdit: () => onEditTurn(t),
+    }
+  }
   function citation(turnKey: string, n: number): void {
     chat.activeCitation = { turnKey, n }
     chat.activeClaim = null
@@ -91,9 +116,27 @@
   // The outstanding first-run steps (ADR-034), shaped by the same tested helper the Settings
   // panel uses so the two surfaces can never disagree about what is left.
   const setupSteps = $derived(outstandingSteps(shell.setup))
+  // Interface review item 11 (docs/wireframes/start-screen.md): while setup is unfinished the
+  // setup card shows alone, so a new chat has one heading and one next step. The question box
+  // stays open; a question asked then uses the New chat defaults.
+  const setupLeft = $derived(shell.status === 'ready' && setupSteps.length > 0)
+  const startOpen = $derived(showStart && !setupLeft && !viewing)
 </script>
 
-<section class="conversation" bind:this={chat.convoEl} onscroll={onConvoScroll}>
+{#if openingChat}
+  {@const name = openingChat.title ? `“${openingChat.title}”` : 'this chat'}
+  <p class="opening" class:failed={openingChat.failed} role="status">
+    {#if openingChat.failed}
+      <span class="openingtext">Could not open {name}</span>
+      <button class="btn" onclick={onRetryOpening} type="button" use:tooltip={'Open this chat again'}>Try again</button>
+      <button class="btn btn-quiet btn-icon" onclick={onDismissOpening} type="button" aria-label="Dismiss" use:tooltip={'Put this message away'}><Icon name="x" size={14} /></button>
+    {:else}
+      <span class="openingtext">Opening {name}…</span>
+    {/if}
+  </p>
+{/if}
+
+<section class="conversation edge-scroll" bind:this={chat.convoEl} onscroll={onConvoScroll}>
   {#if viewing && viewedConvo}
     {#if viewedConvo.setup}
       <ChatLine
@@ -158,7 +201,7 @@
       {/each}
       <div class="resume-divider"><span>continuing below</span></div>
     {/if}
-    {#if shell.status === 'ready' && setupSteps.length > 0}
+    {#if setupLeft}
       <!-- ADR-034: the setup banner replaced a documents-only one. A first-run install needs an
            answer engine *and* documents, and the backend already knows which are missing — so the
            card lists exactly what is left instead of naming only the half it used to check.
@@ -174,30 +217,29 @@
         </ul>
         <button class="btn btn-primary" onclick={() => (shell.showSettings = true)} use:tooltip={'Open Settings at the steps that are left'}>Finish setup…</button>
       </div>
+      {#if showStart}
+        <p class="after-setup muted">You can ask below now; the question uses your New chat defaults.</p>
+        <!-- What the defaults could not keep, and a `/mode` reply, still say so with the start
+             options hidden: a question asked now runs on those defaults. -->
+        {#if startNotice}<p class="after-setup warn">{startNotice}</p>{/if}
+        {#if savedNote}<p class="after-setup muted" role="status">{savedNote}</p>{/if}
+      {/if}
     {/if}
-    {#if showStart}
-      <!-- A8a: the start screen shows at 0 documents too (folders empty, *All documents · 0*),
-           under the first-run steps when they are left; the first question then gets today's
-           empty-library answer. -->
-      <StartScreen
-        {modes}
-        {folders}
-        {libraryCount}
-        bind:modeId={startModeId}
-        bind:choice={startFolders}
-        notice={startNotice}
-        {savedNote}
-        {onUseSample}
-        {onMakeDefault}
-      />
+    {#if startOpen}
+      <!-- A8a: the start screen shows at 0 documents too once setup is done (folders empty,
+           *All documents · 0*); the first question then gets today's empty-library answer. -->
+      <StartScreen modeId={startModeId} {onUseSample} />
     {/if}
     {#each chat.turns as t (t.id)}
       <Turn
         question={t.question}
         answer={t.answer}
         result={t.result}
+        step={t.step}
         streaming={t.streaming}
+        stopped={t.stopped}
         error={t.error}
+        again={again(t)}
         onCitationClick={(n) => citation(String(t.id), n)}
         activeCitationN={chat.activeCitation?.turnKey === String(t.id) ? chat.activeCitation.n : null}
         onClaimClick={(cn, ns) => claimOpened(String(t.id), cn, ns)}
@@ -206,12 +248,35 @@
       />
     {/each}
     {#if chat.compareResult}
-      <CompareCard result={chat.compareResult} onClose={() => (chat.compareResult = null)} />
+      <div bind:this={chat.compareEl}>
+        <CompareCard result={chat.compareResult} onClose={() => (chat.compareResult = null)} />
+      </div>
     {/if}
   {/if}
 </section>
 
-<footer>
+{#if chat.waiting && !viewing}
+  <p class="held muted" role="status">{waitingNote(shell.status)}</p>
+{/if}
+{#if !viewing}
+  <QueuedQuestions onEdit={onEditQueued} onRemove={onRemoveQueued} onSendNow={onSendQueued} />
+  <TrialSettings {onCompare} onReset={onResetTrial} />
+{/if}
+
+{#if startOpen}
+  <StartOptions
+    {modes}
+    {folders}
+    {libraryCount}
+    bind:modeId={startModeId}
+    bind:choice={startFolders}
+    notice={startNotice}
+    {savedNote}
+    {onMakeDefault}
+  />
+{/if}
+
+<footer class:withopts={startOpen}>
   {#if viewing}
     <div class="viewing-bar">
       <button class="btn grow" onclick={onBackToCurrent}
@@ -229,24 +294,18 @@
       bind:value={chat.input}
       onkeydown={onKey}
       oninput={autogrow}
-      placeholder="Ask your documents…  (Enter to send, Shift+Enter for newline)"
+      placeholder={chat.sending ? 'Write your next question…  (Enter to queue it)' : 'Ask your documents…  (Enter to send, Shift+Enter for newline)'}
       rows="2"
-      disabled={chat.sending}
     ></textarea>
-    {#if hasRetrievalOverride}
-      <button
-        class="btn"
-        onclick={onCompare}
-        disabled={chat.sending || chat.comparing || chat.input.trim() === ''}
-        use:tooltip={'See how your override changes retrieval for this question: locked defaults vs override, sources only, no answer ($0)'}
-        type="button"
-      >
-        {chat.comparing ? 'Comparing…' : 'Test override'}
+    {#if stoppable}
+      <button class="btn send stop" onclick={onStop} type="button" use:tooltip={'Stop this answer. What is written so far is kept'}>
+        <Icon name="square" size={13} /> Stop
       </button>
-    {/if}
-    <button class="btn btn-primary send" onclick={onSend} disabled={chat.sending || chat.input.trim() === ''} aria-busy={chat.sending} use:tooltip={chat.sending ? 'Waiting for the answer' : chat.input.trim() === '' ? 'Type a question first' : 'Ask your documents this question (Enter)'}>
+    {:else}
+    <button class="btn btn-primary send" onclick={onSend} disabled={chat.sending || chat.input.trim() === ''} aria-busy={chat.sending} use:tooltip={chat.sending ? 'Waiting for this answer to end. Enter queues your next question' : chat.input.trim() === '' ? 'Type a question first' : 'Ask your documents this question (Enter)'}>
       {#if chat.sending}<span class="spinner" aria-hidden="true"></span>{:else}Send{/if}
     </button>
+    {/if}
   {/if}
 </footer>
 
@@ -255,13 +314,14 @@
     flex: 1;
     overflow-y: auto;
     /* Horizontal padding is load-bearing, not decoration. This pane scrolls, so its vertical
-       scrollbar eats ~15px off the *content* box (width 790 → clientWidth 775). With `padding: … 0`
+       scrollbar eats ~15px off the *content* box (width 790 → clientWidth 775). With no side padding
        every right-anchored child — the `.usage` token line, the source-evaluation score column,
        both `margin-left: auto` — ended exactly ON that boundary and rendered underneath the bar:
        "0 tokens · local" read as "0 tokens · loca". Keep a gutter wider than any scrollbar.
        `scrollbar-gutter: stable` reserves the space even when no bar is showing, so a turn that
        grows past the fold no longer shifts the whole column left by 15px as it appears. */
-    padding: var(--space-2) var(--space-3);
+    padding-block: var(--space-2);
+    --edge-pad: var(--space-3);
     scrollbar-gutter: stable;
   }
   /* The first-run state: one centered, mark-led layout (V2); the start screen draws its own. */
@@ -327,8 +387,35 @@
     border: none;
     color: var(--accent);
     cursor: pointer;
+    min-height: 24px;
     padding: 0;
     text-decoration: underline;
+  }
+  /* A past chat on its way, or one that could not be read. */
+  .opening {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-2) var(--space-3);
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--fg-2);
+    font-size: var(--text-sm);
+  }
+  .opening.failed {
+    border-color: var(--warn-border);
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+  }
+  .openingtext {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   /* Resume banner: tinted with the accent so "continuing" reads distinct from "viewing". */
   .readonly-note.resumed {
@@ -369,6 +456,19 @@
     padding: var(--space-3) 0;
     border-top: 1px solid var(--border);
   }
+  /* The start options line above carries the rule, so the two read as one box. */
+  footer.withopts {
+    border-top: none;
+    padding-top: var(--space-2);
+  }
+  .after-setup {
+    text-align: center;
+    font-size: var(--text-sm);
+    margin: var(--space-3) 0 0;
+  }
+  .after-setup.warn {
+    color: var(--warn-fg);
+  }
   textarea {
     flex: 1;
     resize: none;
@@ -393,26 +493,17 @@
     justify-content: center;
     padding-block: var(--space-2);
   }
+  /* Filled, or the square reads as an empty checkbox. */
+  .stop :global(rect) {
+    fill: currentColor;
+  }
+  .held {
+    margin: 0;
+    padding: var(--space-2) 0;
+    font-size: var(--text-sm);
+  }
   .send {
     min-width: 4.4rem;
     justify-content: center;
-  }
-  .spinner {
-    width: 0.95em;
-    height: 0.95em;
-    border: 2px solid var(--accent-fg);
-    border-top-color: transparent;
-    border-radius: 50%;
-    animation: spin 0.6s linear infinite;
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .spinner {
-      animation: none;
-    }
   }
 </style>

@@ -16,6 +16,7 @@ import {
   emptyFolders,
   groupChats,
   labelLine,
+  modeAbout,
   pruneChoice,
   sampleQuestionsFor,
   searchInLabel,
@@ -31,6 +32,13 @@ const folders = [
   { id: 'm', name: 'Methods', doc_count: 9 },
   { id: 'r', name: 'Reading group', doc_count: 22 },
 ]
+
+test('modeAbout: the two built-in modes read apart, and a person\'s own says what it is not', () => {
+  const [ra, cr, own] = [RESEARCH_ASSISTANT, CRITICAL_READING, 'mine'].map((id) => modeAbout({ id }))
+  assert.equal(new Set([ra, cr, own]).size, 3)
+  assert.match(cr!, /agree, disagree or have limits/)
+  assert.match(own!, /not evaluated/)
+})
 
 test('ticking All unticks every folder, and unticking the last folder ticks All again', () => {
   let choice = tickFolder(null, 't', true)
@@ -59,6 +67,7 @@ test('each built-in mode has three sample questions; a person\'s own mode shows 
 
 test('Search in names the choice and the union count, never a sum of the folders', () => {
   assert.equal(searchInLabel(null, folders, 85, null), 'All documents · 85')
+  assert.equal(searchInLabel(null, folders, 10000, null), 'All documents · 10,000')
   assert.equal(searchInLabel(['t', 'm'], folders, 85, 21), 'Thesis ch.2 + Methods · 21')
   assert.equal(searchInLabel(['t', 'm', 'r'], folders, 85, 40), '3 folders · 40')
   assert.equal(searchInLabel(['t'], folders, 85, null), 'Thesis ch.2')
@@ -198,10 +207,20 @@ test('Continue in a new chat is prefilled with the setup of the chat, or the mod
 test('the composer holds the text box and Send only: no mode or folder picker (W1)', () => {
   const here = dirname(fileURLToPath(import.meta.url))
   const chat = readFileSync(join(here, '../../screens/chat/Chat.svelte'), 'utf-8')
-  const footer = chat.slice(chat.indexOf('<footer>'), chat.indexOf('</footer>'))
+  const footer = chat.slice(chat.indexOf('<footer'), chat.indexOf('</footer>'))
   assert.ok(footer.includes('<textarea'), 'the composer has its text box')
   assert.ok(footer.includes('Send'), 'the composer has Send')
-  for (const picker of ['<select', 'FolderTicks', 'ModeChoice', 'StartScreen', 'type="checkbox"', 'type="radio"']) {
+  for (const picker of ['<select', 'FolderTicks', 'ModeChoice', 'StartScreen', 'StartOptions', 'type="checkbox"', 'type="radio"']) {
     assert.ok(!footer.includes(picker), `the composer has no picker (${picker})`)
   }
+})
+
+test('the start options sit on the box only until the first question, and never with setup left (item 11)', () => {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const chat = readFileSync(join(here, '../../screens/chat/Chat.svelte'), 'utf-8')
+  const at = chat.indexOf('<StartOptions')
+  assert.ok(at > 0, 'the options line is drawn')
+  assert.ok(chat.lastIndexOf('{#if startOpen}', at) > chat.lastIndexOf('{/if}', at), 'it is drawn only while startOpen')
+  assert.match(chat, /const startOpen = \$derived\(showStart && !setupLeft && !viewing\)/)
+  assert.match(chat, /const showStart = \$derived\(\s*chat\.turns\.length === 0/)
 })

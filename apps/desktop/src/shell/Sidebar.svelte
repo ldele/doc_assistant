@@ -43,7 +43,8 @@
     chatRail?: Snippet | null
     graphRail?: Snippet | null
     onSelectCollection: (c: LibraryCollection) => void
-    onOpenTaxonomy: () => void
+    /** Opens Taxonomy; `null` unless it has fields, which hides its row (interface review item 9). */
+    onOpenTaxonomy: (() => void) | null
     onClose?: () => void
   } = $props()
 
@@ -96,7 +97,7 @@
   {:else if mode === 'library'}
     <nav class="list" aria-label="Library navigation">
       {#if documents.length === 0}
-        <p class="empty">No documents indexed yet.</p>
+        <p class="empty">Your folders and file types appear here once you add documents.</p>
       {:else}
         <button
           class="treerow"
@@ -108,7 +109,7 @@
         >
           <span class="treeicon"><Icon name="library" size={14} /></span>
           <span class="treelabel">All documents</span>
-          <span class="count">{documents.length}</span>
+          <span class="count">{documents.length.toLocaleString('en-US')}</span>
         </button>
 
         <div class="section-head-row">
@@ -131,7 +132,7 @@
             >
               <span class="treeicon"><Icon name="folder" size={14} /></span>
               <span class="treelabel">{f.name}</span>
-              <span class="count">{f.doc_count}</span>
+              <span class="count">{f.doc_count.toLocaleString('en-US')}</span>
             </button>
           {/each}
         {/if}
@@ -151,7 +152,7 @@
             >
               <span class="treeicon"><Icon name="file-text" size={14} /></span>
               <span class="treelabel">{g.value.toUpperCase()}</span>
-              <span class="count">{g.count}</span>
+              <span class="count">{g.count.toLocaleString('en-US')}</span>
             </button>
           {/each}
         {/if}
@@ -171,7 +172,7 @@
             >
               <span class="treeicon"><Icon name="calendar" size={14} /></span>
               <span class="treelabel">{DATE_BUCKET_LABELS[g.value]}</span>
-              <span class="count">{g.count}</span>
+              <span class="count">{g.count.toLocaleString('en-US')}</span>
             </button>
           {/each}
         {/if}
@@ -187,12 +188,14 @@
     <!-- Taxonomy (ADR-028 2b) — a dedicated field-forest modal; an action, not a filter, so no
          active/count. Parked in a pinned footer *outside* the scrolling rail: it is a destination
          rather than an index entry, so it should not drift away as the concept list scrolls. -->
-    <div class="railfoot">
-      <button class="treerow" onclick={onOpenTaxonomy} type="button" use:tooltip={'Open Taxonomy: organise concepts and documents into research fields'}>
-        <span class="treeicon"><Icon name="tag" size={14} /></span>
-        <span class="treelabel">Taxonomy</span>
-      </button>
-    </div>
+    {#if onOpenTaxonomy}
+      <div class="railfoot">
+        <button class="treerow" onclick={onOpenTaxonomy} type="button" use:tooltip={'Open Taxonomy: organise concepts and documents into research fields'}>
+          <span class="treeicon"><Icon name="tag" size={14} /></span>
+          <span class="treelabel">Taxonomy</span>
+        </button>
+      </div>
+    {/if}
   {/if}
 </aside>
 
@@ -298,7 +301,7 @@
      write path (ADR-025 F1). Baseline-aligned with the label, not a full-width bar. */
   .section-head-row {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 0.4rem;
   }
@@ -317,18 +320,6 @@
   .managelink:hover {
     color: var(--accent);
     background: var(--surface-2);
-  }
-  /* Lavender "tab" labels for Pinned / Recent — grouped + legible (user request). */
-  .section-header {
-    align-self: flex-start;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--lavender);
-    background: color-mix(in srgb, var(--lavender) 14%, transparent);
-    border-radius: 6px;
-    margin: 0.55rem 0.1rem 0.3rem;
-    padding: 0.16rem 0.5rem;
   }
   /* Library nav tree (L4): single-line rows — icon · label · doc count. */
   .treerow {
@@ -397,7 +388,7 @@
       z-index: 20;
       transform: translateX(-100%);
       transition: transform 0.2s ease;
-      box-shadow: var(--shadow-side);
+      box-shadow: var(--shadow-2);
     }
     .sidebar.open {
       transform: translateX(0);

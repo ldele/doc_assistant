@@ -75,6 +75,7 @@
   }
   .linkbtn {
     flex: none;
+    min-height: 24px;
     border: none;
     background: none;
     padding: 0;

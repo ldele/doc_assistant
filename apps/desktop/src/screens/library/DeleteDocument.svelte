@@ -10,9 +10,14 @@
   //
   // **Naming the destination is part of the decision, not copy-writing** (ADR-046): the accepted
   // risk of a per-delete choice is a mis-click, and showing the path is what makes the click
-  // informed. When no path is recorded the destructive option is not offered at all — refusing to
-  // name the target is refusing the guarantee the ADR asked for.
+  // informed. When the library cannot name the file the destructive option is not offered at all —
+  // refusing to name the target is refusing the guarantee the ADR asked for.
+  //
+  // The path is asked of `/source` when the dialog opens: it is the file the delete would bin,
+  // resolved the same way. A stored path can differ from it (a copied library finds its files in
+  // its own folder), and the list no longer carries one (the interface review, item 7).
   import type { LibraryDocument } from '../../lib/core/types'
+  import { getSourceDocumentView } from '../../lib/core/api'
   import Icon from '../../shell/Icon.svelte'
   import Dialog from '../../shell/Dialog.svelte'
   import { deleteFileDetail, removeOnlyDetail, targetName } from '../../lib/library/deletetarget'
@@ -36,7 +41,21 @@
   // the unconditional rule ADR-046 removed.
   let deleteFile = $state(false)
 
-  const fileDetail = $derived(deleteFileDetail(doc))
+  /** The file the delete would bin: `undefined` while it is asked, `null` when there is none. */
+  let path = $state<string | null | undefined>(undefined)
+  $effect(() => {
+    const id = doc.id
+    path = undefined
+    getSourceDocumentView(id).then(
+      (v) => {
+        if (doc.id === id) path = v?.path ?? null
+      },
+      () => {
+        if (doc.id === id) path = null
+      },
+    )
+  })
+  const fileDetail = $derived(path ? deleteFileDetail(path) : null)
   const safeDetail = $derived(removeOnlyDetail(doc))
 </script>
 
@@ -54,13 +73,15 @@
       </span>
     </label>
 
-    {#if fileDetail}
+    {#if path === undefined}
+      <p class="opt finding">Finding the file…</p>
+    {:else if fileDetail}
       <label class="opt">
         <input type="radio" bind:group={deleteFile} value={true} disabled={busy} />
         <span>
           <strong>Also delete the file</strong>
           <!-- `title` carries the untruncated path; the visible form keeps both ends. -->
-          <span class="detail" title={doc.source_path ?? undefined}>{fileDetail}</span>
+          <span class="detail" title={path ?? undefined}>{fileDetail}</span>
         </span>
       </label>
     {/if}
@@ -114,6 +135,15 @@
   }
   .opt:hover {
     background: var(--surface-2);
+  }
+  .finding {
+    margin: 0;
+    cursor: default;
+    color: var(--fg-2);
+    font-size: var(--text-sm);
+  }
+  .finding:hover {
+    background: none;
   }
   .opt input {
     margin-top: 0.2rem;

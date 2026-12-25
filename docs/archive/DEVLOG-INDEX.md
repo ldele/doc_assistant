@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-21 · class: living -->
+<!-- status: archived · updated: 2026-12-22 · class: living -->
 
 # DEVLOG archive index
 
@@ -7,8 +7,40 @@ One line per rotated entry, grouped per archive file, newest file first. Laid by
 owes when `[rotate] write_index` is on, and prints them for a human to place when it
 is off; docs_check rule 17 fails while any archived entry is missing here.
 
+## DEVLOG-archive-013.md
+
+- **2026-12-21** (6) — arXiv's own stamp beats a year in the file's name
+- **2026-12-21** (5) — The keyboard does the common jobs
+- **2026-12-21** (5) — The extraction passes are written down
+- **2026-12-21** (4) — Eight visible slips fixed
+- **2026-12-21** (4) — The security policy links the threat model by its full address
+- **2026-12-21** (3) — Colour marks what needs attention
+- **2026-12-21** (3) — The security policy reports through an issue, not the private form
+- **2026-12-21** (2) — The Library holds at 10,000 documents
+- **2026-12-21** (2) — A security policy for reporters, in `.github/SECURITY.md`
+- **2026-12-21** (1) — The known-issues file holds open issues only
+- **2026-12-21** — A chat's id names a file only if it is a plain token (S26)
+- **2026-12-20** (11) — The window notices an engine that stops (KI-79, first item)
+- **2026-12-20** (10) — A question sent while the library opens waits for it
+- **2026-12-20** (9) — A source opens beside the answer, and its passage ends on a sentence
+- **2026-12-20** (8) — The reranker scores 8 passages at a time on the processor
+- **2026-12-20** (5) — Each file keeps its own cached text; a sentence is not an author list (KI-116, KI-115)
+- **2026-12-20** (4) — ADR-059's acceptance reaches `main`
+- **2026-12-20** (3) — The release preflight reads CI
+
 ## DEVLOG-archive-012.md
 
+- **2026-12-20** (7) — The search model loads while the question is typed
+- **2026-12-20** (6) — An answer can be stopped, and the question box stays open
+- **2026-12-20** (5) — A turn says what it is doing
+- **2026-12-20** (4) — The Library and the chats keep the reader's place
+- **2026-12-20** (3) — Every press answers at once (ADR-063, note of the day)
+- **2026-12-20** (2) — Eight closed issues move to the archive (ADR-074 point 5)
+- **2026-12-20** — The known issues are public (ADR-074)
+- **2026-12-19** (5) — A text file is read in the encoding it was saved in
+- **2026-12-19** (4) — The backend's modules live in packages (ADR-067)
+- **2026-12-19** (3) — A document's own statements fill its metadata, and check it
+- **2026-12-19** (2) — The engine answers first, and opens the library behind it
 - **2026-12-19** — Settings is a window, not a side drawer
 - **2026-12-18** (4) — cpc re-vendored from the v2.0.0 tag
 - **2026-12-18** (3) — CI runs the jobs a push's paths need, and everything weekly

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-06 (As built: ROADMAP 110 piece (d), one dialog frame, no literal colours, the shared stylesheet; piece (c), hover text on every button and the 50 other titles sorted; piece (b), the roles across the app, the five confirms and two more; piece (a), the fill pair, the tooltip and the checks, with the counts corrected; accepted as proposed: all eight choices; revised while proposed: choices 6 to 8 and three checks that fail, from the user's words of 2026-11-06; 2026-11-05: proposed, the two select bars built to it) · class: append-only -->
+<!-- status: active · updated: 2026-12-22 (As built, choice 6: the next button's text waits and fades); 2026-12-20 (Amended: a source opens beside the answer on a wide window; Added: the press, and closing without a fade; 2026-11-06: As built: ROADMAP 110 piece (d), one dialog frame, no literal colours, the shared stylesheet; piece (c), hover text on every button and the 50 other titles sorted; piece (b), the roles across the app, the five confirms and two more; piece (a), the fill pair, the tooltip and the checks, with the counts corrected; accepted as proposed: all eight choices; revised while proposed: choices 6 to 8 and three checks that fail, from the user's words of 2026-11-06; 2026-11-05: proposed, the two select bars built to it) · class: append-only -->
 
 # ADR-063 — A button's look says what it does: four action roles, and a delete always asks first
 
@@ -247,7 +247,9 @@ stylesheet and the colours. Piece (a) is built:
   it only when a navigation key (Tab, an arrow, Home, End) moved the focus, so a click or a
   dialog's scripted focus does not pop it up; the first Esc dismisses the tooltip alone (it is
   the top layer, as in the WAI-ARIA pattern) and the next reaches the dialog underneath; touch
-  shows nothing, and pressing the button hides it.
+  shows nothing, and pressing the button hides it. Since 2026-12-22 a text waits 500 ms, or 250 ms
+  when one has just shown (it had no wait), and the last one has faded out before the next
+  appears; the fades take 100 ms, none under reduced motion.
 - **Every native `title` on a button moved onto it: 73, not 26.** About 30 texts only repeated
   their label (*Back*, *Zoom in*, *Settings*, *More*, *Dismiss*) and were rewritten to finish
   "this will …". Three icon-only buttons had the `title` as their only name, so they gained an
@@ -419,3 +421,40 @@ rule; piece (c) or (d) decides each: on the screen, or the tooltip on a focusabl
   button looks check 1 cannot see, the staged bar's *Clear*, and the × in *Manage folders*.
   `.iconbtn` (10 files) looks the same as `btn btn-quiet btn-icon`; moving it is the same kind of
   sweep as the copies and is left with them.
+
+## Added 2026-12-20 — the press, and closing without a fade
+
+The roles above say how a button looks at rest and under the pointer, not while it is held. Measured on
+the built app, four of five controls looked the same held as hovered. The user asked for the review's
+suggestions 2 and 3 to be built, and the second adds to this record:
+
+- **One press for every button.** `app.css` lays `--pressed` (14 % of `--fg`: darker in the light theme,
+  lighter in the dark one) over whatever fill the button has, while it is down. Tabs, tiles and rows are
+  buttons, so the one rule covers them, and no role changes. It carries the only `!important` of the
+  roles, because a component's own `:hover` fill would otherwise win under the pointer.
+- **The exception** is the window's own controls (ADR-065), which draw the platform's press: they set
+  `--pressed` to transparent.
+- **A dialog closes at once.** `shell/Dialog.svelte` keeps its opening fade or slide and drops the
+  closing one, for every shape.
+- **Enforced by** a sixth check in `ui-rules.test.ts`: the rule is in `app.css`, and the only `:active`
+  styles in components are the ones it lists (two resize handles, the graph's hand, the window's
+  controls).
+
+## Amended 2026-12-20 — a source opens beside the answer on a wide window
+
+Choice 8 put every side panel on the one dialog frame, the source panel among them. As a dialog it dims
+the window and covers the right of the answer, often part of the sentence being checked, and a second
+citation cannot be clicked until it is closed (interface review, 2026-12-20, suggestion 6). The user
+accepted this amendment the same day:
+
+- **On a window 1,100 px wide or more, a source is a column, not a dialog.** It is the chat area's last
+  part, beside the answer: nothing is dimmed, the answer narrows to fit and stays readable and
+  clickable, and a click on another citation shows its source in the same column. *Tab* moves between
+  the answer and the column; *Esc* closes the column unless a dialog is open above it or the focus is in
+  a field, and focus goes back to the citation that opened it. The column keeps the panel's resize
+  handle and remembered width, up to 45 % of the window.
+- **Below 1,100 px** the answer and a source do not both fit, and the source stays the `side` dialog of
+  choice 8. A window resized across the line moves an open source from one to the other.
+- **Where:** `screens/chat/SourcePanel.svelte` (`docked`), mounted by `App.svelte` in the chat's
+  viewport. The list of open dialogs (`lib/shell/dialogs.ts`) is how the column knows a dialog is above
+  it.

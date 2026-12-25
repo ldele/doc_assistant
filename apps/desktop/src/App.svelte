@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import type {
     ChatSetup,
     ConversationDetail,
@@ -20,6 +20,7 @@
     deleteDocument,
     locateChunk,
     streamChat,
+    stopChat,
     bulkUpdateConversations,
     updateConversationMeta,
     continueInNewChat,
@@ -28,6 +29,7 @@
   import { GRAPH_TAB_ENABLED } from './lib/core/features'
   import { recheckDue } from './lib/settings/setup'
   import { passagesFor } from './lib/chat/claims'
+  import { canStop, leftNothing, newTurn, stopTurn, takeEvent, type TurnState } from './lib/chat/turn'
   import Chat from './screens/chat/Chat.svelte'
   import Settings from './screens/settings/Settings.svelte'
   import SourcePanel from './screens/chat/SourcePanel.svelte'
@@ -80,8 +82,11 @@
     rebuildGraph,
     restoreGraph,
     useGraphHygiene,
+    useGraphOpening,
   } from './lib/graph/graph.svelte'
+  import { fillsGraphStop } from './lib/graph/opening'
   import {
+    checkTaxonomyFields,
     closeTaxonomy,
     openTaxonomy,
     selectTaxonomyField,
@@ -89,6 +94,7 @@
     taxonomyAddEdge,
     taxonomyAttachDocument,
     taxonomyDetachDocument,
+    taxonomyDoors,
     taxonomyRemoveEdge,
   } from './lib/library/taxonomy.svelte'
   import { closeRerun, rerun } from './lib/library/reingest.svelte'
@@ -143,15 +149,18 @@
   import Indexing from './shell/Indexing.svelte'
   import LibrarySwitchFailed from './shell/LibrarySwitchFailed.svelte'
   import { clearLibrarySwitch, pendingLibrarySwitch } from './lib/core/tauri'
-  import { OPENING_POLL_MS, backoffDelayMs, snapshotLine, startupPhase } from './lib/shell/startup'
+  import { CHAT_COLUMN, WIDE_COLUMN, sideGap } from './lib/shell/column'
+  import { HEARTBEAT_MS, OPENING_POLL_MS, backoffDelayMs, silentPhase, snapshotLine, startupPhase } from './lib/shell/startup'
   import {
     chat,
     freshSessionId,
     nextTurnId,
+    autogrow,
     resetComposer,
     resetTurnIds,
     setPinned,
-    useChatAutoscroll,
+    useChatScroll,
+    useSearchReady,
   } from './lib/chat/chat.svelte'
   import {
     archiveConversation,
@@ -162,7 +171,14 @@
     renameConversation,
     restoreConversations,
   } from './lib/chat/conversations.svelte'
+  import { createOpener, type Opening } from './lib/chat/opener'
+  import { readStep } from './lib/chat/steps'
+  import { sendsNow } from './lib/chat/waiting'
+  import { goesNow, queued } from './lib/chat/queue'
+  import { chatKey, forgetPlace } from './lib/shell/places'
   import { tooltip } from './lib/shell/tooltip'
+  import { keyAction, takesText } from './lib/shell/keys'
+  import { openCount } from './lib/shell/dialogs'
   import {
     closeContinue,
     loadDefaults,
@@ -176,13 +192,6 @@
   } from './lib/chat/setup.svelte'
   import type { FolderChoice } from './lib/chat/setup'
 
-  // The Test-override button only exists while a retrieval-affecting override is set — with none,
-  // both sides retrieve identically and the button is dead weight (2026-07-13 UX review). Settings
-  // writes these fields only when touched; Reset returns chat.overrides to {}.
-  const hasRetrievalOverride = $derived(
-    chat.overrides.top_k != null || chat.overrides.use_multi_query != null,
-  )
-
   // Conversation history (feature-conversation-history.md). `viewing` is the session_id shown as a
   // read-only transcript; `null` means the live chat (composer + claims bound to `chat.sessionId`).
   // ADR-061 choice 7: the library a switch just asked for ('' = the app's own), read once across the
@@ -190,6 +199,18 @@
   let switchAsked = $state<string | null>(pendingLibrarySwitch())
   let viewing = $state<string | null>(null)
   let viewedConvo = $state<ConversationDetail | null>(null)
+  // A past chat pressed and not on screen yet: its row is marked at once, and the chat pane says
+  // when it is slow or could not be read (lib/chat/opener.ts).
+  let opening = $state<Opening | null>(null)
+  const opener = createOpener(getConversation, (o) => (opening = o))
+  const openingChat = $derived(
+    opening && (opening.slow || opening.failed)
+      ? {
+          title: conversations.list.find((c) => c.session_id === opening?.id)?.title ?? '',
+          failed: opening.failed,
+        }
+      : null,
+  )
   // Resume (fresh-context): a reopened past chat the user chose to *continue*. Its chat.turns render
   // read-only above the composer for reference; `chat.sessionId` is switched to it so new chat.turns thread
   // to the same conversation and persist. The in-memory backend session starts fresh (empty
@@ -284,6 +305,7 @@
   // first entry to Graph mode (see selectMode). Only the cross-domain bits stay here.
   function selectGraphConcept(id: string): void {
     graph.selectedId = id
+    graph.chosenId = null // the person picked it: the panel stops saying the app did
     graph.offGraph = null
     shell.sidebarOpen = false // mobile drawer: selecting navigates, like selectCollection
   }
@@ -295,10 +317,11 @@
     shell.sidebarOpen = false
   }
   useGraphHygiene() // intra-domain: a rebuild can drop the selected concept
-  // Chat transcript autoscroll. `viewing` is passed as a getter because it is conversation-view
-  // state owned here, and the effect must re-run when it changes (opening a past chat scrolls
-  // to the bottom too).
-  useChatAutoscroll(() => viewing)
+  useGraphOpening(() => shell.mode === 'graph')
+  // Where the chat transcript stands. Getters, because both are conversation-view state owned here
+  // and the effects must re-run when they change.
+  useChatScroll(() => viewing, () => resumedHistory !== null)
+  useSearchReady(() => shell.status === 'ready')
 
   // Taxonomy view (docs/specs/feature-taxonomy-view.md, ADR-028 2b). A dedicated modal that renders
   // the curated field forest + *places* concepts/documents onto it. App owns the data; Taxonomy
@@ -404,6 +427,27 @@
     return passagesFor(found, ns)
   })
 
+  // On a wide window a source opens as a column beside the answer, so the cited sentence stays in
+  // view and another citation can be clicked (ADR-063, amended 2026-12-20); below this width there
+  // is no room for both, and it stays the side panel over the answer.
+  const SOURCE_COLUMN_MIN_WINDOW = 1100
+  let wideWindow = $state(false)
+  $effect(() => {
+    const query = window.matchMedia(`(min-width: ${SOURCE_COLUMN_MIN_WINDOW}px)`)
+    wideWindow = query.matches
+    const onChange = (e: MediaQueryListEvent) => (wideWindow = e.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  })
+  const sourceOpen = $derived(chat.activeCitation !== null && activeSources.length > 0)
+  const sourceDocked = $derived(sourceOpen && wideWindow && shell.mode === 'chat')
+
+  // The page's column is centred, and the wheel has to work over its sides too. So <main> takes the
+  // whole width and gives its sides as `--page-side`: bars and text keep the column, and what
+  // scrolls reaches across them (`.edge-scroll`, shared.css).
+  let mainWidth = $state(0)
+  const pageSide = $derived(sideGap(mainWidth, shell.mode === 'chat' ? CHAT_COLUMN : WIDE_COLUMN))
+
 
   // Re-pull /api/health after an ingest so the header chunk count + the empty-corpus banner
   // reflect the new corpus (the backend rebuilds the controller before reporting "done").
@@ -426,6 +470,7 @@
   // FOCUS_RECHECK_MS; the probe asks only servers on this computer.
   let lastSetupProbe: number | null = null
   function onWindowFocus(): void {
+    void checkEngine()
     if (engineAnswers() && recheckDue(lastSetupProbe, Date.now())) void refreshSetup()
   }
 
@@ -453,6 +498,9 @@
     collection: LibraryCollection
     docId: string | null
     graphId: string | null
+    /** The term off the graph that was on screen. Kept whole, so Back shows it again: without it
+     *  the Graph would fill in a concept there, and Back could never pass that stop. */
+    term: { id: string; label: string } | null
   }
   const NAV_CAP = 50
   let navStack = $state<NavEntry[]>([])
@@ -464,6 +512,7 @@
       a.mode === b.mode &&
       a.docId === b.docId &&
       a.graphId === b.graphId &&
+      a.term?.id === b.term?.id &&
       sameCollection(a.collection, b.collection)
     )
   }
@@ -518,12 +567,14 @@
       collection: libraryCollection,
       docId: libraryDocId,
       graphId: graph.selectedId,
+      term: graph.offGraph,
     }
     // Untracked: reading/writing the stack here must not feed back into this effect.
     untrack(() => {
       const top = navStack[navIndex]
       if (top && navEq(top, entry)) return
-      let base = navStack.slice(0, navIndex + 1)
+      // The Graph filling in the concept it opens on is the same stop, not a second one.
+      let base = navStack.slice(0, top && fillsGraphStop(top, entry) ? navIndex : navIndex + 1)
       base.push(entry)
       if (base.length > NAV_CAP) base = base.slice(base.length - NAV_CAP)
       navStack = base
@@ -538,6 +589,7 @@
     libraryCollection = e.collection
     libraryDocId = e.docId
     graph.selectedId = e.graphId
+    graph.offGraph = e.term
   }
   function navBack(): void {
     if (navIndex <= 0) return
@@ -609,14 +661,20 @@
   // launch indistinguishable from a broken install and unrecoverable without a relaunch. It now
   // backs off and keeps going; `startupPhase` only changes what the status bar SAYS. Timing and
   // thresholds are in the pure, tested `startup.ts`.
-  $effect(() => {
-    let cancelled = false
+  //
+  // The same loop runs again when a ready engine stops answering (`hadAnswered`): the window says the
+  // engine was lost, keeps asking, and goes back to ready, re-reading its lists, when it returns.
+  // One loop at a time: starting one ends the one before.
+  let watching = 0
+  function watchEngine(hadAnswered: boolean): void {
+    const me = ++watching
+    const cancelled = () => me !== watching
     const startedAt = Date.now()
     void (async () => {
-      for (let attempt = 0; !cancelled; attempt++) {
+      for (let attempt = 0; !cancelled(); attempt++) {
         try {
           const h = await getHealth()
-          if (cancelled) return
+          if (cancelled()) return
           if (isOpening(h)) {
             // The engine is there and its library is not open yet (ADR-062 choice 8). Provider
             // setup works from here on, so it is read at once; the rest waits for the library.
@@ -650,22 +708,52 @@
             if (restoredDocuments) void refreshDocuments()
             if (restoredGraph || shell.mode === 'graph') void loadConceptGraph()
           }
+          if (shell.mode === 'graph') void checkTaxonomyFields()
           return
         } catch {
-          if (cancelled) return
+          if (cancelled()) return
           shell.opening = null
-          const phase = startupPhase(Date.now() - startedAt)
+          const phase = silentPhase(Date.now() - startedAt, hadAnswered)
           shell.startupPhase = phase
-          // 'stalled' shows the fault colour, but the loop does NOT end — if the backend turns up
-          // at minute three, the app goes ready by itself.
-          shell.status = phase === 'stalled' ? 'down' : 'connecting'
+          // 'stalled' and 'lost' show the fault colour, but the loop does NOT end — if the backend
+          // turns up at minute three, the app goes ready by itself.
+          shell.status = phase === 'stalled' || phase === 'lost' ? 'down' : 'connecting'
           await new Promise((r) => setTimeout(r, backoffDelayMs(attempt)))
         }
       }
     })()
+  }
+  $effect(() => {
+    untrack(() => watchEngine(false))
     return () => {
-      cancelled = true
+      watching++ // ends the loop
     }
+  })
+
+  // Is the ready engine still there? Asked every HEARTBEAT_MS while the window is in view, when it
+  // comes back to the front, and when a turn fails. One that does not answer, or answers that its
+  // library is opening again (a restarted engine), is lost: watchEngine takes over.
+  async function checkEngine(): Promise<void> {
+    if (shell.status !== 'ready') return
+    try {
+      const h = await getHealth()
+      if (!isOpening(h)) {
+        shell.health = h
+        return
+      }
+    } catch {
+      // not answering: lost, below
+    }
+    if (shell.status !== 'ready') return
+    shell.status = 'down'
+    shell.startupPhase = 'lost'
+    watchEngine(true)
+  }
+  $effect(() => {
+    const id = setInterval(() => {
+      if (!document.hidden) void checkEngine()
+    }, HEARTBEAT_MS)
+    return () => clearInterval(id)
   })
 
   // A8a: a folder deleted after it was chosen stays in the choice and resolves to nothing; the
@@ -683,63 +771,184 @@
     chat.taEl?.focus()
   }
 
-  async function send(): Promise<void> {
+  // The answer under way, until its stream has ended. A stopped one is off the screen before that:
+  // the engine may still be finishing a search, and it answers a chat one question at a time, so
+  // the next question waits for `ended`.
+  interface Run {
+    turn: TurnState
+    sid: string
+    abort: AbortController
+    ended: Promise<void>
+  }
+  let running: Run | null = null
+
+  // *Send* and *Stop* share one place, so the second press of a double click would undo the first.
+  const DOUBLE_PRESS_MS = 400
+  let pressedAt = -DOUBLE_PRESS_MS
+  function firstPress(): boolean {
+    const now = performance.now()
+    if (now - pressedAt < DOUBLE_PRESS_MS) return false
+    pressedAt = now
+    return true
+  }
+
+  function send(): void {
     const text = chat.input.trim()
-    if (!text || chat.sending) return
+    if (!text) return
+    if (chat.sending) {
+      chat.queue.push(queued(text))
+      chat.input = ''
+      resetComposer()
+      return
+    }
+    // The engine cannot take it yet: keep it, say so, and send it when it can (the effect below).
+    if (shell.status !== 'ready') {
+      chat.waiting = true
+      return
+    }
+    chat.waiting = false
     chat.input = ''
     resetComposer()
-    setPinned(true) // chat.sending jumps the reader to their own new turn
+    askNow(text)
+  }
+
+  // The reader's own press: it jumps to the new turn, and the next question can be written.
+  function askNow(text: string): void {
+    opener.cancel() // a past chat arriving now would take the new question off the screen
+    setPinned(true)
+    ask(text)
+    chat.taEl?.focus()
+  }
+
+  function ask(text: string): void {
+    chat.paused = false
     chat.sending = true
-    const idx =
-      chat.turns.push({
-        id: nextTurnId(),
-        question: text,
-        answer: '',
-        result: null,
-        streaming: true,
-        error: null,
-      }) - 1
+    pressedAt = performance.now()
+    const turn = chat.turns[chat.turns.push(newTurn(nextTurnId(), text)) - 1]
+    const run: Run = { turn, sid: chat.sessionId, abort: new AbortController(), ended: Promise.resolve() }
+    run.ended = answer(run, text, running?.ended ?? Promise.resolve())
+    running = run
+  }
+
+  // The first queued question goes once nothing is in its way. Nobody pressed anything, so the page
+  // does not jump and the keyboard stays where it is.
+  $effect(() => {
+    const next = goesNow(chat.queue, { status: shell.status, sending: chat.sending, paused: chat.paused })
+    if (next) untrack(() => ask(unqueue(next.id)))
+  })
+
+  function unqueue(id: number): string {
+    const text = chat.queue.find((q) => q.id === id)?.text ?? ''
+    chat.queue = chat.queue.filter((q) => q.id !== id)
+    return text
+  }
+
+  async function toBox(text: string): Promise<void> {
+    chat.input = text
+    await tick()
+    autogrow()
+    chat.taEl?.focus()
+  }
+
+  // The live chat's last question, again. One that left nothing behind is replaced; an answer that
+  // was recorded stays, because the chat's memory and its record hold it.
+  function takeBack(turn: TurnState): string {
+    if (leftNothing(turn)) chat.turns = chat.turns.filter((t) => t.id !== turn.id)
+    return turn.question
+  }
+  function resend(turn: TurnState): void {
+    if (chat.sending || !firstPress()) return
+    const text = takeBack(turn)
+    if (shell.status === 'ready') askNow(text)
+    else {
+      chat.paused = false
+      chat.queue.unshift(queued(text)) // it goes when the engine answers again
+    }
+  }
+
+  // A question sent before the library was open goes once it is; emptying the box withdraws it.
+  $effect(() => {
+    if (!chat.waiting) return
+    if (chat.input.trim() === '') chat.waiting = false
+    else if (sendsNow(chat.waiting, shell.status, chat.input, chat.sending)) untrack(send)
+  })
+
+  async function answer(run: Run, text: string, before: Promise<void>): Promise<void> {
+    const { turn, sid } = run
     try {
+      await before
+      const asked = shell.health?.model ?? ''
+      if (turn.stopped) return // stopped while it waited: it was never sent
       // The start screen's mode and folders travel with every turn until the chat has a setup;
       // the backend stores them on the first and ignores them after (A8a).
       const modeId = setup.live ? null : setup.startModeId
-      for await (const ev of streamChat(text, chat.sessionId, chat.overrides, undefined, scopeFolderIds(), modeId)) {
-        if (ev.event === 'token') chat.turns[idx].answer += ev.data
-        else if (ev.event === 'result') chat.turns[idx].result = JSON.parse(ev.data) as TurnResult
-        // The turn stopped: the API's sentence names the engine that failed.
-        else if (ev.event === 'error') chat.turns[idx].error = ev.data
-        // `step` events are advisory; ignored for now.
+      for await (const ev of streamChat(text, sid, chat.overrides, run.abort.signal, scopeFolderIds(), modeId)) {
+        takeEvent(turn, ev, readStep)
       }
-      const t = chat.turns[idx]
+      noteAnswer(asked, turn)
       // A stream that ends with nothing said used to leave the question alone on screen.
-      if (!t.answer && !t.result && !t.error) t.error = EMPTY_TURN
+      if (!turn.answer && !turn.result && !turn.error && !turn.stopped) turn.error = EMPTY_TURN
       // `/mode <name>` (G2): on an empty chat it sets the start screen's chip, and the reply
       // stays as the start screen's note rather than a turn; on a chat with turns it opens
       // *Continue in a new chat* prefilled with that mode.
-      const offer = t.result?.mode_offer
+      const offer = turn.result?.mode_offer
       if (offer?.action === 'set') {
         setup.startModeId = offer.mode_id
-        savedNote = t.answer.replace(/\*\*/g, '')
-        chat.turns.splice(idx, 1)
+        savedNote = turn.answer.replace(/\*\*/g, '')
+        chat.turns = chat.turns.filter((t) => t !== turn)
       } else if (offer?.action === 'continue') {
-        openContinue(chat.sessionId, setup.live, offer.mode_id)
+        openContinue(sid, setup.live, offer.mode_id)
       }
     } catch (e) {
-      chat.turns[idx].error = String(e)
+      if (!turn.stopped) {
+        turn.error = String(e)
+        void checkEngine() // a failed turn may be the first sign the engine has gone
+      }
     } finally {
-      if (chat.turns[idx]) chat.turns[idx].streaming = false
-      chat.sending = false
+      turn.streaming = false
+      if (running === run) {
+        running = null
+        chat.sending = false
+        chat.paused = turn.error !== null
+      }
       // The finished turn is now persisted — refresh the sidebar so this chat appears/updates.
       void refreshConversations()
       // The first turn stored the chat's setup: read it back for the chat line.
-      if (!setup.live && chat.turns.length > 0) void refreshLiveSetup(chat.sessionId)
+      if (!setup.live && chat.turns.length > 0 && chat.sessionId === sid) void refreshLiveSetup(sid)
     }
+  }
+
+  // Evidence for the status bar's model dot. A reply no model wrote (a command, *evidence only*) says
+  // nothing about it. After a failure a local server is asked at once.
+  function noteAnswer(model: string, turn: TurnState): void {
+    if (turn.error) {
+      shell.lastAnswer = { model, ok: false }
+      void refreshSetup()
+    } else if ((turn.result?.usage.turn_output ?? 0) > 0) {
+      shell.lastAnswer = { model, ok: true }
+    }
+  }
+
+  // Queued questions belong to the chat they were written in.
+  function clearQueue(): void {
+    chat.queue = []
+    chat.paused = false
+  }
+
+  function stopAnswer(): void {
+    const run = running
+    if (!run || !canStop(run.turn) || !firstPress()) return
+    stopTurn(run.turn)
+    chat.sending = false
+    chat.taEl?.focus()
+    // An engine that cannot be asked is hung up on, so the turn still ends.
+    void stopChat(run.sid).catch(() => run.abort.abort())
   }
 
   function onKey(e: KeyboardEvent): void {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      void send()
+      send()
     }
   }
 
@@ -749,14 +958,24 @@
     const text = chat.input.trim()
     if (!text || chat.sending || chat.comparing) return
     chat.comparing = true
+    chat.compareFailed = false
     try {
       chat.compareResult = await compareRetrieval(text, chat.overrides, scopeFolderIds())
-      setPinned(true) // bring the fresh compare card into view
+      await tick()
+      chat.compareEl?.scrollIntoView({ block: 'start' }) // read from its top, not from its end
     } catch (e) {
       console.error('compare failed', e)
+      chat.compareFailed = true
     } finally {
       chat.comparing = false
     }
+  }
+
+  function resetTrial(): void {
+    chat.overrides = {}
+    chat.compareResult = null
+    chat.compareFailed = false
+    chat.taEl?.focus()
   }
 
   async function doExport(): Promise<void> {
@@ -775,7 +994,9 @@
   // chat.overrides (ADR-010) are left as-is: a deliberate sandbox setting, not conversation state.
   function newConversation(): void {
     if (chat.sending) return
+    opener.cancel()
     chat.turns = []
+    clearQueue()
     chat.activeCitation = null
     chat.compareResult = null
     viewing = null
@@ -813,7 +1034,9 @@
         folder_ids: setup.continueFolders,
         carry: setup.continueCarry,
       })
+      opener.cancel()
       chat.turns = []
+      clearQueue()
       chat.activeCitation = null
       chat.compareResult = null
       viewing = null
@@ -850,6 +1073,8 @@
     // A8a, open question 1: the chat's memory starts with its own exchanges (fitted by A5),
     // superseding the resume spec's decision 1. A failure leaves the memory empty, as before.
     const sid = viewing
+    opener.cancel()
+    forgetPlace(chatKey(sid)) // continuing starts at the end, not where the reading stopped
     void resumeChat(sid).catch((e) => console.error('resume failed', e))
     resumedHistory = viewedConvo
     setup.live = viewedConvo.setup
@@ -858,6 +1083,7 @@
     viewing = null
     viewedConvo = null
     chat.turns = []
+    clearQueue()
     resetTurnIds()
     chat.activeCitation = null
     chat.compareResult = null
@@ -874,20 +1100,18 @@
     shell.sidebarOpen = false
     chat.activeCitation = null
     if (sid === chat.sessionId) {
-      viewing = null
-      viewedConvo = null
+      backToCurrent()
       return
     }
-    try {
-      viewedConvo = await getConversation(sid)
-      viewing = sid
-      setPinned(true)
-    } catch (e) {
-      console.error('open conversation failed', e)
-    }
+    const found = await opener.open(sid)
+    if (!found) return
+    chat.activeCitation = null
+    viewedConvo = found
+    viewing = sid
   }
 
   function backToCurrent(): void {
+    opener.cancel()
     viewing = null
     viewedConvo = null
     chat.activeCitation = null
@@ -944,6 +1168,7 @@
       if (!library.loaded) void refreshDocuments()
       // Before the engine answers, a load would only fail; the readiness gate loads it then.
       if (!graphLoaded() && shell.status === 'ready') void loadConceptGraph()
+      if (shell.status === 'ready') void checkTaxonomyFields()
     }
   }
 
@@ -957,6 +1182,7 @@
 
   function openDocument(id: string): void {
     libraryDocId = id
+    library.openedFrom = null // the Library sets it, when a tile was the way in
     shell.sidebarOpen = false
   }
 
@@ -1019,20 +1245,61 @@
     openDocument(found.document_id)
     sourceJump = { docId: found.document_id, page: found.page, nonce: ++sourceJumpNonce }
   }
-  // Cmd/Ctrl-K toggles the overlay (spec A2). preventDefault so the browser's own find/location
-  // bar never steals it; toggling closed is why it's not just `openSearch()`.
+  // At launch the question box takes focus, once, if nothing else has it: asking is what the app
+  // opens for, and it took 29 presses of Tab to reach (interface review item 10).
+  let launchFocused = false
+  $effect(() => {
+    const ta = chat.taEl
+    if (launchFocused || !ta) return
+    launchFocused = true
+    const free = document.activeElement === null || document.activeElement === document.body
+    if (shell.mode === 'chat' && free) ta.focus()
+  })
+
+  // Ctrl+2 leaves the focus nowhere (the chat box it was in is gone), and the arrow keys need a
+  // document to start from: the first one in view takes it. Not when something already has it.
+  function focusLibraryList(): void {
+    const at = document.activeElement
+    if (at !== null && at !== document.body) return
+    const tiles = [...document.querySelectorAll<HTMLElement>('.library [data-doc]')]
+    const inView = tiles.find((t) => t.getBoundingClientRect().bottom > 0 && t.getBoundingClientRect().top >= 0)
+    ;(inView ?? tiles[0])?.focus({ preventScroll: true })
+  }
+
+  // The app's keys (interface review item 10; which press is which job, and when one is left alone,
+  // is `lib/shell/keys.ts`). Cmd/Ctrl-K toggles the search overlay (spec A2) and Cmd/Ctrl-, Settings,
+  // where most desktop apps keep them; preventDefault so the webview's own find bar or new window
+  // never takes a press that is ours.
   function onGlobalKey(e: KeyboardEvent): void {
-    if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
-      e.preventDefault()
+    if (e.defaultPrevented) return
+    const action = keyAction(e, {
+      typing: takesText(document.activeElement),
+      overlay: openCount() > 0 || shell.appMenuOpen || document.querySelector('[role="menu"]') !== null,
+      onDocument: shell.mode === 'library' && libraryDocId !== null,
+    })
+    if (action === null) return
+    e.preventDefault()
+    if (action === 'search') {
       if (shell.searchOpen) closeSearch()
       else openSearch()
-    }
-    // Ctrl/Cmd-, is where most desktop apps keep their settings.
-    if ((e.metaKey || e.ctrlKey) && e.key === ',') {
-      e.preventDefault()
+    } else if (action === 'settings') {
       shell.appMenuOpen = false
       shell.showSettings = !shell.showSettings
-    }
+    } else if (action === 'tab-chat') {
+      selectMode('chat')
+      void tick().then(() => chat.taEl?.focus())
+    } else if (action === 'tab-library') {
+      selectMode('library')
+      void tick().then(focusLibraryList)
+    } else if (action === 'tab-graph') selectMode('graph')
+    else if (action === 'new-chat') {
+      if (shell.mode !== 'chat') selectMode('chat')
+      newConversation()
+      // From another tab the composer mounts on the next render, not this one.
+      void tick().then(() => chat.taEl?.focus())
+    } else if (action === 'back') navBack()
+    else if (action === 'forward') navForward()
+    else if (action === 'leave-document') libraryBack()
   }
 
   // The two dialogs a tile's ⋯ menu opens (`documents.svelte.ts` holds their state and Edit
@@ -1142,6 +1409,7 @@
     conversationsLoaded={conversations.loaded}
     liveSessionId={chat.sessionId}
     viewingSessionId={viewing}
+    openingSessionId={opening && !opening.failed ? opening.id : null}
     onNew={newConversation}
     onDefaults={() => {
       void loadDefaults(false)
@@ -1218,8 +1486,8 @@
         {previewNames(accept.pending).join(' · ')}
         {#if remainderLabel(accept.pending)}<em>{remainderLabel(accept.pending)}</em>{/if}
       </span>
-      <button class="stagedreview" onclick={() => (reviewingAdd = true)} type="button" use:tooltip={'Go through these files one by one before anything is added'}>Review</button>
-      <button class="stagedclear" onclick={clearPending} type="button" use:tooltip={'Forget these files: nothing was added, and the files themselves are not touched'}>Clear</button>
+      <button class="stagedreview" onclick={() => (reviewingAdd = true)} type="button" use:tooltip={'Go through these files one by one before anything is added'}>Review…</button>
+      <button class="stagedclear" onclick={clearPending} type="button" use:tooltip={'Forget these files: nothing was added, and the files themselves are not touched'}>Don’t add</button>
     </div>
   {/if}
 
@@ -1255,7 +1523,7 @@
     {chatRail}
     {graphRail}
     onSelectCollection={selectCollection}
-    onOpenTaxonomy={() => openTaxonomyView()}
+    onOpenTaxonomy={taxonomyDoors() ? () => openTaxonomyView() : null}
     onClose={() => (shell.sidebarOpen = false)}
   />
   <div
@@ -1267,8 +1535,8 @@
   ></div>
 
   <div class="content">
-    <div class="viewport">
-    <main class:wide={shell.mode === 'library' || shell.mode === 'graph'}>
+    <div class="viewport" class:docked={sourceDocked}>
+    <main bind:offsetWidth={mainWidth} style:--page-side="calc({pageSide}px + 1rem)">
       {#if lastSession && shell.status !== 'ready'}
         <p class="last-session" role="status">
           {snapshotLine(shell.opening)}
@@ -1306,6 +1574,7 @@
           documents={library.list}
           rebuildState={graph.rebuildState}
           selectedId={graph.selectedId}
+          chosenId={graph.chosenId}
           showUnderConnected={graph.showUnderConnected}
           onRebuild={rebuildGraph}
           onOpenDocument={(id) => {
@@ -1314,7 +1583,7 @@
           }}
           onManageConcept={manageConcept}
           onCurateVocabulary={curateVocabulary}
-          onPlaceConcept={(id) => openTaxonomyView(id)}
+          onPlaceConcept={taxonomyDoors() ? (id) => openTaxonomyView(id) : null}
           onSelectConcept={selectGraphConcept}
           loadPresence={getConceptPresence}
           offGraphConcept={graph.offGraph}
@@ -1325,6 +1594,11 @@
           {viewing}
           {viewedConvo}
           {resumedHistory}
+          {openingChat}
+          onRetryOpening={() => {
+            if (opening) void openConversation(opening.id)
+          }}
+          onDismissOpening={opener.cancel}
           folders={folders.list}
           {libraryCount}
           modes={setup.modes}
@@ -1334,10 +1608,21 @@
           {savedNote}
           liveSetup={setup.live}
           carried={setup.carried}
-          {hasRetrievalOverride}
-          onSend={send}
+          onSend={() => firstPress() && send()}
+          onStop={stopAnswer}
+          onResend={resend}
+          onEditTurn={(t) => void toBox(takeBack(t))}
+          onEditQueued={(id) => void toBox(unqueue(id))}
+          onRemoveQueued={(id) => {
+            unqueue(id)
+            chat.taEl?.focus()
+          }}
+          onSendQueued={() => {
+            if (chat.queue.length > 0 && !chat.sending) askNow(unqueue(chat.queue[0].id))
+          }}
           {onKey}
           onCompare={doCompare}
+          onResetTrial={resetTrial}
           onUseSample={useSample}
           onResume={resumeConversation}
           onBackToCurrent={backToCurrent}
@@ -1348,6 +1633,14 @@
         />
       {/if}
     </main>
+    {#if sourceDocked}
+      <SourcePanel
+        docked
+        sources={activeSources}
+        onClose={() => (chat.activeCitation = null)}
+        onOpenInDocument={openCitationInDocument}
+      />
+    {/if}
     </div>
   </div>
   </div>
@@ -1385,7 +1678,7 @@
   />
 {/if}
 
-{#if chat.activeCitation && activeSources.length > 0}
+{#if sourceOpen && !wideWindow}
   <SourcePanel
     sources={activeSources}
     onClose={() => (chat.activeCitation = null)}
@@ -1685,17 +1978,16 @@
     color: var(--fg-2);
     cursor: pointer;
   }
+  /* All the width there is, less the source column when it is docked (the viewport's last item).
+     The column's own width is `--page-side`'s (lib/shell/column.ts). */
   main {
-    width: 100%;
-    max-width: 820px;
+    flex: 1 1 auto;
+    min-width: 0;
     height: 100%;
     display: flex;
     flex-direction: column;
-    padding: 0 1rem;
+    padding: 0 var(--page-side);
   }
-  /* The 820px cap is the chat reading measure (~68ch). The library is an inventory
-     grid, not prose — let it use the width so the grid reflows into more columns
-     instead of floating in a centered column with empty margins in fullscreen. */
   /* The last session's lists on screen before the engine answers (lib/core/lastSession.ts). */
   .last-session {
     margin: 0 0 0.75rem;
@@ -1704,9 +1996,6 @@
     border-radius: 8px;
     color: var(--fg-2);
     font-size: 0.85rem;
-  }
-  main.wide {
-    max-width: 1500px;
   }
 
 

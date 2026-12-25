@@ -10,6 +10,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from doc_assistant.answer.stopping import StopSignal
 from doc_assistant.providers.tracking import TokenCounter
 from doc_assistant.services import export
 
@@ -37,6 +38,26 @@ class Session:
     # (*Continue in a new chat*) or from this chat's own records (*Continue this chat*). Each
     # answer's record says how many of those exchanges its prompt held.
     carried_messages: int = 0
+    # The running turn's stop, and ``None`` between turns.
+    turn_stop: StopSignal | None = None
+
+    def begin_turn(self) -> StopSignal:
+        """Open a turn that :meth:`stop_turn` can end; its caller gives the signal to the turn."""
+        self.turn_stop = StopSignal()
+        return self.turn_stop
+
+    def end_turn(self, stop: StopSignal) -> None:
+        """Close the turn ``stop`` belongs to."""
+        if self.turn_stop is stop:
+            self.turn_stop = None
+
+    def stop_turn(self) -> bool:
+        """Ask the running turn to end. False when none is running."""
+        stop = self.turn_stop
+        if stop is None:
+            return False
+        stop.stop()
+        return True
 
 
 @dataclass(frozen=True)

@@ -72,6 +72,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
     padding: 0.2rem;
     border: none;
     background: none;

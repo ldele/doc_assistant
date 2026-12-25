@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f10-platform · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-23 (module paths, ADR-067); 2026-12-16 · class: living · tags: f10-platform · template: 2.0.0 -->
 
 # FEATURE-023 — Let another AI program read the library
 
@@ -7,7 +7,7 @@
 
 ## What it does
 
-In Settings › *AI programs*, the user turns on a local endpoint through which an outside AI
+In Settings › *MCP*, the user turns on a local endpoint through which an outside AI
 program (through MCP) can list documents, read their records and search passages, read-only. It
 is off until turned on, needs a token the user can replace, and every passage it returns is
 fenced and sourced.

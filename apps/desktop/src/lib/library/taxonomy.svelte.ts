@@ -44,7 +44,32 @@ export const taxonomy = $state({
   proposals: [] as ProposedEdge[],
   loading: false,
   error: null as string | null,
+  /** Whether any field is loaded. Taxonomy's doors (the Graph rail's row and a concept's Place)
+   *  show only when it is `true`, since behind them is otherwise an empty forest (interface review
+   *  item 9); a new library has none, so they wait for the answer rather than flash and vanish.
+   *  `null` until the engine has said. */
+  hasFields: null as boolean | null,
+  /** The check could not be made: the doors show, as they did before it existed. */
+  fieldsUnknown: false,
 })
+
+/** Whether Taxonomy's doors show. */
+export function taxonomyDoors(): boolean {
+  return taxonomy.hasFields === true || taxonomy.fieldsUnknown
+}
+
+/** Ask once a Graph visit whether the forest has fields. Fields only arrive (no route removes the
+ *  trunk), so a `true` is kept. */
+export async function checkTaxonomyFields(): Promise<void> {
+  if (taxonomy.hasFields === true) return
+  try {
+    const view = await getTaxonomy()
+    taxonomy.hasFields = view.fields.length > 0
+    taxonomy.fieldsUnknown = false
+  } catch {
+    taxonomy.fieldsUnknown = true
+  }
+}
 
 // NB: a default-valued param, not `focusConceptId?: string` — the `<script lang="ts">` transform
 // strips the type annotation but leaves the `?`, emitting invalid JS. svelte-check type-checks the
@@ -59,6 +84,7 @@ export async function openTaxonomy(focusConceptId: string | null = null): Promis
   taxonomy.loading = true
   try {
     taxonomy.view = await getTaxonomy()
+    taxonomy.hasFields = taxonomy.view.fields.length > 0
   } catch (e) {
     taxonomy.error = e instanceof Error ? e.message : String(e)
   } finally {

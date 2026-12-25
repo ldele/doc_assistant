@@ -1,10 +1,27 @@
-/* The first thing the window draws, before any script runs (index.html's `.boot`). The app's own
-   stylesheet takes over at mount: it colours `:root`, which outranks `html` here, so a theme chosen
-   in Settings wins over the system one this file follows. Colours are app.css's light and dark
-   `--bg`, `--fg` and `--fg-2`. A file, not inline: the window's CSP admits only its own files. */
+/* The first thing the window draws, before the app's script runs (index.html's `.boot`). It follows
+   the theme chosen in Settings (`data-theme`, set by boot.js), or the system's when none is.
+   Colours are app.css's light and dark `--bg`, `--fg` and `--fg-2` (src/boot.test.ts compares
+   them). A file, not inline: the window's CSP admits only its own files. */
 html {
-  background: #ffffff;
-  color: #23201b;
+  --boot-bg: #ffffff;
+  --boot-fg: #23201b;
+  --boot-fg-2: #6b6559;
+  background: var(--boot-bg);
+  color: var(--boot-fg);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) {
+    --boot-bg: #1b1813;
+    --boot-fg: #ece5d6;
+    --boot-fg-2: #a79e8b;
+  }
+}
+
+html[data-theme='dark'] {
+  --boot-bg: #1b1813;
+  --boot-fg: #ece5d6;
+  --boot-fg-2: #a79e8b;
 }
 
 .boot {
@@ -19,16 +36,5 @@ html {
 
 .boot p {
   margin: 0;
-  color: #6b6559;
-}
-
-@media (prefers-color-scheme: dark) {
-  html {
-    background: #1b1813;
-    color: #ece5d6;
-  }
-
-  .boot p {
-    color: #a79e8b;
-  }
+  color: var(--boot-fg-2);
 }

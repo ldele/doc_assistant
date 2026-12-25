@@ -16,16 +16,106 @@ The engineering record is finer-grained than this file: per-change entries live 
   journal's running line, its version-of-record date), the app says so and offers to read the
   metadata again. It never changes a value by itself, and never questions one you typed.
   **On updating:** a document gets these checks the next time it is indexed or re-run.
+- **Resend or edit your last question,** with the two buttons under its answer.
+- **An answer can be stopped.** While an answer is written, *Send* becomes *Stop*. The words written so
+  far are kept and marked as stopped, in the chat, in past chats and in exports;
+  their claims are not checked. The model stops working too, so a paid one stops writing. Stopped
+  before its first word, a question leaves nothing in the history.
 
 ### Changed
 
+- **Settings › *Provider & model* is laid out again.** The model in use is on top and can be changed
+  there. The other providers are one list below, each with who bills it, its status and one button
+  for the next step, and a provider's settings open under its row. Fields to type in stand out more.
+  An Ollama model is picked from the installed ones; for other providers you can still type a name.
+- **Trial settings say they are on.** After a change in *Settings › Retrieval*, a line above the question
+  box says what is being tried, compares it with the defaults for your question, and puts the
+  defaults back. The comparison is one list, with the passages your settings add at its top.
+- **Tables in answers are easier to read.** They use the full width, wrap their text, and in a narrow
+  window show each row as a small card. Lines of text are a little longer too.
+- **Easier to move around.** The wheel scrolls a page from its sides too, not only over the text.
+  *Chat*, *Library* and *Graph* sit in the middle of the top bar. Hover text waits a moment and fades
+  instead of jumping from button to button. A chat's title is cut between words, and hovering it
+  shows it whole. The group names in Settings are easier to read.
+- **A chat mode says what it does,** in one line under the modes and when you hover one.
+- **Settings › *AI programs* is now *MCP*,** the name other programs use for it.
+- **A second round of small fixes.** A wide table or code block in an answer scrolls in its own box,
+  not the whole chat. The window starts in the theme you chose, even when Windows uses the other.
+  A button that opens a window asking for something ends in "…". *Export transcript* and the
+  keyword index's *Rebuild* are greyed with a reason instead of missing. Files waiting to be added
+  have *Don't add* instead of *Clear*. A retrieval comparison says its number is relevance. The
+  search boxes in *Manage keywords* have their outline back, and three more animations hold
+  still when the computer asks for less motion.
+- **The status bar says what is loaded and where your text goes:** *28 documents*, then *llama3.1 on
+  this computer* or the address it is sent to, each with a dot of its own. The model's is green when
+  it answers, red when it does not, and an empty circle when it has not been checked: a cloud
+  provider is not contacted only to be tested. Press it for a small menu with *Check now* and
+  *Provider & model*. The chunk count and the search model's name are in Settings, under *Storage*.
+- **The Graph tab opens on a graph:** the last concept you looked at, or your best connected one the
+  first time. Back also returns to a term you were reading there.
+- **A document's page opens on what it is about.** Title, authors and year, then the abstract when
+  the document prints one, with its first page beside it on a wide window (press it to open
+  *Source*). When no abstract can be read, the page says so and shows a larger first page. Checks
+  not done yet share one line and one button, *Run them…*; what needs you keeps its own box.
+- **A document tile leads with its title.** Titles get three lines, with the author and year under
+  them and one line of keywords, so more tiles fit on a screen and far fewer titles are cut short.
+  The file type shows only when it is not PDF, and the date added only when you sort by it. Pages,
+  passages and the date stay in the list view and on the document's page. A tile's ⋯ menu and its
+  tick box are now in the bottom corner.
+- **The start screen shows one thing at a time.** Until setup is finished, a new chat shows only
+  the setup card, and you can still ask below it. Afterwards the question comes first: the mode
+  and *Search in* sit on one line just above the question box, until the first question. Both fit
+  in the default window without scrolling.
+- **The keyboard does the common jobs.** The question box is ready to type in at launch. Ctrl+1, 2
+  and 3 change tab, Ctrl+N starts a new chat, Alt+Left and Alt+Right go back and forward, and Esc
+  leaves a document. In the Library the arrow keys move between documents, and a document's ⋯ menu
+  and a chat's pin and ⋯ can be reached by Tab. Every menu now works with the arrow keys, and small
+  buttons are at least 24 pixels high.
+- **A round of small fixes.** The document page's Back button looks like the app's other buttons.
+  Numbers are written the same way everywhere (6,850). Lines like *pdf · 2017 · 15 pages* are evenly
+  spaced. Settings dims the top bar like every other window. *Ingest selected* is now *Index
+  selected*. The Taxonomy entry and a concept's *Place* show only once research fields are loaded,
+  and the empty Graph no longer promises a time or offers a build with no documents.
+- **Colour now marks what needs checking.** A cited sentence in an answer reads as plain text and
+  turns lilac when you point at it or open its source; a sentence citing a weak passage stays amber.
+  Keyword tags are grey and the side lists' group names are plain text, so titles come first, and
+  both now meet the 4.5:1 contrast the app holds to.
+- **The Library stays quick with thousands of documents.** At 10,000 documents it opens in a fiftieth
+  of a second instead of two seconds, and scrolls and filters without pauses. The delete dialog
+  looks up the file's location when it opens.
+- **Ask the next question while an answer is written.** Press Enter and it is queued above the question
+  box, where you can edit or remove it. It is sent by itself when the answer ends or is stopped. If a
+  question fails, the queue waits for you.
+- **The first question after opening the app is answered sooner.** The model that ranks passages now
+  loads while you type, not after you press Enter: about 3 seconds less to wait, once the question
+  takes a few seconds to write. Opening the app takes as long as before.
+- **A citation's source opens beside the answer** on a window 1,100 pixels wide or more, with nothing
+  dimmed: the cited sentence stays in view, and another citation can be clicked without closing the
+  first. On a narrower window it is the panel over the answer, as before. The passage reads as
+  formatted text and ends at the end of a sentence rather than inside a word.
+- **Searching is about a fifth quicker on a computer without a graphics card.** Passages are scored in
+  smaller groups; the same passages come back in the same order.
+- **The app says what it is doing while an answer is prepared.** A line under your question names each
+  step: searching your documents, writing the answer, checking its claims. The documents found are
+  listed under it, so there is something to read before the first word.
+- **The app keeps your place.** Going back from a document, or to another tab and back, returns the
+  Library to where you had scrolled, for each folder and layout. The document you just read is marked
+  for a moment, and the keyboard is on it. A chat comes back where you left it, and a past chat opens
+  at its latest question instead of at the end of the answer.
+- **A press shows at once.** Every button, tab, tile and row darkens while it is held. A past chat is
+  marked in the list as soon as you press it; the app says so when it is slow to open, and says when
+  it could not be opened, with *Try again*. Settings and the other dialogs close without a fade.
 - **Settings is a window of its own.** It opens over the app instead of sliding out of the side, and
   can be moved and resized. It has nine pages in groups, with *Storage*, *Letter spacing* and
   *Updates* on pages of their own, and a search that finds a setting by what it does.
 - **You can set up a model while the library is still opening.** The engine now answers within a few
   seconds of launch; *Provider & model* and *Updates* work at once, and the rest fills in when the
   library is open. A library that cannot be opened no longer stops the engine: the app says why, and
-  *Open another library…* still works.
+  *Open another library…* still works. A question sent before the library is open stays in the box,
+  says so, and is sent by itself once it is open.
+- **The app notices when its engine stops.** Within 15 seconds the status bar says the engine stopped
+  answering, a question sent meanwhile waits in the box, and the app carries on by itself if the
+  engine comes back. Before, the status bar stayed green and every action failed.
 - **More documents get their DOI, year and authors when indexed.** The DOI is also read from the foot
   of the first page or a line repeated across pages, a version-of-record date gives the year, and a
   paper's own citation settles who its authors are. **On updating:** a blank is filled by

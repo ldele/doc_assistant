@@ -13,6 +13,7 @@
   import GapList from './GapList.svelte'
   import Icon from '../../shell/Icon.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
+  import { library } from '../../lib/library/documents.svelte'
 
   let {
     nodes,
@@ -85,6 +86,14 @@
     return () => clearTimeout(timer)
   })
 
+  // The tab opens on a concept that may sit far down the list, and a press on the graph selects one
+  // too: bring its row into view. A row already in view does not move.
+  let listEl = $state<HTMLDivElement | null>(null)
+  $effect(() => {
+    void selectedId
+    listEl?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  })
+
   function commColor(n: ConceptGraphNode): string {
     return `var(--comm-${((n.community % 12) + 12) % 12})`
   }
@@ -121,7 +130,12 @@
   {:else if graphError}
     <p class="railstate muted">Couldn’t load the concept graph.</p>
   {:else if !built}
-    <p class="railstate muted">No concept graph yet. Build it from the main panel.</p>
+    <!-- With no documents the main panel offers no build (interface review item 9). -->
+    <p class="railstate muted">
+      {library.loaded && library.list.length === 0
+        ? 'No concept graph yet: the library has no documents.'
+        : 'No concept graph yet. Build it from the main panel.'}
+    </p>
   {:else if nodes.length === 0}
     <!-- Built and empty. Without this the rail renders its filter box over an empty list and says
          "No concepts match", blaming a query the user never typed. The main panel carries the
@@ -162,7 +176,7 @@
         Include under-connected
       </button>
     </div>
-    <div class="clist" role="listbox" aria-label="Concepts">
+    <div class="clist" role="listbox" aria-label="Concepts" bind:this={listEl}>
       {#each indexRows as row (row.node.id)}
         {@const g = row.gaps[0]}
         <button

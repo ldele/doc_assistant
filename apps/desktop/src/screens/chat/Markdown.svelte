@@ -1,13 +1,13 @@
 <script lang="ts">
   import DOMPurify from 'dompurify'
   import { onDestroy } from 'svelte'
-  import { marked } from 'marked'
 
   // Extensionless on purpose: `svelte-check` rejects a '.ts' import extension without
   // allowImportingTsExtensions, while `node:test` (citations.test.ts) requires one. Vite
   // resolves this to citations.ts; the two consumers just spell it differently.
   import { CITE_ANYWHERE, CITE_EXACT, CITE_SPLIT } from '../../lib/chat/citations'
   import { linkAllowed } from '../../lib/chat/links'
+  import { markdown } from '../../lib/chat/tables'
   import { locateClaims, type ClaimKind } from '../../lib/chat/claims'
   import { tooltip } from '../../lib/shell/tooltip'
 
@@ -26,6 +26,9 @@
   // markdown answer needs is a form control or a style block, so those go too — they are the
   // spoofing half of S2. Citation buttons are added after this, by linkifyCitations, on the DOM.
   const SANITIZE = { FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select'] }
+  // A passage of a document (`plain`) is read, not followed: its links and pictures go too, their
+  // text stays.
+  const PASSAGE_SANITIZE = { FORBID_TAGS: [...SANITIZE.FORBID_TAGS, 'a', 'img', 'iframe'] }
   let {
     source = '',
     onCitationClick,
@@ -34,6 +37,7 @@
     claims = [],
     activeClaimKey = null,
     onClaimClick,
+    plain = false,
   }: {
     source?: string
     onCitationClick?: (n: number) => void
@@ -46,8 +50,12 @@
     claims?: ClaimMark[]
     activeClaimKey?: string | null
     onClaimClick?: (key: string) => void
+    /** A cited passage rather than an answer (Passage.svelte): no citation buttons, and the
+     *  stricter sanitizing above. A paper's own "[5, 2, 35]" are its references, not ours. */
+    plain?: boolean
   } = $props()
-  const html = $derived(DOMPurify.sanitize(marked.parse(source, { async: false }), SANITIZE))
+  const rules = $derived(plain ? PASSAGE_SANITIZE : SANITIZE)
+  const html = $derived(DOMPurify.sanitize(markdown.parse(source, { async: false }) as string, rules))
 
   let el = $state<HTMLDivElement | null>(null)
 
@@ -58,6 +66,7 @@
     void html
     if (!el) return
     defuseLinks(el, allowedLinks)
+    if (plain) return
     linkifyCitations(el)
     syncActiveCitation(el, activeCitationN)
   })
@@ -72,6 +81,7 @@
     if (marks.length > 0 && !el.querySelector('.claim')) {
       for (const t of tips) t.destroy?.()
       tips = highlightClaims(el, marks)
+      litKey = null
     }
   })
   onDestroy(() => {
@@ -147,11 +157,33 @@
     const node = el
     node.addEventListener('click', onClick)
     node.addEventListener('keydown', onKey)
+    node.addEventListener('pointerover', onOver)
+    node.addEventListener('pointerleave', onLeave)
     return () => {
       node.removeEventListener('click', onClick)
       node.removeEventListener('keydown', onKey)
+      node.removeEventListener('pointerover', onOver)
+      node.removeEventListener('pointerleave', onLeave)
     }
   })
+
+  // A claim that crosses bold or italic text is several spans; under the pointer they light as one
+  // sentence (G4, amended 2026-12-21), which CSS :hover on one span cannot do.
+  let litKey: string | null = null
+  function light(key: string | null): void {
+    if (key === litKey || !el) return
+    litKey = key
+    for (const span of el.querySelectorAll<HTMLElement>('.claim')) {
+      span.classList.toggle('lit', key !== null && span.dataset.claim === key)
+    }
+  }
+  function onOver(e: PointerEvent): void {
+    const claim = (e.target as HTMLElement).closest('.claim') as HTMLElement | null
+    light(claim?.dataset.claim ?? null)
+  }
+  function onLeave(): void {
+    light(null)
+  }
 
   function hasAncestorMatching(node: Node, root: HTMLElement, pred: (e: HTMLElement) => boolean): boolean {
     let p: Node | null = node.parentNode
@@ -251,11 +283,13 @@
 
 <style>
   /* Reading surface — Spectral serif for the answer prose (paper & ink; V1). Code/citations
-     opt back out below. V2: cap the line length at --measure (~68ch), left-aligned, so prose reads
-     at a comfortable measure while wider elements (source/provenance cards) keep the full column. */
+     opt back out below. Prose keeps to --measure, left-aligned, so a line stays readable; a table or
+     a code block takes the whole column, as the source and provenance cards do. */
   .md {
     font-family: var(--font-serif);
     line-height: 1.6;
+  }
+  .md > :global(:not(.tablebox):not(pre)) {
     max-width: var(--measure);
   }
   .md :global(p) {
@@ -266,7 +300,96 @@
     padding: 0.1em 0.3em;
     border-radius: 4px;
     font-size: 0.9em;
-    font-family: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', Menlo, Consolas, monospace;
+    font-family: var(--font-mono);
+  }
+  /* A wide block scrolls in its own box, so the chat never scrolls sideways (WCAG 2.2 SC 1.4.10). */
+  .md :global(pre) {
+    margin: 0.6em 0;
+    padding: 0.5em 0.7em;
+    overflow-x: auto;
+    border-radius: 6px;
+    background: var(--surface-2);
+  }
+  .md :global(pre code) {
+    padding: 0;
+    background: none;
+  }
+  /* A table reads as data, not prose: the interface font, a tinted head, lines between rows only.
+     Its cells wrap to fit; the box scrolls only when even one word a line is too wide. */
+  .md :global(.tablebox) {
+    container-type: inline-size;
+    margin: 0.8em 0;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .md :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+  .md :global(th),
+  .md :global(td) {
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+    vertical-align: top;
+  }
+  .md :global([align='right']) {
+    text-align: right;
+  }
+  .md :global([align='center']) {
+    text-align: center;
+  }
+  .md :global(th) {
+    background: var(--surface-2);
+    color: var(--fg-2);
+    font-size: var(--text-meta);
+    font-weight: 600;
+    vertical-align: bottom;
+  }
+  .md :global(tbody tr:not(:first-child)) {
+    border-top: 1px solid var(--border);
+  }
+  .md :global(tbody td:first-child) {
+    font-weight: 600;
+  }
+  /* Too narrow for many columns: each row becomes a card, its first cell the title and every other
+     cell named by its column. */
+  @container (max-width: 34rem) {
+    .md :global(.many thead) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .md :global(.many :is(table, tbody, tr)) {
+      display: block;
+    }
+    .md :global(.many tbody tr) {
+      padding: var(--space-2) var(--space-3);
+    }
+    .md :global(.many td) {
+      display: flow-root;
+      padding: 0.15rem 0 0.15rem 8.5rem;
+      text-align: left;
+    }
+    .md :global(.many td::before) {
+      content: attr(data-label);
+      float: left;
+      width: 8rem;
+      margin-left: -8.5rem;
+      color: var(--fg-2);
+      font-weight: 400;
+    }
+    .md :global(.many td:first-child) {
+      padding-left: 0;
+    }
+    .md :global(.many td:first-child::before) {
+      content: none;
+    }
   }
   .md :global(h1),
   .md :global(h2),
@@ -288,15 +411,17 @@
     color: var(--fg-2);
     font-size: 0.85em;
   }
-  /* A8b, G4: lilac = cites a well-ranked passage; amber = cites one that ranked low; the open
-     one is the darker lilac. Tokens only, so both themes follow. */
+  /* A8b, G4 (amended 2026-12-21): a cited sentence reads plain and shows its lilac only under the
+     pointer, on keyboard focus and while its passage is open, so the colour that stays on the page
+     is amber, the claim worth checking. Tokens only, so both themes follow. */
   .md :global(.claim) {
     border-radius: 3px;
     cursor: pointer;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
-  .md :global(.claim.cited) {
+  .md :global(.claim.cited.lit),
+  .md :global(.claim.cited:focus-visible) {
     background: color-mix(in srgb, var(--accent) 14%, transparent);
   }
   .md :global(.claim.cited.active) {

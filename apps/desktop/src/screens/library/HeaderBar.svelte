@@ -22,6 +22,7 @@
   import { addSelectionToFolder, openManageFolders } from '../../lib/library/folders.svelte'
   import type { LibraryDocument, LibraryFolder } from '../../lib/core/types'
   import { tooltip } from '../../lib/shell/tooltip'
+  import { menuKeys } from '../../lib/shell/menu'
 
   interface Props {
     /** The whole list: *Select* shows only when it has documents. */
@@ -53,7 +54,7 @@
 
 <div class="libnav">
   {#if libraryDocId !== null || libraryCollection.kind !== 'all'}
-    <button class="libback" onclick={onLibraryBack} aria-label="Back" use:tooltip={'Go back to where you were in the library'}>
+    <button class="btn btn-quiet btn-icon" onclick={onLibraryBack} aria-label="Back" type="button" use:tooltip={'Go back to where you were in the library (Esc on a document)'}>
       <Icon name="arrow-left" size={15} />
     </button>
   {/if}
@@ -96,7 +97,7 @@
           onclick={() => (libPrefs.sortOpen = false)}
           role="presentation"
         ></div>
-        <div class="sortmenu" role="menu">
+        <div class="sortmenu" role="menu" use:menuKeys={() => (libPrefs.sortOpen = false)}>
           {#each LIB_SORTS as s}
             <button
               class="sortitem"
@@ -176,7 +177,7 @@
       use:tooltip={unavailableReason() ?? 'Choose files or a folder to add to your library'}
       type="button"
     >
-      <Icon name="plus" size={14} /> Add documents
+      <Icon name="plus" size={14} /> Add documents…
     </button>
   {/if}
 </div>
@@ -213,7 +214,7 @@
       </button>
       {#if library.addMenuOpen}
         <div class="sort-backdrop" onclick={() => (library.addMenuOpen = false)} role="presentation"></div>
-        <div class="sortmenu" role="menu">
+        <div class="sortmenu" role="menu" use:menuKeys={() => (library.addMenuOpen = false)}>
           {#each folders as f (f.id)}
             <button class="sortitem" role="menuitem" onclick={() => addSelectionToFolder(f.id)} type="button" use:tooltip={'Put the selected documents in this folder'}>
               <span class="tick"><Icon name="folder" size={13} /></span>
@@ -265,16 +266,6 @@
     padding: var(--space-2) 0;
     border-bottom: 1px solid var(--border);
     min-height: 2.4rem;
-  }
-  .libback {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    padding: 0.28rem 0.5rem;
-    color: var(--fg-2);
-  }
-  .libback:hover {
-    color: var(--fg);
   }
   .crumbs {
     flex: 1;

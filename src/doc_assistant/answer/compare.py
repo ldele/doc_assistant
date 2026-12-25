@@ -112,16 +112,12 @@ def compare_note(eff_a: EffKnobs, eff_b: EffKnobs) -> str:
     (``use_multi_query`` differs) membership genuinely moves and the diff speaks for itself.
     """
     if eff_a == eff_b:
-        return (
-            "This override doesn't change retrieval. Its settings affect the answer, "
-            "not which sources are retrieved."
-        )
+        return "These settings change the answer, not which passages are found."
     if eff_a["use_multi_query"] == eff_b["use_multi_query"]:
-        delta = int(eff_b["top_k"]) - int(eff_a["top_k"])
-        more = "more" if delta > 0 else "fewer"
-        return (
-            f"Same ranking, {abs(delta)} {more} source(s): top_k changes depth only "
-            "(one set includes the other)."
+        # No count: a question can have fewer passages than either side asks for.
+        further = int(eff_b["top_k"]) > int(eff_a["top_k"])
+        return "The same passages in the same order; your settings " + (
+            "go further down the list." if further else "stop earlier in the list."
         )
     return ""
 

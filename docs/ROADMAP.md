@@ -58,11 +58,11 @@ layer's signals are worth: `docs/knowledge-layer.md`.
    the graph re-pass (**75**), then the Project ADR (**47**) and the rest of F4.
 
 **The user's order after 0.8.0 (2026-11-26, the release walk):** item 3 is now, extraction first,
-with an in-depth ingestion mode and an assisted one where the user corrects what extraction got
-wrong; then the shape of answers in the chat prompt, measured; then a concept and keyword curation
-workflow; then quality of life. 0.8.1 shipped the first of that extraction work; the in-depth
-reading is kept for 0.9.0. Changed 2026-12-08: the knowledge-layer redesign (rows 105, 106, 75)
-comes before the shape of answers.
+with an assisted mode where the user corrects what extraction got wrong; then the shape of answers
+in the chat prompt, measured; then a concept and keyword curation workflow; then quality of life.
+0.8.1 shipped the first of that extraction work. A second, in-depth reader was dropped on
+2026-12-22: too few faults are left for it to fix. Changed 2026-12-08: the knowledge-layer redesign
+(rows 105, 106, 75) comes before the shape of answers.
 
 *(Session planning is kept local-only. The PR table below is the open work, and `docs/security.md`
 §4 is the order of the security steps.)*
@@ -106,10 +106,10 @@ mark the older tracks.)*
 
 | PR | Feature | Scope | Status | Spec |
 |----|---------|-------|--------|------|
-| 104 | F1 Ingestion | **Extraction polish** — read real documents first, then fix what a reader meets, in that order. Diagnosed 2026-11-27; the fast-track fixes shipped in 0.8.1: tables (row 27), the page marker that carried the previous page (KI-57), reference lists, captions, authors, the other formats. Left: the in-depth reading and the user's corrections (0.9.0), the title picker (KI-54, not reproduced in the diagnosis), scans (EX1) | gate first — the in-depth spike | KI-54 · ADR-068 · ADR-071 · `extractors.py` · `docs/plans/PLAN_2026-11-27_release-0.9.0-ingestion.md` (local) · `docs/plans/PLAN_2026-10-31_next-two-releases.md` (local) |
+| 104 | F1 Ingestion | **Extraction polish** — read real documents first, then fix what a reader meets, in that order. Diagnosed 2026-11-27; the fast-track fixes shipped in 0.8.1: tables (row 27), the page marker that carried the previous page (KI-57), reference lists, captions, authors, the other formats. Left for 0.9.0: two-column pages stored in the right order (a rule tried on 188 public pages took the bad ones from 15 to 3; it goes with KI-118 and KI-119), and the user's corrections. Then the title picker (KI-54, not reproduced in the diagnosis) and scans (EX1). A second, layout-aware extractor was dropped 2026-12-22: too few faults are left for it | planned — the corrections need an ADR and a wireframe first | KI-54 · ADR-068 · ADR-071 · `extractors.py` · `docs/plans/PLAN_2026-11-27_release-0.9.0-ingestion.md` (local) · `docs/plans/PLAN_2026-10-31_next-two-releases.md` (local) |
 | 108 | F1 Ingestion | **Letter-spacing across the library** — the rule and its control are built (ADR-056). Left: the user's re-extraction of the library, with backups, rebuilds and the private eval against its control (gates 3 and 6); more letter-spaced PDFs than one library holds (gate 4, each download the user's call); and point 8, keyword selection skips recorded runs, agreed with session 5c on four conditions | planned — point 8 after ADR-055 lands | ADR-056 · `docs/wireframes/letter-spacing-ignore-list.md` · `tests/eval/baselines/letter_spacing_2026-10-21.md` |
 | 25 | F1 Ingestion | **LLM-assisted ingestion mode** — opt-in pass over the programmatic default (Ollama-first, KI-4 guard): figure links, citation links, **reference order** (needs an additive ordinal column at extraction time — it cannot be backfilled), concept marking at ingest. Output is a durable, inspectable, re-derivable sidecar (Enrichment-Layer Pattern; ADR-043's "normalisation is a derived layer") | gate first — spec + ADR (new ingest mode, cost-gated) | `docs/archive/local/PLAN_2026-08-11_ingestion-quality.md` §2 (local) · `.claude/CONTEXT.md` direction note |
-| 27 | F1 Ingestion | **Tables** — read at indexing since 0.8.1: a table ruled only across is found (ADR-071), a long one is split into parts that keep its caption and column names (ADR-072), and DOCX, ODT, EPUB and web tables are kept. Left: what the fast track cannot read (a long table whose cells wrap on every line, a table in two blocks under one caption), which waits on row 104's in-depth track; styled table rendering after | blocked — row 104 | `docs/figures-and-tables.md` · ADR-071 · ADR-072 · KI-42 · `docs/plans/PLAN_2026-11-27_release-0.9.0-ingestion.md` (local) |
+| 27 | F1 Ingestion | **Tables** — read at indexing since 0.8.1: a table ruled only across is found (ADR-071), a long one is split into parts that keep its caption and column names (ADR-072), and DOCX, ODT, EPUB and web tables are kept. Left: three cases the finder misses (a *TABLE I* that fills a page, a *Supplementary Table* caption, a ruled table with no caption), built with row 104's reading order because both re-read every PDF. A long table whose cells wrap on every line, or one in two blocks under one caption, is left to the user's corrections; styled table rendering after | planned — with row 104 | `docs/figures-and-tables.md` · ADR-071 · ADR-072 · KI-42 · `docs/plans/PLAN_2026-11-27_release-0.9.0-ingestion.md` (local) |
 | 26 | F1 Ingestion | **Keyword auto re-trigger on corpus growth** (P1 D3) — the same question as KI-44: a sidecar can only reach retrieval through a global `--rebuild` (~4 min at 97 docs, ~3.6 h at 10k) | planned | KI-44 · `docs/archive/local/PLAN_2026-08-11_ingestion-quality.md` (local) |
 | 109 | F1 Ingestion | **The installed app makes its own derived layers** — keywords first, then the wiki, the taxonomy and `is_a` proposals and figure descriptions. Today only the `scripts/*` runners make them, so a library the installer builds has no keywords (CHANGELOG 0.7.0, README *The knowledge layer*). First question: whether ADR-058's scan is the in-app path. Release B's spec for row 106 states what an installed library has | gate first | ADR-058 (proposed) · `docs/reviews/REVIEW_2026-11-02_project-review.md` (local) G2 |
 | EX1 | F1 Ingestion | **OCR sidecar for true scans** (ADR-039) — opt-in, restores a text layer not markdown, Tesseract absent-tolerant (KI-47). RG-025, its measured gate, closed 2026-08-08. Parts (a) extractor-lost text and (c) KI-40 cache key are done | planned | ADR-039 · RG-025 · KI-47 · KI-48 |
@@ -236,7 +236,7 @@ them (ADR-068, which closed KI-57); the table finder (ADR-071, ADR-072).
 **Open defects that shape this feature:** KI-44 (sidecar → retrieval needs a global rebuild),
 KI-47 (Tesseract), KI-54 (title picker), KI-118 and KI-119 (joined letters and turned tables: both
 re-read every PDF, so they go together).
-**Next:** row **104**, what is left of the extraction polish (the in-depth reading and the
+**Next:** row **104**, what is left of the extraction polish (reading order on two-column pages, then the
 user's corrections), with rows 27 and EX1 inside it. Row **25** comes later. Its **gate** stands: a spec + ADR that names
 the sidecar schema and the cost statement (ADR-048's "say what it costs first").
 

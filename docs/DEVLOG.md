@@ -52,6 +52,16 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-25 (3) — The roadmap drops the second extractor
+
+**What.** The roadmap and the README no longer promise an in-depth reading mode for 0.9.0. Row 104 now has
+the order of two-column pages and the user's corrections, row 27 the three table cases left.
+**Why.** The owner's call of 2026-12-22: a count of what a second, layout-aware extractor could still fix
+found too little. Tables are found (99 of 102 against the publishers' files), and most pages stored out of
+order come right with a rule in the extractor we have: on 188 two-column pages of public papers, 15 bad
+before, 3 after. No other extractor was run, so this says nothing about how good one is.
+**Opens.** The rule itself. It re-reads every PDF, so it goes with KI-118 and KI-119, which do too.
+
 ## 2026-12-25 (2) — What needs a look, and one search box for the open paper
 
 **What.** (ROADMAP 127.) `library/needs_a_look.py` lists the papers where only a person can say whether something is

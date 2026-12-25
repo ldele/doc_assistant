@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (a reference-list mention is counted apart); 2026-11-15 (citation coverage re-measured on the fixed build); 2026-11-09 (row 95 dated to 0.8.0; moved verbatim from the README's Limitations section, links re-based) · class: living -->
+<!-- status: active · updated: 2026-12-24 (a new subject searched with the last one mixed in); 2026-12-24 (a reference-list mention is counted apart); 2026-11-15 (citation coverage re-measured on the fixed build); 2026-11-09 (row 95 dated to 0.8.0; moved verbatim from the README's Limitations section, links re-based) · class: living -->
 
 # Limitations
 
@@ -22,6 +22,11 @@ development library on 2026-10-18 (104 documents, 3,341 pages) unless a date say
   taxonomy at 70-87% precision, and their self-reported confidence carries almost no signal; on one
   model it was *anti*-correlated with correctness, so do not auto-accept on it. The app states this
   where you choose the engine, and blocks nothing.
+- **On a small local model, a new subject in the same chat can be searched with the last one mixed
+  in.** A question that follows others is first rewritten to stand alone, and `llama3.1:8b` added the
+  old subject to 11 of 12 questions on a new one
+  ([measured 2026-12-24](../evals/retrieval-and-answers.md#the-rewrite-step)). Start a *New chat* for a
+  new subject.
 - **A few pages hold the previous page's text.** On about 0.2% of pages (a 25-document sample,
   2026-09-01) the PDF reader stores the page before's text in place of the page's own, so that page
   cannot be found by search and a citation to the copy opens one page off; one 1949 book has 13

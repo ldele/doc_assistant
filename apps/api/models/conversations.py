@@ -144,6 +144,8 @@ class ConversationTurnPayload(BaseModel):
     prompt_version: str | None = None
     review: ReviewPayload | None = None
     stopped: bool = False
+    # KI-96: the answer is citation markers and nothing else.
+    only_citations: bool = False
 
     @classmethod
     def from_turn(cls, t: ConversationTurn) -> ConversationTurnPayload:
@@ -168,6 +170,7 @@ class ConversationTurnPayload(BaseModel):
             prompt_version=t.prompt_version,
             review=ReviewPayload.from_view(t.review) if t.review is not None else None,
             stopped=t.stopped,
+            only_citations=t.only_citations,
         )
 
 

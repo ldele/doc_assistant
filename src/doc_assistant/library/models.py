@@ -47,6 +47,28 @@ class DocumentSummary:
     source_path: str | None = None
 
 
+@dataclass(frozen=True)
+class ListedDocument:
+    """A document as a short list names it: ``title`` falls back to the file name, never empty."""
+
+    id: str
+    title: str
+    authors: str | None = None
+    year: int | None = None
+
+
+@dataclass(frozen=True)
+class LibraryListing:
+    """What ``/library`` shows: ``documents`` are the ``matching`` ones added last, a few of them;
+    ``total`` counts the whole library. ``format`` and ``health`` are the filter asked for."""
+
+    total: int
+    matching: int
+    documents: list[ListedDocument] = field(default_factory=list)
+    format: str | None = None
+    health: str | None = None
+
+
 @dataclass
 class DocumentDetails:
     """Full details for one document."""

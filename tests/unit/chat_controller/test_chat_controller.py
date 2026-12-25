@@ -30,6 +30,9 @@ from doc_assistant.chat_controller import (
     _build_retrieved_chunks,
 )
 from doc_assistant.chat_controller.helpers import _turn_failure_sentence
+from doc_assistant.db.models import Document as DBDocument
+from doc_assistant.db.session import session_scope
+from doc_assistant.integrity.provenance import AnswerProvenance, ConfidenceSignals
 from doc_assistant.integrity.reviewer import ReviewResult
 from doc_assistant.knowledge.epistemics import MARKER_CONTESTED, MARKER_SUPERSEDED
 
@@ -334,8 +337,8 @@ def test_dispatch_slash_command_short_circuits(monkeypatch):
         chat_controller.controller, "execute_command", lambda cmd, arg: f"CMD::{cmd}::{arg}"
     )
     controller = ChatController(rag=FakeRAG([], []))
-    result = _final(_results(controller, Session(), "/library broken"))
-    assert result.answer == "CMD::library::broken"
+    result = _final(_results(controller, Session(), "/bibtex broken"))
+    assert result.answer == "CMD::bibtex::broken"
     assert result.sources == [] and result.record_id is None
 
 
@@ -1511,3 +1514,51 @@ def test_a_source_addressed_to_an_ai_is_marked_and_its_links_are_listed(monkeypa
     assert result.sources[1].addressed_to_ai == []
     # The link in the passage that addresses an AI is not a source's link.
     assert result.source_links == ["https://github.com/org/repo"]
+
+
+def test_library_answers_with_its_documents_beside_the_text(temp_db):
+    """`/library`: the counts are the text, the documents ride beside it for the window to draw,
+    and nothing is recorded or remembered, as before."""
+    with session_scope() as s:
+        s.add(
+            DBDocument(
+                id="doc-1",
+                filename="a.pdf",
+                source_original="/a.pdf",
+                doc_hash="h",
+                format="pdf",
+                title="Pointer Networks",
+                chunk_count=4,
+            )
+        )
+    session = Session()
+    result = _final(_results(ChatController(rag=FakeRAG([], [])), session, "/library"))
+    assert result.library is not None
+    assert [d.title for d in result.library.documents] == ["Pointer Networks"]
+    assert result.answer.startswith("**1 document**, 4 passages")
+    assert result.record_id is None and session.history == []
+
+
+def test_an_answer_of_markers_alone_says_so_and_is_kept(temp_db):
+    """KI-96: the reply stays as the model wrote it, and the turn says what it is."""
+    scored = [(_doc("text", filename="a.pdf", doc_hash="h"), 0.9)]
+    bare = _final(_results(ChatController(rag=FakeRAG(scored, ["[1]", "[1]"])), Session(), "q"))
+    assert bare.answer == "[1][1]" and bare.only_citations
+    said = _final(_results(ChatController(rag=FakeRAG(scored, ["Yes [1]."])), Session(), "q"))
+    assert not said.only_citations
+
+
+@pytest.mark.parametrize(
+    ("tokens", "tag"), [((0, 0), "tokens not reported"), ((900, 104), "1,004 tokens")]
+)
+def test_the_provenance_header_never_says_zero_tokens(tokens: tuple[int, int], tag: str) -> None:
+    """KI-85: an Ollama on another computer reports no counts, and nobody counted zero."""
+    prov = AnswerProvenance(
+        id="0" * 8, query="q", answer="a", token_input=tokens[0], token_output=tokens[1]
+    )
+    for signals in (
+        ConfidenceSignals(),
+        ConfidenceSignals(weak_retrieval=True, max_score=0.1, top3_span=0.1),
+    ):
+        card = chat_controller.helpers._format_provenance_card(prov, signals, is_local=False)
+        assert tag in card and "\u00b7 0 tokens" not in card

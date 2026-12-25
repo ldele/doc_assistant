@@ -118,7 +118,7 @@ def library_lookup(text: str) -> LibraryLookup:
                 1,
             )
         return LibraryLookup(
-            "Documents exist but have no recorded add dates. Try `/library` to browse.",
+            "Documents exist but have no recorded add dates. The Library lists them all.",
             "list_documents",
         )
 
@@ -150,7 +150,7 @@ def library_lookup(text: str) -> LibraryLookup:
             f"**{summary.total_documents} documents**, "
             f"{summary.total_chunks:,} passages.\n\n"
             f"Health: {health_str}\n\n"
-            f"Use `/library` for the full list.",
+            f"`/library` names the ones added last; the Library lists them all.",
             "library_summary",
             rows=1,
         )
@@ -159,7 +159,7 @@ def library_lookup(text: str) -> LibraryLookup:
     return LibraryLookup(
         f"**Library:** {summary.total_documents} documents, "
         f"{summary.total_chunks:,} passages.\n\n"
-        f"Use `/library` to browse, `/document <id>` for details, "
+        f"Use `/library` to see the ones added last, `/document <title>` for details, "
         f"or `/help` for all commands.",
         "library_summary",
         rows=1,

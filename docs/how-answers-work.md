@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the flow shows questions answered from the library's records); 2026-11-20 (A8b: claims coloured in the answer; What it looked up; What the answer carried); 2026-11-20 (A8a: a chat's mode and folders are set when it starts; Continue in a new chat carries its exchanges); 2026-11-20 (A7b: asking within several folders or one concept; `/folder` and `/concept` questions); 2026-11-20 (A7: chat modes; evidence only calls no model); 2026-11-19 (A6: questions about the library itself, answered from its records); 2026-09-17 (KL1: contested?/superseded? chips labelled experimental; unsourced_claim shown as Uncited in answers) · class: living -->
+<!-- status: active · updated: 2026-12-24 (`/library`; an answer of citations alone); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the flow shows questions answered from the library's records); 2026-11-20 (A8b: claims coloured in the answer; What it looked up; What the answer carried); 2026-11-20 (A8a: a chat's mode and folders are set when it starts; Continue in a new chat carries its exchanges); 2026-11-20 (A7b: asking within several folders or one concept; `/folder` and `/concept` questions); 2026-11-20 (A7: chat modes; evidence only calls no model); 2026-11-19 (A6: questions about the library itself, answered from its records); 2026-09-17 (KL1: contested?/superseded? chips labelled experimental; unsourced_claim shown as Uncited in answers) · class: living -->
 
 # How answers work — evidence vs. interpretation
 
@@ -36,6 +36,10 @@ them how sure they are):
 The interface stays quiet when everything is clean: review buttons appear **only**
 on the flagged claims. Markers are a heuristic signal to look closer, not a
 correctness guarantee.
+
+**An answer with no text of its own.** A small local model sometimes replies with citation markers
+and nothing else, on a question the documents do not answer. The reply is kept as it came, and a
+line under it says *This answer holds no text beyond its citations.*
 
 **In the answer text**, the same markers colour the sentences: **lilac** for a claim that cites a
 passage the reranker scored as relevant, **amber** for one that cites a passage that ranked low
@@ -107,6 +111,8 @@ opens its document, folder or concept.
   does, the question is answered from passages as usual.
 - `/folder <name>`, `/concept <name>` and `/document <title>` do the same lookups when a rule
   misses your phrasing.
+- `/library` gives the counts and the ten documents added last, each opening its page, and *Open the
+  Library* for the rest. `/library epub` does the same for one type of file.
 - A question about content stays a content question: *which documents in the Demo corpus folder
   are about attention?* is answered from passages.
 - Gaps are not answered this way: their signals are not yet reliable enough to state as records.

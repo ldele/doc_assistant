@@ -58,3 +58,7 @@ test('a provider without a price says who bills, never a cost', () => {
     'tokens not reported · Billing not known',
   )
 })
+
+test('a turn that asked no model and has no price says nothing, not "0 tokens" (KI-85)', () => {
+  assert.equal(usageLabel(u({ turn_input: 0, turn_output: 0, cost_usd: null })), '')
+})

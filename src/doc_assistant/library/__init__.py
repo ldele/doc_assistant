@@ -58,6 +58,7 @@ from doc_assistant.library.documents import (
     document_years,
     get_document_details,
     list_documents,
+    newest_documents,
     resolve_document_prefix,
     resolve_source_path,
     reveal_document_source,
@@ -108,7 +109,9 @@ from doc_assistant.library.keywords import (
 from doc_assistant.library.models import (
     DocumentDetails,
     DocumentSummary,
+    LibraryListing,
     LibrarySummary,
+    ListedDocument,
 )
 from doc_assistant.library.pins import (
     SourceMatch,
@@ -189,7 +192,9 @@ __all__ = [
     "IgnoreListEntry",
     "KeywordFamily",
     "KeywordFamilyExists",
+    "LibraryListing",
     "LibrarySummary",
+    "ListedDocument",
     "PageUnavailable",
     "ParentBlock",
     "SimilarDoc",
@@ -251,6 +256,7 @@ __all__ = [
     "list_keyword_families",
     "locate_chunk",
     "match_pinned_sources",
+    "newest_documents",
     "page_for_chunk",
     "page_for_offset",
     "remove_documents_from_folder",

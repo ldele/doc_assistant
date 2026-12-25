@@ -79,6 +79,91 @@ def _find_orphan_hashes(
     return gone, stale
 
 
+def _dead_rows_without_passages(stored_hashes: set[str]) -> tuple[list[str], dict[str, str]]:
+    """Dead rows the vector store cannot name, because the document has no passages (KI-46).
+
+    A file that gave no text is recorded with a passage count of zero, so nothing in the store
+    carries its hash. By document id, since two such files can share a hash (the same number of
+    empty pages reads the same). Returns ``(gone, replaced)``:
+
+    * ``gone``     — its source file no longer exists.
+    * ``replaced`` — another row of the same file, its value here, holds what the file gives today,
+      with passages: a scan whose text came through later, listed twice.
+
+    **A row that is alone for its file stays, whatever the file gives this time.** A read that
+    fails or comes back empty says nothing against it, and when the file does give text the run
+    finds the row by its path and keeps its id (ADR-047). With a second row there, a failed or
+    empty read leaves both. A row that counts passages the store does not hold is left too: that is
+    another search model or a half-finished write, not a document without text.
+    """
+    from .registry import pathkey
+
+    by_source: dict[str, list[tuple[str, str, str, int | None]]] = {}
+    with session_scope() as session:
+        rows = session.execute(
+            select(
+                DBDocument.id,
+                DBDocument.doc_hash,
+                DBDocument.source_original,
+                DBDocument.chunk_count,
+            )
+        ).all()
+    for doc_id, h, source, count in rows:
+        key = pathkey(source) if source else ""
+        by_source.setdefault(key, []).append((str(doc_id), str(h), str(source), count))
+
+    gone: list[str] = []
+    replaced: dict[str, str] = {}
+    for same_file in by_source.values():
+        empty = [r for r in same_file if r[3] == 0 and r[1] not in stored_hashes]
+        if not empty:
+            continue
+        path = Path(empty[0][2])
+        if not empty[0][2] or not path.exists():
+            gone.extend(r[0] for r in empty)
+            continue
+        read = {r[1]: r[0] for r in same_file if r[3]}  # what the file gave, and its row
+        if not read:
+            continue
+        try:
+            text = load_or_extract(path)
+        except Exception as e:
+            log.warning("rehash_failed", file=path.name, error=str(e), hint="keeping it")
+            continue
+        current = read.get(doc_hash(text)) if text.strip() else None
+        if current is not None:
+            replaced.update({r[0]: current for r in empty})
+    return gone, replaced
+
+
+def _remove_rows_without_passages(gone: list[str], replaced: dict[str, str]) -> list[str]:
+    """Delete those rows; the hashes no row holds any more.
+
+    A replaced row first hands its folders and tags to the row that has the passages: the person
+    may have filed the document while it was unreadable."""
+    if not gone and not replaced:
+        return []
+    hashes: set[str] = set()
+    with session_scope() as session:
+        for doc_id in [*gone, *replaced]:
+            row = session.get(DBDocument, doc_id)
+            if row is None:
+                continue
+            hashes.add(str(row.doc_hash))
+            kept = session.get(DBDocument, replaced[doc_id]) if doc_id in replaced else None
+            if kept is not None:
+                kept.folders.extend(f for f in row.folders if f not in kept.folders)
+                kept.tags.extend(t for t in row.tags if t not in kept.tags)
+            session.delete(row)
+        session.flush()
+        still = session.execute(
+            select(DBDocument.doc_hash).where(DBDocument.doc_hash.in_(hashes))
+        ).scalars()
+        hashes -= {str(h) for h in still}
+    log.info("removing_rows_without_passages", gone=len(gone), replaced=len(replaced))
+    return sorted(hashes)
+
+
 @dataclass(frozen=True)
 class OrphanHashes:
     """The two kinds of dead hash, kept apart because they have different consequences.
@@ -107,6 +192,9 @@ def cleanup_orphans_sqlite(db_for_metadata: Chroma) -> OrphanHashes:
     Classifies dead hashes into ``gone`` and ``stale`` (see ``_find_orphan_hashes``) and deletes
     rows for ``gone`` only. Returns both, because the caller cleans Chroma for both and the
     figure PNGs for neither-but-gone.
+
+    The store cannot name a document with no passages, so those rows are read from the database
+    (`_dead_rows_without_passages`, KI-46); the ones that go are counted as ``gone``.
     """
     data = get_all(db_for_metadata, include=["metadatas"])
     hash_to_meta: dict[str, dict[str, Any]] = {}
@@ -115,8 +203,9 @@ def cleanup_orphans_sqlite(db_for_metadata: Chroma) -> OrphanHashes:
             hash_to_meta[meta["doc_hash"]] = meta
 
     gone, stale = _find_orphan_hashes(hash_to_meta)
+    empty_gone = _remove_rows_without_passages(*_dead_rows_without_passages(set(hash_to_meta)))
     if not gone and not stale:
-        return OrphanHashes([], [])
+        return OrphanHashes(empty_gone, [])
 
     # **Only `gone` deletes a row** (ADR-047). A `stale` hash means the source file is still
     # there and merely extracts differently now — which is a re-extraction, not a disappearance.
@@ -142,7 +231,7 @@ def cleanup_orphans_sqlite(db_for_metadata: Chroma) -> OrphanHashes:
                 if doc:
                     session.delete(doc)
 
-    return OrphanHashes(gone=gone, stale=stale)
+    return OrphanHashes(gone=gone + empty_gone, stale=stale)
 
 
 def cleanup_orphans_chroma(

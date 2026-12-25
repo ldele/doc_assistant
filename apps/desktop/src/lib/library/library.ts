@@ -152,7 +152,7 @@ export function docLabel(d: LibraryDocument): string {
 // own byline (the breadcrumb/search still use docLabel). Space-only author strings that don't
 // split cleanly stay as one name and are ellipsis-truncated by the tile CSS (user can fix in
 // the edit modal). Splits on ; , & and the word "and".
-export function authorLabel(d: LibraryDocument): string {
+export function authorLabel(d: Pick<LibraryDocument, 'authors'>): string {
   if (!d.authors) return ''
   const names = d.authors
     .split(/\s*(?:;|,|&|\band\b)\s*/)

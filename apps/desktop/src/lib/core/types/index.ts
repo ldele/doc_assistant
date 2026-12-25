@@ -6,7 +6,7 @@
 // Domains mirror apps/api/models/ exactly. See docs/architecture.md,
 // section "apps/ — the domain spine".
 
-export type { ClaimView, Decision, FoundDocument, ModeOffer, RagOverrides, RecordsView, ReviewView, SourceEpistemics, SourceEvalSummary, SourceView, TurnClaim, TurnContext, TurnResult, TurnScope, TurnStep, UsageView } from './chat'
+export type { ClaimView, Decision, FoundDocument, LibraryListing, ModeOffer, RagOverrides, RecordsView, ReviewView, SourceEpistemics, SourceEvalSummary, SourceView, TurnClaim, TurnContext, TurnResult, TurnScope, TurnStep, UsageView } from './chat'
 export type { Health, LibraryOpening } from './health'
 export type { ChatSetup, ContinuedFrom, ContinueRequest, ContinueResult, ConversationDetail, ConversationSource, ConversationSummary, ConversationTurn, ResumeResult } from './conversations'
 export type { NewChatDefaults, ProviderOption, Settings } from './settings'

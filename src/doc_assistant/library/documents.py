@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import structlog
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 
 from doc_assistant.db.models import (
     Document,
@@ -27,7 +27,7 @@ from doc_assistant.db.models import (
     document_tags,
 )
 from doc_assistant.db.session import session_scope
-from doc_assistant.library.models import DocumentDetails, DocumentSummary
+from doc_assistant.library.models import DocumentDetails, DocumentSummary, ListedDocument
 
 log = structlog.get_logger(__name__)
 
@@ -211,6 +211,42 @@ def list_documents(
                 )
             )
         return summaries
+
+
+def newest_documents(
+    limit: int, *, health: str | None = None, format: str | None = None
+) -> tuple[list[ListedDocument], int]:
+    """The ``limit`` documents added last that match, and how many match in all.
+
+    For a short list: one page of rows, however large the library is (`list_documents` builds
+    every row with its folders, tags and keywords)."""
+    where: list[ColumnElement[bool]] = [Document.is_archived.is_(False)]
+    if health:
+        where.append(Document.extraction_health == health)
+    if format:
+        where.append(Document.format == format)
+    with session_scope() as session:
+        matching = int(session.execute(select(func.count(Document.id)).where(*where)).scalar_one())
+        rows = session.execute(
+            select(Document, DocumentMeta)
+            .outerjoin(DocumentMeta, DocumentMeta.document_id == Document.id)
+            .where(*where)
+            # The id last: documents added in one run can share a time, and a list must not move.
+            .order_by(Document.added_at.desc(), Document.filename, Document.id)
+            .limit(limit)
+        ).all()
+        found = []
+        for doc, meta in rows:
+            title, authors, year = effective_metadata(doc, meta)
+            found.append(
+                ListedDocument(
+                    id=str(doc.id),
+                    title=(title or "").strip() or str(doc.filename),
+                    authors=(authors or "").strip() or None,
+                    year=year,
+                )
+            )
+    return found, matching
 
 
 def _grouped(rows: Sequence[Any]) -> dict[str, list[tuple[Any, ...]]]:

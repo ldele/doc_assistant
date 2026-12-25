@@ -20,7 +20,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from doc_assistant import app_settings, library
 from doc_assistant.answer import chat_modes, compare, context
-from doc_assistant.answer.commands import execute_command, parse_command
+from doc_assistant.answer.commands import execute_command, library_command, parse_command
 from doc_assistant.answer.pipeline import (
     RAGPipeline,
     fence_passage,
@@ -88,7 +88,11 @@ from doc_assistant.integrity.provenance import (
     template_hash,
 )
 from doc_assistant.integrity.reviewer import ReviewResult, persist_review, review_answer
-from doc_assistant.integrity.synthesis import audit_citations, render_evidence_markdown
+from doc_assistant.integrity.synthesis import (
+    audit_citations,
+    only_citations,
+    render_evidence_markdown,
+)
 from doc_assistant.knowledge.epistemics import (
     ChunkEval,
     current_graph_version,
@@ -455,6 +459,11 @@ class ChatController:
                             session, text, looked_up, via="command", started=started
                         )
                     )
+                elif cmd == "library":
+                    text_out, listing = library_command(arg)
+                    result = self._command_result(text_out, route="command")
+                    result.library = listing
+                    yield Result(result)
                 else:
                     yield Result(self._command_result(execute_command(cmd, arg), route="command"))
             except Exception as e:
@@ -1137,6 +1146,7 @@ class ChatController:
                 chat_mode=mode.name,
                 prompt_version=prov_out.prompt_version,
                 stopped=stopped,
+                only_citations=only_citations(full_answer),
             )
         )
 

@@ -56,6 +56,8 @@ export interface ConversationTurn {
   review?: ReviewView | null
   // The reader stopped the answer: the text is the part written by then, not checked.
   stopped?: boolean
+  // KI-96 — the answer is citation markers and nothing else.
+  only_citations?: boolean
 }
 export interface ConversationDetail {
   session_id: string

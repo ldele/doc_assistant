@@ -1631,6 +1631,10 @@
           onContinueNew={startContinue}
           onOpenChat={(sid) => void openConversation(sid)}
           onOpenRecord={openRecordItem}
+          onOpenLibrary={(c) => {
+            selectMode('library')
+            selectCollection(c)
+          }}
         />
       {/if}
     </main>

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -77,8 +77,9 @@ Before a file is read it can be refused, with a sentence for the person who adde
 
 - **Tesseract is not in the fingerprint.** Installing or removing it changes what a scan gives, and
   the stored text does not notice ([KI-47](KNOWN_ISSUES.md)).
-- **A document with no passages is not seen by the clean-up**, so a scan that later becomes
-  readable leaves its old empty row behind (KI-46).
+- **A document with no passages keeps one row.** When a scan becomes readable, its empty row gives
+  its folders and tags to the readable one and goes. An empty row alone for its file stays, because
+  a file that gave no text this time may give some next time.
 
 ## 2. File to text
 

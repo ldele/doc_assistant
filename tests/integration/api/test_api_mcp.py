@@ -298,3 +298,32 @@ def test_the_bridge_forwards_and_says_when_the_app_is_not_running(
     note = json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"})
     code = mcp_bridge.run_bridge(io.StringIO(json.dumps(_rpc("ping")) + "\n" + note + "\n"), sink)
     assert code == 0 and len(sink.getvalue().splitlines()) == 2
+
+
+@pytest.mark.parametrize("page", ["utf-8", "cp1252"])
+def test_the_bridge_reads_a_first_line_that_starts_with_a_byte_order_mark(
+    monkeypatch: pytest.MonkeyPatch, page: str
+) -> None:
+    """KI-98: a client built on .NET writes one before `initialize`. ``page`` is what the pipe was
+    opened with: on Windows the computer's own, which reads the mark, and an accent, as others."""
+    from apps.api import mcp_bridge
+
+    sent: list[dict[str, Any]] = []
+
+    class _Response(io.BytesIO):
+        pass
+
+    def fake_open(request: Any, timeout: int) -> _Response:
+        assert not request.data.startswith(bytes([0xEF, 0xBB, 0xBF])), "the engine reads JSON"
+        sent.append(json.loads(request.data))
+        return _Response(b'{"jsonrpc": "2.0", "id": 1, "result": {}}')
+
+    monkeypatch.setenv("DOC_MCP_TOKEN", "tok")
+    monkeypatch.setattr(mcp_bridge.urllib.request, "urlopen", fake_open)
+    asked = json.dumps(_rpc("ping") | {"params": {"q": "Th\u00e9ophane"}}, ensure_ascii=False)
+    raw = bytes([0xEF, 0xBB, 0xBF]) + (asked + "\n" + asked + "\n").encode()
+    sink = io.StringIO()
+    source = io.TextIOWrapper(io.BytesIO(raw), encoding=page)
+    assert mcp_bridge.run_bridge(source, sink) == 0
+    assert "Not JSON" not in sink.getvalue()
+    assert [m["params"]["q"] for m in sent] == ["Th\u00e9ophane"] * 2

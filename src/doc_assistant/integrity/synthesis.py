@@ -54,6 +54,13 @@ def cited_source_numbers(text: str) -> list[int]:
     return nums
 
 
+def only_citations(text: str) -> bool:
+    """Whether an answer is citation markers and nothing else, ``[8][7]`` (KI-96): with them taken
+    out no letter or digit is left. An empty answer is not one."""
+    rest = _CITATION_TOKEN_RE.sub("", text)
+    return rest != text and not any(ch.isalnum() for ch in rest)
+
+
 # Sentence-ish boundary: terminal punctuation followed by whitespace. Cheap and
 # deterministic (no NLP dep); ``edit`` is the escape hatch for coarse splits.
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")

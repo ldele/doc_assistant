@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 (the letter-spacing listing, ADR-056; 2026-09-17: ingest limits: 1 GB per file, 50,000 files per add) · class: living -->
+<!-- status: active · updated: 2026-12-24 (`/library` names the ten added last; the commands take a title); 2026-12-19 (the letter-spacing listing, ADR-056; 2026-09-17: ingest limits: 1 GB per file, 50,000 files per add) · class: living -->
 
 # Usage
 
@@ -77,14 +77,18 @@ uv run python -m scripts.propose_taxonomy --apply
 From the chat UI or CLI:
 
 ```
-/library                  show all documents (use first 8 chars of ID below)
-/document <doc-id>        full details for one document
-/cites <doc-id>           papers this document cites (internal + external)
-/cited-by <doc-id>        library documents that cite this one
-/graph <doc-id>           Mermaid subgraph of internal citation edges
-/similar <doc-id>         top-N semantically-similar documents
+/library [filter]         how many documents, and the ten added last (filter: pdf, epub, broken, ...)
+/document <title>         one document's record
+/cites <title>            papers this document cites (internal + external)
+/cited-by <title>         library documents that cite this one
+/graph <title>            Mermaid subgraph of internal citation edges
+/similar <title>          top-N semantically-similar documents
 /bibtex                   render the whole library as BibTeX
 ```
+
+A title may be part of one, a file name, or the first characters of a document's id; when several
+documents match, they are listed. In the window, each title under `/library` opens its document and
+*Open the Library* shows the rest.
 
 Also available as CLI utilities:
 

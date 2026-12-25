@@ -29,6 +29,7 @@ if TYPE_CHECKING:
         TurnResult,
         UsageView,
     )
+    from doc_assistant.library.models import LibraryListing
     from doc_assistant.services.turn_details import RecordsView, ReviewView, TurnClaim
 
 
@@ -295,6 +296,36 @@ class RecordsPayload(BaseModel):
         )
 
 
+class ListedDocumentPayload(BaseModel):
+    id: str
+    title: str
+    authors: str | None = None
+    year: int | None = None
+
+
+class LibraryListingPayload(BaseModel):
+    """`/library`'s short list: the documents added last, of the `matching` ones."""
+
+    total: int
+    matching: int
+    documents: list[ListedDocumentPayload] = []
+    format: str | None = None
+    health: str | None = None
+
+    @classmethod
+    def from_view(cls, v: LibraryListing) -> LibraryListingPayload:
+        return cls(
+            total=v.total,
+            matching=v.matching,
+            documents=[
+                ListedDocumentPayload(id=d.id, title=d.title, authors=d.authors, year=d.year)
+                for d in v.documents
+            ],
+            format=v.format,
+            health=v.health,
+        )
+
+
 class ReviewPayload(BaseModel):
     """The reviewer's verdict on an answer, as recorded (A8b, a reopened chat)."""
 
@@ -386,6 +417,10 @@ class TurnResultPayload(BaseModel):
     prompt_version: str | None = None
     # The person stopped the answer: the part written by then, or "" before the first word.
     stopped: bool = False
+    # `/library`'s documents, each a door to the Library; null on every other turn.
+    library: LibraryListingPayload | None = None
+    # KI-96: the answer is citation markers and nothing else.
+    only_citations: bool = False
 
     @classmethod
     def from_turn_result(cls, r: TurnResult) -> TurnResultPayload:
@@ -421,4 +456,8 @@ class TurnResultPayload(BaseModel):
             chat_mode=r.chat_mode,
             prompt_version=r.prompt_version,
             stopped=r.stopped,
+            library=(
+                LibraryListingPayload.from_view(r.library) if r.library is not None else None
+            ),
+            only_citations=r.only_citations,
         )

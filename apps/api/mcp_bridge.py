@@ -23,6 +23,7 @@ from typing import Any, TextIO
 # The name of a variable, not a secret.
 TOKEN_ENV = "DOC_MCP_TOKEN"  # nosec B105
 _TIMEOUT_S = 300
+_BOM = chr(0xFEFF)
 
 
 def _url() -> str:
@@ -36,6 +37,8 @@ def _error(msg_id: Any, message: str) -> dict[str, Any]:
 
 def forward(line: str, token: str, url: str) -> str | None:
     """Send one message to the engine; the line to write back, or ``None`` for nothing."""
+    # A client built on .NET writes a byte-order mark before its first line; JSON allows none.
+    line = line.removeprefix(_BOM)
     try:
         message = json.loads(line)
     except ValueError:
@@ -68,8 +71,11 @@ def run_bridge(stdin: TextIO | None = None, stdout: TextIO | None = None) -> int
     """Forward lines until the client closes the input. Returns the process exit code."""
     source = stdin or sys.stdin
     sink = stdout or sys.stdout
-    if hasattr(sink, "reconfigure"):
-        sink.reconfigure(encoding="utf-8")
+    # MCP is UTF-8 both ways; a pipe on Windows defaults to the computer's code page, which reads
+    # a byte-order mark as three letters and an accented question as others.
+    for stream in (source, sink):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     token = os.environ.get(TOKEN_ENV, "").strip()
     if not token:
         sys.stderr.write(f"{TOKEN_ENV} is not set: copy the setup from Provenote's Settings.\n")

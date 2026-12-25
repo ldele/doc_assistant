@@ -7,21 +7,25 @@ Returns markdown strings — the UI layer decides how to display them.
 No UI framework imports in this module.
 """
 
+from collections.abc import Callable
+
 from doc_assistant.answer.query_router import health_badge
+from doc_assistant.answer.record_lookups import find_documents
 from doc_assistant.library import (
     CitationEdge,
     CitationGraph,
     DocumentDetails,
-    DocumentSummary,
+    LibraryListing,
     LibrarySummary,
     SimilarDoc,
     cited_by,
     cites_out,
+    count_documents,
     find_document_by_short_id,
     get_document_details,
     graph_subgraph,
     library_summary,
-    list_documents,
+    newest_documents,
     similar_docs,
 )
 
@@ -30,51 +34,39 @@ from doc_assistant.library import (
 # ============================================================
 
 
-def format_summary_message(
-    summary: LibrarySummary,
-    docs: list[DocumentSummary],
-    filter_desc: str | None,
-) -> str:
-    """Build markdown for the library overview."""
-    lines = ["## Library overview\n"]
-    if filter_desc:
-        lines.append(f"_Filtered: {filter_desc} ({len(docs)} of {summary.total_documents})_\n")
+def _count_line(counts: dict[str, int], name: Callable[[str], str]) -> str:
+    """ "26 healthy, 2 broken": the largest first, so the common case is read first."""
+    ordered = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    return ", ".join(f"{n:,} {name(key)}" for key, n in ordered)
 
-    health_strs = " · ".join(
-        f"{health_badge(h)} {n}" for h, n in sorted(summary.by_health.items())
-    )
-    format_strs = ", ".join(f"{fmt.upper()} ({n})" for fmt, n in sorted(summary.by_format.items()))
-    lines.append(f"**{summary.total_documents} documents**, {summary.total_chunks:,} passages")
-    lines.append(f"Health: {health_strs}")
-    lines.append(f"Formats: {format_strs}")
-    lines.append("")
 
-    groups: dict[str, list[DocumentSummary]] = {
-        "broken": [],
-        "marginal": [],
-        "healthy": [],
-        "unknown": [],
-    }
-    for d in docs:
-        groups[d.health or "unknown"].append(d)
+def format_library_message(summary: LibrarySummary, listing: LibraryListing) -> str:
+    """The words of ``/library``: the counts, and what a filter left out.
 
-    for health in ("broken", "marginal", "healthy", "unknown"):
-        if not groups[health]:
-            continue
-        lines.append(f"### {health_badge(health)} ({len(groups[health])})")
-        lines.append("")
-        for d in groups[health]:
-            short_id = d.id[:8]
-            tags_str = f" · tags: {', '.join(d.tags)}" if d.tags else ""
-            folders_str = f" · folders: {', '.join(d.folders)}" if d.folders else ""
-            lines.append(
-                f"- `{short_id}` **{d.filename}** "
-                f"({d.format.upper()}, {d.chunk_count or 0} chunks)"
-                f"{folders_str}{tags_str}"
-            )
-        lines.append("")
-
-    return "\n".join(lines)
+    The titles are not repeated here: the window draws ``listing`` under this text, each title a
+    door to its document. Health is named only when a document is not healthy."""
+    if summary.total_documents == 0:
+        return "Your library has no documents yet. Add some from the Library."
+    noun = "document" if summary.total_documents == 1 else "documents"
+    lines = [
+        f"**{summary.total_documents:,} {noun}**, {summary.total_chunks:,} passages: "
+        f"{_count_line(summary.by_format, str.upper)}."
+    ]
+    if set(summary.by_health) - {"healthy"}:
+        # No health recorded is a gap in the record, not a verdict on the text.
+        named = {"unknown": "with no health recorded"}
+        lines.append(
+            f"Text extraction: {_count_line(summary.by_health, lambda h: named.get(h, h))}."
+        )
+    asked = listing.health or (listing.format.upper() if listing.format else None)
+    if asked is not None:
+        verb = "is" if listing.matching == 1 else "are"
+        lines.append(
+            f"**{listing.matching:,}** of them {verb} {asked}."
+            if listing.matching
+            else f"None of them is {asked}."
+        )
+    return "\n\n".join(lines)
 
 
 def format_document_details(details: DocumentDetails | None) -> str:
@@ -145,18 +137,16 @@ def help_message() -> str:
     """Return the /help response."""
     return """## Available commands
 
-- `/library` — show all documents
-- `/library broken` — show only broken documents
-- `/library marginal` — show only marginal documents
-- `/library healthy` — show only healthy documents
-- `/library pdf` (or epub, etc.) — show documents of a specific format
+- `/library` — how many documents there are, and the ten added last
+- `/library broken` (or `marginal`, `healthy`) — the same, for one state of the extracted text
+- `/library pdf` (or `epub`, etc.) — the same, for one type of file
 - `/document <id or title>` — one document: details by ID (first 8 chars), or its record by title
 - `/folder <name>` — the documents in a folder; `/folder` alone lists the folders
 - `/concept <name>` — a concept you have taken on, with its forms and chosen definition
-- `/cites <id>` — citations this document makes
-- `/cited-by <id>` — documents in the library that cite this one
-- `/graph <id>` — small citation subgraph around this document
-- `/similar <id>` — top-N semantically-similar documents
+- `/cites <title>` — citations this document makes
+- `/cited-by <title>` — documents in the library that cite this one
+- `/graph <title>` — small citation subgraph around this document
+- `/similar <title>` — top-N semantically-similar documents
 - `/bibtex` — render the whole library as BibTeX (writes to `docs/library.bib` from the CLI)
 - `/export-record <id>` — export the full provenance record for one answer as JSON
 - `/export` — download this conversation as a clean markdown transcript
@@ -302,6 +292,11 @@ def format_graph(filename: str, graph: CitationGraph) -> str:
 # Command dispatcher
 # ============================================================
 
+#: How many documents ``/library`` names. A reading bound for a chat reply, not tuned to a corpus:
+#: the Library is the place to read the whole list.
+LIBRARY_SHOWN = 10
+
+_HEALTH_FILTERS = frozenset(["broken", "marginal", "healthy"])
 _FORMAT_FILTERS = frozenset(["pdf", "epub", "html", "htm", "docx", "txt", "md", "odt", "rtf"])
 
 
@@ -314,6 +309,46 @@ def parse_command(message: str) -> tuple[str, str] | None:
     cmd = parts[0].lower()
     arg = parts[1].strip().lower() if len(parts) > 1 else ""
     return cmd, arg
+
+
+def library_listing(arg: str) -> LibraryListing | None:
+    """What ``/library [filter]`` lists, or ``None`` for a filter it does not know."""
+    health = arg if arg in _HEALTH_FILTERS else None
+    format_filter = arg if arg in _FORMAT_FILTERS else None
+    if arg and health is None and format_filter is None:
+        return None
+    documents, matching = newest_documents(LIBRARY_SHOWN, health=health, format=format_filter)
+    total = matching if not arg else count_documents()
+    return LibraryListing(
+        total=total, matching=matching, documents=documents, format=format_filter, health=health
+    )
+
+
+def library_command(arg: str) -> tuple[str, LibraryListing | None]:
+    """``/library``'s words, and the documents the window lists under them."""
+    listing = library_listing(arg)
+    if listing is None:
+        return f"Unknown library filter: `{arg}`. Try `/help`.", None
+    return format_library_message(library_summary(), listing), listing
+
+
+def _find_one(arg: str) -> tuple[str | None, str]:
+    """The document a command names by its title, its file name or the start of its id: its id, or
+    ``None`` and what to say."""
+    full_id = find_document_by_short_id(arg) if len(arg) < 36 else arg
+    if full_id:
+        return full_id, ""
+    found = find_documents(arg)
+    if len(found) == 1:
+        return found[0].document_id, ""
+    if not found:
+        return None, f"No document found matching `{arg}`. The Library lists them all."
+    lines = [f"{len(found):,} documents match “{arg}”:", ""]
+    lines += [f"- {d.title}" for d in found[:LIBRARY_SHOWN]]
+    if len(found) > LIBRARY_SHOWN:
+        lines.append(f"- …and {len(found) - LIBRARY_SHOWN:,} more")
+    lines += ["", "Ask again with more of the title."]
+    return None, "\n".join(lines)
 
 
 def execute_command(cmd: str, arg: str) -> str:
@@ -431,31 +466,14 @@ def execute_command(cmd: str, arg: str) -> str:
         )
 
     if cmd == "library":
-        health = format_filter = None
-        if arg in ("broken", "marginal", "healthy"):
-            health = arg
-        elif arg in _FORMAT_FILTERS:
-            format_filter = arg
-        elif arg:
-            return f"Unknown library filter: `{arg}`. Try `/help`."
-
-        docs = list_documents(health=health, format=format_filter)
-        summary = library_summary()
-
-        filter_desc = None
-        if health:
-            filter_desc = f"health: {health}"
-        elif format_filter:
-            filter_desc = f"format: {format_filter}"
-
-        return format_summary_message(summary, docs, filter_desc)
+        return library_command(arg)[0]
 
     if cmd == "document":
         if not arg:
-            return "Usage: `/document <id>` — provide the document ID prefix."
-        full_id = find_document_by_short_id(arg) if len(arg) < 36 else arg
-        if not full_id:
-            return f"No document found matching `{arg}`. Try `/library` to see IDs."
+            return "Usage: `/document <title>` — words of its title, or the start of its ID."
+        full_id, unfound = _find_one(arg)
+        if full_id is None:
+            return unfound
         details = get_document_details(full_id)
         if not details:
             return f"Could not load details for `{arg}`."
@@ -463,10 +481,10 @@ def execute_command(cmd: str, arg: str) -> str:
 
     if cmd in ("cites", "cited-by", "cited_by", "graph", "similar"):
         if not arg:
-            return f"Usage: `/{cmd} <id>` — provide the document ID prefix."
-        full_id = find_document_by_short_id(arg) if len(arg) < 36 else arg
-        if not full_id:
-            return f"No document found matching `{arg}`. Try `/library` to see IDs."
+            return f"Usage: `/{cmd} <title>` — words of its title, or the start of its ID."
+        full_id, unfound = _find_one(arg)
+        if full_id is None:
+            return unfound
         details = get_document_details(full_id)
         filename = details.filename if details else arg
         if cmd == "cites":

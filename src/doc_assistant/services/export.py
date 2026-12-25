@@ -158,11 +158,16 @@ def render_turn_markdown(turn: ExportTurn, *, index: int | None = None, dev: boo
         parts.append("")
         parts.append(f"**Citations:** {turn.citation_note}")
 
+    counted = (
+        f"{turn.token_input or 0} in + {turn.token_output or 0} out tok"
+        if turn.token_input or turn.token_output
+        else "tokens not reported"
+    )
     parts.append("")
     parts.append(
         "**Telemetry:** "
         f"model `{turn.model_name or '?'}` · embed `{turn.embedding_model or '?'}` · "
-        f"{(turn.token_input or 0)} in + {(turn.token_output or 0)} out tok · "
+        f"{counted} · "
         f"{(turn.latency_ms or 0.0):.0f} ms"
     )
     return "\n".join(parts) + "\n"

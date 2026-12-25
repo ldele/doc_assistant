@@ -26,15 +26,15 @@ from doc_assistant.answer.commands import (
     format_cites_out,
     format_document_details,
     format_graph,
+    format_library_message,
     format_similar,
-    format_summary_message,
     help_message,
 )
 from doc_assistant.library import (
     CitationEdge,
     CitationGraph,
     DocumentDetails,
-    DocumentSummary,
+    LibraryListing,
     LibrarySummary,
 )
 from doc_assistant.library.citations import GraphEdge, GraphNode
@@ -53,27 +53,6 @@ def _summary(
         total_chunks=chunks,
         by_health=health if health is not None else {"healthy": documents},
         by_format={"pdf": documents},
-    )
-
-
-def _doc(
-    name: str,
-    *,
-    health: str | None = "healthy",
-    chunks: int = 10,
-    tags: list[str] | None = None,
-    folders: list[str] | None = None,
-) -> DocumentSummary:
-    return DocumentSummary(
-        id=f"{name}aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        filename=f"{name}.pdf",
-        title=name,
-        format="pdf",
-        health=health,
-        chunk_count=chunks,
-        page_count=3,
-        tags=tags or [],
-        folders=folders or [],
     )
 
 
@@ -128,64 +107,39 @@ def _edge(
 
 
 # ============================================================
-# format_summary_message
+# /library
 # ============================================================
 
 
-def test_summary_reports_totals_with_a_thousands_separator() -> None:
-    out = format_summary_message(_summary(documents=97, chunks=36717), [], None)
-    assert "**97 documents**" in out
-    assert "36,717 passages" in out
+def _listing(matching: int = 3, **over: object) -> LibraryListing:
+    return LibraryListing(total=3, matching=matching, **over)  # type: ignore[arg-type]
 
 
-def test_summary_groups_documents_worst_health_first() -> None:
-    """Ordering is the whole point of the grouping: a broken document must not sort below a
-    healthy one just because of insertion order."""
-    docs = [_doc("good"), _doc("bad", health="broken"), _doc("meh", health="marginal")]
-    out = format_summary_message(_summary(), docs, None)
-    assert out.index("bad.pdf") < out.index("meh.pdf") < out.index("good.pdf")
+def test_library_reports_totals_with_a_thousands_separator() -> None:
+    out = format_library_message(_summary(documents=97, chunks=36717), _listing(97))
+    assert out == "**97 documents**, 36,717 passages: 97 PDF."
 
 
-def test_summary_puts_a_document_with_no_health_in_the_unknown_group() -> None:
-    """`groups[d.health or "unknown"]` — a null health must not KeyError the whole overview."""
-    out = format_summary_message(_summary(), [_doc("mystery", health=None)], None)
-    assert "mystery.pdf" in out
-    assert "unknown" in out.lower()
-
-
-def test_summary_omits_health_groups_that_have_no_documents() -> None:
-    out = format_summary_message(_summary(), [_doc("good")], None)
-    assert "broken" not in out.lower()
-
-
-def test_summary_states_the_filter_and_how_much_it_hid() -> None:
-    """A filtered view that showed only its own count would read as the whole library."""
-    out = format_summary_message(_summary(documents=97), [_doc("a")], "broken")
-    assert "Filtered: broken" in out
-    assert "1 of 97" in out
-
-
-def test_summary_shows_tags_and_folders_only_when_present() -> None:
-    with_meta = format_summary_message(
-        _summary(), [_doc("a", tags=["seminal"], folders=["Reading"])], None
+def test_library_names_the_state_of_the_text_only_when_something_is_wrong() -> None:
+    fine = format_library_message(_summary(), _listing())
+    assert "healthy" not in fine
+    out = format_library_message(
+        _summary(health={"broken": 1, "healthy": 90, "unknown": 2}), _listing()
     )
-    assert "tags: seminal" in with_meta
-    assert "folders: Reading" in with_meta
-
-    without = format_summary_message(_summary(), [_doc("a")], None)
-    assert "tags:" not in without
-    assert "folders:" not in without
+    assert "Text extraction: 90 healthy, 2 with no health recorded, 1 broken." in out
 
 
-def test_summary_addresses_documents_by_short_id() -> None:
-    out = format_summary_message(_summary(), [_doc("a")], None)
-    assert "`aaaaaaaa`" in out, "the CLI's own /document argument is the 8-char prefix"
+def test_library_states_the_filter_beside_the_whole() -> None:
+    """A filtered view that showed only its own count would read as the whole library."""
+    out = format_library_message(_summary(documents=97), _listing(1, health="broken"))
+    assert "**97 documents**" in out and "**1** of them is broken." in out
+    none = format_library_message(_summary(documents=97), _listing(0, format="epub"))
+    assert "None of them is EPUB." in none
 
 
-def test_summary_of_an_empty_library_is_still_a_valid_overview() -> None:
-    out = format_summary_message(_summary(documents=0, chunks=0, health={}), [], None)
-    assert "Library overview" in out
-    assert "**0 documents**" in out
+def test_library_of_an_empty_library_says_what_to_do() -> None:
+    out = format_library_message(_summary(documents=0, chunks=0, health={}), _listing(0))
+    assert out == "Your library has no documents yet. Add some from the Library."
 
 
 # ============================================================

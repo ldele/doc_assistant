@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-19 (built; the gate recorded under As built); 2026-11-19 (accepted by the user as written, open question 1 as recommended; written after the user's five answers in A6's scoped grill) · class: living -->
+<!-- status: active · updated: 2026-12-24 (`/library` as doors); 2026-11-19 (built; the gate recorded under As built); 2026-11-19 (accepted by the user as written, open question 1 as recommended; written after the user's five answers in A6's scoped grill) · class: living -->
 
 # Spec — The chat answers record questions from the records, by rule and command (ROADMAP 102, session A6)
 
@@ -26,6 +26,8 @@ with no model call, the same on every model, and the answer and its provenance s
   written**, so the turn is missing from `/records`, from the conversation's history and from
   `get_conversation`.
 - **The commands** (`commands.py`) include `/library [filter]` and `/document <id prefix>`.
+  *Since 2026-12-24* `/library` gives the counts and the ten documents added last as data
+  (`LibraryListing`), drawn by the window as doors, and the document commands take a title.
 - **The read surface** (`read_surface/records.py`, A3) already holds the lookups:
   `list_folders`, `list_documents(folder_id=…)`, `get_document(id)`, `get_concept(name or form)`
   (curated concepts only; a term returns `None`), `list_concepts`.

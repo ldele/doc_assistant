@@ -9,9 +9,13 @@
   import ScopeChip from './ScopeChip.svelte'
   import RecordsCard from './RecordsCard.svelte'
   import TurnProgress from './TurnProgress.svelte'
+  import AnswerNote from './AnswerNote.svelte'
+  import LibraryCard from './LibraryCard.svelte'
   import StoppedNote from './StoppedNote.svelte'
   import TurnActions from './TurnActions.svelte'
   import { showsStep } from '../../lib/chat/steps'
+  import { ONLY_CITATIONS_NOTE } from '../../lib/chat/turn'
+  import type { LibraryCollection } from '../../lib/library/library'
   import { usageLabel } from '../../lib/chat/usage'
   import { CITED_TOOLTIP, WEAK_TOOLTIP, claimKind } from '../../lib/chat/claims'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -30,6 +34,7 @@
     onClaimClick,
     activeClaimN = null,
     onOpenRecord,
+    onOpenLibrary,
   }: {
     question: string
     answer: string
@@ -48,6 +53,8 @@
     onClaimClick?: (claimN: number, sourceNs: number[]) => void
     activeClaimN?: number | null
     onOpenRecord?: (kind: 'document' | 'folder' | 'concept', id: string) => void
+    /** *Open the Library*, under `/library`'s short list. */
+    onOpenLibrary?: (c: LibraryCollection) => void
   } = $props()
 
   // A8b, G4: the claims coloured by their marker only; an uncited one stays plain.
@@ -90,11 +97,15 @@
         activeClaimKey={activeClaimN === null ? null : String(activeClaimN)}
         onClaimClick={clickClaim}
       />
-      {#if stopped}<StoppedNote answer={result.answer} billed={!result.usage.is_local} />{/if}
+      {#if stopped}<StoppedNote answer={result.answer} billed={!result.usage.is_local} />
+      {:else if result.only_citations}<AnswerNote text={ONLY_CITATIONS_NOTE} />{/if}
       {#if result.records}
         <RecordsCard records={result.records} {onOpenRecord} />
       {/if}
-      {#if !stopped}
+      {#if result.library}
+        <LibraryCard listing={result.library} onOpenDocument={(id) => onOpenRecord?.('document', id)} {onOpenLibrary} />
+      {/if}
+      {#if !stopped && !result.library}
         <!-- These describe a whole answer. A stopped one keeps its words, whose [n] still open their
              passages, and its note. -->
         {#if result.sources.length}
@@ -131,7 +142,7 @@
         {/if}
         <ClaimReview claims={result.flagged_claims} />
         <Provenance {result} />
-        {#if usage}
+        {#if usage && usageText && !result.records}
           <div
             class="usage"
             title={`in ${usage.turn_input.toLocaleString('en-US')} · out ${usage.turn_output.toLocaleString('en-US')} · session ${usage.session_total.toLocaleString('en-US')} tokens`}

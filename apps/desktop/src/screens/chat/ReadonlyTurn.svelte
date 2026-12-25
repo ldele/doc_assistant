@@ -12,7 +12,9 @@
   import ScopeChip from './ScopeChip.svelte'
   import RecordsCard from './RecordsCard.svelte'
   import CarriedCard from './CarriedCard.svelte'
+  import AnswerNote from './AnswerNote.svelte'
   import StoppedNote from './StoppedNote.svelte'
+  import { ONLY_CITATIONS_NOTE } from '../../lib/chat/turn'
   import { CITED_TOOLTIP, WEAK_TOOLTIP, claimKind } from '../../lib/chat/claims'
   import { decisionLines, reviewLine } from '../../lib/chat/turnDetails'
 
@@ -75,7 +77,8 @@
       activeClaimKey={activeClaimN === null ? null : String(activeClaimN)}
       onClaimClick={clickClaim}
     />
-    {#if turn?.stopped}<StoppedNote {answer} />{/if}
+    {#if turn?.stopped}<StoppedNote {answer} />
+    {:else if turn?.only_citations}<AnswerNote text={ONLY_CITATIONS_NOTE} />{/if}
     {#if turn?.records}
       <RecordsCard records={turn.records} {onOpenRecord} />
     {/if}

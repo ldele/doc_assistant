@@ -100,6 +100,18 @@ export interface TurnResult {
   prompt_version?: string | null
   // The reader stopped the answer: the part written by then, or '' before the first word.
   stopped?: boolean
+  // `/library`'s documents, each a door to the Library.
+  library?: LibraryListing | null
+  // KI-96 — the answer is citation markers and nothing else.
+  only_citations?: boolean
+}
+// `/library`: the documents added last, of the `matching` ones. Mirrors LibraryListingPayload.
+export interface LibraryListing {
+  total: number
+  matching: number
+  documents: { id: string; title: string; authors: string | null; year: number | null }[]
+  format: string | null
+  health: string | null
 }
 // A8b — one claim of an answer. `marker`: `ok` cites a well-ranked passage, `weak` cites one that
 // ranked low (or has no score), `unsupported` cites nothing. Mirrors TurnClaimPayload.

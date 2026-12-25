@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-12 (§ The chat benchmark: 0.8.2's release baseline); 2026-12-11 (§ The chat benchmark: 0.8.1's release baseline); 2026-12-07 (moved verbatim from evals/README.md when the evals docs were split by kind) · class: living -->
+<!-- status: active · updated: 2026-12-24 (§ The rewrite step); 2026-12-12 (§ The chat benchmark: 0.8.2's release baseline); 2026-12-11 (§ The chat benchmark: 0.8.1's release baseline); 2026-12-07 (moved verbatim from evals/README.md when the evals docs were split by kind) · class: living -->
 
 # Retrieval and answers — benchmark results
 
@@ -109,6 +109,16 @@ in a passage (`docs/security.md` §7). The LLM judge is left out: no judge passe
 against a person (above).
 
 To rebuild every number in this table: `tests/eval/TESTING.md` § Running the chat families.
+
+## The rewrite step
+
+A question that follows others is rewritten into one that stands alone before it is searched. On
+`llama3.1:8b` and the public papers, that step mixed the last subject into 11 of 12 questions on a new
+one, and the right paper came first in 17 of 36 runs (11 of 12 when the question is searched as typed).
+On 12 true follow-ups it earned its place: 28 of 36 runs, against 4 of 12 as typed. Two alternatives were
+tried, a rule and another prompt; neither is in the app, and each has a cost. Twelve pairs a family on one model are
+enough to show the fault, not to pick its repair. *New chat* avoids it.
+[Baseline](../tests/eval/baselines/rewrite_step_2026-12-24.md); `scripts/measure_rewrite.py`.
 
 ## The headline benchmark
 

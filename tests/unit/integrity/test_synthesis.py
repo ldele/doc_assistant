@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from doc_assistant.integrity.provenance import ConfidenceSignals, RetrievedChunk
 from doc_assistant.integrity.synthesis import (
     MARKER_OK,
@@ -14,6 +16,7 @@ from doc_assistant.integrity.synthesis import (
     cited_source_numbers,
     claim_marker,
     format_banner,
+    only_citations,
     render_evidence_markdown,
     render_interpretation_markdown,
     segment_claims,
@@ -268,3 +271,18 @@ def test_the_filter_does_not_touch_segmentation():
         "2.",
         "Generation.",
     ]
+
+
+# --- only_citations (KI-96) --------------------------------------------------
+
+
+@pytest.mark.parametrize("answer", ["[8][7]", " [1], [2]. ", "[Source 2]", "**[1, 3]**"])
+def test_an_answer_of_markers_alone_is_seen(answer: str) -> None:
+    assert only_citations(answer)
+
+
+@pytest.mark.parametrize(
+    "answer", ["", "...", "Yes [1].", "It is 42 [1].", "[Smith2020]", "\u4f60\u597d [1]"]
+)
+def test_an_answer_with_any_word_or_none_at_all_is_not(answer: str) -> None:
+    assert not only_citations(answer)

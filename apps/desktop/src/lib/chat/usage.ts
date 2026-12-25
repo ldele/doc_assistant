@@ -31,6 +31,10 @@ export function usageLabel(usage: UsageLike | null): string {
     const counted = total === 0 ? 'tokens not reported' : `${total.toLocaleString('en-US')} tokens`
     return `${counted} · ${usage.billing.replace(/\.$/, '')}`
   }
+  // Nothing counted and no price given: a command or an evidence-only reply, which asked no model.
+  // "0 tokens · n/a" would read as a failed measure (KI-85). A turn that says it cost nothing
+  // (`cost_usd` 0) keeps its measured zero.
+  if (!usage.is_local && total === 0 && usage.cost_usd === null) return ''
   const spend = usage.is_local ? 'local' : usage.cost_usd != null ? `$${usage.cost_usd.toFixed(4)}` : 'n/a'
   return `${total.toLocaleString('en-US')} tokens · ${spend}`
 }

@@ -64,6 +64,9 @@ export function stoppedNote(answer: string, billed = false): string {
   return `Stopped before its end. Its claims were not checked.${bill}`
 }
 
+/** Said under an answer that is citation markers and nothing else, `[8][7]` (KI-96). */
+export const ONLY_CITATIONS_NOTE = 'This answer holds no text beyond its citations.'
+
 /** Whether a turn left nothing behind, on screen or in the chat's record: a question that failed, or
  *  was stopped before its first word. Asked again, it is replaced; any other answer stays. */
 export function leftNothing(turn: TurnState): boolean {

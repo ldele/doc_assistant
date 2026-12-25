@@ -70,7 +70,7 @@
 <style>
   h3 {
     margin: var(--space-3) 0 0;
-    font-size: 1rem;
+    font-size: var(--text-lg);
   }
   .note {
     max-width: 52rem;

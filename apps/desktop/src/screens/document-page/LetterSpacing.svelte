@@ -252,7 +252,7 @@
     background: var(--surface);
   }
   h3 {
-    font-size: 0.9rem;
+    font-size: var(--text-md);
     margin: 0 0 0.3rem;
     display: flex;
     align-items: baseline;
@@ -270,7 +270,7 @@
     cursor: pointer;
   }
   h4 {
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     margin: 0.75rem 0 0.35rem;
     color: var(--fg-2);
     font-weight: 600;
@@ -278,19 +278,19 @@
   .count {
     font-weight: 400;
     opacity: 0.65;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
   }
   .lead,
   .quiet {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
     line-height: 1.5;
   }
   .pendingbar {
     margin: 0.5rem 0 0;
     padding: 0.4rem 0.6rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     border-radius: 8px;
     background: var(--warn-bg);
     border: 1px solid var(--warn-border);
@@ -302,7 +302,7 @@
   }
   .err {
     margin: 0.5rem 0 0;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--danger);
   }
   .rows {
@@ -346,7 +346,7 @@
     min-width: 0;
   }
   .line {
-    font-size: 0.92rem;
+    font-size: var(--text-md);
     color: var(--fg);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -370,7 +370,7 @@
     opacity: 0.6;
   }
   .cap {
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .note {

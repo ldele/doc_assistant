@@ -53,6 +53,10 @@ interface TauriWindowApi {
   getCurrentWindow: () => TauriWindowHandle
 }
 
+interface TauriWebviewApi {
+  getCurrentWebview: () => { setZoom: (factor: number) => Promise<void> }
+}
+
 interface TauriAppApi {
   getVersion: () => Promise<string>
 }
@@ -63,6 +67,7 @@ interface TauriGlobal {
   event?: TauriEventApi
   dialog?: TauriDialogApi
   window?: TauriWindowApi
+  webview?: TauriWebviewApi
 }
 
 function api(): TauriGlobal | null {
@@ -517,4 +522,27 @@ export function onWindowResized(handler: () => void): () => void {
  *  inside the page still counts as the window being active). */
 export function onWindowFocusChanged(handler: (focused: boolean) => void): () => void {
   return subscribe((w) => w.onFocusChanged((e) => handler(e.payload === true)))
+}
+
+// ---- Zoom -----------------------------------------------------------------------------------
+//
+// The window's own hotkeys (`zoomHotkeysEnabled`) are left off: they cannot say how far they went
+// and forget it at the next launch. The app takes the keys and sets the level itself, which needs
+// one permission, `core:webview:allow-set-webview-zoom`.
+
+/** True where the app sets the zoom: in its own window. In a browser the browser's zoom works. */
+export function canZoom(): boolean {
+  return typeof api()?.webview?.getCurrentWebview === 'function'
+}
+
+/** Zoom the window's content (1 is 100 %). False when there is no window to ask, or it refused. */
+export async function setWindowZoom(factor: number): Promise<boolean> {
+  try {
+    const webview = api()?.webview?.getCurrentWebview()
+    if (!webview) return false
+    await webview.setZoom(factor)
+    return true
+  } catch {
+    return false
+  }
 }

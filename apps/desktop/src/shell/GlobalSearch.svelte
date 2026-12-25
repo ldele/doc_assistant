@@ -325,7 +325,7 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.4rem 0.6rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 9px;
     background: var(--bg);
     color: var(--fg-2);
@@ -337,7 +337,7 @@
   }
   .searchrow input {
     font: inherit;
-    font-size: 0.95rem;
+    font-size: var(--text-lg);
     border: none;
     background: none;
     color: var(--fg);
@@ -359,11 +359,11 @@
   }
   .closebtn {
     font: inherit;
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     letter-spacing: 0.03em;
     color: var(--fg-2);
     background: var(--surface-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 6px;
     padding: 0.15rem 0.4rem;
     cursor: pointer;
@@ -383,7 +383,7 @@
   }
   .grouphead {
     align-self: flex-start;
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -426,14 +426,14 @@
     gap: 0.1rem;
   }
   .rowtitle {
-    font-size: 0.88rem;
+    font-size: var(--text-md);
     line-height: 1.3;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .rowmeta {
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     white-space: nowrap;
     overflow: hidden;
@@ -487,7 +487,7 @@
     width: auto;
   }
   .said {
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     line-height: 1.45;
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -503,17 +503,17 @@
   }
   .who {
     color: var(--fg-2);
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     margin-right: 0.45rem;
   }
   .more {
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     margin: 0.15rem 0.2rem 0.2rem 2.1rem;
   }
   .empty {
     color: var(--fg-2);
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     padding: 1rem 0.5rem;
     text-align: center;
     line-height: 1.4;

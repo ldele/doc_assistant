@@ -120,7 +120,7 @@
   {/if}
 
   {#if loading && !view}
-    <p class="hint pad">Loading the taxonomy…</p>
+    <p class="small-hint pad">Loading the taxonomy…</p>
   {:else if view && view.fields.length === 0}
     <div class="empty">
       <span class="state-mark"><Icon name="folder" size={26} /></span>
@@ -177,7 +177,7 @@
     min-width: 0;
   }
   .totals {
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
   }
@@ -190,7 +190,7 @@
     align-items: center;
     gap: 0.35rem;
     margin: 0;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--fg);
     background: var(--surface-2);
     border: 1px solid var(--border);
@@ -216,17 +216,9 @@
   }
   .error {
     margin: 0;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--danger);
     flex: none;
-  }
-  .hint {
-    font-size: 0.78rem;
-    color: var(--fg-2);
-    margin: 0;
-  }
-  .hint.pad {
-    padding: 0.6rem 0.2rem;
   }
   .empty {
     display: flex;

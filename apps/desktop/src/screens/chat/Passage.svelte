@@ -21,7 +21,7 @@
 <style>
   .passage {
     margin: 0.4rem 0 0;
-    font-size: 0.86rem;
+    font-size: var(--text-md);
     color: var(--fg-2);
     font-family: var(--font-serif);
     line-height: 1.55;

@@ -241,7 +241,7 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0.3rem 0.5rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     background: transparent;
     color: var(--fg-2);
@@ -254,7 +254,7 @@
     flex: 1;
     min-width: 0;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     border: none;
     background: none;
     color: var(--fg);
@@ -301,7 +301,7 @@
   }
   .empty {
     color: var(--fg-2);
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     padding: 0.6rem;
     line-height: 1.4;
   }
@@ -332,7 +332,7 @@
   /* Library nav tree (L4): single-line rows — icon · label · doc count. */
   .treerow {
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     cursor: pointer;
     text-align: left;
     border: 1px solid transparent;
@@ -369,13 +369,13 @@
     text-overflow: ellipsis;
   }
   .count {
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     flex: none;
   }
   .tree-empty {
     color: var(--fg-2);
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
     line-height: 1.4;
     padding: 0 0.55rem;
     margin: 0 0 0.2rem;

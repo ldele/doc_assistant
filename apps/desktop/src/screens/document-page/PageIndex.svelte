@@ -80,11 +80,11 @@
   }
   .pill {
     background: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.1rem 0.6rem;
     font: inherit;
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     cursor: pointer;
   }

@@ -315,7 +315,7 @@
   }
   .famname {
     font: inherit;
-    font-size: 0.88rem;
+    font-size: var(--text-md);
     font-weight: 600;
     color: var(--fg);
     background: none;
@@ -332,7 +332,7 @@
     flex: 1;
     min-width: 0;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     padding: 0.2rem 0.4rem;
     border: 1px solid var(--accent);
     border-radius: 6px;
@@ -340,7 +340,7 @@
     color: var(--fg);
   }
   .doccount {
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
     margin-left: auto;
@@ -352,7 +352,7 @@
     gap: 0.3rem;
   }
   .nomembers {
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     font-style: italic;
   }
@@ -361,11 +361,11 @@
     align-items: center;
     gap: 0.3rem;
     font: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     cursor: pointer;
     color: var(--fg);
     background: var(--surface-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.14rem 0.5rem;
   }
@@ -379,7 +379,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg);
     background: var(--surface-2);
     border: 1px solid var(--border);
@@ -392,15 +392,21 @@
     border-style: dashed;
     background: none;
   }
+  /* A long form wraps on a narrow screen: its two choices are never cut. */
+  .formtext {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .seg {
+    flex: none;
     display: inline-flex;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     overflow: hidden;
   }
   .segbtn {
     font: inherit;
-    font-size: 0.66rem;
+    font-size: var(--text-xs);
     cursor: pointer;
     color: var(--fg-2);
     background: var(--bg);
@@ -426,7 +432,7 @@
     cursor: progress;
   }
   .formerr {
-    font-size: 0.66rem;
+    font-size: var(--text-xs);
     color: var(--danger);
   }
   /* Set apart from the marks: removing a form is not the third choice after exact and broad. */
@@ -458,7 +464,7 @@
   }
   .confirmtext {
     margin: 0;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg);
   }
   .confirmrow {
@@ -475,9 +481,9 @@
     flex: 1;
     min-width: 0;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     padding: 0.3rem 0.4rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
     background: var(--bg);
     color: var(--fg);

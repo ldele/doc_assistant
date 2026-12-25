@@ -122,7 +122,7 @@
 <style>
   .what {
     margin: 0;
-    font-size: 0.86rem;
+    font-size: var(--text-md);
     line-height: 1.55;
     color: var(--fg-2);
     overflow-wrap: anywhere;
@@ -141,7 +141,7 @@
     border-radius: 8px;
     background: var(--surface);
     color: var(--fg-2);
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     line-height: 1.5;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

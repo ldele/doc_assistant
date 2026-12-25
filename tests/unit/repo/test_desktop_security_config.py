@@ -4,7 +4,8 @@ The desktop renders LLM output through ``marked`` into ``{@html}``
 (``apps/desktop/src/screens/chat/Markdown.svelte``). Three walls contain it: DOMPurify on that one
 sink (S-3), the webview's Content-Security-Policy in ``tauri.conf.json`` — sent by the dev server
 too, since Tauri injects it only into the built app — and a capability file that grants the page
-almost nothing (one file-open dialog; moving, minimising, maximising and closing its own window).
+almost nothing (one file-open dialog; moving, minimising, maximising, closing and zooming its own
+window).
 Each is an edit nobody would think of as a security change, and neither ``svelte-check`` nor
 ``node:test`` reads the JSON or the Vite config — so a loosened policy, an unsanitised sink or a
 broadened capability would ship silently.
@@ -80,6 +81,7 @@ def test_capabilities_are_exactly_the_documented_set() -> None:
     # capabilities do not govern, so the window never needed to run anything.
     # The four window commands are the app's own title bar on Windows (ADR-065): they move,
     # minimise, maximise/restore and close the window, and read nothing.
+    # The webview one sets the zoom (Ctrl and +, -, 0): it changes how large the page is drawn.
     assert names == {
         "core:default",
         "dialog:allow-open",
@@ -87,6 +89,7 @@ def test_capabilities_are_exactly_the_documented_set() -> None:
         "core:window:allow-minimize",
         "core:window:allow-toggle-maximize",
         "core:window:allow-close",
+        "core:webview:allow-set-webview-zoom",
     }, names
     assert sidecars == [], sidecars
 

@@ -5,6 +5,7 @@ import { keyAction, repeatsWhenHeld, takesText, type KeyContext, type KeyPress }
 
 const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({
   key,
+  code: '',
   ctrlKey: false,
   metaKey: false,
   altKey: false,
@@ -24,7 +25,24 @@ test('Ctrl or ⌘ with 1, 2, 3 changes tab, and N starts a new chat, even while 
   assert.equal(keyAction(press('4', { ctrlKey: true }), idle), null)
 })
 
-test('nothing but search and Settings fires under an open window or menu', () => {
+test('Ctrl with plus, minus and 0 zooms, on any keyboard, even under a dialog', () => {
+  const busy = { typing: true, overlay: true, onDocument: true }
+  const ctrl = { ctrlKey: true }
+  for (const ctx of [idle, busy]) {
+    assert.equal(keyAction(press('=', ctrl), ctx), 'zoom-in') // the + key of a US keyboard
+    assert.equal(keyAction(press('+', { ...ctrl, shiftKey: true }), ctx), 'zoom-in')
+    assert.equal(keyAction(press('+', ctrl), ctx), 'zoom-in') // the number pad
+    assert.equal(keyAction(press('-', { metaKey: true }), ctx), 'zoom-out')
+    assert.equal(keyAction(press('0', ctrl), ctx), 'zoom-reset')
+    assert.equal(keyAction(press('à', { ...ctrl, code: 'Digit0' }), ctx), 'zoom-reset') // French
+  }
+  // Shift+0 types = on a Swiss keyboard: neither a zoom in nor a way back.
+  assert.equal(keyAction(press('=', { ...ctrl, shiftKey: true, code: 'Digit0' }), idle), null)
+  assert.equal(keyAction(press('+'), idle), null)
+  assert.equal(keyAction(press('-', { ctrlKey: true, altKey: true }), idle), null)
+})
+
+test('nothing but search, Settings and the zoom fires under an open window or menu', () => {
   const overlay = { ...idle, overlay: true, onDocument: true }
   assert.equal(keyAction(press('k', { ctrlKey: true }), overlay), 'search')
   assert.equal(keyAction(press(',', { ctrlKey: true }), overlay), 'settings')

@@ -99,7 +99,7 @@
     <p class="muted">Loading…</p>
   {:else}
     <fieldset>
-      <legend class="hint">What should be re-derived?</legend>
+      <legend class="small-hint">What should be re-derived?</legend>
       {#each options.parts as p (p.id)}
         <label class="part">
           <input type="checkbox" checked={selected.has(p.id)} onchange={() => toggle(p.id)} />
@@ -121,7 +121,7 @@
          this used to send the user to Settings, whose re-index rebuilds the search index and
          none of these (5c). No command in this text: an installed app has no Python and no
          checkout to run one in (0.7.0 release check). -->
-    <p class="hint">
+    <p class="small-hint">
       {options.corpus_wide.join(', ')} are computed across your whole library, so they can’t be
       re-run for one document. Rebuild on the Graph tab redoes gaps. The app does not run the
       others yet, keywords among them: they are redone from a source checkout, as the usage guide
@@ -197,43 +197,38 @@
     align-items: baseline;
     gap: 0.5rem;
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
   .pcost {
     font-weight: 400;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
   }
   .pblurb {
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .confirm {
     display: flex;
     gap: 0.5rem;
     align-items: flex-start;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     padding: 0.5rem;
     border: 1px solid var(--warn-fg, var(--border));
     border-radius: 8px;
   }
   .summary {
     margin: 0.2rem 0 0;
-    font-size: 0.8rem;
-  }
-  .hint {
-    margin: 0;
-    font-size: 0.74rem;
-    color: var(--fg-2);
+    font-size: var(--text-sm);
   }
   .muted {
     color: var(--fg-2);
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     margin: 0;
   }
   .err {
     color: var(--danger);
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     margin: 0.2rem 0 0;
   }
   .actions {

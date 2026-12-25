@@ -220,7 +220,7 @@
   {#if loading}
     <p class="muted">Checking {paths.length} {paths.length === 1 ? 'item' : 'items'}…</p>
   {:else if error}
-    <p class="err" role="alert"><Icon name="triangle-alert" size={14} /> {error}</p>
+    <p class="small-err" role="alert"><Icon name="triangle-alert" size={14} /> {error}</p>
   {:else}
     <div class="headrow">
       <!-- Once files are added, the outcome below says how many: "would be added" is over. -->
@@ -331,7 +331,7 @@
     {/if}
 
     {#if applyError}
-      <p class="err" role="alert"><Icon name="triangle-alert" size={14} /> {applyError}</p>
+      <p class="small-err" role="alert"><Icon name="triangle-alert" size={14} /> {applyError}</p>
     {/if}
   {/if}
 
@@ -392,7 +392,7 @@
   }
   h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: var(--text-lg);
   }
   .close {
     margin-left: auto;
@@ -421,11 +421,6 @@
     margin: 0;
     font-size: var(--text-meta);
     color: var(--fg-2);
-  }
-  .err {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--danger);
   }
   .rows {
     list-style: none;

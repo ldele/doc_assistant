@@ -10,22 +10,48 @@ const script = read('../public/boot.js')
 const css = read('../public/boot.css')
 
 /** What boot.js puts on the page when Settings stored `saved` under `key`. */
-function themeAfterBoot(saved: string | null, key: string): string | undefined {
+function afterBoot(saved: string | null, key: string): Record<string, string> {
   const dataset: Record<string, string> = {}
   runInNewContext(script, {
     localStorage: { getItem: (k: string) => (k === key ? saved : null) },
     document: { documentElement: { dataset } },
   })
-  return dataset.theme
+  return dataset
+}
+
+/** The key a settings module stores its choice under. */
+function keyOf(module: string): string {
+  const key = /STORAGE_KEY = '([^']+)'/.exec(read(module))?.[1]
+  assert.ok(key, `${module} names its storage key`)
+  return key
 }
 
 test('a theme chosen in Settings is on the page before anything is drawn', () => {
-  const key = /STORAGE_KEY = '([^']+)'/.exec(read('./lib/core/theme.ts'))?.[1]
-  assert.ok(key, 'theme.ts names its storage key')
-  assert.equal(themeAfterBoot('dark', key), 'dark')
-  assert.equal(themeAfterBoot('light', key), 'light')
-  assert.equal(themeAfterBoot('system', key), undefined)
-  assert.equal(themeAfterBoot(null, key), undefined)
+  const key = keyOf('./lib/core/theme.ts')
+  assert.equal(afterBoot('dark', key).theme, 'dark')
+  assert.equal(afterBoot('light', key).theme, 'light')
+  assert.equal(afterBoot('system', key).theme, undefined)
+  assert.equal(afterBoot(null, key).theme, undefined)
+})
+
+test('so is a text size, and every size has its rule in the app and on the start screen', () => {
+  const key = keyOf('./lib/core/textsize.ts')
+  const px = (text: string, selector: string): number => {
+    const m = new RegExp(`${selector.replace(/[[\]]/g, '\\$&')} \\{\\s*font-size: (\\d+)px`).exec(text)
+    assert.ok(m, `${selector} sets a size`)
+    return Number(m[1])
+  }
+  const app = read('./app.css')
+  let before = Number(/^\s*font-size: (\d+)px/m.exec(app)?.[1])
+  for (const size of ['medium', 'large']) {
+    assert.equal(afterBoot(size, key).text, size)
+    const root = px(app, `:root[data-text='${size}']`)
+    assert.ok(root > before, `${size} is larger than the size before it`)
+    before = root
+    px(css, `html[data-text='${size}'] .boot`)
+  }
+  assert.equal(afterBoot('default', key).text, undefined)
+  assert.equal(afterBoot('huge', key).text, undefined)
 })
 
 test('a window without storage still starts', () => {

@@ -377,7 +377,7 @@
     color: var(--fg);
   }
   .readonly-note {
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     background: var(--surface);
     border: 1px solid var(--border);
@@ -437,7 +437,7 @@
     gap: 0.6rem;
     margin: 0.4rem 0 0.8rem;
     color: var(--fg-2);
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
@@ -480,7 +480,7 @@
     font: inherit;
     padding: 0.5rem 0.6rem;
     border-radius: 8px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     background: var(--surface);
     color: var(--fg);
     min-height: 3.4rem;
@@ -489,6 +489,7 @@
   }
   .viewing-bar {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     width: 100%;
   }

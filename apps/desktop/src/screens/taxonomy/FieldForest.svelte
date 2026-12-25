@@ -79,20 +79,12 @@
         </span>
       </button>
     {:else}
-      <p class="hint pad">No fields match “{query.trim()}”.</p>
+      <p class="small-hint pad">No fields match “{query.trim()}”.</p>
     {/each}
   </div>
 </section>
 
 <style>
-  .hint {
-    font-size: 0.78rem;
-    color: var(--fg-2);
-    margin: 0;
-  }
-  .hint.pad {
-    padding: 0.6rem 0.2rem;
-  }
   .forest {
     min-width: 0;
     min-height: 0;
@@ -109,7 +101,7 @@
     align-items: center;
     gap: 0.35rem;
     flex: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: var(--radius-sm);
     padding: 0.2rem 0.45rem;
     color: var(--fg-2);
@@ -121,7 +113,7 @@
     background: none;
     color: var(--fg);
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     outline: none;
   }
   .treescroll {
@@ -138,7 +130,7 @@
     width: 100%;
     text-align: left;
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--fg);
     background: none;
     border: none;
@@ -162,7 +154,7 @@
   }
   .fcount {
     flex: none;
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
     color: var(--fg-2);
   }
@@ -178,7 +170,7 @@
     gap: 0.4rem;
     width: 100%;
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--fg);
     background: none;
     border: 1px solid var(--border);
@@ -197,7 +189,7 @@
   .pcount {
     margin-left: auto;
     font-variant-numeric: tabular-nums;
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
   }
   @media (max-width: 640px) {
     /* Stacked on mobile: cap the forest height so the detail stays reachable below it. */

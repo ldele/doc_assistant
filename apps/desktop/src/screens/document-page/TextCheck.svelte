@@ -111,17 +111,17 @@
     align-items: center;
     gap: 0.35rem;
     margin: 0 0 0.25rem;
-    font-size: 0.9rem;
+    font-size: var(--text-md);
     color: var(--warn-fg);
   }
   .aicheck-count {
     font-weight: 400;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
   }
   .aicheck-lead,
   .aicheck-quiet {
     margin: 0.2rem 0 0.4rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     line-height: 1.45;
   }
   .aicheck-list {
@@ -136,7 +136,7 @@
     padding: 0.35rem 0.6rem;
     border-left: 3px solid var(--warn-border);
     background: var(--surface);
-    font-size: 0.84rem;
+    font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
   .aicheck-meta {
@@ -146,6 +146,6 @@
     justify-content: space-between;
     gap: 0.4rem;
     margin-top: 0.2rem;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
   }
 </style>

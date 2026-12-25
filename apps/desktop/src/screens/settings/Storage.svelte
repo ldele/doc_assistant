@@ -149,7 +149,7 @@
   }
   .wait {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
   }
   .degraded {
     color: var(--warn-fg);

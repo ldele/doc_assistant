@@ -14,6 +14,7 @@
   import { openingLine } from '../lib/shell/startup'
   import { libraryLine } from '../lib/shell/statusline'
   import { tooltip } from '../lib/shell/tooltip'
+  import { changeZoom, zoom } from '../lib/shell/zoom.svelte'
   import IngestChip from './IngestChip.svelte'
   import ModelMenu from './ModelMenu.svelte'
   import PendingAddChip from './PendingAddChip.svelte'
@@ -87,6 +88,11 @@
     {/if}
   </div>
   {#if shell.status === 'ready' && shell.health}<ModelMenu health={shell.health} />{/if}
+  {#if zoom.percent !== 100}
+    <button class="btn btn-quiet check" onclick={() => changeZoom('zoom-reset')} type="button" use:tooltip={'Go back to 100 %'}>
+      Zoom {zoom.percent} %
+    </button>
+  {/if}
 
   <!-- Right-hand end of the same bar: a run in flight, when there is one. Renders nothing at all
        when idle, so the bar keeps its quiet resting state. -->
@@ -118,7 +124,7 @@
   .status-meta.err {
     color: var(--warn-fg);
   }
-  /* The bar is one thin line, so its one button is sized to the line's text. */
+  /* The bar is one thin line, so its buttons are sized to the line's text. */
   .check {
     font-size: var(--text-meta);
     min-height: 24px;

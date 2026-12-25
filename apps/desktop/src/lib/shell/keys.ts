@@ -16,9 +16,14 @@ export type KeyAction =
   | 'forward'
   | 'leave-document'
   | 'close-sidebar'
+  | 'zoom-in'
+  | 'zoom-out'
+  | 'zoom-reset'
 
 export interface KeyPress {
   key: string
+  /** The physical key: on a keyboard whose top row types accents, `0` is only a `code`. */
+  code: string
   ctrlKey: boolean
   metaKey: boolean
   altKey: boolean
@@ -43,6 +48,10 @@ export function keyAction(e: KeyPress, ctx: KeyContext): KeyAction | null {
   // Search and Settings toggle their own overlay, so they answer even with it open.
   if (mod && !e.shiftKey && k === 'k') return 'search'
   if (mod && !e.shiftKey && k === ',') return 'settings'
+  // So does the zoom: a dialog too small to read is when it is wanted.
+  if (mod && (k === '+' || (k === '=' && !e.shiftKey))) return 'zoom-in'
+  if (mod && !e.shiftKey && k === '-') return 'zoom-out'
+  if (mod && !e.shiftKey && (k === '0' || e.code === 'Digit0')) return 'zoom-reset'
   if (ctx.overlay) return null
   if (mod && !e.shiftKey) {
     if (k === '1') return 'tab-chat'
@@ -68,6 +77,10 @@ export function keyAction(e: KeyPress, ctx: KeyContext): KeyAction | null {
 export function repeatsWhenHeld(action: KeyAction): boolean {
   return action === 'back' || action === 'forward'
 }
+
+/** The name of the key the app's shortcuts are held with, as this computer's keyboard prints it. */
+export const MOD_KEY =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform ?? '') ? '⌘' : 'Ctrl'
 
 /** Whether `el` takes typed text, so a bare key there is the user's, not the app's. */
 export function takesText(el: Element | null): boolean {

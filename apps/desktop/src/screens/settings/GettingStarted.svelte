@@ -81,11 +81,11 @@
 <style>
   h4 {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--text-lg);
   }
   .sub {
     margin: 0.25rem 0 0.8rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
   }
   .rows {

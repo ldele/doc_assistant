@@ -198,7 +198,7 @@
   }
   .summary {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
   }
   .c-new {
@@ -209,9 +209,9 @@
   }
   .rescan {
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     cursor: pointer;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     background: var(--surface);
     color: var(--fg-2);
     border-radius: 8px;
@@ -272,14 +272,14 @@
     flex: none;
   }
   .name {
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--fg);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .chip {
-    font-size: 0.66rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: 0.02em;
     border-radius: 5px;
@@ -303,9 +303,9 @@
   }
   .excl {
     font: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     cursor: pointer;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     background: var(--surface);
     color: var(--fg-2);
     border-radius: 6px;
@@ -324,13 +324,13 @@
     margin-left: auto;
   }
   .hint {
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     margin: 0.4rem 0 0;
   }
   .err {
     color: var(--warn-fg);
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     margin: 0.5rem 0 0;
   }
 </style>

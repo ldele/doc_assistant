@@ -199,7 +199,7 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0.35rem 0.5rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     background: var(--bg);
     color: var(--fg-2);
@@ -210,7 +210,7 @@
   }
   .searchrow input {
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     border: none;
     background: none;
     color: var(--fg);
@@ -245,7 +245,7 @@
     width: 100%;
     text-align: left;
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     cursor: pointer;
     border: 1px solid transparent;
     background: none;
@@ -288,12 +288,12 @@
     text-overflow: ellipsis;
   }
   .kwforms {
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     flex: none;
   }
   .kwcount {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
     color: var(--fg-2);
     flex: none;
@@ -307,7 +307,7 @@
     background: none;
     padding: 0.2rem 0;
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     cursor: pointer;
     text-align: left;
@@ -317,7 +317,7 @@
   }
   .rarehint {
     color: var(--fg-2);
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
   }
   .chev {
     display: inline-flex;
@@ -338,7 +338,7 @@
     align-items: center;
     gap: 0.25rem;
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     cursor: pointer;
     border: none;
     background: none;
@@ -351,7 +351,7 @@
   }
   .managebtn {
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     cursor: pointer;
     border: none;
     background: none;
@@ -365,7 +365,7 @@
   }
   .previewhead {
     margin: 0;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -403,7 +403,7 @@
     min-width: 0;
   }
   .doctitle {
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     line-height: 1.3;
     color: var(--fg);
     overflow: hidden;
@@ -413,7 +413,7 @@
     -webkit-box-orient: vertical;
   }
   .docby {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     white-space: nowrap;
     overflow: hidden;
@@ -421,7 +421,7 @@
   }
   .nomatch {
     margin: 0.4rem 0.2rem;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   /* Mobile: stack the panes vertically, splitting the modal height between them. */

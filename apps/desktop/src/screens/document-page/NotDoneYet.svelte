@@ -47,7 +47,7 @@
   }
   .waits p {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
   }
   .waits .btn {
     flex: none;

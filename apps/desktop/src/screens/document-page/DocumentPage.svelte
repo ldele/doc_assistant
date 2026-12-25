@@ -232,7 +232,8 @@
         viewerPage = page
       }}
       onOpenSettings={() => {
-        shell.settingsSection = 'spacing'
+        shell.settingsSection = 'documents'
+        shell.settingsAnchor = 'spacing'
         shell.showSettings = true
       }}
     />

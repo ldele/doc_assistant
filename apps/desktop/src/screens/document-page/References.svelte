@@ -157,7 +157,7 @@
     margin-bottom: var(--space-1);
   }
   h3 {
-    font-size: 0.9rem;
+    font-size: var(--text-md);
     margin: 0;
   }
   .howmany {

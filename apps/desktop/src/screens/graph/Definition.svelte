@@ -203,7 +203,7 @@
     <p class="muted">Loading…</p>
   {:else}
     {#if error}
-      <p class="err">{error}</p>
+      <p class="small-err">{error}</p>
     {/if}
 
     {#if groups.chosen}
@@ -479,11 +479,6 @@
     margin: 0;
     font-size: var(--text-sm);
   }
-  .err {
-    margin: 0;
-    color: var(--danger);
-    font-size: var(--text-sm);
-  }
   .chosen {
     margin: 0;
     border-left: 3px solid var(--accent);
@@ -560,7 +555,7 @@
   }
   .hintline {
     margin: 0;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
   }
   mark {
     background: var(--mark-bg);
@@ -575,10 +570,10 @@
   }
   .grade {
     font: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     border-radius: 999px;
     padding: 0 0.45rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     background: var(--surface-2);
     color: var(--fg);
     cursor: pointer;
@@ -606,7 +601,7 @@
     font-size: var(--text-sm);
     color: var(--fg);
     background: var(--surface-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     padding: var(--space-2);
     resize: vertical;

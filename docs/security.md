@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (the tenth MCP tool, `check_library`); 2026-12-24 (one new window command, `open_reference_page`, limited to three kinds of page); 2026-12-24 (the engine's log file, the shell's update check and its new commands, the repairs, ADR-062); 2026-12-21 (S26 closed: a chat's id names a file only if it is a plain token; the reporting policy moves to `.github/SECURITY.md`); 2026-12-20 (module paths, ADR-067); 2026-12-12 (0.8.2 refresh: §2 re-read against the diff since v0.8.1, one new window command, `open_release_page`, limited to the release pages; no new route, window sink or capability); 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
+<!-- status: active · updated: 2026-12-24 (§2: a fifth window command, the zoom level); 2026-12-24 (the tenth MCP tool, `check_library`); 2026-12-24 (one new window command, `open_reference_page`, limited to three kinds of page); 2026-12-24 (the engine's log file, the shell's update check and its new commands, the repairs, ADR-062); 2026-12-21 (S26 closed: a chat's id names a file only if it is a plain token; the reporting policy moves to `.github/SECURITY.md`); 2026-12-20 (module paths, ADR-067); 2026-12-12 (0.8.2 refresh: §2 re-read against the diff since v0.8.1, one new window command, `open_release_page`, limited to the release pages; no new route, window sink or capability); 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
 
 # Security
 
@@ -84,8 +84,10 @@ Each line is a control as it stands, with the test that pins it where one exists
 - **A link in an answer is clickable only when a passage vouches for it.** A web link stays a link
   only when an unmarked passage the answer was given carries its address; any other shows as text
   (A2, `links.test.ts`). A record answer (A6) carries no such passage, so its links show as text.
-- **The window can do little natively.** Its capabilities are `core:default`, `dialog:allow-open`
-  and four title-bar commands (drag, minimise, maximise, close; ADR-065): no file system, network,
+- **The window can do little natively.** Its capabilities are `core:default`, `dialog:allow-open`,
+  four title-bar commands (drag, minimise, maximise, close; ADR-065) and
+  `core:webview:allow-set-webview-zoom` (Ctrl +, - and 0; it sets how large the page is drawn,
+  reads nothing, and at worst leaves the page at an odd size): no file system, network,
   shell, remote IPC or updater (ADR-044). The engine is started from Rust by path, so the window
   runs nothing (KI-73). The app's own commands are `api_token` (the launch token, which the window
   needs), `library_state` (reads its setting), `open_library` (only a folder holding

@@ -117,7 +117,7 @@
   }
   .fname {
     margin: 0;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     white-space: nowrap;
     overflow: hidden;
@@ -129,15 +129,15 @@
     gap: 0.2rem;
   }
   .field span {
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     color: var(--fg-2);
   }
   .field input {
     font: inherit;
-    font-size: 0.9rem;
+    font-size: var(--text-md);
     padding: 0.45rem 0.55rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     background: var(--bg);
     color: var(--fg);
@@ -148,7 +148,7 @@
   }
   .hint {
     margin: 0.1rem 0 0;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     line-height: 1.5;
   }

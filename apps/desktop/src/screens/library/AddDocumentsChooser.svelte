@@ -197,7 +197,7 @@
 <style>
   .zotero {
     margin: 0.55rem 0 0;
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     line-height: 1.45;
     color: var(--fg-2);
   }
@@ -232,7 +232,7 @@
   }
   h2 {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--text-lg);
     color: var(--fg);
   }
   .x {
@@ -267,7 +267,7 @@
   }
   .zone strong {
     color: var(--fg);
-    font-size: 0.95rem;
+    font-size: var(--text-lg);
   }
   .formats {
     font-size: var(--text-meta);
@@ -301,11 +301,11 @@
     justify-content: center;
     gap: 0.4rem;
     padding: 0.5rem 0.6rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--fg);
-    font-size: 0.9rem;
+    font-size: var(--text-md);
     cursor: pointer;
   }
   .route:hover:not(:disabled) {

@@ -390,7 +390,7 @@
   }
   .strip h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: var(--text-lg);
     font-weight: 600;
   }
   .strip-close {

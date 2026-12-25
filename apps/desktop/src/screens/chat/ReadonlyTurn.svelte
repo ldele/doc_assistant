@@ -122,7 +122,7 @@
     padding: 0.55rem 0.85rem;
   }
   .who {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--fg-2);
@@ -137,7 +137,7 @@
     border-radius: 10px;
     background: var(--surface);
     padding: 0.45rem 0.75rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     max-width: 40rem;
   }
   .recorded p {
@@ -145,7 +145,7 @@
   }
   .made {
     margin-top: 0.5rem;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
   }
   .made summary {

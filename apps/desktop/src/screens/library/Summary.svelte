@@ -365,7 +365,7 @@
   }
   h3 {
     margin: var(--space-3) 0 0;
-    font-size: 1rem;
+    font-size: var(--text-lg);
     scroll-margin-top: var(--space-3);
   }
   .card h3 {

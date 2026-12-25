@@ -80,7 +80,7 @@
     background: none;
     padding: 0;
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     cursor: pointer;
   }
@@ -89,7 +89,7 @@
   }
   .block h3 {
     margin: 0 0 0.3rem;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -97,7 +97,7 @@
   }
   .hint {
     margin: 0 0 0.5rem;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .famlist {

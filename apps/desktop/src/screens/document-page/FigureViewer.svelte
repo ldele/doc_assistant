@@ -114,7 +114,7 @@
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .pos {
@@ -129,7 +129,7 @@
   .badge {
     padding: 0.05rem 0.35rem;
     border-radius: 3px;
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     white-space: nowrap;
   }
   .badge.ok {
@@ -140,11 +140,11 @@
   }
   .zoombtn {
     background: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.1rem 0.6rem;
     font: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     cursor: pointer;
   }
@@ -203,7 +203,7 @@
   }
   .caption {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     line-height: 1.45;
     color: var(--fg);
     max-height: 6.5rem;
@@ -218,11 +218,11 @@
   }
   .nav button {
     background: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
     padding: 0.2rem 0.7rem;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg);
     cursor: pointer;
   }

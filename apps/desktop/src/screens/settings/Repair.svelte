@@ -188,7 +188,7 @@
   }
   .line {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     line-height: 1.55;
     color: var(--fg-2);
     overflow-wrap: anywhere;

@@ -185,7 +185,7 @@
     padding: 0.55rem 0.85rem;
   }
   .who {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--fg-2);
@@ -203,7 +203,7 @@
   .sources > summary {
     cursor: pointer;
     color: var(--fg-2);
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     padding: 0.15rem 0;
@@ -227,7 +227,7 @@
   }
   .citelink {
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     text-align: left;
     background: none;
     border: none;
@@ -256,7 +256,7 @@
   }
   .usage {
     margin-top: 0.6rem;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
     text-align: right;

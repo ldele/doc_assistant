@@ -98,7 +98,7 @@
   }
   .blurb {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     color: var(--fg-2);
     line-height: 1.6;
   }
@@ -118,12 +118,12 @@
     gap: var(--space-3);
   }
   .stats dt {
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .stats dd {
     margin: 0;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg);
     text-align: right;
     overflow: hidden;
@@ -135,7 +135,7 @@
     margin: 0;
     padding-top: var(--space-3);
     border-top: 1px solid var(--border);
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     line-height: 1.5;
   }

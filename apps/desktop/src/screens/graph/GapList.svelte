@@ -233,7 +233,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     padding: 0.3rem 0.5rem;
     color: var(--fg-2);
@@ -249,7 +249,7 @@
     border: none;
     background: none;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg);
     outline: none;
   }
@@ -268,7 +268,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 2px var(--space-3);
     background: var(--surface);

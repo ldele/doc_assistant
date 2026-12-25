@@ -18,6 +18,10 @@
   /* The outline of a field you type or choose in: 3:1 on every ground (WCAG 2.2 SC 1.4.11), where
      --border is 1.1 to 1.5. Pinned by src/theme-contrast.test.ts. */
   --field-border: #857f73;
+  /* The outline of a button: the same 3:1 on every ground, and no more, so a screen full of buttons
+     stays quiet beside its one filled one. A card or a row is known by what it holds and keeps
+     --border (the list is in src/ui-rules.allow.ts). */
+  --control-border: #8d877b;
   --fg: #23201b;
   --fg-2: #6b6559;
   --accent: #4a3fa6;
@@ -92,8 +96,15 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2.5rem;
+  /* The text sizes, seven for the whole app (25 were written by hand until 2026-12-24): 12, 13, 14,
+     15, 17, 21 and 27 px at the default text size. xs: a badge, a count. meta: a detail beside what
+     it qualifies. sm: buttons and lists. md: names, fields and short text. lg: what is read, and a
+     section's heading. A literal size fails src/ui-rules.test.ts. */
+  --text-xs: 0.7rem;
   --text-meta: 0.76rem;
   --text-sm: 0.82rem;
+  --text-md: 0.88rem;
+  --text-lg: 1rem;
   --text-title: 1.25rem;
   --text-display: 1.6rem;
   --measure: 80ch;
@@ -123,12 +134,19 @@
 
   font-family: var(--font-sans);
   /* 17px since 0.7.0 (15px before): the walkthrough found buttons, pills and panels too small
-     to read and hit for weak eyesight. Sizes are in rem, so this one value scales them all. */
+     to read and hit for weak eyesight. Sizes are in rem, so this one value scales them all, and
+     Settings > General offers two larger ones (lib/core/textsize.ts). */
   font-size: 17px;
   line-height: 1.5;
   color: var(--fg);
   background: var(--bg);
   color-scheme: light;
+}
+:root[data-text='medium'] {
+  font-size: 19px;
+}
+:root[data-text='large'] {
+  font-size: 21px;
 }
 
 /* U1 — manual theme (lib/theme.ts). A `data-theme` attribute on <html> wins over the OS
@@ -141,6 +159,7 @@
   --surface-2: #2e2a22;
   --border: #3b362c;
   --field-border: #857f73;
+  --control-border: #7a7468;
   --fg: #ece5d6;
   --fg-2: #a79e8b;
   --accent: #9a8ff0;
@@ -184,6 +203,7 @@
   --surface-2: #efece5;
   --border: #e5e1d8;
   --field-border: #857f73;
+  --control-border: #8d877b;
   --fg: #23201b;
   --fg-2: #6b6559;
   --accent: #4a3fa6;
@@ -231,6 +251,7 @@
     --surface-2: #2e2a22;
     --border: #3b362c;
     --field-border: #857f73;
+    --control-border: #7a7468;
     --fg: #ece5d6;
     --fg-2: #a79e8b;
     --accent: #9a8ff0;
@@ -341,7 +362,7 @@ summary {
   line-height: 1.3;
   white-space: nowrap;
   padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 7px;
   background: var(--surface);
   color: var(--fg);
@@ -393,7 +414,7 @@ summary {
 }
 .btn-danger {
   background: none;
-  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 75%, transparent);
   color: var(--danger);
 }
 .btn-danger:hover:not(:disabled) {

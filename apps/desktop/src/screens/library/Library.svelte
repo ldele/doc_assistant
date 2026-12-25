@@ -342,7 +342,7 @@
     font-size: var(--text-sm);
     cursor: pointer;
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
     background: var(--surface);
     color: var(--fg);
@@ -361,7 +361,7 @@
     margin: 2rem auto;
     text-align: center;
     color: var(--fg-2);
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
   .libempty {
     max-width: 540px;
@@ -388,7 +388,7 @@
     font-size: var(--text-sm);
     color: var(--accent);
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: var(--space-2) var(--space-3);
   }

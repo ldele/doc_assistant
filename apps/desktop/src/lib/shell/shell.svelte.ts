@@ -43,6 +43,8 @@ export const shell = $state({
   /** Which Settings page to open on, when something opens Settings for a reason (the
    *  letter-spacing block's "All entries in Settings"). Read once by Settings, then cleared. */
   settingsSection: null as SettingsSectionId | null,
+  /** The row of that page to land on (its `data-set`), or null for the page's top. */
+  settingsAnchor: null as string | null,
 
   // Global-search overlay (Cmd/Ctrl-K). App owns the query and derives the results via the pure,
   // tested `search.ts`; GlobalSearch just renders.

@@ -122,7 +122,7 @@
       {/if}
     </div>
     {#if total > 0}
-      <p class="hint">
+      <p class="small-hint">
         Suggested from your library, never written as fact. Accept one to make it yours, or
         reject it. Nothing else changes until you do.
       </p>
@@ -183,9 +183,9 @@
       {/if}
     </div>
   {:else if !selectedId}
-    <p class="hint pad">Select a field to see or edit what is placed under it.</p>
+    <p class="small-hint pad">Select a field to see or edit what is placed under it.</p>
   {:else if !detail}
-    <p class="hint pad">Loading field…</p>
+    <p class="small-hint pad">Loading field…</p>
   {:else}
     <div class="dhead">
       <h3>{detail.label}</h3>
@@ -310,20 +310,12 @@
 
 <style>
   .totals {
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
   }
   .rollnote {
     opacity: 0.7;
-  }
-  .hint {
-    font-size: 0.78rem;
-    color: var(--fg-2);
-    margin: 0;
-  }
-  .hint.pad {
-    padding: 0.6rem 0.2rem;
   }
   /* The field forest's frame, except that this side scrolls. */
   .detail {
@@ -346,7 +338,7 @@
   }
   .dhead h3 {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: var(--text-lg);
     font-family: var(--font-serif);
     color: var(--fg);
   }
@@ -357,7 +349,7 @@
   }
   .block h4 {
     margin: 0;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -373,11 +365,11 @@
     align-items: center;
     gap: 0.3rem;
     font: inherit;
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
     cursor: pointer;
     color: var(--fg);
     background: var(--surface-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.14rem 0.5rem;
   }
@@ -436,18 +428,18 @@
     padding: 0.35rem 0.5rem;
   }
   .ptext {
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .ptype {
     color: var(--fg-2);
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
     margin: 0 0.25rem;
   }
   .ptag {
     margin-left: 0.35rem;
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -465,10 +457,10 @@
     align-items: center;
     gap: 0.25rem;
     font: inherit;
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
     color: var(--fg);
     background: var(--surface-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 6px;
     padding: 0.16rem 0.44rem;
     cursor: pointer;
@@ -488,7 +480,7 @@
     color: var(--danger);
   }
   .nomembers {
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     font-style: italic;
   }
@@ -498,7 +490,7 @@
     gap: 0.2rem;
   }
   .docrow {
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -512,20 +504,20 @@
     flex: 1;
     min-width: 0;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     padding: 0.3rem 0.4rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
     background: var(--bg);
     color: var(--fg);
   }
   .addbtn {
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     cursor: pointer;
     color: var(--fg-2);
     background: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 6px;
     padding: 0.25rem 0.6rem;
     flex: none;

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Settings > Letter spacing: the ignore list (ADR-056 point 5): every document the list
-  // names, with its runs, and the way to empty it. Removing writes the list only; the documents
+  // Settings > Documents, *Letter spacing*: what a letter-spaced word is, by an example, and the
+  // ignore list (ADR-056 point 5): every document the list names, with its runs, and the way to empty it. Removing writes the list only; the documents
   // it named re-extract when their text is re-run, so Undo is safe until then and replaces the
   // confirmation a destructive button would otherwise need (inform, don't block).
   import type { IgnoreListEntry, IgnoreListRemoved } from '../../lib/core/types'
@@ -89,11 +89,13 @@
   }
 </script>
 
-<h4 class="set-head">Letter-spacing ignore list</h4>
+<h4 class="set-head">Letter spacing</h4>
 <section class="set-box list" data-set="spacing">
+  <span class="set-name">Letter-spacing ignore list</span>
   <p class="set-hint">
-    Runs you keep as extracted or spaced your own way, by document. A change takes effect when that
-    document's text is re-run.
+    Some papers print a word with a space between its letters, such as <code>N E U R O N S</code>.
+    Provenote reads it as <code>NEURONS</code>, so a search finds it. Listed here are the words you
+    chose to keep as printed, or to space your own way.
   </p>
   {#if error}
     <p class="err" role="alert">{error}</p>
@@ -102,8 +104,11 @@
   {#if entries === null && !error}
     <p class="set-hint">Loading…</p>
   {:else if entries && entries.length === 0 && !removed}
-    <p class="set-hint empty">The list is empty: every letter-spaced run follows the rule.</p>
+    <p class="set-hint empty">The list is empty. A document with such words lists them at the foot of its page, where you can keep one.</p>
   {:else if entries}
+    {#if entries.length > 0}
+      <p class="set-hint">A change takes effect when that document's text is re-run.</p>
+    {/if}
     <ul class="entries">
       {#each entries as e (e.sha256)}
         <li>
@@ -190,7 +195,7 @@
   }
   .err {
     margin: 0.4rem 0 0;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--danger);
   }
   .entries {
@@ -212,12 +217,12 @@
   }
   .name {
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     overflow-wrap: anywhere;
     min-width: 0;
   }
   .what {
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .spacer {
@@ -227,13 +232,13 @@
     margin: 0.3rem 0 0 0.8rem;
     padding: 0;
     list-style: none;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
   }
   code {
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     overflow-wrap: anywhere;
   }
   .undo {
@@ -245,7 +250,7 @@
   }
   .undo p {
     margin: 0 0 0.5rem;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
   .acts {
     display: flex;

@@ -156,7 +156,7 @@
   import Indexing from './shell/Indexing.svelte'
   import EngineTrouble from './shell/EngineTrouble.svelte'
   import LibrarySwitchFailed from './shell/LibrarySwitchFailed.svelte'
-  import { clearLibrarySwitch, pendingLibrarySwitch, engineState, libraryOpened, onEngineState, takeRepairMark } from './lib/core/tauri'
+  import { canZoom, clearLibrarySwitch, pendingLibrarySwitch, engineState, libraryOpened, onEngineState, takeRepairMark } from './lib/core/tauri'
   import { CHAT_COLUMN, WIDE_COLUMN, sideGap } from './lib/shell/column'
   import { HEARTBEAT_MS, OPENING_POLL_MS, backoffDelayMs, silentPhase, snapshotLine, startupPhase } from './lib/shell/startup'
   import {
@@ -187,6 +187,7 @@
   import { tooltip } from './lib/shell/tooltip'
   import { keyAction, repeatsWhenHeld, takesText } from './lib/shell/keys'
   import { allGiveWay, openCount } from './lib/shell/dialogs'
+  import { changeZoom } from './lib/shell/zoom.svelte'
   import {
     closeContinue,
     loadDefaults,
@@ -1342,6 +1343,12 @@
       sidebarOver: shell.sidebarOpen,
     })
     if (action === null) return
+    if (action === 'zoom-in' || action === 'zoom-out' || action === 'zoom-reset') {
+      if (!canZoom()) return // in a browser its own zoom answers these keys
+      e.preventDefault()
+      changeZoom(action)
+      return
+    }
     e.preventDefault()
     if (e.repeat && !repeatsWhenHeld(action)) return
     if (action === 'search') {
@@ -2060,7 +2067,7 @@
   .stagedclear {
     flex: none;
     background: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.2rem 0.7rem;
     font: inherit;
@@ -2085,7 +2092,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     color: var(--fg-2);
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
 
 

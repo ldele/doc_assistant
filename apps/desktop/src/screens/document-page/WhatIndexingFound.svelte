@@ -110,12 +110,12 @@
   }
   h3 {
     margin: 0 0 0.25rem;
-    font-size: 0.9rem;
+    font-size: var(--text-md);
   }
   .lead,
   .when {
     margin: 0.2rem 0 0.5rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     line-height: 1.45;
   }
   .warnings {
@@ -141,14 +141,14 @@
     align-items: center;
     gap: 0.35rem;
     color: var(--warn-fg);
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
   .facts {
     display: grid;
     grid-template-columns: 6.5rem 1fr;
     gap: 0.3rem var(--space-3);
     margin: 0;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
   .facts dt {
     color: var(--fg-2);

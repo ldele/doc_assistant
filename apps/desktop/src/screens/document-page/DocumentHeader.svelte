@@ -153,14 +153,14 @@
   }
   h2 {
     margin: 0;
-    font-size: 1.35rem;
+    font-size: 1.35rem; /* off the scale on purpose: a document's own title (ui-rules.allow.ts) */
     line-height: 1.25;
     overflow-wrap: anywhere;
     font-family: var(--font-serif);
   }
   h3 {
     margin: 0.9rem 0 0.2rem;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
   }
   .byrow {
@@ -172,7 +172,7 @@
   }
   .by {
     margin: 0;
-    font-size: 0.88rem;
+    font-size: var(--text-md);
   }
   /* About 90 characters a line on a wide window without the page beside it. */
   .abstract {
@@ -180,13 +180,13 @@
   }
   .abstract p {
     margin: 0 0 0.45rem;
-    font-size: 0.88rem;
+    font-size: var(--text-md);
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
   .small {
     margin: 0.45rem 0 0;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     overflow-wrap: anywhere;
   }
   .gone {

@@ -573,7 +573,7 @@
   /* ADR-054 — a term is not a concept: say so beside its name, quietly. */
   .termtag {
     flex: none;
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--fg-2);
@@ -661,7 +661,7 @@
   }
   .nlabel {
     fill: var(--fg);
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-family: var(--font-sans);
     paint-order: stroke;
     stroke: var(--surface);

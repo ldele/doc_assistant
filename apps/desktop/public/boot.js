@@ -1,11 +1,13 @@
-// Runs in <head>, before anything is drawn: puts the theme chosen in Settings on the page, so the
-// start screen has it too (boot.css). The same key and rule as src/lib/core/theme.ts, which
-// src/boot.test.ts holds them to. A file, not inline: the window's CSP admits only its own files.
+// Runs in <head>, before anything is drawn: puts the theme and the text size chosen in Settings on
+// the page, so the start screen has them too (boot.css). The same keys and rules as theme.ts and
+// textsize.ts in src/lib/core, which src/boot.test.ts holds them to. A file, not inline: the window's CSP admits only its own files.
 try {
   const theme = localStorage.getItem('theme')
   if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+  const text = localStorage.getItem('textSize')
+  if (text === 'medium' || text === 'large') document.documentElement.dataset.text = text
 } catch {
-  // No storage: the start screen follows the system.
+  // No storage: the start screen follows the system, at the default size.
 }
 
 // Until the app is on the page, an error in its own files (one missing, one that fails as it runs)

@@ -106,7 +106,7 @@
 <style>
   .toggle {
     font: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     background: none;
     border: none;
@@ -126,7 +126,7 @@
   }
   .where {
     margin: 0 0 0.35rem;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     display: flex;
     align-items: center;
@@ -134,7 +134,7 @@
     flex-wrap: wrap;
   }
   .window {
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     line-height: 1.5;
     max-height: 15rem;
     overflow-y: auto;
@@ -160,7 +160,7 @@
   }
   .note {
     margin: 0;
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .note.err {

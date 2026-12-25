@@ -305,7 +305,7 @@
     border-radius: 6px;
     cursor: pointer;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     text-align: left;
   }
   .appmenuitem:hover:not(:disabled) {
@@ -336,7 +336,7 @@
     align-items: center;
     gap: 0.35rem;
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     cursor: pointer;
     border: none;
     border-radius: 7px;
@@ -384,7 +384,7 @@
   }
   .wordmark {
     font-family: var(--font-serif);
-    font-size: 1.1rem;
+    font-size: 1.1rem; /* off the scale on purpose: the app's name, drawn (ui-rules.allow.ts) */
     line-height: 1.15;
     color: var(--fg);
     white-space: nowrap;
@@ -402,6 +402,21 @@
     }
     .brandtext {
       display: none;
+    }
+  }
+  /* Larger text (Settings > General) crowds the bar sooner. */
+  @media (max-width: 940px) {
+    :global([data-text]) .tb-modelabel,
+    :global([data-text]) .brandtext {
+      display: none;
+    }
+  }
+  @media (max-width: 440px) {
+    :global([data-text]) .brand {
+      display: none;
+    }
+    :global([data-text]) .tb-mode {
+      padding-inline: 0.3rem;
     }
   }
 </style>

@@ -327,14 +327,15 @@
   /* On a narrow pane the sentence takes its own line instead of a column one word wide. */
   .coverage {
     margin: 0;
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
     flex: 1 1 16rem;
   }
   /* Pushed to the far side whether or not the coverage sentence is there. */
   .graphactions {
     margin-left: auto;
-    flex: none;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: var(--space-2);
   }
   .stale {

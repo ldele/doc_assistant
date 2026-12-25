@@ -112,7 +112,7 @@
     flex-wrap: wrap;
     gap: 0.1rem 0.6rem;
     margin: 0;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
     overflow-wrap: anywhere;
   }

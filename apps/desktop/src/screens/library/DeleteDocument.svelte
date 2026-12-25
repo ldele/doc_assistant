@@ -151,12 +151,12 @@
   }
   .opt strong {
     display: block;
-    font-size: 0.9rem;
+    font-size: var(--text-md);
   }
   .detail {
     display: block;
     margin-top: 0.15rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
     line-height: 1.5;
     overflow-wrap: anywhere;

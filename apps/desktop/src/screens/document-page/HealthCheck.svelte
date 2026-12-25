@@ -66,12 +66,12 @@
   }
   .line {
     margin: 0 0 0.25rem;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     line-height: 1.45;
   }
   ul {
     margin: 0 0 0.35rem;
     padding-left: 1.1rem;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
   }
 </style>

@@ -397,7 +397,7 @@
     cursor: pointer;
     background: var(--bg);
     color: var(--fg-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     padding: 0.3rem 0.7rem;
     border-radius: 999px;
   }

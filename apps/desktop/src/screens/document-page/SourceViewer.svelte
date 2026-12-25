@@ -344,16 +344,20 @@
   .shead {
     flex: none;
     display: flex;
+    /* In a narrow pane the controls take a line of their own instead of leaving the window. */
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.4rem;
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--border);
   }
   .stitle {
+    flex: 1 1 2rem;
+    min-width: 0;
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -369,7 +373,7 @@
     flex: none;
     display: inline-flex;
     align-items: center;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
     overflow: hidden;
   }
@@ -383,7 +387,7 @@
     background: var(--surface);
     color: var(--fg);
     font: inherit;
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     line-height: 1;
     min-height: 1.75rem;
     padding: 0 0.6rem;
@@ -420,7 +424,7 @@
     margin-left: auto;
     flex: none;
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
     min-width: 1.75rem;
     min-height: 1.75rem;
@@ -479,7 +483,7 @@
   }
   .snav {
     background: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.1rem 0.45rem;
     color: var(--fg-2);
@@ -491,7 +495,7 @@
     cursor: default;
   }
   .spagelabel {
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     display: inline-flex;
     align-items: center;
@@ -501,7 +505,7 @@
     border: 1px solid var(--border);
     border-radius: 999px;
     padding: 0 0.4rem;
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     color: var(--accent);
   }
   .snote {
@@ -509,13 +513,13 @@
     align-items: flex-start;
     gap: 0.4rem;
     margin: 1.2rem 0 0;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
     text-align: left;
   }
   .shint {
     margin: 0.4rem 0 0;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   /* Stacked under the document rather than beside it (the `.split` breakpoint in

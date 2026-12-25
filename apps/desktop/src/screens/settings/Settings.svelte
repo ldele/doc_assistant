@@ -31,7 +31,6 @@
   import ProviderSetup from './ProviderSetup.svelte'
   import Retrieval from './Retrieval.svelte'
   import General from './General.svelte'
-  import SpacingIgnoreList from './SpacingIgnoreList.svelte'
   import Storage from './Storage.svelte'
   import Updates from './Updates.svelte'
   import ReindexFolder from './ReindexFolder.svelte'
@@ -47,6 +46,7 @@
   } from '../../lib/settings/sections'
   import { folderAbove } from '../../lib/settings/library'
   import { outstandingSteps } from '../../lib/settings/setup'
+  import { landOn } from '../../lib/shell/landOn'
   import { engineAnswers, libraryWait, shell } from '../../lib/shell/shell.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
@@ -74,6 +74,8 @@
       initialSection(outstandingSteps(shell.setup).length, ingestRun.status?.state === 'running'),
   )
   shell.settingsSection = null
+  const openAt = shell.settingsAnchor
+  shell.settingsAnchor = null
   const page = $derived(SETTINGS_SECTIONS.find((s) => s.id === active) ?? SETTINGS_SECTIONS[0])
 
   // While something is typed, the pane lists what matches and no page is marked as the one shown.
@@ -87,7 +89,11 @@
   let panelEl = $state<HTMLDivElement | null>(null)
 
   // Keys work the moment the window opens: typing searches, Tab walks the pages.
-  onMount(() => searchEl?.focus())
+  onMount(() => {
+    searchEl?.focus()
+    if (openAt && paneEl) stopLanding = landOn(paneEl, openAt)
+  })
+  let stopLanding = (): void => {}
 
   // Opens a page at its top, or at one of its rows, which is lit for a moment so the eye lands on
   // it. The button pressed may go away with the page it sat on, and focus would leave with it.
@@ -98,15 +104,10 @@
     if (!panelEl?.contains(document.activeElement)) paneEl?.focus()
     // Only bites where the list is a scrolling strip (a narrow window).
     navEl?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    const row = anchor ? paneEl?.querySelector<HTMLElement>(`[data-set="${anchor}"]`) : null
+    stopLanding()
     if (!paneEl) return
-    paneEl.scrollTop = row
-      ? paneEl.scrollTop + row.getBoundingClientRect().top - paneEl.getBoundingClientRect().top - 24
-      : 0
-    if (row) {
-      row.classList.add('set-found')
-      row.addEventListener('animationend', () => row.classList.remove('set-found'), { once: true })
-    }
+    paneEl.scrollTop = 0
+    if (anchor) stopLanding = landOn(paneEl, anchor)
   }
 
   function onSearchKey(e: KeyboardEvent): void {
@@ -154,6 +155,7 @@
   let cancelled = false
   onDestroy(() => {
     cancelled = true
+    stopLanding()
   })
 
   void load()
@@ -427,8 +429,6 @@
             onFolderEdit={clearFeedback}
             {onClose}
           />
-        {:else if active === 'spacing'}
-          <SpacingIgnoreList />
         {:else}
           <Retrieval bind:settings bind:overrides bind:markersBusy bind:markersError />
         {/if}
@@ -487,7 +487,7 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0 0.55rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     background: var(--bg);
     color: var(--fg-2);
@@ -504,7 +504,7 @@
     background: none;
     color: var(--fg);
     font: inherit;
-    font-size: 0.84rem;
+    font-size: var(--text-sm);
   }
   .list {
     flex: 1;
@@ -532,7 +532,7 @@
     background: none;
     color: var(--fg);
     font: inherit;
-    font-size: 0.86rem;
+    font-size: var(--text-md);
     text-align: left;
     cursor: pointer;
   }
@@ -557,7 +557,7 @@
     border-radius: 999px;
     background: var(--accent-fill);
     color: var(--accent-fill-fg);
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     line-height: 1;
   }
@@ -581,7 +581,7 @@
   }
   .lead p {
     margin: 0.2rem 0 0;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
   }
   .hit {
@@ -603,7 +603,7 @@
   }
   .wait {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
   }
   .again {
     margin-top: 0.7rem;
@@ -647,6 +647,10 @@
     .pane {
       min-height: 0;
       padding: 0.9rem 0.9rem 1.2rem;
+    }
+    /* A choice of three stays on one line at the largest text size. */
+    .pane :global(.set-choice button) {
+      padding-inline: 0.5rem;
     }
   }
 </style>

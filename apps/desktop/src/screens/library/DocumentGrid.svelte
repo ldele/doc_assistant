@@ -470,7 +470,7 @@
     justify-content: center;
     width: 15px;
     height: 15px;
-    border: 1.5px solid var(--border);
+    border: 1.5px solid var(--field-border);
     border-radius: 4px;
     background: var(--bg);
     color: var(--accent-fg);
@@ -501,14 +501,14 @@
   /* The file is gone or out of reach: amber, the colour of what needs a look. */
   .nofile {
     flex: none;
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     color: var(--warn-fg);
     background: var(--warn-bg);
     border-radius: 5px;
     padding: 0.05rem 0.35rem;
   }
   .fmt {
-    font-size: 0.64rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -553,7 +553,7 @@
     align-items: center;
     gap: 0.3rem;
     height: 1.1rem;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
   }
   .byrow .editmark {
@@ -569,7 +569,7 @@
     text-overflow: ellipsis;
   }
   .added {
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     min-height: 1.5em;
   }
@@ -587,7 +587,7 @@
      lavender tags out-drew the titles and read 3.9:1 in the light theme. --fg-2 on --surface-2 is
      4.9:1 there and 5.4:1 in the dark one (theme-contrast.test.ts). */
   .kw {
-    font-size: 0.64rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     background: var(--surface-2);
     border-radius: 5px;
@@ -618,7 +618,7 @@
     min-width: 24px;
     min-height: 24px;
     padding: 0.15rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 6px;
     background: var(--surface);
     color: var(--fg-2);
@@ -678,11 +678,11 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     min-height: 0;
   }
   .rowmeta {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     display: flex;
     flex-wrap: wrap;
@@ -724,7 +724,7 @@
     border-radius: 6px;
     cursor: pointer;
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     text-align: left;
   }
   .menuitem:hover {

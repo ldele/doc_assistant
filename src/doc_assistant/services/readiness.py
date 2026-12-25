@@ -265,13 +265,16 @@ def _ollama_readiness(*, probe: bool, probed: _Probe | None = None) -> ProviderR
     remote = {m: r for m in models if (r := llm.ollama_remote_host(m))}
     shown = {m: providers.host_of(r) or r for m, r in remote.items()}
     local = len(models) - len(remote)
+    # *At no cost* only where the card's billing line knows it, never under *Billing not known*.
+    cost = ", at no cost" if common.billing_kind in ("nobody", "your_word") else ""
+    where = "on this computer" if here else "on that server"
     return replace(
         unprobed,
         reachable=True,
         detail=(
-            f"{len(models)} model{'s' if len(models) != 1 else ''} installed, at no cost."
+            f"{len(models)} model{'s' if len(models) != 1 else ''} installed{cost}."
             if not remote
-            else f"{local} model{'s' if local != 1 else ''} on this computer, "
+            else f"{local} model{'s' if local != 1 else ''} {where}, "
             f"{len(remote)} run by Ollama elsewhere and billed by Ollama."
         ),
         models=models,

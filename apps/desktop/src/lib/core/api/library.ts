@@ -4,6 +4,7 @@
 
 import { API_BASE, apiFetch, errorDetail } from './_base'
 import type {
+  DocumentRerun,
   ChunkContext,
   ChunkLocation,
   DocReferences,
@@ -11,7 +12,6 @@ import type {
   LibraryDocument,
   LibraryDocumentChunks,
   ReingestOptions,
-  ReingestStatus,
   SourceDocumentView,
 } from '../types'
 
@@ -122,10 +122,11 @@ export async function startReingest(documentIds: string[], parts: string[]): Pro
   if (!r.ok) throw new Error(await errorDetail(r, 'start the re-run'))
 }
 
-export async function getReingestStatus(): Promise<ReingestStatus> {
-  const r = await apiFetch(`${API_BASE}/api/library/reingest/status`)
-  if (!r.ok) throw new Error(await errorDetail(r, 'read the re-run status'))
-  return (await r.json()) as ReingestStatus
+/** Where one document's re-run stands, and the report of its last one. */
+export async function getDocumentRerun(id: string): Promise<DocumentRerun> {
+  const r = await apiFetch(`${API_BASE}/api/library/documents/${encodeURIComponent(id)}/rerun`)
+  if (!r.ok) throw new Error(await errorDetail(r, 'read the re-run'))
+  return (await r.json()) as DocumentRerun
 }
 
 /** Where a cited chunk sits in its source. `null` when it cannot be placed (a 404) — an

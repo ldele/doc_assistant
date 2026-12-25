@@ -1203,6 +1203,26 @@ class ExtractionRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, index=True)
 
 
+class RerunReport(Base):
+    """What a document's last *Re-run…* did, part by part (ROADMAP 121). A regenerable sidecar.
+
+    One row per document, the last re-run's: the indexing list says the same and forgets it when
+    the engine stops. ``finished_at`` is null while the re-run works, so a row that keeps it null
+    is a re-run the engine did not finish. ``outcomes_json`` is a list of ``part``, ``status``,
+    ``detail``. Additive: ``create_all`` makes the table.
+    """
+
+    __tablename__ = "rerun_reports"
+
+    document_id: Mapped[str] = mapped_column(
+        String, ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    parts_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    started_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    outcomes_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+
+
 class ExternalMetadata(Base):
     """What an outside catalogue said about a file, recorded when it was imported (ADR-049).
 

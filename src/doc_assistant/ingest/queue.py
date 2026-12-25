@@ -58,7 +58,8 @@ class IngestQueue:
         self.state = "idle"
         self.error: str | None = None
         self.tally = {"added": 0, "skipped": 0, "error": 0}
-        #: Each re-run row's per-part outcomes (`reingest.PartOutcome`), for the re-run dialog.
+        #: Each re-run row's per-part outcomes (`reingest.PartOutcome`), for its *Report…*. The
+        #: current run's only: row ids start again with each run.
         self.outcomes: dict[str, list[Any]] = {}
 
     # --- reads ------------------------------------------------------------------------------
@@ -84,6 +85,7 @@ class IngestQueue:
             self.state = "running"
             self.error = None
             self.tally = {"added": 0, "skipped": 0, "error": 0}
+            self.outcomes = {}
         return self._run
 
     def add_files(self, paths: list[Path], detail: str | None = None) -> list[str]:
@@ -105,7 +107,7 @@ class IngestQueue:
         return item_id
 
     def add_rerun(self, documents: list[tuple[str, str]], parts: list[str]) -> list[str]:
-        """One re-run row per ``(document_id, name)``, at the end of the list."""
+        """One re-run row per ``(document_id, file name)``, at the end of the list."""
         ids: list[str] = []
         with self._lock:
             run = self._open_run()
@@ -219,6 +221,13 @@ class IngestQueue:
             run.mark(row.id, "failed", short_reason(e))
             return [], False
         outcomes = list(getattr(result, "outcomes", ()))
+        if not outcomes:  # the document was deleted while its re-run waited
+            run.mark(
+                row.id,
+                "failed",
+                "Nothing was re-run: this document is not in the library any more.",
+            )
+            return [], False
         self.outcomes[row.id] = outcomes
         # The row's name already says which parts; one part's outcome needs no prefix.
         if len(outcomes) == 1:

@@ -12,7 +12,7 @@ the ``library`` router is split the same way — one file per sub-domain on both
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field
 
@@ -42,6 +42,8 @@ class LibraryDocumentPayload(BaseModel):
     authors: str | None
     year: int | None
     customized: bool
+    #: Which of ``title``, ``authors``, ``year`` the user wrote.
+    edited_fields: list[str]
     format: str
     health: str | None
     chunk_count: int | None
@@ -63,6 +65,7 @@ class LibraryDocumentPayload(BaseModel):
             authors=s.authors,
             year=s.year,
             customized=s.customized,
+            edited_fields=list(s.edited_fields),
             format=s.format,
             health=s.health,
             chunk_count=s.chunk_count,
@@ -254,13 +257,40 @@ class ReingestRequest(BaseModel):
 class ReingestOutcomePayload(BaseModel):
     """What one part did to one document. ``status`` is ok | skipped | error, and a skip always
     carries its reason in ``detail`` — 'nothing happened' is the failure this feature cannot
-    afford."""
+    afford. ``label`` is the part's name as the *Re-run…* dialog gives it."""
 
-    document_id: str
-    filename: str
     part: str
+    label: str
     status: str
     detail: str
+
+
+class RerunLivePayload(BaseModel):
+    """This document's re-run in the engine's list, while the list still matters to it."""
+
+    #: ``waiting`` behind ``ahead`` items; ``running``; ``not_started`` (the list was stopped
+    #: first); ``failed`` (the re-run itself stopped, with its reason in ``detail``).
+    state: Literal["waiting", "running", "not_started", "failed"]
+    ahead: int
+    detail: str | None
+
+
+class RerunReportPayload(BaseModel):
+    """The last re-run, kept with the document. ``finished_at`` is null for one still working, or
+    one the engine never finished."""
+
+    started_at: datetime
+    finished_at: datetime | None
+    parts: list[str]
+    outcomes: list[ReingestOutcomePayload]
+
+
+class DocumentRerunPayload(BaseModel):
+    """GET …/documents/{id}/rerun: where this document's re-run stands, and what the last did."""
+
+    document_id: str
+    live: RerunLivePayload | None
+    report: RerunReportPayload | None
 
 
 class ChunkContextPayload(BaseModel):

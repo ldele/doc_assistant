@@ -140,8 +140,6 @@ def create_app(
     app.state.ingest_lock = threading.Lock()
     #: The engine's one list (A8″) is made on first use: `services.ingest_queue`.
     app.state.ingest_queue = None
-    #: The latest re-run request's rows in that list, for the re-run dialog's status.
-    app.state.reingest_ticket = []
     app.state.graph_rebuild_status = _GraphRebuildStatus()
     app.state.graph_rebuild_lock = threading.Lock()
     # Injectable for the same reason `ingest_fn` is: a test drives the route without importing

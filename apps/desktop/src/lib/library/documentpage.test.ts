@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { byline, keywordsThatFit, noAbstractLine, notDone } from './documentpage.ts'
+import { byline, editedLine, foundLine, keywordsThatFit, noAbstractLine, notDone } from './documentpage.ts'
 
 const CURRENT = { kind: 'current' } as Parameters<typeof notDone>[1]
 
@@ -75,4 +75,56 @@ test('no abstract: "beside" only when the page is beside', () => {
   assert.match(noAbstractLine('none', false, 'pages'), /Source shows the first page\.$/)
   assert.equal(noAbstractLine('none', false, 'text-only'), 'No abstract could be read from the text.')
   assert.match(noAbstractLine('no_text', false, 'unavailable'), /not on disk/)
+})
+
+// ROADMAP 120: the page says which values the user wrote.
+test('what the user wrote is named, and nothing is said when it is all the document\'s own', () => {
+  assert.equal(editedLine([]), null)
+  assert.equal(editedLine(['title']), 'You wrote the title. A re-run keeps it.')
+  assert.equal(editedLine(['authors']), 'You wrote the authors. A re-run keeps them.')
+  assert.equal(
+    editedLine(['title', 'authors', 'year']),
+    'You wrote the title, the authors and the year. A re-run keeps them.',
+  )
+})
+
+// ROADMAP 121: what indexing found, in one line above the abstract.
+function current(over: object, warnings = 0): Parameters<typeof foundLine>[1] {
+  return {
+    kind: 'current',
+    record: {
+      states: { references: 'found', figures: 'found', tables: 'found' },
+      references: { entries: 1052 },
+      figures: { found: 1 },
+      tables: { extracted: 3 },
+      warnings: Array.from({ length: warnings }, () => ({})),
+      ...over,
+    },
+  } as unknown as Parameters<typeof foundLine>[1]
+}
+
+test('the line: the check, what was found, and how many things to look at', () => {
+  assert.deepEqual(foundLine('healthy', current({})), {
+    text: 'Healthy · 1,052 references · 1 figure · 3 tables',
+    flagged: false,
+    look: null,
+  })
+  assert.equal(foundLine('marginal', current({}, 1)).look, '1 thing to look at')
+  assert.deepEqual(['marginal', 'broken', null].map((h) => foundLine(h, null).flagged), [true, true, false])
+  assert.equal(foundLine('marginal', current({}, 2)).look, '2 things to look at')
+})
+
+test('the line: none found is not "not looked for"', () => {
+  const states = { references: 'none_found', figures: 'not_run', tables: 'found' }
+  assert.equal(
+    foundLine('healthy', current({ states })).text,
+    'Healthy · no references · figures not looked for · 3 tables',
+  )
+})
+
+test('the line: with no record it says so, and never counts', () => {
+  assert.equal(foundLine(null, null).text, 'Text not checked')
+  assert.equal(foundLine('healthy', { kind: 'loading' }).text, 'Healthy')
+  assert.match(foundLine('healthy', { kind: 'never' }).text, /not recorded yet/)
+  assert.match(foundLine('healthy', { kind: 'stale', when: 'x' }).text, /before the text changed/)
 })

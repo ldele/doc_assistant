@@ -110,9 +110,19 @@ class FileOutcome:
     kind: ItemKind = "file"
     document_id: str | None = None
     parts: tuple[str, ...] = ()
+    #: A re-run's document by its file name, without the parts ``name`` lists after it.
+    document_name: str = ""
     #: The first warning of the document's extraction record (0.9.0), shown after the counts and
     #: tinting the row. ``None`` when the record found nothing to warn of, or there is none.
     warning: str | None = None
+
+
+def rerun_name(document_name: str, parts: tuple[str, ...]) -> str:
+    """A re-run row's name: the document, then its parts as the *Re-run…* dialog names them."""
+    from doc_assistant.library.reingest import PARTS
+
+    labels = [p.label for p in PARTS if p.id in parts]
+    return f"{document_name} · {', '.join(labels)}" if labels else document_name
 
 
 def outcome_of(path: str, name: str, done: DocumentResult) -> FileOutcome:
@@ -254,27 +264,35 @@ class IngestRun:
             return row.id
 
     def append_rerun(
-        self, document_id: str, name: str, parts: tuple[str, ...], detail: str | None = None
+        self,
+        document_id: str,
+        document_name: str,
+        parts: tuple[str, ...],
+        detail: str | None = None,
     ) -> str | None:
         """Put one document's re-run at the end. A re-run of the same document already waiting
-        takes the new parts instead of a second row. ``None`` once the run is closed."""
+        takes the new parts, and names them, instead of a second row; one already running is left
+        alone, and the new one waits behind it. ``None`` once the run is closed."""
         with self._lock:
             if self._closed:
                 return None
             for i, f in enumerate(self._files):
                 if f.kind == "rerun" and f.document_id == document_id and f.state == "waiting":
                     merged = tuple(dict.fromkeys(f.parts + parts))
-                    self._files[i] = replace(f, parts=merged)
+                    self._files[i] = replace(
+                        f, parts=merged, name=rerun_name(document_name, merged)
+                    )
                     return f.id
             row = FileOutcome(
                 document_id,
-                name,
+                rerun_name(document_name, parts),
                 "waiting",
                 detail,
                 id=self._new_id(),
                 kind="rerun",
                 document_id=document_id,
                 parts=parts,
+                document_name=document_name,
             )
             self._files.append(row)
             return row.id
@@ -344,6 +362,21 @@ class IngestRun:
     def item(self, item_id: str) -> FileOutcome:
         with self._lock:
             return self._files[self._index_of(item_id)]
+
+    def rerun_of(self, document_id: str) -> FileOutcome | None:
+        """This document's re-run in the list: the one running, else the one waiting, else the
+        last one asked. ``None`` when the list holds none."""
+        with self._lock:
+            rows = [
+                f
+                for f in self._files
+                if f.kind == "rerun" and f.document_id == document_id and f.state != "removed"
+            ]
+        for state in ("reading", "waiting"):
+            for row in rows:
+                if row.state == state:
+                    return row
+        return rows[-1] if rows else None
 
     def mark(self, item_id: str, state: FileState, detail: str | None = None) -> None:
         """Set one row's state and what happened (a re-run row's outcome, a folder's end)."""
@@ -482,6 +515,14 @@ class IngestRun:
         )
         with self._lock:
             return [Path(f.path) for f in self._files if f.state in wanted and f.kind == "file"]
+
+    def reruns(self, scope: RerunScope) -> list[FileOutcome]:
+        """The re-runs a follow-up run takes, beside the files of :meth:`paths`."""
+        wanted: frozenset[FileState] = (
+            frozenset(("failed",)) if scope == "failed" else frozenset(("not_started", "waiting"))
+        )
+        with self._lock:
+            return [f for f in self._files if f.state in wanted and f.kind == "rerun"]
 
 
 class BatchView:

@@ -167,7 +167,7 @@ def test_a_re_run_is_a_row_of_the_same_list_and_its_hashes_reach_the_end(tmp_pat
     q = _queue(ingest, drains)
     q.add_files([tmp_path / "a.pdf"])
     assert ingest.reading_first.wait(TIMEOUT)
-    [rerun] = q.add_rerun([("doc-1", "survey.pdf · Text & chunks")], ["text"])
+    [rerun] = q.add_rerun([("doc-1", "survey.pdf")], ["text"])
     assert q.ahead_of(rerun) == 1, "it waits for the file being read"
     ingest.hold.set()
     q.join(TIMEOUT)
@@ -191,3 +191,41 @@ def test_a_file_removed_after_its_batch_began_is_not_read(tmp_path: Path) -> Non
     q.join(TIMEOUT)
     assert _states(q) == [("a.pdf", "added"), ("c.pdf", "added")]
     assert ingest.batches == [["a.pdf", "b.pdf", "c.pdf"], ["c.pdf"]], "c runs in a new batch"
+
+
+def test_two_re_runs_of_a_waiting_document_are_one_row_named_for_both(tmp_path: Path) -> None:
+    ingest = _Ingest()
+    ingest.hold.clear()
+    q = _queue(ingest, [])
+    q.add_files([tmp_path / "a.pdf"])
+    assert ingest.reading_first.wait(TIMEOUT)
+    [first] = q.add_rerun([("doc-1", "survey.pdf")], ["metadata"])
+    [second] = q.add_rerun([("doc-1", "survey.pdf")], ["references"])
+    assert q.run is not None
+    row = q.run.item(first)
+    assert first == second and row.parts == ("metadata", "references")
+    assert row.name == "survey.pdf · Metadata, References", "the row named only the first"
+    assert q.run.rerun_of("doc-1") == row and q.run.rerun_of("doc-2") is None
+    ingest.hold.set()
+    q.join(TIMEOUT)
+
+
+def test_a_new_run_never_shows_an_older_runs_report(tmp_path: Path) -> None:
+    """Row ids start again with each run, so a kept report would show on another document."""
+    q = _queue(_Ingest(), [])
+    [old] = q.add_rerun([("doc-1", "survey.pdf")], ["metadata"])
+    q.join(TIMEOUT)
+    assert q.outcomes[old]
+    [new] = q.add_files([tmp_path / "a.pdf"])
+    q.join(TIMEOUT)
+    assert new == old, "the ids do collide"
+    assert q.outcomes.get(new) is None
+
+
+def test_a_re_run_of_a_document_deleted_meanwhile_says_so() -> None:
+    q = IngestQueue(ingest_fn=_Ingest(), rerun_fn=lambda ids, parts: _Rerun(()), on_drained=None)
+    [row] = q.add_rerun([("doc-1", "survey.pdf")], ["metadata"])
+    q.join(TIMEOUT)
+    assert q.run is not None
+    done = q.run.item(row)
+    assert done.state == "failed" and "not in the library any more" in (done.detail or "")

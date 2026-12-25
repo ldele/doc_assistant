@@ -44,6 +44,7 @@
   import EditMetadata from './screens/library/EditMetadata.svelte'
   import DeleteDocument from './screens/library/DeleteDocument.svelte'
   import RerunIngestion from './screens/document-page/RerunIngestion.svelte'
+  import RerunReport from './screens/document-page/RerunReport.svelte'
   import ConfirmDialog from './shell/ConfirmDialog.svelte'
   import Graph from './screens/graph/Graph.svelte'
   import ConceptIndex from './screens/graph/ConceptIndex.svelte'
@@ -98,7 +99,7 @@
     taxonomyDoors,
     taxonomyRemoveEdge,
   } from './lib/library/taxonomy.svelte'
-  import { closeRerun, rerun } from './lib/library/reingest.svelte'
+  import { closeRerun, closeRerunReport, rerun, rerunReport } from './lib/library/reingest.svelte'
   import {
     closeDeleteDocument,
     closeEditMetadata,
@@ -1354,15 +1355,9 @@
     libraryKeywords = []
   }
 
-  // Per-part re-ingest (ADR-048, ROADMAP 20/21): the dialog's state and its four doors are in
-  // `lib/library/reingest.svelte.ts`. What runs after is glue (the document list and the engine's
-  // health). A finished re-run can have changed the metadata, the chunk count, the figures or the
-  // references — so the list is refetched wholesale rather than guessing which. The open
-  // document's own blocks refetch from their `docId` when the list identity changes.
-  async function afterReingest(): Promise<void> {
-    await refreshDocuments()
-    refreshHealth()
-  }
+  // Per-part re-ingest (ADR-048, ROADMAP 20/21, 121): the dialog's state, its four doors and its
+  // report are in `lib/library/reingest.svelte.ts`. A re-run is a row of the indexing list, so the
+  // watch on `completedRuns` above re-reads what it changed.
 
   // Tag-family curation (feature-tag-families.md, PR-1), glue over `keywords.svelte.ts`: a saved
   // write refetches the families, which re-points the facet selection (`refreshFamilies`). A
@@ -1795,8 +1790,11 @@
     label={rerun.label}
     preselected={rerun.parts}
     onClose={closeRerun}
-    onFinished={() => void afterReingest()}
   />
+{/if}
+
+{#if rerunReport.open !== null}
+  <RerunReport report={rerunReport.open} onClose={closeRerunReport} />
 {/if}
 
 {#if keywords.manageOpen}

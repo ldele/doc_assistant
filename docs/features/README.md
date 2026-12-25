@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-23 (a section for what the app does with no page); 2026-12-16 (index by page; coverage of the screens table) · class: living · tags: features -->
+<!-- status: active · updated: 2026-12-24 (the *Re-run report*); 2026-12-23 (a section for what the app does with no page); 2026-12-16 (index by page; coverage of the screens table) · class: living · tags: features -->
 
 # Features — index by page
 
@@ -101,7 +101,7 @@ either a missing feature or listed under *Left out*.
 | Document page | the figure viewer · the source viewer | 017 · 002 |
 | Document page | *Letter-spacing on this document* · *Edit spacing* | 013 (home) |
 | Document page | *Text addressed to an AI* | 014 (home) |
-| Document page | *Re-run ingestion* | 012 (home) |
+| Document page | *Re-run ingestion* · *Re-run report* | 012 (home) |
 | Document page | *What indexing found* (extraction record) | 011 |
 | Graph tab | the tab, its empty states, the graph bar, the concept panel | 018 (home) |
 | Graph tab | *Definition* | 019 (home) |

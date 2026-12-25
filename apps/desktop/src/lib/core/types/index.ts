@@ -23,7 +23,7 @@ export type {
   SourceFile,
 } from './sources'
 export type { Accepts, AddVerdict, CatalogueScan, FileVerdict, InspectResponse } from './documents'
-export type { ChunkContext, ChunkLocation, LibraryChild, LibraryDocument, LibraryDocumentChunks, LibraryDocumentFigures, LibraryFigure, LibraryParent, ReingestOptions, ReingestOutcome, ReingestPart, ReingestStatus, SourceDocumentView } from './library'
+export type { ChunkContext, ChunkLocation, DocumentRerun, LibraryChild, LibraryDocument, LibraryDocumentChunks, LibraryDocumentFigures, LibraryFigure, LibraryParent, ReingestOptions, ReingestOutcome, ReingestPart, SourceDocumentView } from './library'
 export type { LibraryFolder } from './folders'
 export type { KeywordFamily, KeywordFamilyDeletion, KeywordFamilyProposal, MemberBreadth } from './keywords'
 export type { CitedByDoc, DocConnections, RelatedDoc } from './connections'
@@ -38,6 +38,7 @@ export type {
   PassState,
   RecordWarning,
 } from './extractionRecord'
+export type { DocumentHealth, DocumentHealthReply, FlaggedHealth, HealthWords } from './documentHealth'
 export type { CompareEff, CompareResult, CompareRow, CompareSource } from './compare'
 export type { ConceptCommunity, ConceptGraph, ConceptGraphEdge, ConceptGraphNode, ConceptPresence, FormChange, FormChangeKind, Gap, GapKind, GapListItem, GapStatus, GraphRebuildStatus, GraphStaleness, ReferenceMentions } from './concepts'
 export type { CitedAuthor, ConceptDefinitions, ConceptSignals, ConceptUsage, DefinitionCandidate, FormOffer, SignalExample, SignalPlace, SignalPlaceKind, UsageLine, VocabularyMatch } from './definitions'

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -349,6 +349,20 @@ not *Metadata*: that word is the *Re-run…* part and the editor's.
 **Forbidden:** `ingestion report` (the record is not a report; `extraction_report` is the
 read-only diagnostic runner of session 2) · `none` for a part never looked for
 **Authoritative in:** `src/doc_assistant/ingest/record.py` + `docs/specs/ingestion-record.md`
+
+## U-011 — healthy, marginal, broken, and the re-run report
+
+**Canonical:** `healthy` · `marginal` · `broken` (the automatic check's three words) · `flagged`
+(marginal or broken) · `Re-run report` (what each part of a document's last re-run did)
+**Definition:** The three words come from amounts alone: text per page, passage length, whether
+pages and headings were found. None of them says the text is right, and every screen that uses one
+says so or leads to where it is said. A document a person has looked at has no word yet. The
+*Re-run report* is one per document, the last, opened with *Report…* from the document page or
+from the re-run's row on the indexing screen; the extraction record (U-009) is what was found, the
+report is what the re-run did.
+**Forbidden:** `verified`, `checked` or `correct` for *healthy*
+**Authoritative in:** `src/doc_assistant/ingest/health.py` +
+`src/doc_assistant/library/rerun_reports.py`
 
 ## U-010 — passage, and the block and chunk it is not
 

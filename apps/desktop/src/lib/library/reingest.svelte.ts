@@ -1,14 +1,18 @@
 // *Re-run ingestion* dialog state (ADR-048, ROADMAP 20/21; ADR-064 choice 5): which documents it
-// re-runs, the label it names them by, and the parts ticked when it opens.
+// re-runs, the label it names them by, and the parts ticked when it opens. And the *Re-run report*
+// (ROADMAP 121): the dialog closes on *Re-run*, and what each part did is opened afterwards, from
+// the document page or from the re-run's row on the indexing screen.
 //
 // A `.svelte.ts` rune module beside the pure, tested `reingest.ts` (the label, the cost statement,
 // the report). One dialog, four doors, each calling `openRerun` directly: *Re-run…* in the
-// document page's index, *Re-run text now…* in its letter-spacing block, *Re-run…* on the
+// document page's indexing line, *Re-run text now…* in its letter-spacing block, *Re-run…* on the
 // Library's select bar and *Re-run text now…* in Settings › Documents. App mounts the dialog
 // while `rerun.targets` is set, because it mounts every overlay.
 //
-// What stays in App.svelte: what runs after a run finishes. It refetches the document list and
-// re-reads the engine's health for the status bar, two domains, so it is glue.
+// What a finished re-run changed is read again by App's own watch on the indexing run, and by the
+// open document page as soon as its own document is done.
+
+import type { ReingestOutcome } from '../core/types'
 
 export const rerun = $state({
   /** The documents to re-run; `null` while the dialog is closed. */
@@ -29,4 +33,25 @@ export function openRerun(ids: string[], label: string, parts: string[] = []): v
 
 export function closeRerun(): void {
   rerun.targets = null
+}
+
+export interface RerunReportView {
+  /** The document, by its title or file name. */
+  name: string
+  /** When the re-run ended, as a date the page formats; null when it is not known. */
+  finishedAt: string | null
+  outcomes: ReingestOutcome[]
+}
+
+export const rerunReport = $state({
+  /** The report on screen; null while the dialog is closed. */
+  open: null as RerunReportView | null,
+})
+
+export function openRerunReport(view: RerunReportView): void {
+  rerunReport.open = view
+}
+
+export function closeRerunReport(): void {
+  rerunReport.open = null
 }

@@ -370,3 +370,138 @@ def test_progress_reports_every_document_part_pair(env: Path) -> None:
     assert seen[0][1] == 4, "total should be documents x parts"
     assert seen[-1][0] == 4, "the last tick should report everything done"
     assert all(d <= t for d, t, _ in seen)
+
+
+# --- what the user wrote, and the report (ROADMAP 120, 121) ---------------------------------- #
+
+
+def test_no_re_run_replaces_what_the_user_wrote(env: Path) -> None:
+    """Every part that touches the document's details, over a document the user edited, with the
+    file changed too: the extractor's answer changes and the user's stays the one shown."""
+    from doc_assistant.library import list_documents, set_document_meta
+
+    doc_id, before = _ingest_one(env)
+    set_document_meta(doc_id, title="My own title", authors="Me, M.", year=1984)
+    (env / "paper.md").write_text(
+        _BODY.replace("A short paper", "A renamed paper"), encoding="utf-8"
+    )
+    # The text first, so that the metadata is then read from the new one.
+    for parts in (["references", "text"], ["metadata"]):
+        result = reingest.rerun([doc_id], parts)
+        assert result.errors == 0, result.outcomes
+    [shown] = list_documents()
+    assert shown.id == doc_id
+    assert (shown.title, shown.authors, shown.year) == ("My own title", "Me, M.", 1984)
+    assert shown.edited_fields == ["title", "authors", "year"]
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as session:
+        doc = session.get(DBDocument, doc_id)
+        assert doc is not None and doc.doc_hash != before, "the text really was read again"
+        assert doc.title == "A renamed paper", "the extractor's own answer is still kept beside"
+
+
+def test_the_report_of_the_last_re_run_is_kept_with_the_document(env: Path) -> None:
+    from doc_assistant.library.rerun_reports import last_report
+
+    doc_id, _ = _ingest_one(env)
+    assert last_report(doc_id) is None
+    reingest.rerun([doc_id], ["metadata", "figures"])
+    kept = last_report(doc_id)
+    assert kept is not None and kept.finished_at is not None
+    assert [(o[0], o[1]) for o in kept.outcomes] == [("metadata", "ok"), ("figures", "skipped")]
+    assert "PDF" in kept.outcomes[1][2], "the reason is kept, not only that it was skipped"
+    reingest.rerun([doc_id], ["references"])
+    latest = last_report(doc_id)
+    assert latest is not None and [o[0] for o in latest.outcomes] == ["references"]
+
+
+def test_a_re_run_cut_short_leaves_a_report_with_no_end(
+    env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from doc_assistant.library.rerun_reports import last_report
+
+    doc_id, _ = _ingest_one(env)
+
+    def killed(_doc: object) -> tuple[str, str]:
+        raise KeyboardInterrupt  # what a stopped engine looks like from here
+
+    monkeypatch.setitem(reingest._RUNNERS, "metadata", killed)
+    with pytest.raises(KeyboardInterrupt):
+        reingest.rerun([doc_id], ["metadata"])
+    kept = last_report(doc_id)
+    assert kept is not None and kept.finished_at is None and kept.parts == ("metadata",)
+
+
+def test_a_report_that_cannot_be_written_does_not_fail_the_re_run(env: Path) -> None:
+    from doc_assistant.db.models import RerunReport
+
+    doc_id, _ = _ingest_one(env)
+    engine = session_mod._engine
+    assert engine is not None
+    RerunReport.__table__.drop(engine)  # type: ignore[attr-defined]
+    assert [o.status for o in reingest.rerun([doc_id], ["metadata"]).outcomes] == ["ok"]
+
+
+# --- why a document is healthy or not -------------------------------------------------------- #
+
+
+def test_the_checks_reasons_are_worked_out_from_the_stored_passages(env: Path) -> None:
+    """For a document indexed before any reason was kept: nothing is read but the index."""
+    from doc_assistant.library.document_health import document_health
+
+    assert document_health("no-such-document") is None
+    doc_id, hash_ = _ingest_one(env, "scrap.md", "# T\n\nToo little.\n")
+    found = document_health(doc_id)
+    assert found is not None
+    assert found.now == found.status, "the same check, over the same passages"
+    assert found.status != "healthy" and found.reasons
+    assert found.measured[0].startswith(f"{_chunks_for(hash_)['baseline']} passage")
+
+
+def test_a_figures_description_is_not_counted_as_extracted_text(env: Path) -> None:
+    from doc_assistant.library.document_health import document_health
+    from doc_assistant.providers.embeddings import get_active_model_name, get_collection_name
+
+    doc_id, hash_ = _ingest_one(env)
+    before = document_health(doc_id)
+    db = Chroma(
+        persist_directory=str(config.CHROMA_PATH),
+        embedding_function=DeterministicFakeEmbedding(size=16),
+        collection_name=get_collection_name(get_active_model_name()),
+    )
+    db.add_texts(["x" * 5000], metadatas=[{"doc_hash": hash_, "chunk_type": "figure"}])
+    assert document_health(doc_id) == before
+
+
+def test_passages_that_cannot_be_read_are_said_not_guessed(
+    env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The index is gone: the kept verdict stays, with no reasons, and nothing is created."""
+    from doc_assistant.library.document_health import document_health, flagged_health
+
+    doc_id, _ = _ingest_one(env)
+    monkeypatch.setattr(config, "CHROMA_PATH", str(env.parent / "gone"))
+    found = document_health(doc_id)
+    assert found is not None and found.now is None and not found.reasons
+    assert not Path(config.CHROMA_PATH).exists()
+    assert flagged_health().total == 0
+
+
+def test_flagged_documents_come_with_reasons_the_broken_first(env: Path) -> None:
+    from doc_assistant.db.session import session_scope
+    from doc_assistant.library.document_health import flagged_health
+
+    a, _ = _ingest_one(env, "a.md")
+    b, _ = _ingest_one(env, "b.md", _BODY.replace("Background", "Other"))
+    c, _ = _ingest_one(env, "c.md", _BODY.replace("Background", "Third"))
+    with session_scope() as session:
+        for doc_id, health in ((a, "marginal"), (b, "broken"), (c, "healthy")):
+            row = session.get(DBDocument, doc_id)
+            assert row is not None
+            row.extraction_health = health
+    got = flagged_health()
+    assert got.total == 2 and [d.document_id for d in got.shown] == [b, a]
+    capped = flagged_health(limit=1)
+    assert capped.total == 2 and len(capped.shown) == 1
+    assert flagged_health("no-such-folder").total == 0

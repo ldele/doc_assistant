@@ -9,14 +9,18 @@ handle on ``ChatController.rag.db``.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import structlog
 from fastapi import APIRouter, HTTPException, Request, Response
 
+from apps.api.models._common import _as_utc
 from apps.api.models.connections import DocConnectionsPayload
 from apps.api.models.library import (
     ChunkContextPayload,
     ChunkLocationPayload,
     DeleteResultPayload,
+    DocumentRerunPayload,
     LibraryDocumentChunksPayload,
     LibraryDocumentFiguresPayload,
     LibraryDocumentMetaUpdate,
@@ -24,12 +28,18 @@ from apps.api.models.library import (
     ReingestOptionsPayload,
     ReingestPartPayload,
     ReingestRequest,
+    RerunLivePayload,
+    RerunReportPayload,
     SourceDocumentPayload,
 )
 from apps.api.models.references import DocReferencesPayload
+from apps.api.services import rerun_outcomes
 from doc_assistant.chat_controller import ChatController
 from doc_assistant.library.source_view import PAGE_RENDER_DPI
 from doc_assistant.providers.embeddings import get_active_model_name
+
+if TYPE_CHECKING:  # the ingest package pulls the torch chain
+    from doc_assistant.ingest.queue import IngestQueue
 
 log = structlog.get_logger(__name__)
 router = APIRouter()
@@ -349,7 +359,6 @@ def reingest_start(request: Request, body: ReingestRequest) -> dict[str, object]
         raise HTTPException(status_code=400, detail={"error": "unknown parts", "parts": unknown})
 
     parts = [p.id for p in PARTS if p.id in set(body.parts)]  # the registry's order: text last
-    what = ", ".join(p.label for p in PARTS if p.id in set(parts))
     with session_scope() as session:
         names = {
             str(d.id): d.filename
@@ -357,10 +366,9 @@ def reingest_start(request: Request, body: ReingestRequest) -> dict[str, object]
                 select(Document).where(Document.id.in_(body.document_ids))
             ).scalars()
         }
-    documents = [(d, f"{names.get(d, d)} · {what}") for d in body.document_ids]
+    documents = [(d, names.get(d, d)) for d in body.document_ids]
     queue = ingest_queue(request.app)
     ids = queue.add_rerun(documents, parts)
-    request.app.state.reingest_ticket = ids
     return {
         "started": True,
         "total": len(ids),
@@ -368,9 +376,46 @@ def reingest_start(request: Request, body: ReingestRequest) -> dict[str, object]
     }
 
 
-@router.get("/api/library/reingest/status")
-def reingest_status(request: Request) -> dict[str, object]:
-    """Poll the re-run. Same position/outcome split as the ingest status."""
-    from apps.api.services import _reingest_status_dict
+@router.get("/api/library/documents/{doc_id}/rerun")
+def document_rerun(request: Request, doc_id: str) -> DocumentRerunPayload:
+    """Where this document's re-run stands in the list, and the report of its last one.
 
-    return _reingest_status_dict(request.app)
+    The list is the engine's memory; the report is kept with the document, so it is still here
+    after the list is gone or the app was closed. Reads only: no list is made to answer.
+    """
+    from doc_assistant.db.models import Document
+    from doc_assistant.db.session import session_scope
+    from doc_assistant.library.rerun_reports import last_report
+
+    with session_scope() as session:
+        if session.get(Document, doc_id) is None:
+            raise HTTPException(status_code=404, detail="document not found")
+
+    # The list first, the report second: a re-run that ends in between has written its report
+    # before its row changed, so it is never read as neither running nor finished.
+    live: RerunLivePayload | None = None
+    queue: IngestQueue | None = getattr(request.app.state, "ingest_queue", None)
+    run = queue.run if queue is not None else None
+    row = run.rerun_of(doc_id) if run is not None else None
+    if queue is not None and run is not None and row is not None:
+        if row.state == "reading":
+            live = RerunLivePayload(state="running", ahead=0, detail=None)
+        elif row.state == "waiting":
+            live = RerunLivePayload(state="waiting", ahead=run.ahead_of(row.id), detail=None)
+        elif row.state == "not_started":
+            live = RerunLivePayload(state="not_started", ahead=0, detail=None)
+        elif row.state == "failed" and not queue.outcomes.get(row.id):
+            live = RerunLivePayload(state="failed", ahead=0, detail=row.detail)
+    report = last_report(doc_id)
+    return DocumentRerunPayload(
+        document_id=doc_id,
+        live=live,
+        report=RerunReportPayload(
+            started_at=_as_utc(report.started_at),
+            finished_at=_as_utc(report.finished_at) if report.finished_at is not None else None,
+            parts=list(report.parts),
+            outcomes=rerun_outcomes(report.outcomes),
+        )
+        if report is not None
+        else None,
+    )

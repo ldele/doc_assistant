@@ -23,7 +23,8 @@
     runFooter,
     runTitle,
   } from '../lib/core/ingest.svelte'
-  import { FILE_STATE_LABEL, READING_DETAIL } from '../lib/core/ingest'
+  import { FILE_STATE_LABEL, READING_DETAIL, hasReport } from '../lib/core/ingest'
+  import { openRerunReport } from '../lib/library/reingest.svelte'
   import type { IngestFile, IngestGroup } from '../lib/core/types'
   import ConfirmDialog from './ConfirmDialog.svelte'
   import Dialog from './Dialog.svelte'
@@ -55,7 +56,7 @@
   const stopBody = $derived.by(() => {
     const c = status?.counts
     if (!c) return 'Indexing ends after the document in progress. What finished stays in your library.'
-    const kept = c.added + c.unchanged
+    const kept = c.added + c.unchanged + (c.done ?? 0)
     const left = c.waiting + c.reading
     return (
       `Indexing ends after the document in progress. The ${kept.toLocaleString('en-US')} finished ` +
@@ -260,8 +261,15 @@
               <!-- 0.9.0: the record's first warning, after the counts; the tint never stands alone. -->
               <span class="warning"><Icon name="triangle-alert" size={12} /> {f.warning}</span>
             {/if}
+            {#if hasReport(f)}
+              <button
+                class="btn rowact"
+                onclick={() => openRerunReport({ name: f.name, finishedAt: null, outcomes: f.outcomes })}
+                use:tooltip={'Open what each part of this re-run did'}
+              >Report…</button>
+            {/if}
             {#if f.state === 'waiting' && running && f.id}
-              <button class="btn remove" onclick={() => remove(f)} disabled={acting} use:tooltip={'Take this out of the list before it starts'}>Remove</button>
+              <button class="btn rowact" onclick={() => remove(f)} disabled={acting} use:tooltip={'Take this out of the list before it starts'}>Remove</button>
             {/if}
           </span>
         </div>
@@ -470,13 +478,13 @@
     border-color: var(--ok-border);
     color: var(--ok-fg);
   }
-  .detail:has(.remove) {
+  .detail:has(.rowact) {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
   }
-  .remove {
+  .rowact {
     flex: none;
   }
   .pill.failed {

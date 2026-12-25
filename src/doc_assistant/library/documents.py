@@ -66,6 +66,18 @@ def _merged(
     return title, authors, year
 
 
+def edited_fields(meta: DocumentMeta | None) -> list[str]:
+    """The fields whose shown value is the user's own, in the editor's order."""
+    if meta is None:
+        return []
+    values = {
+        "title": meta.title_override,
+        "authors": meta.authors_override,
+        "year": meta.year_override,
+    }
+    return [name for name, value in values.items() if value]
+
+
 def is_customized(meta: DocumentMeta | None) -> bool:
     """Whether the user has overridden any field — what a Reset affordance keys off."""
     return meta is not None and any(
@@ -202,6 +214,7 @@ def list_documents(
                     authors=authors,
                     year=year,
                     customized=is_customized(m),
+                    edited_fields=edited_fields(m),
                     folders=[f[1] for f in filed_in],
                     folder_ids=[f[0] for f in filed_in],
                     tags=[r[0] for r in tags.get(d.id, [])],
@@ -440,6 +453,9 @@ def set_document_meta(
     each field's override is stored only when it is non-blank **and** differs from the
     auto-extracted default (so re-saving an untouched field creates no override). When nothing
     differs from the defaults the sidecar row is dropped (the document is no longer "customized").
+
+    A value the user wrote earlier and sends again stays theirs even when a re-run has since found
+    the same one: dropped, the next re-run could replace it with something else. Blank removes it.
     """
     with session_scope() as session:
         doc = session.get(Document, document_id)
@@ -450,6 +466,13 @@ def set_document_meta(
         y_over = year if (year is not None and year != doc.year) else None
 
         meta = session.get(DocumentMeta, document_id)
+        if meta is not None:
+            if meta.title_override and (title or "").strip() == meta.title_override:
+                t_over = meta.title_override
+            if meta.authors_override and (authors or "").strip() == meta.authors_override:
+                a_over = meta.authors_override
+            if meta.year_override and year == meta.year_override:
+                y_over = meta.year_override
         if t_over is None and a_over is None and y_over is None:
             if meta is not None:
                 session.delete(meta)

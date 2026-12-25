@@ -15,6 +15,8 @@ export interface LibraryDocument {
   authors: string | null // effective
   year: number | null // effective
   customized: boolean // a user metadata override is in force
+  /** Which of the three the user wrote; a re-run never replaces them. */
+  edited_fields: ('title' | 'authors' | 'year')[]
   format: string
   health: string | null
   chunk_count: number | null
@@ -101,29 +103,34 @@ export interface ReingestOptions {
   corpus_wide: string[]
 }
 
-/** What one part did to one document. A `skipped` always carries its reason in `detail`. */
+/** What one part of a re-run did. A `skipped` always carries its reason in `detail`. */
 export interface ReingestOutcome {
-  document_id: string
-  filename: string
   part: string
+  /** The part's name, as the *Re-run…* dialog gives it. */
+  label: string
   status: string
   detail: string
 }
 
-/** Poll shape. `total`/`done`/`current` are position; ok/skipped/errors are the end-of-run
- *  outcome — the same split `IngestStatus` makes, and for the same reason. */
-export interface ReingestStatus {
-  state: 'idle' | 'running' | 'done' | 'error'
-  total: number
-  done: number
-  current: string | null
-  ok: number
-  skipped: number
-  errors: number
-  message: string | null
-  outcomes: ReingestOutcome[]
-  /** Rows waiting or running ahead of this re-run in the one list (A8″); 0 once it runs. */
-  waiting_behind: number
+/** Where one document's re-run stands, and what its last one did.
+ *  Mirrors apps/api/models/library.py::DocumentRerunPayload. */
+export interface DocumentRerun {
+  document_id: string
+  /** Its place in the engine's one list; null when the list has nothing left to say about it. */
+  live: {
+    state: 'waiting' | 'running' | 'not_started' | 'failed'
+    /** How many items run first, while it waits. */
+    ahead: number
+    /** Why the re-run itself stopped, for `failed`. */
+    detail: string | null
+  } | null
+  /** Kept with the document. `finished_at` is null while it works, or when the app closed first. */
+  report: {
+    started_at: string
+    finished_at: string | null
+    parts: string[]
+    outcomes: ReingestOutcome[]
+  } | null
 }
 
 /** Where a cited chunk sits in its source (ROADMAP 19).

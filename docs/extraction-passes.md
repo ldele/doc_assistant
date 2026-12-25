@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -327,6 +327,10 @@ for under 5% of passages (−15).
 - **It judges amount, not quality.** Garbled text of a normal length is *healthy*.
 - **The penalty for a document that is mostly references never applies**: the share it needs is
   always given as 0.
+- **Only the word is stored.** The reasons shown on the document page and in the Library's *Summary*
+  are worked out again from the stored passages, by the same rules
+  (`library/document_health.py`). When the rules have changed since indexing, the page shows the
+  stored word and says what the check gives now.
 
 ## 7. Metadata
 

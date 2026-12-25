@@ -5,13 +5,7 @@
 // are separate at all: they differ by four orders of magnitude, so a summary that quietly averaged
 // them, or dropped the expensive one, would put the control back to four equivalent checkboxes.
 
-import type {
-  LibraryDocument,
-  ReingestOptions,
-  ReingestOutcome,
-  ReingestPart,
-  ReingestStatus,
-} from '../core/types'
+import type { DocumentRerun, LibraryDocument, ReingestOptions, ReingestPart } from '../core/types'
 
 /** What the dialog names when it re-runs one document: its title, else its file name. */
 export function rerunLabel(doc: Pick<LibraryDocument, 'title' | 'filename'> | null): string {
@@ -55,32 +49,49 @@ export function costSummary(parts: ReingestPart[], documentCount: number): strin
   return `${docs} · the slowest part is ${dearest.cost}${many ? ', each' : ''}.`
 }
 
-/** One line per document for the finished-run report, collapsing its parts.
- *  Keeps the order the API returned, which is the order they ran in. */
-export function outcomesByDocument(
-  outcomes: ReingestOutcome[],
-): { documentId: string; filename: string; parts: ReingestOutcome[] }[] {
-  const order: string[] = []
-  const byDoc = new Map<string, ReingestOutcome[]>()
-  for (const o of outcomes) {
-    if (!byDoc.has(o.document_id)) {
-      byDoc.set(o.document_id, [])
-      order.push(o.document_id)
-    }
-    byDoc.get(o.document_id)!.push(o)
+/** Where a re-run stands, for the document page's line; null when there is nothing to say but
+ *  what indexing found. `warn` marks what the reader may want to act on. */
+export function rerunLine(r: DocumentRerun | null): { text: string; warn: boolean; busy: boolean } | null {
+  const live = r?.live ?? null
+  if (live?.state === 'running') {
+    return { text: 'Re-running now. You can leave this page.', warn: false, busy: true }
   }
-  return order.map((id) => ({
-    documentId: id,
-    filename: byDoc.get(id)![0].filename,
-    parts: byDoc.get(id)!,
-  }))
+  if (live?.state === 'waiting') {
+    const first = live.ahead === 1 ? '1 item runs' : `${live.ahead.toLocaleString('en-US')} items run`
+    const text = live.ahead > 0 ? `Re-run waiting in the indexing list: ${first} first.` : 'Re-run starting…'
+    return { text, warn: false, busy: true }
+  }
+  if (live?.state === 'not_started') {
+    return { text: 'The re-run did not start: indexing was stopped first.', warn: true, busy: false }
+  }
+  if (live?.state === 'failed') {
+    return { text: `The re-run failed: ${live.detail ?? 'no reason given'}`, warn: true, busy: false }
+  }
+  const report = r?.report ?? null
+  if (report === null) return null
+  if (report.finished_at === null) {
+    return { text: 'The last re-run did not finish: the app closed during it. Run it again.', warn: true, busy: false }
+  }
+  const failed = report.outcomes.filter((o) => o.status === 'error').map((o) => o.label)
+  if (failed.length > 0) {
+    return { text: `The last re-run failed for ${failed.join(', ')}.`, warn: true, busy: false }
+  }
+  return null
 }
 
-/** Progress as a fraction, or `null` when there is nothing honest to draw.
- *
- * `null` rather than 0 for an uncounted run — the same rule the ingest bar follows. A bar sitting
- * at zero says "no progress"; there is a difference between that and "we do not know yet". */
-export function fraction(status: ReingestStatus | null): number | null {
-  if (!status || status.state !== 'running' || status.total <= 0) return null
-  return Math.min(1, Math.max(0, status.done / status.total))
+/** The word before each line of the report, so the colour never says it alone. */
+export function outcomeWord(status: string): string {
+  if (status === 'ok') return 'Done'
+  return status === 'skipped' ? 'Skipped' : 'Failed'
+}
+
+/** Which blocks of the document page a finished re-run may have changed: they are read again. */
+export function changedBlocks(parts: string[]): { figures: boolean; references: boolean; chunks: boolean } {
+  const text = parts.includes('text')
+  return {
+    figures: text || parts.includes('figures') || parts.includes('crops'),
+    references: text || parts.includes('references'),
+    // A figure's description is a passage, so the figures part can change them too.
+    chunks: text || parts.includes('figures'),
+  }
 }

@@ -26,12 +26,17 @@ from apps.api.models.sources import (
     SourcePatch,
     UndoAddRequest,
 )
-from apps.api.services import _ingest_status_dict, _IngestStatus, ingest_queue
+from apps.api.services import (
+    _ingest_status_dict,
+    _IngestStatus,
+    ingest_queue,
+    rerun_outcomes,
+)
 from doc_assistant import app_settings
 from doc_assistant.db.session import session_scope
 
 if TYPE_CHECKING:  # the ingest package pulls the torch chain; imported where a run starts
-    from doc_assistant.ingest.run import IngestRun
+    from doc_assistant.ingest.run import FileOutcome, IngestRun
 
 #: The indexing screen's filters and the follow-up runs, spelled as `doc_assistant.ingest.run`
 #: spells them, so the route signatures need no import of the ingest package at module load.
@@ -55,10 +60,11 @@ def ingest_start(request: Request, body: IngestRequest | None = None) -> dict[st
     # so a bad path is a 400 *before* anything starts running (nothing partial). No body (or
     # null paths) keeps today's behavior — the whole source dir, now minus standing exclusions.
     selection: list[Path] | None = None
+    reruns: list[FileOutcome] = []
     if body is not None and body.only_new:
         selection = _new_files_selection(source, body)
     elif body is not None and body.rerun is not None:
-        selection = _rerun_selection(app_, body.rerun, body.paths)
+        selection, reruns = _rerun_selection(app_, body.rerun, body.paths)
     elif body is not None and body.paths is not None:
         from doc_assistant.ingest import registry
 
@@ -79,7 +85,10 @@ def ingest_start(request: Request, body: IngestRequest | None = None) -> dict[st
     if selection is not None:
         joining = queue.state == "running"
         detail = f"Added at {datetime.now():%H:%M}" if joining else None
-        queue.add_files(selection, detail)
+        if selection:
+            queue.add_files(selection, detail)
+        for row in reruns:
+            queue.add_rerun([(row.document_id or "", row.document_name)], list(row.parts))
     else:
         queue.add_folder(source, "Library folder · new and changed files")
     return _ingest_status_dict(app_)
@@ -130,17 +139,20 @@ def ingest_plan() -> IngestPlanPayload:
     )
 
 
-def _rerun_selection(app_: Any, rerun: RerunScope, paths: list[str] | None) -> list[Path]:
-    """The files ``rerun`` names from the last run, or a 400 saying why there are none."""
+def _rerun_selection(
+    app_: Any, rerun: RerunScope, paths: list[str] | None
+) -> tuple[list[Path], list[FileOutcome]]:
+    """The files and the documents' re-runs ``rerun`` names from the last run, or a 400 saying why
+    there are none."""
     if paths is not None:
         raise HTTPException(status_code=400, detail="send paths or rerun, not both")
     last = ingest_queue(app_).run
     if last is None:
         raise HTTPException(status_code=400, detail="there is no earlier run to take files from")
-    selection = last.paths(rerun)
-    if not selection:
+    selection, reruns = last.paths(rerun), last.reruns(rerun)
+    if not selection and not reruns:
         raise HTTPException(status_code=400, detail=f"the last run has no {rerun} files")
-    return selection
+    return selection, reruns
 
 
 def _live_run(request: Request) -> IngestRun:
@@ -183,7 +195,8 @@ def ingest_files(
 
     Empty, not 404, before any run: a screen opened on a fresh app has nothing to list.
     """
-    run = ingest_queue(request.app).run
+    queue = ingest_queue(request.app)
+    run = queue.run
     if run is None:
         return IngestFilesPayload(total=0, offset=offset, files=[])
     rows, total = run.page(offset, limit, group)
@@ -199,6 +212,10 @@ def ingest_files(
                 id=f.id,
                 kind=f.kind,
                 warning=f.warning,
+                document_id=f.document_id if f.kind == "rerun" else None,
+                outcomes=rerun_outcomes(
+                    (o.part, o.status, o.detail) for o in queue.outcomes.get(f.id, [])
+                ),
             )
             for f in rows
             # `page` never lists a removed item; the check says so to the type checker.

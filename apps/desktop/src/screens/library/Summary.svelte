@@ -8,6 +8,7 @@
   // lists its documents. The only buttons are *Count again* (quiet) and, in the pane's bar, *Add
   // documents*. Nothing here changes the library: a row opens the fix, it never runs it.
   import Icon from '../../shell/Icon.svelte'
+  import HealthWords from './HealthWords.svelte'
   import { openIndexing } from '../../lib/core/ingest.svelte'
   import { getCollectionSummary, listIssueDocuments } from '../../lib/core/api/summary'
   import type { CollectionSummary, SummaryIssue } from '../../lib/core/types/summary'
@@ -37,12 +38,14 @@
     folderId: string | null
     /** Open the documents one count names, as a collection of the grid. */
     onOpenCollection: (c: LibraryCollection) => void
+    /** Open one document's page, from the flagged documents and their reasons. */
+    onOpenDocument: (id: string) => void
     /** The folder's note about files: open the library's own summary. */
     onOpenLibrary: () => void
     /** The files in the documents folder live in Settings > Documents. */
     onShowFiles: () => void
   }
-  const { folderId, onOpenCollection, onOpenLibrary, onShowFiles }: Props = $props()
+  const { folderId, onOpenCollection, onOpenDocument, onOpenLibrary, onShowFiles }: Props = $props()
 
   let summary = $state<CollectionSummary | null>(null)
   let loading = $state(true)
@@ -269,6 +272,7 @@
         Metadata, what was found and the types appear once it does.
       </p>
     {:else}
+      <HealthWords {folderId} counted={s.counted_at} {onOpenDocument} />
       <div class="cards">
         <div class="card">
           <h3>Metadata</h3>

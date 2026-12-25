@@ -18,6 +18,7 @@ from fastapi import APIRouter
 
 from apps.api.routers.library import (
     abstract,
+    document_health,
     documents,
     extraction_record,
     folders,
@@ -42,9 +43,12 @@ router.include_router(text_checks.router)
 router.include_router(extraction_record.router)
 # Interface review item 13: what a document says it is about, under /documents/{id}/abstract.
 router.include_router(abstract.router)
+# What *healthy* means and why, under /documents/{id}/health and /flagged.
+router.include_router(document_health.router)
 
 __all__ = [
     "abstract",
+    "document_health",
     "documents",
     "extraction_record",
     "folders",

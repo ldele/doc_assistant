@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-23 (A8″a built: As built added; the spec's two builds done); 2026-11-23 (one list of items, not jobs: decisions 2, 4, 7 revised by the owner); 2026-11-23 (A8″b built: As built added; A8″a waits on its wireframe); 2026-11-23 (accepted by the owner as written: all ten recommendations) · class: living -->
+<!-- status: active · updated: 2026-12-24 (a re-run's report, and the route that replaced its status); 2026-11-23 (A8″a built: As built added; the spec's two builds done); 2026-11-23 (one list of items, not jobs: decisions 2, 4, 7 revised by the owner); 2026-11-23 (A8″b built: As built added; A8″a waits on its wireframe); 2026-11-23 (accepted by the owner as written: all ten recommendations) · class: living -->
 
 # Spec — One queue for every ingestion, adds while the engine starts, and the letter-spacing block (session A8″)
 
@@ -185,15 +185,18 @@ None beyond *To decide*.
 - **Routes.** `POST /api/ingest`, the folder index and `POST /api/library/documents/reingest` add
   rows and answer 202; none answers 409 because something else runs. `DELETE
   /api/ingest/items/{id}` (409 once started). `/api/documents/add` is allowed during a run; *Undo
-  all* takes back files still waiting and answers 409 once one is being read. The re-run status
-  follows the latest request's rows and adds `waiting_behind`; one row per document (`total`
-  counts documents, no longer document × part).
+  all* takes back files still waiting and answers 409 once one is being read. One row per document
+  re-run. *Since 2026-12-24 (ROADMAP 121)* there is no re-run status route: a finished re-run's row
+  carries its report (`outcomes`), `GET /api/library/documents/{id}/rerun` says where one document's
+  re-run stands and what its last one did (kept in `rerun_reports`), and `{"rerun": "failed"}` or
+  `"remaining"` takes the re-runs as well as the files.
 - **Window.** The indexing screen: *Add to queue* in the header while the list runs (the usual add
   flow), *Remove* on every waiting row (decision 4 says any waiting item; the drawing showed it on
   the added rows only), a `Done` pill. The status bar's *Waiting for the engine · N papers to add*
   and *… not added: the engine did not start* with *Try again* and *Dismiss*
   (`PendingAddChip.svelte`, `accept.pendingAddText`); the review sheet opens once the engine is
-  ready. The re-run dialog says how many items run first and is not locked while it waits. The chat
+  ready. The re-run dialog said how many items run first; since 2026-12-24 it closes when the re-run
+  is asked for, and the document page says it. The chat
   line says *Indexing: answers take longer* while the list runs.
 - **Found by driving it.** Removing a waiting file that was already in the running batch did not
   stop it being read; fixed in `BatchView.checkpoint`, with a test.

@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
+from apps.api.models.library import ReingestOutcomePayload
+
 if TYPE_CHECKING:
     from doc_assistant.ingest.registry import SourceView as RegistrySourceView
     from doc_assistant.library.add import FileVerdict
@@ -64,6 +66,11 @@ class IngestFilePayload(BaseModel):
     kind: Literal["file", "folder", "rerun"] = "file"
     #: The first warning of the document's extraction record (0.9.0); tints the row.
     warning: str | None = None
+    #: The document a re-run row is about; null for a file.
+    document_id: str | None = None
+    #: A finished re-run's report, one entry per part; empty for anything else. Six parts at most,
+    #: and a page of rows at most, so the list carries it.
+    outcomes: list[ReingestOutcomePayload] = []
 
 
 class IngestFilesPayload(BaseModel):

@@ -142,3 +142,26 @@ def test_unknown_issue_is_a_400(client: TestClient) -> None:
     r = client.get("/api/library/documents", params={"issue": "nope"})
     assert r.status_code == 400
     assert "missing_year" in r.json()["detail"]
+
+
+def test_the_health_routes_say_what_the_word_means_and_why(client: TestClient) -> None:
+    empty = client.get("/api/library/flagged").json()
+    assert empty["total"] == 0 and empty["shown"] == []
+    assert "does not read whether the text is right" in empty["words"]["about"]
+    assert set(empty["words"]["meanings"]) == {"healthy", "marginal", "broken"}
+
+    doc_id = _doc("scan.pdf", extraction_health="broken", chunk_count=0, page_count=9)
+    one = client.get(f"/api/library/documents/{doc_id}/health").json()
+    assert one["health"]["status"] == "broken"
+    assert one["health"]["reasons"] == ["No text came out of the file."]
+    assert client.get("/api/library/documents/nope/health").status_code == 404
+    # A scan is the summary's own *no text* row, so it is not flagged a second time.
+    assert client.get("/api/library/flagged").json()["total"] == 0
+
+
+def test_a_flagged_document_is_named_by_its_title(client: TestClient) -> None:
+    _doc("a.pdf", title="A thin paper", extraction_health="marginal")
+    body = client.get("/api/library/flagged").json()
+    assert body["total"] == 1
+    [doc] = body["shown"]
+    assert doc["name"] == "A thin paper" and doc["status"] == "marginal"

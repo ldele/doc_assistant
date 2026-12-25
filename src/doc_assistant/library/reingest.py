@@ -42,6 +42,8 @@ from typing import Any
 
 import structlog
 
+from doc_assistant.library import rerun_reports
+
 log = structlog.get_logger(__name__)
 
 #: Reported as `(done, total, current)` — the same shape `ingest.main` uses, so the API's status
@@ -767,6 +769,8 @@ def rerun(
     done = 0
 
     for doc in docs:
+        rerun_reports.begin(doc.id, ordered)
+        first = len(outcomes)
         recorded: dict[str, tuple[str, dict[str, Any]]] = {}
         for part in ordered:
             if on_progress is not None:
@@ -799,5 +803,6 @@ def rerun(
             if on_progress is not None:
                 on_progress(done, total, f"{doc.filename} · {part}")
         _record(doc.id, recorded)
+        rerun_reports.finish(doc.id, [(o.part, o.status, o.detail) for o in outcomes[first:]])
 
     return ReingestResult(outcomes=tuple(outcomes), superseded=tuple(superseded))

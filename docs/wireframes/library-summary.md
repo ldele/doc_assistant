@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-05 (revision 2: the user's seven recommendations, drawn at rev 1001; revision 1 was approved with no markup at rev 1060) · class: living -->
+<!-- status: active · updated: 2026-12-24 (what the health words mean, and why; not drawn); 2026-11-05 (revision 2: the user's seven recommendations, drawn at rev 1001; revision 1 was approved with no markup at rev 1060) · class: living -->
 
 # Wireframe: the library summary
 
@@ -53,6 +53,26 @@ show a trend) is later work. It was drawn on a fresh canvas and not marked up ag
   sentence replaces the chart.
 - **A folder** cannot count files that are not documents, because they belong to no folder: its row
   says so and opens the library's summary (`[s2-to-library]` → `[s1]`).
+
+**Amended 2026-12-24 (ROADMAP 121), a text sketch, not drawn.** The flagged row used to say that the
+reason was not kept. Under *From indexing* there is now a part that says what the words mean, and
+why each flagged document is flagged:
+
+```text
+Healthy, marginal, broken
+An automatic check of amounts: how much text each page gave, ... It does not read whether the
+text is right: garbled text of a normal length passes.
+healthy   The amounts look normal.
+marginal  Something is low or missing. The document can probably still be used.
+broken    Most of the text is probably missing. Compare it with the original.
++--------------------------------------------------------------------------+
+| A scanned report                                                         |
+| Broken. Only about 56 characters of text per page: most of the pages'    |
+| text was not read.                                                       |
++--------------------------------------------------------------------------+
+```
+
+Each document opens its page. The broken come first, 20 at most; the row above lists them all.
 
 **Reading order.** The reading below numbers the pane content of `[s1]`, `[s2]` and `[s4]` column
 by column, so the two tiles and *Count again* come out of order. That is a defect in the canvas

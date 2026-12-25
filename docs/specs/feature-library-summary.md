@@ -1,4 +1,4 @@
-<!-- status: built · updated: 2026-11-16 (A2b: the text check's two issues); 2026-11-05 (built the same day, then revised to the user's seven recommendations; § As built lists where it departs from the text below) · class: living -->
+<!-- status: built · updated: 2026-12-24 (what the health words mean, and why); 2026-11-16 (A2b: the text check's two issues); 2026-11-05 (built the same day, then revised to the user's seven recommendations; § As built lists where it departs from the text below) · class: living -->
 
 # Spec — Library summary: what went wrong at indexing, and what is in the documents (ROADMAP 112)
 
@@ -55,6 +55,11 @@ departs from the text below, this list wins:
   *Need attention* does not count them. A check is current while the document's `doc_hash` and
   `source_checks.CHECKS_VERSION` match its row; a stale one is never shown as a finding. The fix
   row names *Re-run… › Text checks*. One grouped read of `document_text_checks` per summary.
+- **What the health words mean (2026-12-24, ROADMAP 121).** The reasons are still not stored: they
+  are worked out again from the stored passages (`library/document_health.py`). `GET
+  /api/library/flagged` (`folder_id` optional) gives the words, how many documents are flagged and
+  the first 20 with their reasons, the broken first; `HealthWords.svelte` shows them under *From
+  indexing*. It is a route of its own so that counting never waits for the index to be read.
 - **A known limit:** "present at the folder's last look" is a registry row whose `last_seen` equals
   its root's newest. A scan that finds the folder empty stamps nothing, so after every file has
   left, the previous look's rows still count until a file returns. A per-root scan time would fix it;

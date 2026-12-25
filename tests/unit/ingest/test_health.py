@@ -1,6 +1,8 @@
 """Tests for the document health classifier."""
 
-from doc_assistant.ingest.health import classify_document_health
+import re
+
+from doc_assistant.ingest.health import ABOUT, MEANINGS, classify_document_health, measured_lines
 
 
 def test_clearly_healthy_document():
@@ -167,7 +169,7 @@ def test_pages_yielding_almost_no_text_are_broken():
         format="pdf",
     )
     assert report.status == "broken"
-    assert "the text layer failed" in " ".join(report.reasons)
+    assert "most of the pages' text was not read" in " ".join(report.reasons)
 
 
 def test_a_short_paged_document_with_full_chunks_is_not_broken():
@@ -197,3 +199,44 @@ def test_ordinary_sparse_paper_is_not_penalized():
     )
     assert report.status == "healthy"
     assert report.reasons == []
+
+
+# --- What the screens say (ROADMAP 121): the reasons are read by a person, not by a log ---------
+
+
+def test_every_reason_is_a_plain_sentence():
+    """Every penalty's reason, as the document page prints it: a sentence, none of our words."""
+    cases = [
+        dict(chunk_count=0, avg_chunk_length=0, page_count=3, section_detection_rate=0),
+        dict(chunk_count=1, avg_chunk_length=900, page_count=12, section_detection_rate=0),
+        dict(chunk_count=1, avg_chunk_length=80, page_count=None, section_detection_rate=0),
+        dict(chunk_count=5, avg_chunk_length=200, page_count=20, section_detection_rate=0),
+        dict(chunk_count=20, avg_chunk_length=300, page_count=15, section_detection_rate=0),
+        dict(chunk_count=900, avg_chunk_length=90, page_count=10, section_detection_rate=0.5),
+        dict(chunk_count=50, avg_chunk_length=800, page_count=None, section_detection_rate=0.5),
+    ]
+    reasons = [r for c in cases for r in classify_document_health(format="pdf", **c).reasons]
+    assert len(reasons) >= len(cases)
+    for r in reasons:
+        assert not r[0].islower() and r.endswith("."), r
+        assert not re.search(r"chunk|ratio|avg|detected|text layer|extract", r), r
+
+
+def test_the_check_says_what_it_is_and_what_each_verdict_means():
+    assert "does not read whether the text is right" in ABOUT
+    assert set(MEANINGS) == {"healthy", "marginal", "broken"}
+
+
+def test_what_was_measured_is_said_in_plain_words():
+    report = classify_document_health(
+        chunk_count=2000,
+        avg_chunk_length=700,
+        page_count=350,
+        section_detection_rate=0.98,
+        format="pdf",
+    )
+    assert measured_lines(report.signals) == [
+        "about 4,000 characters of text per page",
+        "2,000 passages of about 700 characters",
+        "98% of the passages under a heading",
+    ]

@@ -7,8 +7,9 @@
   // liked; what was missing was that it read as one undifferentiated scroll.
   //
   // This file keeps the block order and its anchors, and the split that puts the source pane
-  // beside the page. Its parts, each in its own file: `PageIndex` (the index, *Source*,
-  // *Re-run…*), `FirstPage` and `DocumentHeader` (what the document is: the About block), the
+  // beside the page. Its parts, each in its own file: `PageIndex` (the index and
+  // *Source*), `FirstPage` and `DocumentHeader` (what the document is: the About block, with
+  // `IndexingLine`: what indexing found in one line, and *Re-run…*), the
   // letter-spacing block, `NotDoneYet` (work waiting, in one line), `TextCheck` (A2b), `WhatIndexingFound`, `Connections`, `Chunks` (which owns its
   // fetch: collapsed means not fetched),
   // `Figures`, `References`, and `SourceViewer`.
@@ -24,6 +25,8 @@
   import LetterSpacing from './LetterSpacing.svelte'
   import TextCheck from './TextCheck.svelte'
   import WhatIndexingFound from './WhatIndexingFound.svelte'
+  import { refreshDocuments } from '../../lib/library/documents.svelte'
+  import { changedBlocks } from '../../lib/library/reingest'
   import { shell } from '../../lib/shell/shell.svelte'
   import SourceViewer from './SourceViewer.svelte'
   import { clampSplit, type SourceMode } from '../../lib/library/sourceviewer'
@@ -62,6 +65,16 @@
   let check = $state<TextCheckState | null>(null)
   let record = $state<RecordView | null>(null)
   let scrollerWidth = $state(0)
+  // A re-run of this document ended while it was open: the list row is read again (which the
+  // header, the check and the record follow), and the blocks it changed are mounted again.
+  let reread = $state({ figures: 0, references: 0, chunks: 0 })
+  function onRerunDone(parts: string[]): void {
+    void refreshDocuments()
+    const changed = changedBlocks(parts)
+    if (changed.figures) reread.figures++
+    if (changed.references) reread.references++
+    if (changed.chunks) reread.chunks++
+  }
   // Room for a page beside a readable column of text; under it, *Source* opens the page. With the
   // source pane open the page is already on screen.
   // The scroller's own width: 900 for the two columns, and the page's 1rem on each side.
@@ -151,7 +164,7 @@
   {#if !docId}
     <p class="hint">Select a document from the sidebar to read it.</p>
   {:else}
-    <PageIndex blocks={BLOCKS} {docId} {doc} bind:viewerOpen bind:viewerPage />
+    <PageIndex blocks={BLOCKS} bind:viewerOpen bind:viewerPage />
 
     <div class="split" bind:this={splitEl}>
     <div class="scroller edge-scroll" class:split-open={viewerOpen} bind:clientWidth={scrollerWidth}>
@@ -166,7 +179,7 @@
       bind:mode={source}
       bind:shown={pageBeside}
     />
-    <DocumentHeader {docId} {doc} {source} {pageBeside} bind:abstractState />
+    <DocumentHeader {docId} {doc} {source} {pageBeside} {record} {onRerunDone} bind:abstractState />
     <!-- A2b: paragraphs of this document written to an AI rather than a reader. Renders nothing
          for a document with nothing found, which is nearly every document. -->
     <div class="beside" class:under={!large}>
@@ -194,17 +207,17 @@
     </div>
 
     <div class="block under" id="doc-chunks">
-      <Chunks {docId} {doc} bind:viewerOpen bind:viewerPage />
+      {#key reread.chunks}<Chunks {docId} {doc} bind:viewerOpen bind:viewerPage />{/key}
     </div>
 
     <!-- L1b: figures, addressed separately from the text chunks — a figure is a different
          kind of object, and the panel states which of them are searchable. -->
     <div class="block" id="doc-figures">
-      <Figures {docId} />
+      {#key reread.figures}<Figures {docId} />{/key}
     </div>
 
     <div class="block" id="doc-references">
-      <References {docId} {onOpenDocument} />
+      {#key reread.references}<References {docId} {onOpenDocument} />{/key}
     </div>
 
     <!-- ADR-056, T-009: what extraction did to this document's letter-spaced runs, at the foot of

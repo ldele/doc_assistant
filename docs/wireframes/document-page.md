@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-22 (revision 1, accepted by the user in chat, no markup; built) · class: living -->
+<!-- status: active · updated: 2026-12-24 (one line above the abstract, *Edit metadata…* always, the health check explained; not drawn); 2026-12-22 (revision 1, accepted by the user in chat, no markup; built) · class: living -->
 
 # Wireframe: the top of the document page (interface review item 13)
 
@@ -30,6 +30,44 @@ ticks, so the reading below says `not approved yet`.
 - *Run them…* ticks the text checks, figures and references. Tables are read with *Text & chunks*,
   which takes minutes and replaces the indexed text: the button's hover text says so.
 - Authors are cut at 160 characters, never the year; the hover text has them whole.
+
+## Amended 2026-12-24 (ROADMAP 120, 121): a text sketch, not drawn
+
+The canvas and the reading below are revision 1. Three things changed since; this sketch is what is
+built, and it was not drawn or marked up.
+
+```text
+[About][What indexing found][Connections][Chunks][Figures][References]                  [Source]
+
+AI Usage Cards: Responsibly Reporting AI-generated Content
+Jan Philip Wahle, Saif M. Mohammad, ... · 2023  [Edit metadata…]
+You wrote the title and the year. A re-run keeps them.          (only when the user wrote some)
+Healthy · 23 references · 9 figures · no tables  (!) 1 thing to look at
+                                                          [Details] [Report…] [Re-run…]
+Abstract
+Given AI systems like ChatGPT can generate content ...
+keywords · on · one · line  [7 more]
+ai_usage_cards_2023.pdf · pdf · 11 pages
+
++- What indexing found -------------------------------------------------------+
+| This document is healthy. The amounts look normal.                          |
+| Measured: about 4,248 characters of text per page; 72 passages of about ... |
+| An automatic check of amounts: ... It does not read whether the text is     |
+| right: garbled text of a normal length passes.                              |
+| (then the record, as before: when, the warnings, one line per part)         |
++-----------------------------------------------------------------------------+
+```
+
+- ***Edit metadata…* is always there**, not only when a detail is missing.
+- **What indexing found is one line above the abstract**; its block stays below, and *Details* goes
+  to it. *Re-run…* moved here from the index strip, which keeps *Source*. The health word left the
+  file line: this line starts with it, in the warning colour when it is *marginal* or *broken*.
+- **The line follows this document's re-run.** Waiting: *Re-run waiting in the indexing list: 2
+  items run first.* Running: *Re-running now. You can leave this page.* Both offer *Show the list*
+  in place of *Details*. A part that failed, a re-run the list never reached and one the app was
+  closed during are each said in the warning colour. *Report…* opens the last one's report.
+- **The health check is explained for every document**, before the record: what the word means, the
+  reasons for this document, what was measured, and what the check does not read.
 
 ## Wireframe
 

@@ -32,6 +32,9 @@ class DocumentSummary:
     authors: str | None = None
     year: int | None = None
     customized: bool = False
+    #: Which of ``title``, ``authors`` and ``year`` the user wrote; the rest came from the document
+    #: or a catalogue.
+    edited_fields: list[str] = field(default_factory=list)
     folders: list[str] = field(default_factory=list)
     folder_ids: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)

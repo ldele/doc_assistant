@@ -197,6 +197,7 @@
               libPrefs.summaryOpen = false
               onSelectCollection(c)
             }}
+            {onOpenDocument}
             onOpenLibrary={() => onSelectCollection({ kind: 'all' })}
             onShowFiles={openFilesInSettings}
           />

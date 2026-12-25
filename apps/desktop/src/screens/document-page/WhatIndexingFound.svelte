@@ -3,8 +3,10 @@
   // S2 and S3, approved as drawn): the document's extraction record, under the header. Warnings
   // first, each with the fix beside it, then one line per pass. It informs: every sentence is the
   // record's, and a button opens a fix (Re-run… with that part ticked, or Edit metadata), never
-  // runs one. Never recorded, or recorded for an earlier reading of the file: this renders nothing
-  // and hands the state to the page's one line for work not done (`NotDoneYet`). Shape and wording live in `lib/library/extractionRecord.ts`, which is tested.
+  // runs one. The text check comes first (`HealthCheck`), for every document. Never recorded, or
+  // recorded for an earlier reading of the file: the record's part renders nothing and hands the
+  // state to the page's one line for work not done (`NotDoneYet`). Shape and wording live in
+  // `lib/library/extractionRecord.ts`, which is tested.
   import { untrack } from 'svelte'
   import type { DocumentExtractionRecord, LibraryDocument, RecordWarning } from '../../lib/core/types'
   import { getExtractionRecord } from '../../lib/core/api'
@@ -14,6 +16,7 @@
   import { openRerun } from '../../lib/library/reingest.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
   import Icon from '../../shell/Icon.svelte'
+  import HealthCheck from './HealthCheck.svelte'
 
   let {
     docId,
@@ -66,9 +69,9 @@
   }
 </script>
 
-{#if failed || view.kind === 'current'}
-  <section class="found" aria-labelledby="found-h">
+<section class="found" aria-labelledby="found-h">
     <h3 id="found-h">What indexing found</h3>
+    <HealthCheck {docId} {listed} />
     {#if failed}
       <p class="muted lead">What indexing found is unavailable right now.</p>
     {:else if view.kind === 'current'}
@@ -96,8 +99,7 @@
         {/each}
       </dl>
     {/if}
-  </section>
-{/if}
+</section>
 
 <style>
   .found {

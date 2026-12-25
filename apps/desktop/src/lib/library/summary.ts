@@ -179,7 +179,7 @@ export function indexingRows(s: CollectionSummary): IndexingRow[] {
       title: `${plural(fl, 'extraction was', 'extractions were')} flagged`,
       detail:
         (fl > 0
-          ? 'Marked marginal or broken when indexed: little text per page, or very short passages. The reason is not kept.'
+          ? 'Marked marginal or broken when indexed: little text per page, or very short passages. The reasons are below.'
           : 'None was marked marginal or broken when indexed.') + older,
       fix: fl > 0 ? FIX_TEXT : null,
       tone: fl > 0 ? 'warn' : 'none',

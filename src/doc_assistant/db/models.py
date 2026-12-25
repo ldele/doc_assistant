@@ -264,6 +264,12 @@ class Citation(Base):
     target_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     extraction_method: Mapped[str | None] = mapped_column(String, nullable=True)
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Where the entry stands in the paper's list, from 0, and the number or key the paper prints
+    # before it (`12`, `AS17`). NULL position: written before it was recorded; rowid gives the
+    # same order. `reader_version` is the `ingest.reference_entry` that read the text.
+    position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    entry_number: Mapped[str | None] = mapped_column(String, nullable=True)
+    reader_version: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
 
     source_document: Mapped[Document] = relationship(
         "Document", foreign_keys=[source_document_id], back_populates="citations_out"

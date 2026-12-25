@@ -1,10 +1,11 @@
-<!-- status: active · updated: 2026-12-24 (one line above the abstract, *Edit metadata…* always, the health check explained; not drawn); 2026-12-22 (revision 1, accepted by the user in chat, no markup; built) · class: living -->
+<!-- status: active · updated: 2026-12-24 (*References*: one layout, a text sketch); 2026-12-24 (one line above the abstract, *Edit metadata…* always, the health check explained; not drawn); 2026-12-22 (revision 1, accepted by the user in chat, no markup; built) · class: living -->
 
 # Wireframe: the top of the document page (interface review item 13)
 
 The scene is `document-page.excalidraw` beside this file. Open it on the canvas with
 `excalidraw-canvas import docs/wireframes/document-page.excalidraw`, edit it, and export it back
-over the same file. It covers the page down to *Connections*; the blocks below are unchanged.
+over the same file. It covers the page down to *Connections*. *References* has a text sketch below,
+not drawn; the other blocks are unchanged.
 
 **Revision 1, 2026-12-22.** Three screens. The user chose to build them as drawn, without markup or
 ticks, so the reading below says `not approved yet`.
@@ -68,6 +69,37 @@ ai_usage_cards_2023.pdf · pdf · 11 pages
   closed during are each said in the warning colour. *Report…* opens the last one's report.
 - **The health check is explained for every document**, before the record: what the word means, the
   reasons for this document, what was measured, and what the check does not read.
+## References (2026-12-24, a text sketch, not drawn)
+
+Every entry has the same places, whatever the paper's own style: number, authors and year, title,
+where it was published, and the button that looks for it on the web.
+
+```text
+References 47 · 5 in your library                                       [As printed]
+------------------------------------------------------------------------------------
+ 4   Alex Graves, Greg Wayne, and Ivo Danihelka · 2014                       arXiv ↗
+     Neural Turing Machines · arXiv  [In your library]
+------------------------------------------------------------------------------------
+ 5   Franco Scarselli, Marco Gori, and others · 2009                        Search ↗
+     The graph neural network model · IEEE Transactions on Neural Networks
+------------------------------------------------------------------------------------
+ 6   of The 32nd International Conference on Machine Learning, pp. 1530
+     Not split into its parts
+------------------------------------------------------------------------------------
+Read from the document's own list, in its order. 1 entry could not be split …
+```
+
+- **The paper's order, and its own number.** A list that prints no numbers shows none, and the
+  column goes.
+- **A missing part is left out**, with its separator. An entry that could not be split shows its own
+  text, and says so.
+- **A title in your library is the link** that opens the document, as before.
+- **The button says where it goes:** *DOI*, *arXiv*, or *Search* for the title. Nothing leaves the
+  computer until it is pressed, and then the browser opens. An entry with nothing to look for has
+  no button.
+- ***As printed*** shows every entry in the paper's own words, to check the split.
+- Authors are cut at 160 characters, never the year; the hover text has them whole. Up to 1,000
+  entries are listed, those in the library always among them; only the rows in view are drawn.
 
 ## Wireframe
 

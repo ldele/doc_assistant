@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -617,14 +617,16 @@ def run_index_passes(
     """Run the figure and reference passes on documents this index run produced, and record them.
 
     The passes are *Re-run…*'s own functions (`reingest`). Each is caught on its own, so one
-    unreadable figure page still leaves the references and the record. ``on_found`` is told each
+    unreadable figure page still leaves the references and the record. Last, the references of the
+    other documents that name these ones are linked to them (KI-45). ``on_found`` is told each
     document's source path, its one-line summary and its first warning, for the indexing screen's
     row. Returns the records written.
     """
     from doc_assistant.library import reingest
 
     written = 0
-    for doc in reingest._load_docs(list(document_ids)):
+    indexed = list(document_ids)
+    for doc in reingest._load_docs(indexed):
         passes: dict[str, tuple[str, dict[str, Any]]] = {}
         for name, fn in (
             ("figures", reingest._rerun_figures),
@@ -649,7 +651,19 @@ def run_index_passes(
                     on_found(doc.source_original, rec["summary"], first)
         except Exception as e:
             log.warning("extraction_record_failed", document_id=doc.id, error=str(e))
+    link_references_to(indexed)
     return written
+
+
+def link_references_to(document_ids: Collection[str]) -> None:
+    """Link the stored references that name these documents, and read again the ones an older
+    reader stored (`library.reference_links`). Never fails the run that called it."""
+    from doc_assistant.library.reference_links import refresh_references
+
+    try:
+        refresh_references(document_ids)
+    except Exception as e:
+        log.warning("references_refresh_failed", error=str(e))
 
 
 # --- reading ---------------------------------------------------------------------------------- #

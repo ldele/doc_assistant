@@ -11,6 +11,7 @@ import {
   minimizeWindow,
   onWindowFocusChanged,
   onWindowResized,
+  openReferencePage,
   toggleMaximizeWindow,
 } from './tauri.ts'
 
@@ -170,4 +171,18 @@ test('unsubscribing before the listener is ready still removes it once it is', a
   win.releaseListens()
   await tick()
   assert.deepEqual(win.unlistened, ['resized'])
+})
+
+test('a reference page is opened by the shell, by its own command', async () => {
+  const asked: unknown[] = []
+  g.__TAURI__ = {
+    core: {
+      invoke: (name: string, args: unknown) => {
+        asked.push([name, args])
+        return Promise.resolve()
+      },
+    },
+  }
+  await openReferencePage('https://doi.org/10.1/x')
+  assert.deepEqual(asked, [['open_reference_page', { url: 'https://doi.org/10.1/x' }]])
 })

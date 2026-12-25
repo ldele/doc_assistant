@@ -4,9 +4,6 @@ Pure-logic tests — no DB. Matching is tested separately as an integration test
 """
 
 from doc_assistant.ingest.citations import (
-    _extract_authors_and_title,
-    _extract_doi,
-    _extract_year,
     _first_author_surname,
     _split_refs,
     _title_similarity,
@@ -305,49 +302,6 @@ def test_a_bare_numbered_list_without_years_is_not_a_reference_list():
     result = extract_from_markdown("d", md)
     assert not result.references_section_found
     assert result.count == 0
-
-
-# ============================================================
-# Field extraction
-# ============================================================
-
-
-def test_extract_doi_basic():
-    assert _extract_doi("see DOI: 10.1038/nrn3901 here") == "10.1038/nrn3901"
-
-
-def test_extract_doi_trims_trailing_punct():
-    assert _extract_doi("(10.1038/nrn3901).") == "10.1038/nrn3901"
-
-
-def test_extract_doi_none_when_missing():
-    assert _extract_doi("no doi here") is None
-
-
-def test_extract_year_parens():
-    assert _extract_year("Author (1999) Title.") == 1999
-
-
-def test_extract_year_loose():
-    assert _extract_year("Author. Title. Journal 1999.") == 1999
-
-
-def test_extract_year_none():
-    assert _extract_year("no year at all") is None
-
-
-def test_authors_title_format_a_parens_year():
-    text = "Hodgkin AL (1952) On the giant axon. J Physiol."
-    a, t = _extract_authors_and_title(text, 1952)
-    assert a is not None and "Hodgkin" in a
-    assert t is not None and "giant axon" in t
-
-
-def test_authors_title_format_b_year_at_end():
-    text = "Hodgkin AL. On the giant axon. _J Physiol_, 117, 1952."
-    a, t = _extract_authors_and_title(text, 1952)
-    assert a is not None and "Hodgkin" in a
-    assert t is not None and "giant axon" in t
 
 
 # ============================================================

@@ -91,6 +91,50 @@ def test_capabilities_are_exactly_the_documented_set() -> None:
     assert sidecars == [], sidecars
 
 
+def test_the_window_has_only_the_documented_commands_of_our_own() -> None:
+    """Our own commands need no capability, so the list above does not see them. Add one here only
+    together with its words in docs/security.md."""
+    shell = (TAURI_CONF.parent / "src" / "lib.rs").read_text(encoding="utf-8")
+    handlers = re.search(r"generate_handler!\[([^\]]*)\]", shell)
+    assert handlers is not None
+    # `engine::restart_engine` is `restart_engine` to the window: the module is not in the name.
+    commands = {c.strip().split("::")[-1] for c in handlers.group(1).split(",") if c.strip()}
+    assert commands == {
+        "api_token",
+        "check_updates",
+        "end_port_holder",
+        "engine_state",
+        "library_opened",
+        "library_state",
+        "open_library",
+        "open_log_folder",
+        "open_reference_page",
+        "open_release_page",
+        "restart_engine",
+    }
+    security = (ROOT / "docs" / "security.md").read_text(encoding="utf-8")
+    assert [c for c in sorted(commands) if f"`{c}`" not in security] == []
+
+
+def test_every_reference_page_the_engine_offers_is_one_the_window_opens() -> None:
+    """The shell refuses any other address, so a page added on one side alone is a dead button."""
+    from doc_assistant.library.citations import web_link
+
+    shell = (TAURI_CONF.parent / "src" / "lib.rs").read_text(encoding="utf-8")
+    pages = re.search(r"REFERENCE_PAGES: \[&str; \d+\] = \[([^\]]*)\]", shell)
+    assert pages is not None
+    opens = re.findall(r'"([^"]+)"', pages.group(1))
+    offered = [
+        web_link(doi="10.1234/a<b>(c)", arxiv_id=None, title=None)[1],
+        web_link(doi=None, arxiv_id="1706.03762", title=None)[1],
+        web_link(doi=None, arxiv_id=None, title="Is \u201cthis\u201d a caf\u00e9? #1 & 'more'")[1],
+    ]
+    assert len(opens) == len(offered)
+    for page, url in zip(opens, offered, strict=True):
+        assert url is not None and url.startswith(page)
+        assert re.fullmatch(r"[A-Za-z0-9\-._~:/?=&%+;()]+", url), url
+
+
 def test_the_backend_ships_as_a_folder_not_a_one_file_sidecar() -> None:
     """KI-73: a one-file backend unpacked 1.6 GB on every launch. The folder is a bundle
     resource, unpacked once by the installer, and the shell starts it by path (`lib.rs`)."""

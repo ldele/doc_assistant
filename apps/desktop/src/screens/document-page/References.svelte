@@ -3,18 +3,19 @@
   // (user request 2026-08-09). Distinct from Connections above it: Connections is what this
   // document is *near* (semantic neighbours) and who cites it; this is what it *cites*.
   //
-  // Two rules the panel exists to honour:
-  //  1. Every extracted reference is listed, including the ones that parsed no title and the
-  //     ones that matched nothing — a bibliography with its failures removed would misstate
-  //     what the paper cites.
-  //  2. A reference that resolved to a document in the library is a link that opens it. On
-  //     this corpus that fires rarely (16 of 4,374 rows), so the header states the count
-  //     instead of leaving the reader to guess whether linking works at all.
+  // Three rules the panel exists to honour:
+  //  1. Every extracted reference is listed, in the paper's order, including the ones the reader
+  //     could not split — a bibliography with its failures removed would misstate what the paper
+  //     cites. `lib/library/references.ts` decides what a row shows.
+  //  2. A reference that resolved to a document in the library is a link that opens it.
+  //  3. Nothing goes to the web until *Find on the web* is pressed, and then the person's own
+  //     browser opens the page (docs/security.md).
   //
   // Read-only and advisory: a load failure degrades to one quiet line, never blocking the view.
   import type { DocReferences } from '../../lib/core/types'
   import { getDocumentReferences } from '../../lib/core/api'
-  import { referenceLabel } from '../../lib/library/library'
+  import { openReferencePage } from '../../lib/core/tauri'
+  import { listNote, referenceRow, webButton } from '../../lib/library/references'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
@@ -24,6 +25,20 @@
 
   let data = $state<DocReferences | null>(null)
   let error = $state<string | null>(null)
+  let asPrinted = $state(false)
+  let webError = $state<string | null>(null)
+
+  const rows = $derived(
+    (data?.references ?? []).map((ref) => ({
+      ref,
+      row: referenceRow(ref, asPrinted),
+      web: webButton(ref),
+    })),
+  )
+  const numbered = $derived(rows.some((r) => r.row.number !== null))
+  const unsplit = $derived(
+    (data?.references ?? []).filter((r) => !r.split && r.document_id === null).length,
+  )
 
   // Last-write-wins token, mirroring Connections/Figures' own load guards.
   let token = 0
@@ -31,6 +46,7 @@
     const id = docId
     data = null
     error = null
+    webError = null
     if (!id) return
     const mine = ++token
     void (async () => {
@@ -42,62 +58,90 @@
       }
     })()
   })
+
+  async function openWeb(url: string): Promise<void> {
+    webError = null
+    try {
+      await openReferencePage(url)
+    } catch {
+      webError = 'Your browser could not be opened.'
+    }
+  }
 </script>
 
 <section class="refs" aria-label="References">
-  <h3>
-    References
+  <div class="head">
+    <h3>
+      References
+      {#if data && data.total > 0}
+        <span class="howmany">
+          {data.total.toLocaleString('en-US')}{#if data.in_library > 0}{` · ${data.in_library.toLocaleString('en-US')} in your library`}{/if}
+        </span>
+      {/if}
+    </h3>
     {#if data && data.total > 0}
-      <span class="count">
-        {data.total}
-        {#if data.in_library > 0}
-          · {data.in_library} in your library
-        {/if}
-      </span>
+      <button
+        class="btn btn-quiet"
+        aria-pressed={asPrinted}
+        use:tooltip={asPrinted
+          ? 'Show each reference split into its parts again'
+          : "Show each reference in the document's own words"}
+        onclick={() => (asPrinted = !asPrinted)}>As printed</button
+      >
     {/if}
-  </h3>
+  </div>
 
   {#if error}
-    <p class="quiet">References unavailable.</p>
+    <p class="note">References unavailable.</p>
   {:else if data === null}
-    <p class="quiet">Loading…</p>
+    <p class="note">Loading…</p>
   {:else if data.total === 0}
     <!-- Honest empty: no bibliography was extracted from this document. Ordinary for a book,
          a scan, or any format whose references section the regex tier does not find. -->
-    <p class="quiet">No references extracted from this document.</p>
+    <p class="note">No references extracted from this document.</p>
   {:else}
-    <ol class="list">
-      {#each data.references as ref, i (i)}
-        <li class:linked={ref.document_id !== null} title={ref.raw_text ?? ''}>
-          {#if ref.document_id !== null}
+    {#if webError}<p class="note" role="alert">{webError}</p>{/if}
+    <ul class="list" class:numbered>
+      {#each rows as { ref, row, web }, i (i)}
+        <li>
+          {#if numbered}<span class="num">{row.number ?? ''}</span>{/if}
+          <div class="entry">
+            {#if row.text !== null}
+              <span class="printed">{row.text}</span>
+              {#if !asPrinted}<span class="muted small">Not split into its parts</span>{/if}
+            {:else}
+              {#if row.byline}
+                <span class="muted small" use:tooltip={row.allAuthors}>{row.byline}</span>
+              {/if}
+              <span class="titleline">
+                {#if ref.document_id !== null}
+                  <button
+                    class="doclink"
+                    use:tooltip={'Open this document in your library'}
+                    onclick={() => onOpenDocument?.(ref.document_id ?? '')}
+                  >
+                    {row.title}
+                  </button>
+                {:else if row.title}
+                  <span class="reftitle">{row.title}</span>
+                {/if}
+                {#if row.venue}<span class="venue">{row.venue}</span>{/if}
+                {#if ref.document_id !== null}<span class="owned">In your library</span>{/if}
+              </span>
+            {/if}
+          </div>
+          {#if web}
             <button
-              class="doclink"
-              use:tooltip={'Open this document in your library'}
-              onclick={() => onOpenDocument?.(ref.document_id ?? '')}
+              class="btn btn-quiet"
+              aria-label={web.name}
+              use:tooltip={web.hover}
+              onclick={() => openWeb(web.url)}>{web.label} <span aria-hidden="true">↗</span></button
             >
-              {referenceLabel(ref) ?? ref.filename}
-            </button>
-            <span class="owned">in library</span>
-          {:else}
-            <!-- Clamped, not truncated: the regex regularly swallows an editor list into the
-                 title ("… In Meeyoung Cha, … editors, Proceedings of the 34th ACM …"), which
-                 turns one bibliography entry into a paragraph. The full line is the row's
-                 tooltip. Same treatment as a figure caption. -->
-            <span class="reftext">{referenceLabel(ref) ?? 'Unparsed reference'}</span>
           {/if}
-          {#if ref.year != null}<span class="muted">({ref.year})</span>{/if}
-          {#if ref.doi}<span class="muted doi">{ref.doi}</span>{/if}
         </li>
       {/each}
-    </ol>
-    {#if data.shown < data.total}
-      <!-- No silent truncation (and the cap never drops a linked reference). -->
-      <p class="quiet capnote">Showing the first {data.shown} of {data.total}.</p>
-    {/if}
-    <p class="quiet ordernote">
-      Extracted from the document's reference section, newest first. The paper's own numbering
-      isn't recorded.
-    </p>
+    </ul>
+    <p class="note">{listNote(data.total, data.shown, unsplit)}</p>
   {/if}
 </section>
 
@@ -105,41 +149,74 @@
   .refs {
     margin-top: 1.25rem;
   }
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-1);
+  }
   h3 {
     font-size: 0.9rem;
-    margin: 0 0 0.5rem;
+    margin: 0;
   }
-  .count {
+  .howmany {
     font-weight: 400;
-    opacity: 0.65;
-    font-size: 0.8rem;
+    font-size: var(--text-meta);
+    color: var(--fg-2);
   }
-  .quiet {
-    opacity: 0.6;
-    font-size: 0.85rem;
+  .note {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-meta);
+    color: var(--fg-2);
   }
   .list {
-    list-style: decimal;
+    list-style: none;
     margin: 0;
-    padding-left: 1.6rem;
+    padding: 0;
   }
+  /* One grid for every entry: its number, its words, its way to the web. A long list draws only
+     the rows on screen (`content-visibility`); the height given is a row's usual one. */
   li {
-    font-size: 0.82rem;
-    line-height: 1.5;
-    padding: 0.14rem 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0 var(--space-2);
+    padding: var(--space-1) 0;
+    border-top: 1px solid var(--border);
+    font-size: var(--text-sm);
+    line-height: 1.45;
     overflow-wrap: anywhere;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 3.2rem;
   }
-  /* A reference the user owns reads as actionable, not as one more bibliography line. */
-  li.linked::marker {
-    color: var(--accent);
+  .numbered li {
+    grid-template-columns: 2.6rem minmax(0, 1fr) auto;
   }
-  .reftext {
-    color: var(--fg);
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  .num {
+    color: var(--fg-2);
+    font-size: var(--text-meta);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.7;
+  }
+  .entry {
+    grid-column: -3;
+    max-width: 80ch;
+  }
+  .small {
+    display: block;
+    font-size: var(--text-meta);
+  }
+  .titleline {
+    display: block;
+  }
+  .venue {
+    color: var(--fg-2);
+    font-style: italic;
+  }
+  .venue:not(:first-child)::before {
+    content: ' · ';
+    font-style: normal;
   }
   .doclink {
     background: none;
@@ -156,24 +233,12 @@
     text-decoration: underline;
   }
   .owned {
-    font-size: 0.68rem;
+    display: inline-block;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 0 0.3rem;
-    margin-left: 0.3rem;
-    white-space: nowrap;
-  }
-  .muted {
-    color: var(--fg-2);
-    margin-left: 0.3rem;
-  }
-  .doi {
-    font-size: 0.72rem;
-  }
-  .capnote,
-  .ordernote {
-    margin: 0.4rem 0 0;
-    font-size: 0.75rem;
+    margin-left: var(--space-1);
   }
 </style>

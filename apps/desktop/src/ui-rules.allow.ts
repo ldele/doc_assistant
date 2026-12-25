@@ -66,8 +66,8 @@ export const MODAL_FRAMES: Record<string, Allowed> = {
  *  2026-12-19, when the Settings pages were built from shared rows (`.set-*`);
  *  117 on 2026-12-20, when the composer's turning ring moved; 116 on 2026-12-21 (colour, item 8);
  *  114 on 2026-12-21, when small buttons reached 24 px (item 10); 111 on 2026-12-23, when
- *  *Provider & model* was built again on the shared styles. */
+ *  *Provider & model* was built again on the shared styles; 108 on 2026-12-24 (References). */
 export const COPIED_RULES: Allowed = {
-  count: 111,
+  count: 108,
   why: 'ratchet, 2026-11-06: the copies left after ROADMAP 110 (d); a change that touches a copy moves it to shared.css',
 }

@@ -553,12 +553,13 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
     from doc_assistant.db.models import Citation
     from doc_assistant.db.session import session_scope
     from doc_assistant.ingest.citations import (
+        LibraryIndex,
         cited_up_to,
         extract_from_markdown,
         load_library_candidates,
-        match_to_library,
     )
     from doc_assistant.ingest.record import LATER_REFERENCES
+    from doc_assistant.library.reference_links import store_references
 
     text = _cached_text(doc)
     if text is None:
@@ -566,8 +567,7 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
 
     started = time.perf_counter()
     result = extract_from_markdown(doc.id, text)
-    candidates = load_library_candidates()
-    matched = 0
+    index = LibraryIndex(load_library_candidates())
     with session_scope() as session:
         replaced = (
             session.scalar(
@@ -578,23 +578,7 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
             or 0
         )
         session.execute(delete(Citation).where(Citation.source_document_id == doc.id))
-        for parsed in result.citations:
-            target_id = match_to_library(parsed, candidates=candidates)
-            if target_id:
-                matched += 1
-            session.add(
-                Citation(
-                    source_document_id=doc.id,
-                    target_document_id=target_id,
-                    raw_citation_text=parsed.raw_text,
-                    target_doi=parsed.doi,
-                    target_title=parsed.title,
-                    target_authors=parsed.authors,
-                    target_year=parsed.year,
-                    extraction_method=parsed.extraction_method,
-                    confidence=parsed.confidence,
-                )
-            )
+        matched = store_references(session, doc.id, result.citations, index)
     if facts is not None:  # the extraction record (`ingest.record`) reads these
         facts.update(
             heading=result.references_section_found,
@@ -804,5 +788,10 @@ def rerun(
                 on_progress(done, total, f"{doc.filename} · {part}")
         _record(doc.id, recorded)
         rerun_reports.finish(doc.id, [(o.part, o.status, o.detail) for o in outcomes[first:]])
+
+    if "metadata" in ordered:  # a title or DOI found now can be the one another paper cites
+        from doc_assistant.ingest.record import link_references_to
+
+        link_references_to([doc.id for doc in docs])
 
     return ReingestResult(outcomes=tuple(outcomes), superseded=tuple(superseded))

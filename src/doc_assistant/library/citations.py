@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any
+from typing import Any, Literal
+from urllib.parse import quote, quote_plus
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import literal_column, or_, select
+from sqlalchemy.orm import aliased
 
 from doc_assistant.db.models import Citation, Document
 from doc_assistant.db.session import session_scope
@@ -15,6 +18,7 @@ from doc_assistant.ingest.citations import (
     MIN_CONTAINED_TITLE_CHARS,
     resolution_is_credible,
 )
+from doc_assistant.ingest.reference_entry import Entry, read_entry
 
 log = structlog.get_logger(__name__)
 
@@ -32,11 +36,13 @@ __all__ = [
     "GraphNode",
     "cited_by",
     "cites_out",
+    "credible_citation_pairs",
     "document_references",
     "graph_subgraph",
     "plausible_year",
     "reresolve_stored_citations",
     "resolution_is_credible",
+    "web_link",
 ]
 
 # ============================================================
@@ -85,22 +91,37 @@ class CitationEdge:
     confidence: float | None
 
 
+def _names_it(row: Any) -> bool:
+    """Whether a stored link still agrees with the document it points to (KI-45). ``row`` holds
+    the reference's own title and DOI and, as ``library_*``, the linked document's.
+
+    Asked wherever a stored link is read: a row can predate today's matcher, and a document's
+    title can have been corrected since."""
+    return row.target_document_id is not None and resolution_is_credible(
+        parsed_title=row.target_title,
+        parsed_doi=row.target_doi,
+        library_title=row.library_title,
+        library_doi=row.library_doi,
+    )
+
+
 def _row_to_edge(row: Any) -> CitationEdge:
+    linked = _names_it(row)
     return CitationEdge(
         raw_text=row.raw_citation_text,
         target_title=row.target_title,
         target_authors=row.target_authors,
         target_year=row.target_year,
         target_doi=row.target_doi,
-        target_document_id=row.target_document_id,
-        target_filename=row.target_filename,
+        target_document_id=row.target_document_id if linked else None,
+        target_filename=row.target_filename if linked else None,
         extraction_method=row.extraction_method,
         confidence=row.confidence,
     )
 
 
 def cites_out(doc_id: str) -> list[CitationEdge]:
-    """Return all citations this doc makes (papers it cites)."""
+    """Return all citations this doc makes (papers it cites), newest first."""
     from doc_assistant.db.models import Citation
 
     with session_scope() as session:
@@ -113,6 +134,8 @@ def cites_out(doc_id: str) -> list[CitationEdge]:
                 Citation.target_doi,
                 Citation.target_document_id,
                 Document.filename.label("target_filename"),
+                Document.title.label("library_title"),
+                Document.doi.label("library_doi"),
                 Citation.extraction_method,
                 Citation.confidence,
             )
@@ -153,18 +176,27 @@ def plausible_year(year: int | None, *, today: date | None = None) -> int | None
 class DocumentReference:
     """One entry in a document's reference list.
 
-    ``target_document_id`` is the whole point: set ⇒ this reference is a document the user
-    already owns, and the UI renders it as a link. ``title``/``authors``/``year``/``doi``
-    are *extraction output* parsed from ``raw_text`` — shown as such, never as metadata the
-    library vouches for. ``library_title`` is the owned document's own title, which is the
-    trustworthy label when the two disagree.
+    ``target_document_id`` set ⇒ this reference is a document the user already owns, and the UI
+    renders it as a link. The parts (``number`` to ``arxiv_id``) are *extraction output* parsed
+    from ``raw_text`` — shown as such, never as metadata the library vouches for.
+    ``library_title`` is the owned document's own title, which is the trustworthy label when the
+    two disagree.
+
+    ``split`` False: the text did not come apart into enough parts to stand for the entry, so the
+    screen shows ``raw_text``. ``web_url`` is where the work can be looked for (:func:`web_link`).
     """
 
     raw_text: str | None
+    number: str | None
     title: str | None
     authors: str | None
     year: int | None
+    venue: str | None
     doi: str | None
+    arxiv_id: str | None
+    split: bool
+    web_kind: WebKind | None
+    web_url: str | None
     target_document_id: str | None
     target_filename: str | None
     library_title: str | None
@@ -187,8 +219,61 @@ class DocumentReferences:
 
 # Payload bound for the reference list. A wire-size cap, not a corpus-tuned threshold: the
 # full count travels as `total`, and `document_references` spends the budget on the resolved
-# rows first, so raising or lowering it can never drop a reference the user owns.
-REFERENCES_CAP = 200
+# rows first, so raising or lowering it can never drop a reference the user owns. A thousand
+# entries are about 0.7 MB; a longer list is a book's.
+REFERENCES_CAP = 1000
+
+WebKind = Literal["doi", "arxiv", "search"]
+
+#: A title that runs on past this is an entry the reader could not take apart.
+MAX_TITLE_CHARS = 300
+
+#: How much of a title a search is given: enough to be exact, short enough for an address.
+SEARCH_TITLE_CHARS = 200
+
+
+def web_link(
+    *, doi: str | None, arxiv_id: str | None, title: str | None
+) -> tuple[WebKind, str] | tuple[None, None]:
+    """Where a reference can be looked for on the web: ``(kind, address)``.
+
+    ``doi`` and ``arxiv`` are the work's own page; ``search`` looks its title up. Nothing is
+    fetched here and nothing is checked: the address is for the person's browser, when they press
+    *Find on the web*. The window opens these three sites and no other
+    (`open_reference_page`, `apps/desktop/src-tauri/src/lib.rs`; docs/security.md)."""
+    if doi:
+        return "doi", "https://doi.org/" + quote(doi, safe="/:;()._-")
+    if arxiv_id:
+        return "arxiv", "https://arxiv.org/abs/" + quote(arxiv_id, safe="/._-")
+    if title:
+        return "search", "https://scholar.google.com/scholar?q=" + quote_plus(
+            title[:SEARCH_TITLE_CHARS]
+        )
+    return None, None
+
+
+def _is_split(e: Entry) -> bool:
+    """Whether the parts can stand for the entry: a title and one part more, or, in a list that
+    prints no titles (`Smith J., 2011, MNRAS, 441, 3359`), the authors and where it was
+    published. A title with nothing beside it is the whole text under another name."""
+    if e.title is not None:
+        rest = (e.authors, e.year, e.venue, e.doi, e.arxiv_id)
+        return len(e.title) <= MAX_TITLE_CHARS and any(p is not None for p in rest)
+    return e.authors is not None and e.venue is not None
+
+
+def _entry(row: Any) -> Entry:
+    """A stored row's parts, read from its own text, so a row an older reader wrote shows what
+    today's reads. A row with no text, or not read from one, shows what was stored."""
+    if row.raw_citation_text and row.extraction_method == "regex":
+        return read_entry(row.raw_citation_text)
+    return Entry(
+        number=None,
+        authors=row.target_authors,
+        year=row.target_year,
+        title=row.target_title,
+        doi=row.target_doi,
+    )
 
 
 def document_references(doc_id: str, *, cap: int = REFERENCES_CAP) -> DocumentReferences | None:
@@ -202,61 +287,63 @@ def document_references(doc_id: str, *, cap: int = REFERENCES_CAP) -> DocumentRe
     longer agrees with the document it names keeps its place in the list and loses only its
     link — see that function for why the write side cannot be trusted on its own.
 
-    **Order is year-descending, then authors** — the paper's own numbering is *not recorded*
-    (``Citation`` has no ordinal column and its id is a uuid4, so insertion order is not
-    recoverable), and the UI says so rather than implying the list is the paper's. Years that
-    cannot be years are dropped first, so they sink instead of heading the list.
+    **Order is the paper's own.** A row from before positions were recorded falls back to its
+    place in the table, which is the order it was written in.
 
     **The cap never drops a reference the user owns:** linked rows are taken first, the
-    remainder fills with the rest, and the merged list is re-sorted into one order.
+    remainder fills with the rest, and the merged list keeps the paper's order.
     """
     with session_scope() as session:
         if session.get(Document, doc_id) is None:
             return None
-
-    edges = cites_out(doc_id)
-    # `cites_out` drops Citation.id, so re-read the owned rows' own title + doi by id — both
-    # are what a stored resolution is checked against.
-    library_meta: dict[str, tuple[str | None, str | None]] = {}
-    owned_ids = {e.target_document_id for e in edges if e.target_document_id is not None}
-    if owned_ids:
-        with session_scope() as session:
-            library_meta = {
-                str(i): (t, d)
-                for i, t, d in session.execute(
-                    select(Document.id, Document.title, Document.doi).where(
-                        Document.id.in_(owned_ids)
-                    )
-                ).all()
-            }
+        rows = session.execute(
+            select(
+                Citation.raw_citation_text,
+                Citation.entry_number,
+                Citation.target_title,
+                Citation.target_authors,
+                Citation.target_year,
+                Citation.target_doi,
+                Citation.target_document_id,
+                Citation.extraction_method,
+                Document.filename.label("target_filename"),
+                Document.title.label("library_title"),
+                Document.doi.label("library_doi"),
+            )
+            .outerjoin(Document, Document.id == Citation.target_document_id)
+            .where(Citation.source_document_id == doc_id)
+            .order_by(Citation.position, literal_column("citations.rowid"))
+        ).all()
 
     refs: list[DocumentReference] = []
-    for e in edges:
-        lib_title, lib_doi = library_meta.get(e.target_document_id or "", (None, None))
-        linked = e.target_document_id is not None and resolution_is_credible(
-            parsed_title=e.target_title,
-            parsed_doi=e.target_doi,
-            library_title=lib_title,
-            library_doi=lib_doi,
+    for row in rows:
+        e = _entry(row)
+        linked = _names_it(row)
+        split = _is_split(e)
+        # An entry that ran into its neighbour can carry the neighbour's address: no link then.
+        kind, url = (
+            web_link(doi=e.doi, arxiv_id=e.arxiv_id, title=e.title) if split else (None, None)
         )
         refs.append(
             DocumentReference(
-                raw_text=e.raw_text,
-                title=e.target_title,
-                authors=e.target_authors,
-                year=plausible_year(e.target_year),
-                doi=e.target_doi,
-                target_document_id=e.target_document_id if linked else None,
-                target_filename=e.target_filename if linked else None,
-                library_title=lib_title if linked else None,
+                raw_text=row.raw_citation_text,
+                number=row.entry_number or e.number,
+                title=e.title,
+                authors=e.authors,
+                year=plausible_year(e.year),
+                venue=e.venue,
+                doi=e.doi,
+                arxiv_id=e.arxiv_id,
+                split=split,
+                web_kind=kind,
+                web_url=url,
+                target_document_id=row.target_document_id if linked else None,
+                target_filename=row.target_filename if linked else None,
+                library_title=row.library_title if linked else None,
             )
         )
 
-    # Re-sort on the *cleaned* year. Python's sort is stable, so `cites_out`'s author ordering
-    # survives inside each year.
-    refs.sort(key=lambda r: (r.year is None, -(r.year or 0)))
     in_library = sum(1 for r in refs if r.target_document_id is not None)
-
     if len(refs) > cap:
         owned = [(i, r) for i, r in enumerate(refs) if r.target_document_id is not None]
         rest = [(i, r) for i, r in enumerate(refs) if r.target_document_id is None]
@@ -266,100 +353,95 @@ def document_references(doc_id: str, *, cap: int = REFERENCES_CAP) -> DocumentRe
 
     return DocumentReferences(
         references=refs,
-        total=len(edges),
+        total=len(rows),
         in_library=in_library,
         shown=len(refs),
     )
 
 
+def credible_citation_pairs(doc_ids: Collection[str] | None = None) -> list[tuple[str, str]]:
+    """Every ``(citing document, cited document)`` link between library documents that holds,
+    one per reference. ``doc_ids``: only links into or out of these."""
+    cited = aliased(Document)
+    stmt = (
+        select(
+            Citation.source_document_id,
+            Citation.target_document_id,
+            Citation.target_title,
+            Citation.target_doi,
+            cited.title.label("library_title"),
+            cited.doi.label("library_doi"),
+        )
+        .join(cited, cited.id == Citation.target_document_id)
+        .order_by(literal_column("citations.rowid"))
+    )
+    if doc_ids is not None:
+        stmt = stmt.where(
+            or_(
+                Citation.source_document_id.in_(doc_ids),
+                Citation.target_document_id.in_(doc_ids),
+            )
+        )
+    with session_scope() as session:
+        rows = session.execute(stmt).all()
+    return [(str(r.source_document_id), str(r.target_document_id)) for r in rows if _names_it(r)]
+
+
 def cited_by(doc_id: str) -> list[tuple[str, str, str | None]]:
     """Return (source_doc_id, source_filename, raw_citation_text) for incoming citations."""
-    from doc_assistant.db.models import Citation
-
+    cited = aliased(Document)
     with session_scope() as session:
         stmt = (
             select(
                 Document.id,
                 Document.filename,
                 Citation.raw_citation_text,
+                Citation.target_document_id,
+                Citation.target_title,
+                Citation.target_doi,
+                cited.title.label("library_title"),
+                cited.doi.label("library_doi"),
             )
             .join(Citation, Citation.source_document_id == Document.id)
+            .join(cited, cited.id == Citation.target_document_id)
             .where(Citation.target_document_id == doc_id)
             .order_by(Document.filename)
         )
-        return [(str(r[0]), str(r[1]), r[2]) for r in session.execute(stmt).all()]
+        return [
+            (str(r.id), str(r.filename), r.raw_citation_text)
+            for r in session.execute(stmt).all()
+            if _names_it(r)
+        ]
 
 
 def graph_subgraph(doc_id: str, depth: int = 1) -> CitationGraph:
     """Return a CitationGraph centered on doc_id (internal edges only)."""
-    from doc_assistant.db.models import Citation
-
-    nodes: dict[str, GraphNode] = {}
-    edges: list[GraphEdge] = []
+    known = {doc_id}
     frontier = {doc_id}
-    visited: set[str] = set()
+    edges: dict[tuple[str, str], None] = {}  # a set that keeps its order
+    for _ in range(depth):
+        found: set[str] = set()
+        for pair in credible_citation_pairs(frontier):
+            edges[pair] = None
+            found.update(pair)
+        frontier = found - known
+        known |= found
+        if not frontier:
+            break
 
     with session_scope() as session:
-        center = session.execute(
-            select(Document.id, Document.filename, Document.title).where(Document.id == doc_id)
-        ).first()
-        if center is None:
-            return CitationGraph()
-        nodes[doc_id] = GraphNode(
-            id=doc_id, filename=center.filename, title=center.title, is_center=True
-        )
-
-        for _ in range(depth):
-            next_frontier: set[str] = set()
-            for nid in frontier:
-                if nid in visited:
-                    continue
-                visited.add(nid)
-                outs = session.execute(
-                    select(
-                        Citation.target_document_id,
-                        Document.filename,
-                        Document.title,
-                    )
-                    .join(Document, Document.id == Citation.target_document_id)
-                    .where(Citation.source_document_id == nid)
-                    .where(Citation.target_document_id.is_not(None))
-                ).all()
-                for tgt_id, tgt_fn, tgt_title in outs:
-                    if tgt_id not in nodes:
-                        nodes[tgt_id] = GraphNode(
-                            id=tgt_id, filename=tgt_fn, title=tgt_title, is_center=False
-                        )
-                        next_frontier.add(tgt_id)
-                    edges.append(GraphEdge(source=nid, target=tgt_id))
-                ins = session.execute(
-                    select(
-                        Citation.source_document_id,
-                        Document.filename,
-                        Document.title,
-                    )
-                    .join(Document, Document.id == Citation.source_document_id)
-                    .where(Citation.target_document_id == nid)
-                ).all()
-                for src_id, src_fn, src_title in ins:
-                    if src_id not in nodes:
-                        nodes[src_id] = GraphNode(
-                            id=src_id, filename=src_fn, title=src_title, is_center=False
-                        )
-                        next_frontier.add(src_id)
-                    edges.append(GraphEdge(source=src_id, target=nid))
-            frontier = next_frontier
-            if not frontier:
-                break
-
-    edge_keys: set[tuple[str, str]] = set()
-    deduped: list[GraphEdge] = []
-    for e in edges:
-        key = (e.source, e.target)
-        if key not in edge_keys:
-            edge_keys.add(key)
-            deduped.append(e)
-    return CitationGraph(nodes=list(nodes.values()), edges=deduped)
+        named = {
+            str(i): GraphNode(id=str(i), filename=f, title=t, is_center=i == doc_id)
+            for i, f, t in session.execute(
+                select(Document.id, Document.filename, Document.title).where(
+                    Document.id.in_(known)
+                )
+            ).all()
+        }
+    if doc_id not in named:
+        return CitationGraph()
+    nodes = [named.pop(doc_id), *named.values()]
+    return CitationGraph(nodes=nodes, edges=[GraphEdge(source=s, target=t) for s, t in edges])
 
 
 def reresolve_stored_citations(*, apply: bool = False) -> dict[str, int]:
@@ -379,6 +461,7 @@ def reresolve_stored_citations(*, apply: bool = False) -> dict[str, int]:
     Dry by default. ``apply=False`` reports what would change and writes nothing.
     """
     from doc_assistant.ingest.citations import (
+        LibraryIndex,
         ParsedCitation,
         load_library_candidates,
         match_to_library,
@@ -387,7 +470,7 @@ def reresolve_stored_citations(*, apply: bool = False) -> dict[str, int]:
     # Read the library **once**, before the session below opens. Left to itself `match_to_library`
     # opens its own session per call and scans the document table twice inside it — a nested
     # session per citation row, and O(citations x documents) overall.
-    candidates = load_library_candidates()
+    index = LibraryIndex(load_library_candidates())
 
     stats = {"rows": 0, "before": 0, "after": 0, "gained": 0, "lost": 0, "changed": 0}
     with session_scope() as session:
@@ -406,7 +489,7 @@ def reresolve_stored_citations(*, apply: bool = False) -> dict[str, int]:
                 extraction_method=row.extraction_method or "",
                 confidence=row.confidence or 0.0,
             )
-            new = match_to_library(parsed, candidates=candidates)
+            new = match_to_library(parsed, candidates=index)
             # A self-citation is not a link worth storing: a document's own reference list
             # resolving to itself tells the reader nothing and pollutes the citation graph.
             if new == row.source_document_id:

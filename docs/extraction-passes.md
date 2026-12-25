@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -427,7 +427,8 @@ searchable the next time its document is indexed, which today takes a full rebui
 ## 10. References
 
 **In:** the stored text, its running lines taken out. **Out:** a row for each reference (its text,
-authors, year, title, DOI) and, where one matches, the document in the library it names.
+its number and place in the list, authors, year, title, DOI) and, where one matches, the document in
+the library it names.
 
 1. **Find the list:** under a *References* or *Bibliography* heading, up to the next heading. The
    heading may sit in a table cell (KI-101). With no heading, the longest run of `[1] [2] [3]…` or
@@ -437,9 +438,20 @@ authors, year, title, DOI) and, where one matches, the document in the library i
    list by its bullets and by paragraphs that open like an author list.
 3. **Look outside the section** for the part of an author-year list that a column or an appendix
    heading cut off.
-4. **Read each entry:** DOI, year, then authors and title by where the year sits.
+4. **Read each entry** (`reference_entry.py`): take off its own number, then the DOI, the arXiv id
+   and the year. Authors end where the text stops reading as names; the title is the next sentence
+   or the quoted text; where it was published is what follows, up to the volume and pages. A part
+   that cannot be told apart is left out, never guessed. The date an entry gives for a visit to a
+   web page is not its year.
 5. **Match it:** the same DOI; or the first author, the year and an agreeing title; or a close
-   title. Surname and year alone never match (KI-45).
+   title. Surname and year alone never match (KI-45). A paper that lists itself is not linked.
+6. **After the run, link the other way** (`library/reference_links.py`): the stored references of
+   every other document are matched against the documents just indexed, by the same rules.
+
+**When the reader gets better.** Each row keeps its entry's text and the version of the reader that
+read it (`reference_entry.READER_VERSION`). A row read by an older version is read again from that
+text, with no file opened, in the next index runs; and a document's page reads each entry afresh as
+it is shown, so it never waits. *Re-run… › References* reads the whole list again.
 
 | Constant | Value | What it is for |
 |---|---|---|
@@ -449,16 +461,23 @@ authors, year, title, DOI) and, where one matches, the document in the library i
 | `citations.FUZZY_TITLE_THRESHOLD` | 0.8 | How alike two titles are to be one paper… |
 | `citations.MIN_TITLE_WORD_COVERAGE` | 0.8 | …and the share of the shorter one's words in the longer |
 | `citations.MIN_CONTAINED_TITLE_CHARS` | 20 | A shorter title inside another proves nothing |
+| `reference_entry.READER_VERSION` | 1 | Raised when the reader reads differently, so old rows are read again |
+| `reference_entry.MIN_DOI_SUFFIX` | 3 | A DOI with less after its slash was cut short |
+| `reference_entry.AUTHORS_MAX_PLAIN_WORDS` | 2 | Ordinary words an author list may hold before it reads as a sentence |
+| `reference_entry.MIN_TITLE_CHARS` | 5 | A shorter text is not a title |
+| `reference_entry.MIN_VENUE_CHARS` | 2 | A shorter text does not name where a work was published |
+| `reference_entry.MAX_VENUE_CHARS` | 250 | A longer one is the rest of the entry, or the next one |
 
 **Known limits** ([measured](../evals/ingestion/references.md))
 
-- **Only the count is measured**, not whether authors, title and year are read right.
+- **The kept test measures the count.** Authors, title and year were checked once, on 2026-12-24.
 - **Two entries run together** now and then, in author-year lists above all.
 - **Only the first list is read.** A book with a list after each chapter keeps the first one.
 - **English headings only.** A list under a heading in another language is found only if it is
   numbered.
-- **Links are worked out once**, when the citing document is read. Adding the cited paper later
-  does not make the link (KI-45).
+- **An entry broken by the page** can lose a part: a hyphen lost at a line's end breaks a DOI, and
+  a journal set in the title's own italics stays in the title.
+- **A link follows an index run or a metadata re-run**, not an edit of a title by hand.
 
 ## 11. The record and its warnings
 

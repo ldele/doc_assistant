@@ -377,6 +377,21 @@ export async function openReleasePage(url: string): Promise<void> {
   await invoke<void>('open_release_page', { url })
 }
 
+/**
+ * Open where a reference can be looked for (*Find on the web*, ROADMAP 122) in the default
+ * browser: a DOI's page, an arXiv page or a title search. The shell opens those three sites only
+ * and refuses any other address (`open_reference_page`, lib.rs). In a browser (the dev loop) a new
+ * tab. Rejects with the shell's sentence.
+ */
+export async function openReferencePage(url: string): Promise<void> {
+  const invoke = api()?.core?.invoke
+  if (!invoke) {
+    globalThis.open?.(url, '_blank', 'noopener,noreferrer')
+    return
+  }
+  await invoke<void>('open_reference_page', { url })
+}
+
 const SWITCH_KEY = 'provenote-library-switch'
 
 /**

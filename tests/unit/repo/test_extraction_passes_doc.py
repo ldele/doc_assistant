@@ -30,6 +30,7 @@ PASS_MODULES = (
     "metadata_extractor",
     "reading",
     "record",
+    "reference_entry",
     "regions",
     "self_statements",
     "table_rules",

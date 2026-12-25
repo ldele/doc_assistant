@@ -27,12 +27,13 @@ from doc_assistant.db.session import session_scope
 from doc_assistant.ingest.cache import locate_cache
 from doc_assistant.ingest.citations import (
     ExtractionResult,
-    LibraryCandidate,
+    LibraryIndex,
     extract_from_markdown,
     load_library_candidates,
     match_to_library,
 )
 from doc_assistant.library.documents import DocumentPrefixError, resolve_document_prefix
+from doc_assistant.library.reference_links import store_references
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -58,10 +59,9 @@ def _persist(
     result: ExtractionResult,
     *,
     force: bool,
-    candidates: list[LibraryCandidate],
+    index: LibraryIndex,
 ) -> int:
     """Write Citation rows for one doc. Returns rows inserted. Idempotent."""
-    inserted = 0
     with session_scope() as session:
         existing = session.execute(
             select(func.count()).select_from(Citation).where(Citation.source_document_id == doc_id)
@@ -71,23 +71,8 @@ def _persist(
         if existing and force:
             session.execute(delete(Citation).where(Citation.source_document_id == doc_id))
 
-        for parsed in result.citations:
-            target_id = match_to_library(parsed, candidates=candidates)
-            session.add(
-                Citation(
-                    source_document_id=doc_id,
-                    target_document_id=target_id,
-                    raw_citation_text=parsed.raw_text,
-                    target_doi=parsed.doi,
-                    target_title=parsed.title,
-                    target_authors=parsed.authors,
-                    target_year=parsed.year,
-                    extraction_method=parsed.extraction_method,
-                    confidence=parsed.confidence,
-                )
-            )
-            inserted += 1
-    return inserted
+        store_references(session, doc_id, result.citations, index)
+    return result.count
 
 
 def _run_one(
@@ -98,7 +83,7 @@ def _run_one(
     *,
     apply: bool,
     force: bool,
-    candidates: list[LibraryCandidate],
+    index: LibraryIndex,
 ) -> dict[str, object]:
     """Process one document. Returns a row of stats."""
     text = _find_cached_text(source_cache, source_original)
@@ -117,7 +102,7 @@ def _run_one(
 
     matches = 0
     for parsed in result.citations:
-        if match_to_library(parsed, candidates=candidates) is not None:
+        if match_to_library(parsed, candidates=index) is not None:
             matches += 1
 
     row: dict[str, object] = {
@@ -131,7 +116,7 @@ def _run_one(
     }
 
     if apply:
-        inserted = _persist(doc_id, result, force=force, candidates=candidates)
+        inserted = _persist(doc_id, result, force=force, index=index)
         row["inserted"] = inserted
 
     return row
@@ -232,7 +217,7 @@ def main() -> int:
     # *reference* — and `_persist` calls it from inside an open session, so that was also a
     # nested session per reference. Nothing here adds documents, so one snapshot is current
     # for the run.
-    candidates = load_library_candidates()
+    index = LibraryIndex(load_library_candidates())
     rows = [
         _run_one(
             doc_id,
@@ -241,7 +226,7 @@ def main() -> int:
             src_orig,
             apply=args.apply,
             force=args.force,
-            candidates=candidates,
+            index=index,
         )
         for doc_id, fn, src_cache, src_orig in docs
     ]

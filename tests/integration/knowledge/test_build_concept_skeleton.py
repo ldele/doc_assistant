@@ -74,7 +74,15 @@ def _seed() -> dict[str, str]:
         session.flush()
         session.add(ConceptAlias(concept_id=rag.id, alias="retrieval-augmented generation"))
 
-        session.add(Citation(source_document_id=ids["d1"], target_document_id=ids["d2"]))
+        # The shared DOI is what makes the stored link one a reader may believe (KI-45).
+        cited = session.get(Document, ids["d2"])
+        assert cited is not None
+        cited.doi = "10.1234/d2"
+        session.add(
+            Citation(
+                source_document_id=ids["d1"], target_document_id=ids["d2"], target_doi=cited.doi
+            )
+        )
         session.add(
             DocSimilarity(
                 source_document_id=ids["d1"],

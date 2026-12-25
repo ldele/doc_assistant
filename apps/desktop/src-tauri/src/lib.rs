@@ -49,6 +49,35 @@ fn open_release_page(url: String) -> Result<(), String> {
     open::that_detached(release_page(&url)).map_err(|e| e.to_string())
 }
 
+/// Where *Find on the web* may take a reference (ROADMAP 122): a DOI's page, an arXiv paper's
+/// page, a title search. `web_link` in `src/doc_assistant/library/citations.py` builds them.
+const REFERENCE_PAGES: [&str; 3] = [
+    "https://doi.org/10.",
+    "https://arxiv.org/abs/",
+    "https://scholar.google.com/scholar?q=",
+];
+
+/// `asked` when it is one of the three kinds of reference page, in plain characters. A reference
+/// comes from a document, so its text is never trusted: an address with anything else in it is
+/// refused, not repaired.
+fn reference_page(asked: &str) -> Option<&str> {
+    let known = REFERENCE_PAGES
+        .iter()
+        .any(|page| asked.len() > page.len() && asked.starts_with(page));
+    let plain = asked
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || "-._~:/?=&%+;()".contains(c));
+    (known && plain).then_some(asked)
+}
+
+/// *Find on the web*, beside a reference (Library, a document's page), in the default browser. Like
+/// `open_release_page`, it stands in for a permission the window does not hold.
+#[tauri::command]
+fn open_reference_page(url: String) -> Result<(), String> {
+    let page = reference_page(&url).ok_or("Not a page for a reference.")?;
+    open::that_detached(page).map_err(|e| e.to_string())
+}
+
 /// A fresh random token per launch (32 bytes from the OS, hex). A `DOC_API_TOKEN` already in the
 /// environment is used instead: the release check (`scripts/rg012/`) launches the installed app
 /// and drives its API from outside the window, so it has to know the token. Whoever can set this
@@ -75,6 +104,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             api_token,
             open_release_page,
+            open_reference_page,
             library::library_state,
             library::open_library,
             engine::engine_state,
@@ -104,7 +134,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::release_page;
+    use super::{reference_page, release_page};
 
     const LATEST: &str = "https://github.com/ldele/doc_assistant/releases/latest";
 
@@ -129,6 +159,40 @@ mod tests {
             "https://github.com/ldele/doc_assistant/releases/\\host\\share",
         ] {
             assert_eq!(release_page(asked), LATEST, "{asked}");
+        }
+    }
+
+    #[test]
+    fn a_references_page_opens_as_asked() {
+        for asked in [
+            "https://doi.org/10.1016/0012-1606(88)90067-x",
+            "https://doi.org/10.1002/1098-108X(199412)16:4%3C363::AID-EAT%3E3.0.CO;2-%23",
+            "https://arxiv.org/abs/hep-th/9901001",
+            "https://scholar.google.com/scholar?q=Q+%26+A%3A+%C3%A9%3F",
+        ] {
+            assert_eq!(reference_page(asked), Some(asked));
+        }
+    }
+
+    #[test]
+    fn any_other_address_a_reference_carries_is_refused() {
+        for asked in [
+            "",
+            "https://doi.org/",
+            "https://doi.org/../evil",
+            "https://doi.org.evil.com/10.1/x",
+            "http://doi.org/10.1/x",
+            "https://arxiv.org/abs/",
+            "https://arxiv.org.evil.com/abs/1409.0473",
+            "https://scholar.google.com@evil.com/scholar?q=x",
+            "https://example.com/?https://doi.org/10.1/x",
+            "file:///C:/Windows/System32/calc.exe",
+            "https://doi.org/10.1/x\" & calc",
+            "https://doi.org/10.1/x\\y",
+            "https://doi.org/10.1/x y",
+            "https://doi.org/10.1/x\ny",
+        ] {
+            assert_eq!(reference_page(asked), None, "{asked}");
         }
     }
 }

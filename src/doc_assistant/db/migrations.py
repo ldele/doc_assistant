@@ -121,6 +121,14 @@ _ADDITIVE_COLUMNS: list[tuple[str, str, str, str | None]] = [
     # *Stop* — whether the person stopped the answer. NULL on every existing row and not
     # backfilled: no earlier answer could be stopped, so NULL reads as "not stopped".
     ("answer_records", "stopped", "BOOLEAN", None),
+    # ROADMAP 122 — a reference's place in its paper's list, the number the paper prints, and the
+    # version of the reader that split its text, on the (pre-existing) citations table. NULL on
+    # every existing row: NULL position falls back to rowid (the same order), and a NULL version
+    # is what makes the next index run read the row again (`library.reference_links`), which is
+    # its backfill. The version is indexed: every index run asks for the rows that lack it.
+    ("citations", "position", "INTEGER", None),
+    ("citations", "entry_number", "VARCHAR", None),
+    ("citations", "reader_version", "INTEGER", "ix_citations_reader_version"),
 ]
 
 

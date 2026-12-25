@@ -3,7 +3,6 @@
 // (Decision 5: Phase A filters client-side) — no backend involvement; Phase B wires
 // server-side folders + the folder-tree endpoint.
 import type {
-  DocumentReference,
   KeywordFamily,
   KeywordFamilyDeletion,
   LibraryDocument,
@@ -543,27 +542,6 @@ export function blockPreview(text: string | null, max: number = 90): string {
   const cut = flat.slice(0, max)
   const lastSpace = cut.lastIndexOf(' ')
   return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`
-}
-
-// How one extracted reference is labelled in the References block.
-//
-// Every field of a reference can be null — the extractor is a regex over a bibliography, and
-// 243 of this corpus's 4,374 rows parsed no title at all. Dropping those would misrepresent the
-// paper's reference list, so each one still renders, from the best label it has: the owned
-// document's own title (the only one the library vouches for) → the parsed title → the raw
-// citation line → the DOI. `null` means the row carried nothing at all and the caller should
-// say so rather than render an empty bullet.
-export function referenceLabel(ref: DocumentReference): string | null {
-  const pick = (s: string | null): string | null => {
-    const t = (s ?? '').trim()
-    return t === '' ? null : t
-  }
-  return (
-    pick(ref.library_title) ??
-    pick(ref.title) ??
-    pick(ref.raw_text) ??
-    (pick(ref.doi) === null ? null : `doi:${pick(ref.doi)}`)
-  )
 }
 
 // Case-insensitive substring filter used by the pickers that got too long to scan (PR-2.7 F3).

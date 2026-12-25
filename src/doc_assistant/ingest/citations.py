@@ -5,7 +5,7 @@ Pure stdlib regex extraction. UI-agnostic. The pipeline is:
     raw markdown
         -> find References section
         -> split into refs
-        -> parse each ref
+        -> parse each ref (`ingest.reference_entry`)
         -> match to library Document (DOI / author+year / fuzzy title)
         -> Citation rows persisted by the caller
 
@@ -25,18 +25,22 @@ This module is the data layer for Phase 4 — UI surfaces are built on top in
 
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 
+import numpy as np
 import structlog
 from sqlalchemy import select
 
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest import reading
+from doc_assistant.ingest.reference_entry import read_entry, read_year
 
 log = structlog.get_logger(__name__)
 
@@ -118,12 +122,6 @@ _SURNAME_PARTICLE = re.compile(rf"^(?:{_PARTICLES})\s")
 # A bracket-numbered list with no heading over it opens `[1]` at a line start.
 _FIRST_BRACKET = re.compile(r"^[ \t]*(?:[-*]\s+)?\[1\]\s+\S", re.MULTILINE)
 
-_DOI = re.compile(
-    r"10\.\d{4,9}/[-._;()/:A-Z0-9]+",
-    re.IGNORECASE,
-)
-
-_YEAR_IN_PARENS = re.compile(r"\((19\d{2}|20\d{2})[a-z]?\)")
 _YEAR_LOOSE = re.compile(r"\b(19\d{2}|20\d{2})\b")
 
 _INLINE_REF_BREAK = re.compile(r"(?<=\s)(\d{1,3}\.\s+)(?=[A-ZÀ-Ÿ])")
@@ -138,11 +136,13 @@ _INLINE_REF_BREAK = re.compile(r"(?<=\s)(\d{1,3}\.\s+)(?=[A-ZÀ-Ÿ])")
 class ParsedCitation:
     """A single citation extracted from a source document's references section.
 
-    Confidence is set by `_score_confidence` based on which fields parsed.
-    `extraction_method` distinguishes tier-1 ("regex"), tier-2 ("llm"), etc.
+    Confidence is set by `score_confidence` based on which fields parsed.
+    `extraction_method` distinguishes tier-1 ("regex"), tier-2 ("llm"), etc. ``number`` is the
+    one the paper prints (`12`, `AS17`), None for a list it does not number.
     """
 
     raw_text: str
+    number: str | None = None
     doi: str | None = None
     title: str | None = None
     authors: str | None = None
@@ -299,11 +299,11 @@ def _list_set_after(markdown: str, pos: int, chunks: list[str]) -> list[str] | N
     nothing after it reads as one."""
     if 2 * sum(_entry_number(c) is not None for c in chunks) > len(chunks):
         return None
-    if 2 * sum(_extract_year(c) is not None for c in chunks) > len(chunks):
+    if 2 * sum(read_year(c) is not None for c in chunks) > len(chunks):
         return None
     for bracket in (True, False):
         found = _entries_after(markdown, pos, 1, bracket=bracket)
-        if len(found) >= 3 and 2 * sum(_extract_year(e) is not None for e in found) > len(found):
+        if len(found) >= 3 and 2 * sum(read_year(e) is not None for e in found) > len(found):
             return found
     return None
 
@@ -494,7 +494,7 @@ def _headless_bare_list(markdown: str) -> tuple[int, list[str]] | None:
         _bare_entry_text(_bare_entry(i + 1).sub("", markdown[bounds[i] : bounds[i + 1]], count=1))
         for i in range(len(best))
     ]
-    if 2 * sum(_extract_year(e) is not None for e in entries) <= len(entries):
+    if 2 * sum(read_year(e) is not None for e in entries) <= len(entries):
         return None
     return best[0], entries
 
@@ -633,88 +633,7 @@ def _strip_marker(s: str) -> str:
     return re.sub(r"^(?:[-*]\s+|\d{1,3}\.\s+|\[\d{1,3}\]\s+|\*\*\d{1,3}\.\*\*\s+)", "", s).strip()
 
 
-def _extract_doi(s: str) -> str | None:
-    m = _DOI.search(s)
-    if m is None:
-        return None
-    return m.group(0).rstrip(".,;)]")
-
-
-def _extract_year(s: str) -> int | None:
-    m = _YEAR_IN_PARENS.search(s)
-    if m is None:
-        m = _YEAR_LOOSE.search(s)
-    if m is None:
-        return None
-    try:
-        return int(m.group(1))
-    except (ValueError, IndexError):
-        return None
-
-
-def _extract_authors_and_title(text: str, year: int | None) -> tuple[str | None, str | None]:
-    """Best-effort authors/title split.
-
-    Two reference formats are common in academic papers:
-
-      A. "Authors (year) Title. Journal, vol, pp."
-         Title comes AFTER the year (year is early in string).
-
-      B. "Authors. Title. _Journal_, vol, pp, year." or
-         "Authors. Title. _Journal_ pp (year) <citing_pages>"
-         Title comes BETWEEN authors and journal italics (year is near end).
-
-    Position alone is the signal — parens don't determine where the title lives.
-    """
-    if year is None:
-        sents = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)
-        authors = sents[0].strip().rstrip(",.") if sents else None
-        return authors, None
-
-    parens_match = _YEAR_IN_PARENS.search(text)
-    loose_match = _YEAR_LOOSE.search(text)
-    m = parens_match if parens_match is not None else loose_match
-    if m is None:
-        return None, None
-
-    year_at_end = m.start() > 0.6 * len(text)
-
-    before = text[: m.start()].strip().rstrip(",.")
-    after = text[m.end() :].strip().lstrip(".,)( ")
-
-    title: str | None
-    if year_at_end:
-        # Format B: split `before` into authors + title.
-        em = re.search(r"(_[^_]+_|\*[^*]+\*)", before)
-        if em is not None:
-            authors_title = before[: em.start()].strip().rstrip(",.")
-            parts = re.split(r"(?<=[a-z\)])\.\s+", authors_title, maxsplit=1)
-            if len(parts) == 2:
-                authors = parts[0].strip().rstrip(",.")
-                title = parts[1].strip().rstrip(",.")
-            else:
-                parts2 = authors_title.split(". ", 1)
-                authors = parts2[0].strip().rstrip(",.")
-                title = parts2[1].strip().rstrip(",.") if len(parts2) == 2 else None
-        else:
-            parts = before.split(". ", 1)
-            authors = parts[0].strip().rstrip(",.")
-            title = parts[1].strip().rstrip(",.") if len(parts) == 2 else None
-    else:
-        authors = before if before else None
-        em = re.search(r"(_[^_]+_|\*[^*]+\*)", after)
-        if em is not None:
-            title = after[: em.start()].strip().rstrip(",.")
-        else:
-            first = re.split(r"(?<=[.!?])\s+", after, maxsplit=1)
-            title = first[0].strip().rstrip(",.") if first else None
-
-    if title and len(title) < 5:
-        title = None
-    return authors, title
-
-
-def _score_confidence(c: ParsedCitation) -> float:
+def score_confidence(c: ParsedCitation) -> float:
     """Confidence in [0, 1] from the fields we parsed."""
     score = 0.0
     if c.year is not None:
@@ -736,22 +655,21 @@ def _parse_one(raw: str) -> ParsedCitation | None:
     if len(body) < 20:
         return None
 
-    doi = _extract_doi(body)
-    year = _extract_year(body)
-    authors, title = _extract_authors_and_title(body, year)
-
+    entry = read_entry(body)
+    number = _entry_number(raw.strip())
     cite = ParsedCitation(
         raw_text=body,
-        doi=doi,
-        title=title,
-        authors=authors,
-        year=year,
+        number=str(number) if number is not None else entry.number,
+        doi=entry.doi,
+        title=entry.title,
+        authors=entry.authors,
+        year=entry.year,
         extraction_method="regex",
     )
-    cite.confidence = _score_confidence(cite)
+    cite.confidence = score_confidence(cite)
     # An entry that opens with its own number is an entry: one that is only a link (software, a
     # dataset: V12's `[80] https://github.com/...`) has no year to show for it.
-    linked = _entry_number(raw.strip()) is not None and re.search(r"https?://|www\.", body, re.I)
+    linked = number is not None and re.search(r"https?://|www\.", body, re.I)
     if cite.year is None and cite.doi is None and len(body) < 60 and not linked:
         return None
     return cite
@@ -1045,11 +963,189 @@ def load_library_candidates() -> list[LibraryCandidate]:
     ]
 
 
+_LETTERS = "abcdefghijklmnopqrstuvwxyz0123456789 "
+
+
+def _letter_counts(normalized: str) -> list[int]:
+    return [normalized.count(c) for c in _LETTERS]
+
+
+def _rarest(words: Iterable[str], held: Counter[str]) -> list[str]:
+    """The words, the one the fewest library titles hold first."""
+    return sorted(words, key=lambda w: (held[w], w))
+
+
+class LibraryIndex:
+    """The library's titles and DOIs, set up so one reference is compared with a few documents.
+
+    Rules 2 and 3 of :func:`match_to_library` accept only a title that passes
+    :func:`resolution_is_credible`: most of the shorter title's words are in the longer one, or it
+    sits whole inside it. Either way the two share a word, and all but the
+    ``MIN_TITLE_WORD_COVERAGE`` part of the shorter title's words can be missing, so one of its few
+    **rarest** words must be shared. Looking those up finds every document that could pass and
+    almost none that could not. The answer is the one a comparison with every document gives,
+    which took 0.2 s a reference at 1,500 documents (docs/performance.md).
+    """
+
+    def __init__(self, candidates: Sequence[LibraryCandidate]) -> None:
+        self.candidates = list(candidates)
+        self._normalized = [_normalize_for_match(c.title or "") for c in self.candidates]
+        self._words = [_title_words(c.title) for c in self.candidates]
+        self._by_doi: dict[str, int] = {}
+        self._holding: defaultdict[str, list[int]] = defaultdict(list)
+        self._by_rare_word: defaultdict[str, list[int]] = defaultdict(list)
+        self._by_inner_word: defaultdict[str, list[int]] = defaultdict(list)
+        self._long_words: list[int] = []
+        self._letters: np.ndarray | None = None
+
+        for i, c in enumerate(self.candidates):
+            if c.doi:
+                self._by_doi.setdefault(c.doi.strip().lower(), i)
+            for w in self._words[i] | set(self._normalized[i].split()):
+                self._holding[w].append(i)
+        #: The fewest words a title here has, 0 when none has a title.
+        self._shortest = min(
+            (
+                min(len(w), len(set(n.split())) or len(w))
+                for w, n in zip(self._words, self._normalized, strict=True)
+                if w
+            ),
+            default=0,
+        )
+        self._held: Counter[str] = Counter({w: len(at) for w, at in self._holding.items()})
+        for i, words in enumerate(self._words):
+            for w in self._must_share(words):
+                self._by_rare_word[w].append(i)
+            if len(self._normalized[i]) >= MIN_CONTAINED_TITLE_CHARS:
+                inner = self._normalized[i].split()[1:-1]
+                if inner:
+                    self._by_inner_word[_rarest(inner, self._held)[0]].append(i)
+                else:  # one or two very long words, which can sit inside longer ones
+                    self._long_words.append(i)
+
+    def _must_share(self, words: set[str]) -> list[str]:
+        """The rarest words of a title, one of which a longer title must hold to cover it."""
+        needed = math.ceil(MIN_TITLE_WORD_COVERAGE * len(words) - 1e-9)
+        return _rarest(words, self._held)[: len(words) - needed + 1] if words else []
+
+    def can_name(self, title: str | None, doi: str | None) -> bool:
+        """False when a reference with this title and DOI cannot match any document here: a quick
+        no for a walk over every stored reference, when only a few documents are asked about.
+
+        A credible title shares at least the `MIN_TITLE_WORD_COVERAGE` part of the shorter title's
+        words, or all of them but its first and last, which a contained title can cut short."""
+        if doi and doi.strip().lower() in self._by_doi:
+            return True
+        if not title or not self._shortest:
+            return False
+        words = _title_words(title)
+        fewer = min(len(words), self._shortest)
+        needed = min(math.ceil(MIN_TITLE_WORD_COVERAGE * fewer - 1e-9), fewer - 2)
+        # An accented letter splits a word here and not in the normalised text: no quick answer.
+        return not title.isascii() or len(words & self._holding.keys()) >= needed
+
+    def _credible(self, parsed: ParsedCitation) -> list[int]:
+        """Every document whose title the reference's title agrees with, in library order."""
+        words, normalized = _title_words(parsed.title), _normalize_for_match(parsed.title or "")
+        tokens = normalized.split()
+        found: set[int] = set()
+        for w in words:
+            found.update(self._by_rare_word.get(w, ()))
+        for w in self._must_share(words):
+            found.update(self._holding.get(w, ()))
+        for w in tokens:
+            found.update(self._by_inner_word.get(w, ()))
+        found.update(self._long_words)
+        if len(normalized) >= MIN_CONTAINED_TITLE_CHARS:
+            inner = tokens[1:-1]
+            if inner:
+                found.update(self._holding.get(_rarest(inner, self._held)[0], ()))
+            else:
+                found.update(i for i, n in enumerate(self._normalized) if normalized in n)
+        return [
+            i
+            for i in sorted(found)
+            if self._could_agree(i, words, normalized)
+            and resolution_is_credible(
+                parsed_title=parsed.title,
+                parsed_doi=parsed.doi,
+                library_title=self.candidates[i].title,
+                library_doi=self.candidates[i].doi,
+            )
+        ]
+
+    def _could_agree(self, i: int, words: set[str], normalized: str) -> bool:
+        """The cheap half of `resolution_is_credible`, before it compares letter by letter."""
+        own, title = self._words[i], self._normalized[i]
+        fewer = min(len(words), len(own))
+        if fewer and len(words & own) / fewer >= MIN_TITLE_WORD_COVERAGE:
+            return True
+        shorter, longer = sorted((normalized, title), key=len)
+        return len(shorter) >= MIN_CONTAINED_TITLE_CHARS and shorter in longer
+
+    def _is_closest(self, i: int, score: float, normalized: str) -> bool:
+        """Whether no document's title is closer to ``normalized`` than document ``i``'s.
+
+        Two texts can match in no more letters than they have in common, so only a title whose
+        letter counts allow a better score is compared."""
+        if self._letters is None:
+            self._letters = np.array(
+                [_letter_counts(n) for n in self._normalized], dtype=np.int32
+            ).reshape(len(self._normalized), len(_LETTERS))
+        common = np.minimum(self._letters, np.array(_letter_counts(normalized))).sum(axis=1)
+        length = self._letters.sum(axis=1) + len(normalized)
+        for j in np.nonzero(2.0 * common / length >= score - 1e-9)[0].tolist():
+            if j == i or not self._normalized[j]:
+                continue
+            other = SequenceMatcher(None, normalized, self._normalized[j]).ratio()
+            if other > score or (other == score and j < i):
+                return False
+        return True
+
+    def match(self, parsed: ParsedCitation, *, fuzzy_title_threshold: float) -> str | None:
+        """See :func:`match_to_library`, whose three rules these are."""
+        if parsed.doi:
+            by_doi = self._by_doi.get(parsed.doi.strip().lower())
+            if by_doi is not None:
+                return self.candidates[by_doi].id
+
+        credible = self._credible(parsed)
+        if not credible or not parsed.title:
+            return None
+
+        surname = _first_author_surname(parsed.authors)
+        if surname and parsed.year is not None:
+            for i in credible:
+                c = self.candidates[i]
+                # KI-45: surname + year alone is not evidence. On a library holding many same-year
+                # papers by common surnames it fired constantly and wrongly (13 of 16 stored links
+                # were false), so it only narrows documents whose title already agrees.
+                if c.year == parsed.year and _first_author_surname(c.authors) == surname:
+                    return c.id
+
+        if len(parsed.title) < 10:
+            return None
+        normalized = _normalize_for_match(parsed.title)
+        scores = {
+            i: SequenceMatcher(None, normalized, self._normalized[i]).ratio()
+            for i in credible
+            if self._normalized[i]
+        }
+        best = max(scores, key=lambda i: (scores[i], -i), default=None)
+        if best is None or not normalized or scores[best] < fuzzy_title_threshold:
+            return None
+        # The closest title of all has to be the credible one. When a different paper's title is
+        # closer still, neither is accepted.
+        return (
+            self.candidates[best].id if self._is_closest(best, scores[best], normalized) else None
+        )
+
+
 def match_to_library(
     parsed: ParsedCitation,
     *,
     fuzzy_title_threshold: float = FUZZY_TITLE_THRESHOLD,
-    candidates: Sequence[LibraryCandidate] | None = None,
+    candidates: Sequence[LibraryCandidate] | LibraryIndex | None = None,
 ) -> str | None:
     """Return Document.id if `parsed` matches a row in the library, else None.
 
@@ -1065,65 +1161,16 @@ def match_to_library(
     tail (scoring 0.78, under the ratio threshold) is recovered.
 
     ``candidates`` is the library read once by `load_library_candidates`; omitted, this reads it
-    itself, which is the right thing for a one-off match and the wrong thing in a loop.
+    itself, which is the right thing for a one-off match and the wrong thing in a loop. A loop
+    passes a :class:`LibraryIndex`, so the library is also indexed once.
 
     **The DOI rule compares in Python, and that is a fix rather than a port.** It was
     ``Document.doi.ilike(parsed.doi)``, and ``ilike`` reads ``_`` and ``%`` in the *parsed* DOI as
     wildcards — so a reference to ``10.1234/abc_def`` could match ``10.1234/abcXdef``, a different
     paper. DOIs legitimately contain underscores.
     """
-    rows = candidates if candidates is not None else load_library_candidates()
-
-    if parsed.doi:
-        wanted_doi = parsed.doi.strip().lower()
-        for c in rows:
-            if c.doi and c.doi.strip().lower() == wanted_doi:
-                return c.id
-
-    surname = _first_author_surname(parsed.authors)
-    if surname and parsed.year is not None:
-        for c in rows:
-            if c.year != parsed.year or not c.authors:
-                continue
-            if _first_author_surname(c.authors) != surname:
-                continue
-            # ⚠ KI-45: surname+year alone is not evidence. On a corpus holding many same-year
-            # papers by common surnames it fired constantly and wrongly — 13 of 16 stored
-            # resolutions were false, and one document had 9 of its 11 links pointing at two
-            # unrelated papers. The pair now only *narrows the candidates*; the title still
-            # has to agree before the match is accepted.
-            if resolution_is_credible(
-                parsed_title=parsed.title,
-                parsed_doi=parsed.doi,
-                library_title=c.title,
-                library_doi=c.doi,
-            ):
-                return c.id
-
-    if parsed.title and len(parsed.title) >= 10:
-        best: LibraryCandidate | None = None
-        best_score = 0.0
-        for c in rows:
-            if c.title is None:
-                continue
-            score = _title_similarity(parsed.title, c.title)
-            if score > best_score:
-                best_score = score
-                best = c
-        # The best candidate still has to pass the same test rule 2 does. One predicate for
-        # "these are the same paper", used by every rule and by the read side, so the three
-        # cannot drift apart again — which is how the surname+year rule came to disagree with
-        # the reference list's own idea of a credible link (KI-45).
-        if (
-            best is not None
-            and best_score >= fuzzy_title_threshold
-            and resolution_is_credible(
-                parsed_title=parsed.title,
-                parsed_doi=parsed.doi,
-                library_title=best.title,
-                library_doi=best.doi,
-            )
-        ):
-            return best.id
-
-    return None
+    if not isinstance(candidates, LibraryIndex):
+        candidates = LibraryIndex(
+            candidates if candidates is not None else load_library_candidates()
+        )
+    return candidates.match(parsed, fuzzy_title_threshold=fuzzy_title_threshold)

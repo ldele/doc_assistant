@@ -147,7 +147,7 @@ def test_document_connections_route_returns_bundle(temp_db) -> None:
     from doc_assistant.db.models import Citation, DocSimilarity
     from doc_assistant.providers.embeddings import get_active_model_name
 
-    a = _seed_doc("subject.pdf")
+    a = _seed_doc("subject.pdf", title="The subject paper")
     b = _seed_doc("neighbour.pdf")
     c = _seed_doc("citer.pdf")
     with session_scope() as session:
@@ -160,7 +160,9 @@ def test_document_connections_route_returns_bundle(temp_db) -> None:
             )
         )
         session.add(Citation(source_document_id=a, target_document_id=b, target_title="Nb"))
-        session.add(Citation(source_document_id=c, target_document_id=a, target_title="Subj"))
+        session.add(
+            Citation(source_document_id=c, target_document_id=a, target_title="The subject paper")
+        )
         session.add(Citation(source_document_id=a, target_title="External only", target_year=2020))
 
     client = TestClient(create_app(controller=FakeController({})))
@@ -215,9 +217,14 @@ def test_document_references_route_lists_the_whole_bibliography(temp_db) -> None
             )
         )
         session.add(Citation(source_document_id=a, target_title="Elsewhere", target_year=2020))
-        # No year at all — sorts last (nulls_last), and still appears: an unparseable line is
-        # a reference the paper makes.
-        session.add(Citation(source_document_id=a, raw_citation_text="[3] unparseable"))
+        # An unparseable line is a reference the paper makes: it appears, in its own words.
+        session.add(
+            Citation(
+                source_document_id=a,
+                raw_citation_text="[3] unparseable",
+                extraction_method="regex",
+            )
+        )
 
     client = TestClient(create_app(controller=FakeController({})))
     r = client.get(f"/api/library/documents/{a}/references")
@@ -226,6 +233,9 @@ def test_document_references_route_lists_the_whole_bibliography(temp_db) -> None
     assert body["total"] == 3 and body["shown"] == 3 and body["in_library"] == 1
     assert [x["document_id"] for x in body["references"]] == [owned, None, None]
     assert body["references"][0]["filename"] == "owned.pdf"
+    assert [x["split"] for x in body["references"]] == [True, True, False]
+    assert [x["web_kind"] for x in body["references"]] == ["search", "search", None]
+    assert body["references"][2]["number"] == "3"
 
 
 def test_document_references_route_404_for_unknown_doc(temp_db) -> None:

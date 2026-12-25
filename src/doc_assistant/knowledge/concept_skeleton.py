@@ -1745,23 +1745,18 @@ def load_presence_inputs(document_ids: list[str] | None = None) -> list[tuple[st
 def load_doc_graphs() -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     """Read the existing zero-LLM doc graphs: ``(citation_pairs, doc_sim_pairs)``.
 
-    ``citation_pairs`` = resolved ``Citation(source → target)`` (target must be a known
-    document); ``doc_sim_pairs`` = ``DocSimilarity(source, target)`` edges. Both as
+    ``citation_pairs`` = resolved ``Citation(source → target)`` whose link still agrees with the
+    document it names (KI-45); ``doc_sim_pairs`` = ``DocSimilarity(source, target)`` edges. Both as
     ``(source_doc_id, target_doc_id)`` tuples for the provenance annotators."""
     from sqlalchemy import select
 
-    from doc_assistant.db.models import Citation, DocSimilarity
+    from doc_assistant.db.models import DocSimilarity
     from doc_assistant.db.session import session_scope
+    from doc_assistant.library.citations import credible_citation_pairs
 
-    citation_pairs: list[tuple[str, str]] = []
+    citation_pairs = credible_citation_pairs()
     doc_sim_pairs: list[tuple[str, str]] = []
     with session_scope() as session:
-        stmt = select(Citation.source_document_id, Citation.target_document_id).where(
-            Citation.target_document_id.is_not(None)
-        )
-        for src, tgt in session.execute(stmt):
-            if src and tgt:
-                citation_pairs.append((str(src), str(tgt)))
         sim_stmt = select(DocSimilarity.source_document_id, DocSimilarity.target_document_id)
         for src, tgt in session.execute(sim_stmt):
             if src and tgt:

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (the engine's log file, the shell's update check and its new commands, the repairs, ADR-062); 2026-12-21 (S26 closed: a chat's id names a file only if it is a plain token; the reporting policy moves to `.github/SECURITY.md`); 2026-12-20 (module paths, ADR-067); 2026-12-12 (0.8.2 refresh: §2 re-read against the diff since v0.8.1, one new window command, `open_release_page`, limited to the release pages; no new route, window sink or capability); 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
+<!-- status: active · updated: 2026-12-24 (one new window command, `open_reference_page`, limited to three kinds of page); 2026-12-24 (the engine's log file, the shell's update check and its new commands, the repairs, ADR-062); 2026-12-21 (S26 closed: a chat's id names a file only if it is a plain token; the reporting policy moves to `.github/SECURITY.md`); 2026-12-20 (module paths, ADR-067); 2026-12-12 (0.8.2 refresh: §2 re-read against the diff since v0.8.1, one new window command, `open_release_page`, limited to the release pages; no new route, window sink or capability); 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
 
 # Security
 
@@ -93,8 +93,12 @@ Each line is a control as it stands, with the test that pins it where one exists
   pages in the browser and nothing else, whatever address the window sends; the `open` crate it
   calls was already in the build). Since ADR-062 also `engine_state`, `restart_engine` (with one of
   four named repairs, or a plain or a safe start), `library_opened`, `open_log_folder` (the app's
-  own log folder and no other), `check_updates` (below) and `end_port_holder`. None takes a path or
-  an address. Pinned by `test_desktop_security_config.py`.
+  own log folder and no other), `check_updates` (below) and `end_port_holder`: none of these takes a
+  path or an address. One command does take an address, `open_reference_page` (*Find on the web*
+  beside a reference): a DOI, an arXiv page or a title search on scholar.google.com, nothing else.
+  The address comes from a document's text, so one with any unusual character in it is refused, not
+  repaired. The app sends nothing itself; the person's browser opens the page, and only when they
+  press. Pinned by `test_desktop_security_config.py`.
 - **The shell can end one kind of program, on a press.** `end_port_holder` takes no process id from
   the window: it reads again who holds port 8001 and ends it only when it is this app's engine by
   name (`doc-assistant-api.exe`) and no other window of the app is open. Any other program is

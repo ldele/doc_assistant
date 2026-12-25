@@ -36,6 +36,7 @@
   import SourcePanel from './screens/chat/SourcePanel.svelte'
   import Sidebar from './shell/Sidebar.svelte'
   import Library from './screens/library/Library.svelte'
+  import SearchResults from './screens/library/SearchResults.svelte'
   import Icon from './shell/Icon.svelte'
   import AddDocumentsReview from './screens/library/AddDocumentsReview.svelte'
   import AddDocumentsChooser from './screens/library/AddDocumentsChooser.svelte'
@@ -112,6 +113,7 @@
     restoreDocuments,
     saveMetadata,
   } from './lib/library/documents.svelte'
+  import { useFindInPaper } from './lib/library/findInPaper.svelte'
   import {
     addDocsToFolder,
     closeManageFolders,
@@ -138,7 +140,7 @@
     setFormBreadth,
   } from './lib/library/keywords.svelte'
   import { libPrefs } from './lib/library/prefs.svelte'
-  import { sidebarPrefs, startSidebarResize } from './lib/shell/prefs.svelte'
+  import { sidebarPrefs, startSidebarResize, toggleSidebarCollapsed } from './lib/shell/prefs.svelte'
   // Shell chrome state (leaf module — imports no sibling state). Phase 2 lets the pane components
   // import this directly instead of taking ~20 props each.
   import { afterRepair } from './lib/settings/repair'
@@ -282,6 +284,9 @@
   // the two-pane picker overlay; the inline strip shows only the selected keywords + the trigger.
   let libraryKeywords = $state<string[]>([])
   let keywordFilterOpen = $state(false)
+  // With a paper open the sidebar's box searches it and the other papers (ROADMAP 127).
+  let searchResultsEl = $state<ReturnType<typeof SearchResults> | null>(null)
+  useFindInPaper(() => libraryDocId, () => libraryQuery, () => shell.status === 'ready')
   // Families need their own latch, not `library.loaded`. The graph path loads documents (the ego
   // panel resolves doc_ids → titles) without the family list, so once it has run, the library's
   // `!library.loaded` guard skips the family fetch forever — and Manage keywords opens listing
@@ -1262,7 +1267,7 @@
 
   // Global search (spec sub-item a). Opening refreshes both lists (inform-don't-block): documents
   // lazy-load only on entering the Library, so a chat-only user must still be able to find a paper.
-  function openSearch(): void {
+  function openSearch(words = ''): void {
     // Over another window, the result would open behind it. The windows that only show something
     // give way to the search; one that asks something keeps the screen, and the press does nothing.
     const showing = [shell.showSettings, shell.showShortcuts, shell.showAbout, ingestRun.panelOpen, sourceOpen && !wideWindow]
@@ -1270,7 +1275,7 @@
     shell.showSettings = shell.showShortcuts = shell.showAbout = ingestRun.panelOpen = false
     if (!wideWindow) chat.activeCitation = null
     shell.appMenuOpen = false
-    shell.searchQuery = ''
+    shell.searchQuery = words
     shell.searchOpen = true
     void refreshConversations()
     if (!library.loaded) void refreshDocuments()
@@ -1330,6 +1335,18 @@
     ;(inView ?? tiles[0])?.focus({ preventScroll: true })
   }
 
+  // Ctrl/⌘ F: the sidebar's box, which searches the open paper or filters the list. The sidebar is
+  // brought back first when it is put away.
+  function focusLibraryBox(): void {
+    if (sidebarPrefs.collapsed && window.matchMedia('(min-width: 721px)').matches) toggleSidebarCollapsed()
+    else if (!window.matchMedia('(min-width: 721px)').matches) shell.sidebarOpen = true
+    void tick().then(() => {
+      const box = document.querySelector<HTMLInputElement>('#library-box')
+      box?.focus()
+      box?.select()
+    })
+  }
+
   // The app's keys (interface review item 10; which press is which job, and when one is left alone,
   // is `lib/shell/keys.ts`). Cmd/Ctrl-K toggles the search overlay (spec A2) and Cmd/Ctrl-, Settings,
   // where most desktop apps keep them; preventDefault so the webview's own find bar or new window
@@ -1339,6 +1356,7 @@
     const action = keyAction(e, {
       typing: takesText(document.activeElement),
       overlay: openCount() > 0 || shell.appMenuOpen || document.querySelector('[role="menu"]') !== null,
+      onLibrary: shell.mode === 'library',
       onDocument: shell.mode === 'library' && libraryDocId !== null,
       sidebarOver: shell.sidebarOpen,
     })
@@ -1358,6 +1376,8 @@
       shell.appMenuOpen = false
       if (shell.searchOpen) closeSearch()
       shell.showSettings = !shell.showSettings
+    } else if (action === 'find') {
+      focusLibraryBox()
     } else if (action === 'tab-chat') {
       selectMode('chat')
       void tick().then(() => chat.taEl?.focus())
@@ -1500,6 +1520,22 @@
   />
 {/snippet}
 
+<!-- What the Library's box finds with a paper open, composed here like the two rails. -->
+{#snippet librarySearch()}
+  {#if libraryDocId !== null}
+    <SearchResults
+      bind:this={searchResultsEl}
+      docId={libraryDocId}
+      query={libraryQuery}
+      documents={library.list}
+      onOpenDocument={openDocument}
+      onPressLine={() => (shell.sidebarOpen = false)}
+      onShowPapers={searchAll}
+      onSearchInside={() => openSearch(libraryQuery.trim())}
+    />
+  {/if}
+{/snippet}
+
 <!-- The graph-mode sidebar rail. App composes it (data + selection are App-owned) and hands it to
      Sidebar as a snippet, so Sidebar stays a dumb renderer without ~8 more graph props. -->
 {#snippet graphRail()}
@@ -1542,7 +1578,7 @@
     onNavBack={navBack}
     onNavForward={navForward}
     onSelectMode={selectMode}
-    onOpenSearch={openSearch}
+    onOpenSearch={() => openSearch()}
     exportDisabled={viewing === null && resumedHistory === null && chat.turns.length === 0}
     onExport={doExport}
   />
@@ -1592,6 +1628,9 @@
     folders={folders.list}
     {libraryCollection}
     bind:libraryQuery
+    paperOpen={libraryDocId !== null}
+    {librarySearch}
+    onSearchKey={(e) => searchResultsEl?.onKey(e) ?? false}
     open={shell.sidebarOpen}
     {chatRail}
     {graphRail}

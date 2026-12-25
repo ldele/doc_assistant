@@ -62,6 +62,8 @@ export interface IngestCounts {
   failed: number
   not_started: number
   total: number
+  /** How many of `total` are re-runs of papers already in the library. */
+  reruns: number
 }
 
 /** The indexing screen's filters. `finished` is a file now in the library, added or unchanged. */

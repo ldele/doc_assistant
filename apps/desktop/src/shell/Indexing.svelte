@@ -58,6 +58,12 @@
     if (!c) return 'Indexing ends after the document in progress. What finished stays in your library.'
     const kept = c.added + c.unchanged + (c.done ?? 0)
     const left = c.waiting + c.reading
+    if (c.reruns > 0 && c.reruns === c.total) {
+      return (
+        `Reading ends after the paper in progress. The ${kept.toLocaleString('en-US')} finished keep what ` +
+        `was read. The ${left.toLocaleString('en-US')} left stay as they are, and can be read again later.`
+      )
+    }
     return (
       `Indexing ends after the document in progress. The ${kept.toLocaleString('en-US')} finished ` +
       `stay in your library and the next run skips them. The ${left.toLocaleString('en-US')} not yet ` +

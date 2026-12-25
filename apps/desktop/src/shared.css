@@ -324,3 +324,9 @@
   text-overflow: ellipsis;
   min-width: 0;
 }
+
+/* The buttons beside a finding: the Library's *Needs a look* list, and the same on a paper's page. */
+.look-acts {
+  display: flex;
+  gap: var(--space-1);
+}

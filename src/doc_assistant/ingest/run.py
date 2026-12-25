@@ -364,6 +364,15 @@ class IngestRun:
         with self._lock:
             return self._files[self._index_of(item_id)]
 
+    def reruns_under_way(self) -> set[str]:
+        """The documents whose re-run waits or works."""
+        with self._lock:
+            return {
+                f.document_id
+                for f in self._files
+                if f.kind == "rerun" and f.document_id and f.state in ("waiting", "reading")
+            }
+
     def rerun_of(self, document_id: str) -> FileOutcome | None:
         """This document's re-run in the list: the one running, else the one waiting, else the
         last one asked. ``None`` when the list holds none."""
@@ -489,13 +498,15 @@ class IngestRun:
             return self._ended and self._stop.is_set()
 
     def counts(self) -> dict[str, int]:
-        """How many files are in each state, plus ``total``. Cheap enough for every poll."""
+        """How many files are in each state, plus ``total``, and how many of those are re-runs.
+        Cheap enough for every poll."""
         with self._lock:
             counts: dict[str, int] = dict.fromkeys(_ORDER, 0)
             shown = [f for f in self._files if f.state != "removed"]
             for f in shown:
                 counts[f.state] += 1
             counts["total"] = len(shown)
+            counts["reruns"] = sum(f.kind == "rerun" for f in shown)
             return counts
 
     def page(

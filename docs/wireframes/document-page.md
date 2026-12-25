@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (a missing file said at the top, not drawn); 2026-12-24 (*References*: one layout, a text sketch); 2026-12-24 (one line above the abstract, *Edit metadata…* always, the health check explained; not drawn); 2026-12-22 (revision 1, accepted by the user in chat, no markup; built) · class: living -->
+<!-- status: active · updated: 2026-12-25 (the line for work not done is gone, not redrawn); 2026-12-24 (a missing file said at the top, not drawn); 2026-12-24 (*References*: one layout, a text sketch); 2026-12-24 (one line above the abstract, *Edit metadata…* always, the health check explained; not drawn); 2026-12-22 (revision 1, accepted by the user in chat, no markup; built) · class: living -->
 
 # Wireframe: the top of the document page (interface review item 13)
 
@@ -21,7 +21,8 @@ ticks, so the reading below says `not approved yet`.
 - **The first page is beside it when there is room** (`[s1-page]`); pressing it opens *Source*.
   With no abstract it is large enough to read (`[s2-page]`).
 - **No abstract is said, never guessed** (`[s2-noabs]`).
-- **Work not done is one line with one button** (`[s1-todo]`). A finding or a warning needs the
+- **Work not done is one line with one button** (`[s1-todo]`; gone since ROADMAP 127, not redrawn:
+  `needs-a-look.md` says why). A finding or a warning needs the
   reader, so it keeps its own box, and so does a current record (`[s2-found]`).
 - **In the default window *Source* shows the page**, as before (`[s3]`).
 

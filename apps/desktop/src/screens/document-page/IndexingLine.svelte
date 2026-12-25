@@ -3,7 +3,8 @@
   // docs/wireframes/document-page.md): the text check's word, what was found, and *Re-run…*. The
   // details keep their block below (`WhatIndexingFound`), which *Details* jumps to, so the abstract
   // is not pushed down. It also follows this document's re-run: the dialog closes when it starts,
-  // so waiting, running, and what went wrong are said here, and *Report…* opens what each part did.
+  // so waiting, running, and one that could not start are said here, and *Report…* opens what each
+  // part did. A re-run that ended badly is in the page's box for what needs a look (`LookHere`).
   //
   // The re-run is read with the indexing run the app already watches (`ingestRun`): while the list
   // runs, once when it ends, and once on opening. Nothing is asked while nothing runs.
@@ -78,9 +79,8 @@
     {#if rerun?.busy}
       {rerun.text}
     {:else}
-      <span class:look={found.flagged}>{found.text}</span>
-      {#if found.look}<span class="look"><Icon name="triangle-alert" size={12} /> {found.look}</span>{/if}
-      {#if rerun}<span class="look"><Icon name="triangle-alert" size={12} /> {rerun.text}</span>{/if}
+      <span>{found}</span>
+      {#if rerun && mine?.live}<span class="look"><Icon name="triangle-alert" size={12} /> {rerun.text}</span>{/if}
     {/if}
   </p>
   <span class="acts">

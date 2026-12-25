@@ -16,6 +16,8 @@
   import DocumentPage from '../document-page/DocumentPage.svelte'
   import FilterStrip from './FilterStrip.svelte'
   import HeaderBar from './HeaderBar.svelte'
+  import NeedsALook from './NeedsALook.svelte'
+  import ReadAgain from './ReadAgain.svelte'
   import Summary from './Summary.svelte'
   import { tick, untrack } from 'svelte'
   import { keepPlace } from '../../lib/shell/keepPlace'
@@ -24,10 +26,12 @@
   import { libPrefs } from '../../lib/library/prefs.svelte'
   import { library, pickDocument } from '../../lib/library/documents.svelte'
   import { onWindowBack, refreshMissing } from '../../lib/library/missing.svelte'
+  import { olderOffered, refreshLooks } from '../../lib/library/needsALook.svelte'
   import { accept, canAccept, openChooser, unavailableReason } from '../../lib/library/accept.svelte'
   import { formatLine, limitPhrase } from '../../lib/library/formats'
   import {
     collectionLabel,
+    docsFor,
     type KeywordFacet,
     type LibraryCollection,
   } from '../../lib/library/library'
@@ -87,6 +91,10 @@
         : null,
   )
   const showSummary = $derived(libPrefs.summaryOpen && summaryScope !== null)
+  // The list filters by name itself: the facets are the tiles' own.
+  const looksDocs = $derived(
+    libraryCollection.kind === 'looks' ? docsFor(documents, libraryCollection, new Date()) : [],
+  )
 
   // The list on show, as its scroll position is remembered: one folder in one layout and order.
   const listKey = $derived(
@@ -96,6 +104,8 @@
         ? ''
         : libraryCollection.kind === 'issue'
           ? `${libraryCollection.value} ${libraryCollection.folder ?? ''}`
+          : libraryCollection.kind === 'looks'
+          ? (libraryCollection.folder ?? '')
           : libraryCollection.value,
       showSummary ? 'summary' : libPrefs.view,
       libPrefs.sort,
@@ -161,8 +171,11 @@
 
   // Which files are gone is asked beside the list (`missing.svelte.ts`): when the Library opens,
   // when the list changes, and when the window comes back to the front, never as tiles are drawn.
+  // What needs a look is asked at the same moments but the last: only the library changes it.
   $effect(() => {
-    if (documentsLoaded && documents.length > 0) untrack(() => void refreshMissing())
+    if (!documentsLoaded) return
+    if (documents.length > 0) untrack(() => void refreshMissing())
+    untrack(() => void refreshLooks())
   })
 
   function openFilesInSettings(): void {
@@ -246,7 +259,10 @@
               {/if}
             </div>
           </div>
+        {:else if libraryCollection.kind === 'looks'}
+          <NeedsALook documents={looksDocs} query={libraryQuery} onOpenDocument={openFromList} />
         {:else}
+          {#if libraryCollection.kind === 'all' && olderOffered()}<ReadAgain canPutAway />{/if}
           <FilterStrip
             selected={libraryKeywords}
             resultCount={visibleDocs.length}

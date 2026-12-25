@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (U-004: Settings has eight pages, *Letter spacing* is part of *Documents*); 2026-12-24 (U-013: *In your library?* and its outcomes); 2026-12-24 (U-004: the *search window*); 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-25 (U-014); 2026-12-24 (U-004: Settings has eight pages, *Letter spacing* is part of *Documents*); 2026-12-24 (U-013: *In your library?* and its outcomes); 2026-12-24 (U-004: the *search window*); 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -343,8 +343,7 @@ claim` (no check the app runs says so)
 (references, figures, tables), the counts, and the parser's own reasons. A warning is one predicate
 over the newest record, read alike by the document page, the indexing window's finished row and the
 Library summary. *Not looked for yet* is not *none found*: it marks a document indexed before
-indexing read these parts. The document page puts it, and a text check not made yet, in one line
-with *Run them…* (`NotDoneYet.svelte`). The page's first block, what the document is, is *About*,
+indexing read these parts; the Library offers to read them all again. The page's first block, what the document is, is *About*,
 not *Metadata*: that word is the *Re-run…* part and the editor's.
 **Forbidden:** `ingestion report` (the record is not a report; `extraction_report` is the
 read-only diagnostic runner of session 2) · `none` for a part never looked for
@@ -365,6 +364,20 @@ it (*Repair* is offered), or no engine answers (*What can I do?* in the status b
 what a repair does · `restart the app` as advice: the window starts the engine again itself
 **Authoritative in:** `src/doc_assistant/services/library_repair.py` +
 `apps/desktop/src/lib/shell/engine.ts`
+
+## U-014 — needs a look, and papers read by an older version
+
+**Canonical:** `Needs a look` (the list of papers where something may be wrong and only a person can
+say; its row in the sidebar, the Summary's first tile) · `It's fine` (the reader's answer to one
+finding) · `Read them again` (the re-run of every paper an older version of the app read)
+**Definition:** A *finding* on the list says what is wrong, what it changes in an answer, and has one
+button that settles it. *It's fine* is kept with the finding: it comes back only when what was found
+changes. A paper an older version read has nothing wrong with it, so it is never on the list; the
+Library offers once, for all of them, to read them again.
+**Forbidden:** `Need attention` (the tile's old name; it added up files and documents) · `Not done
+yet` · `outdated` or `out of date` for a paper an older version read
+**Authoritative in:** `src/doc_assistant/library/needs_a_look.py` +
+`apps/desktop/src/lib/library/needsALook.ts`
 
 ## U-011 — healthy, marginal, broken, and the re-run report
 

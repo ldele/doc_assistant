@@ -11,6 +11,15 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Added
 
+- **Search inside the paper you are reading.** With a paper open, the Library's box (*Ctrl+F*) lists the
+  pages where your words are, and the other papers whose title or authors have them. Press a page and it
+  opens beside the paper with every match marked; the arrow keys go from one to the next.
+- ***Needs a look*** in the Library's sidebar lists the papers where something may be wrong: pages without
+  text, a missing title, a re-run that failed. Each line says what it changes in an answer and has the
+  button that settles it. *It's fine* takes it off the list until something else is found.
+- **After an update, one offer to read older papers again,** for the whole library. It runs in the
+  background and never starts by itself. It replaces the line *Not done yet for this document…* that every
+  older paper showed.
 - **Three more metadata checks on the document page and in the Library summary.** When the year, the
   authors or the DOI disagree with what the document prints about itself (its citation line, its
   journal's running line, its version-of-record date), the app says so and offers to read the

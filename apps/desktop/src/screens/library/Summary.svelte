@@ -9,6 +9,8 @@
   // documents*. Nothing here changes the library: a row opens the fix, it never runs it.
   import Icon from '../../shell/Icon.svelte'
   import HealthWords from './HealthWords.svelte'
+  import ReadAgain from './ReadAgain.svelte'
+  import { looks } from '../../lib/library/needsALook.svelte'
   import { openIndexing } from '../../lib/core/ingest.svelte'
   import { getCollectionSummary, listIssueDocuments } from '../../lib/core/api/summary'
   import type { CollectionSummary, SummaryIssue } from '../../lib/core/types/summary'
@@ -51,7 +53,6 @@
   let loading = $state(true)
   let error = $state<string | null>(null)
   let opening = $state<SummaryIssue | null>(null)
-  let indexingHeading = $state<HTMLElement | null>(null)
   let request = 0
 
   async function load(id: string | null): Promise<void> {
@@ -96,10 +97,6 @@
     else if (target.kind === 'files') onShowFiles()
     else if (target.kind === 'indexing') openIndexing()
     else onOpenLibrary()
-  }
-
-  function toIndexing(): void {
-    indexingHeading?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const y = $derived(summary === null ? null : yearBars(summary))
@@ -213,8 +210,8 @@
     {@const s = summary}
     {@const [need, docs] = tiles(s)}
     <div class="tiles">
-      <!-- What needs action leads; it is navigation to its own rows, not an action. -->
-      <button class="tile need" class:alert={need.alert} onclick={toIndexing} type="button" use:tooltip={'Jump to what needs doing, below'}>
+      <!-- What needs a person leads; it is navigation to their list, not an action. -->
+      <button class="tile need" class:alert={need.alert} onclick={() => onOpenCollection({ kind: 'looks', folder: folderId })} type="button" use:tooltip={'Open the list: what may be wrong in each, and what to do'}>
         <span class="value">
           {#if need.alert}<Icon name="triangle-alert" size={18} />{/if}
           {need.value}
@@ -227,7 +224,9 @@
       </div>
     </div>
 
-    <h3 bind:this={indexingHeading}>From indexing</h3>
+    {#if folderId === null && looks.older > 0}<ReadAgain />{/if}
+
+    <h3>From indexing</h3>
     <p class="sub">Each row: what happened, how many, and where to fix it. Nothing here runs a fix.</p>
     <ul class="rows">
       {#each indexingRows(s) as row (row.key)}

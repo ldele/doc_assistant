@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (what the health words mean, and why; not drawn); 2026-11-05 (revision 2: the user's seven recommendations, drawn at rev 1001; revision 1 was approved with no markup at rev 1060) · class: living -->
+<!-- status: active · updated: 2026-12-25 (the first tile renamed, not redrawn); 2026-12-24 (what the health words mean, and why; not drawn); 2026-11-05 (revision 2: the user's seven recommendations, drawn at rev 1001; revision 1 was approved with no markup at rev 1060) · class: living -->
 
 # Wireframe: the library summary
 
@@ -30,7 +30,8 @@ show a trend) is later work. It was drawn on a fresh canvas and not marked up ag
   behind it is itself the click target: the whole row, a hover background and a chevron, the same
   pattern as the Graph's concept view lists its documents. A row whose count is 0 is plain text.
   The screen's only buttons are *Count again* (quiet) and *Add documents* (primary, unchanged).
-- **What needs action leads** (recommendation 2). *Need attention* is the first tile, tinted when it
+- **What needs action leads** (recommendation 2; since ROADMAP 127 the tile is *Needs a look* and
+  opens the list of `needs-a-look.md`, not drawn here). *Need attention* is the first tile, tinted when it
   is not 0, and it scrolls to *From indexing*; *Documents* is beside it. Passages and pages are
   context: one line under the title (`[s1-context]`).
 - **From indexing: what happened, how many, where to fix it** (recommendation 5). Each row says the

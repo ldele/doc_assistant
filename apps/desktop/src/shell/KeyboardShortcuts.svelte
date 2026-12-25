@@ -19,6 +19,7 @@
     { keys: [mod, 'N'], label: 'Start a new chat' },
     { keys: ['Alt', '←'], label: 'Go back to the screen before' },
     { keys: ['Alt', '→'], label: 'Go forward again' },
+    { keys: [mod, 'F'], label: 'Search the open paper and the Library' },
     { keys: ['Esc'], label: 'Leave a document, back to the list' },
     { keys: [mod, '+'], label: 'Zoom in' },
     { keys: [mod, '-'], label: 'Zoom out' },

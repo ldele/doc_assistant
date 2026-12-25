@@ -96,14 +96,15 @@ export function contextLine(s: CollectionSummary): string {
   return `${plural(s.passages, 'passage', 'passages')} · ${pages}`
 }
 
-/** The two tiles, *Need attention* first. Its number is the server's, never re-summed here. */
+/** The two tiles, *Needs a look* first: the same papers as the sidebar's list, counted by the
+ *  server and never re-summed here. */
 export function tiles(s: CollectionSummary): { key: string; value: string; caption: string; alert: boolean }[] {
   return [
     {
       key: 'need',
-      value: fmt(s.need_attention),
-      caption: s.scope === 'library' ? 'Need attention: files or documents' : 'Need attention: documents',
-      alert: s.need_attention > 0,
+      value: fmt(s.needs_a_look),
+      caption: s.needs_a_look === 1 ? 'Paper needs a look' : 'Papers need a look',
+      alert: s.needs_a_look > 0,
     },
     {
       key: 'documents',

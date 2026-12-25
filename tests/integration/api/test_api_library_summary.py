@@ -90,7 +90,7 @@ def test_summary_at_zero_documents(client: TestClient) -> None:
     body = r.json()
     assert body["scope"] == "library"
     assert body["documents"] == 0
-    assert body["need_attention"] == 0
+    assert body["needs_a_look"] == 0
     assert body["types"] == []
     assert body["years"]["by_decade"] == []
     assert body["indexing"]["last_run_failed"] is None

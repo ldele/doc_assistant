@@ -8,6 +8,7 @@
 export type KeyAction =
   | 'search'
   | 'settings'
+  | 'find'
   | 'tab-chat'
   | 'tab-library'
   | 'tab-graph'
@@ -35,6 +36,8 @@ export interface KeyContext {
   typing: boolean
   /** A dialog, window or menu is open. */
   overlay: boolean
+  /** The Library is on screen: its search box is what Ctrl/⌘ F goes to. */
+  onLibrary: boolean
   /** A document's page is on screen. */
   onDocument: boolean
   /** On a narrow window, the sidebar is open over the screen. */
@@ -58,6 +61,7 @@ export function keyAction(e: KeyPress, ctx: KeyContext): KeyAction | null {
     if (k === '2') return 'tab-library'
     if (k === '3') return 'tab-graph'
     if (k === 'n') return 'new-chat'
+    if (k === 'f' && ctx.onLibrary) return 'find'
     return null
   }
   // It covers the screen, so Esc puts it away first, from its own filter box too.

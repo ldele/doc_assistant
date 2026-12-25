@@ -114,7 +114,7 @@ export interface CollectionSummary {
   passages: number
   pages: number
   paged_documents: number
-  need_attention: number
+  needs_a_look: number
   indexing: SummaryIndexing
   metadata: SummaryMetadata
   found: {

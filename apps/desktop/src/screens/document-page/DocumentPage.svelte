@@ -10,22 +10,23 @@
   // beside the page. Its parts, each in its own file: `PageIndex` (the index and
   // *Source*), `FirstPage` and `DocumentHeader` (what the document is: the About block, with
   // `IndexingLine`: what indexing found in one line, and *Re-run…*), the
-  // letter-spacing block, `NotDoneYet` (work waiting, in one line), `TextCheck` (A2b), `WhatIndexingFound`, `Connections`, `Chunks` (which owns its
+  // letter-spacing block, `TextCheck` (A2b), `WhatIndexingFound`, `Connections`, `Chunks` (which owns its
   // fetch: collapsed means not fetched),
   // `Figures`, `References`, and `SourceViewer`.
-  import type { DocumentAbstract, LibraryDocument, TextCheckState } from '../../lib/core/types'
+  import type { DocumentAbstract, LibraryDocument } from '../../lib/core/types'
   import Chunks from './Chunks.svelte'
   import Connections from './Connections.svelte'
   import DocumentHeader from './DocumentHeader.svelte'
   import FirstPage from './FirstPage.svelte'
   import Figures from './Figures.svelte'
-  import NotDoneYet from './NotDoneYet.svelte'
   import PageIndex from './PageIndex.svelte'
   import References from './References.svelte'
   import LetterSpacing from './LetterSpacing.svelte'
   import TextCheck from './TextCheck.svelte'
   import WhatIndexingFound from './WhatIndexingFound.svelte'
   import { refreshDocuments } from '../../lib/library/documents.svelte'
+  import { paperFind } from '../../lib/library/findInPaper.svelte'
+  import { pageJump } from '../../lib/library/pageJump.svelte'
   import { changedBlocks } from '../../lib/library/reingest'
   import { shell } from '../../lib/shell/shell.svelte'
   import SourceViewer from './SourceViewer.svelte'
@@ -69,7 +70,6 @@
   let source = $state<SourceMode>('loading')
   let pageBeside = $state(false)
   let fileGone = $state<string | null>(null)
-  let check = $state<TextCheckState | null>(null)
   let record = $state<RecordView | null>(null)
   let scrollerWidth = $state(0)
   // A re-run of this document ended while it was open: the list row is read again (which the
@@ -156,6 +156,48 @@
     viewerPassage = jump.passage
   })
 
+  // The sidebar's search (ROADMAP 127): a line pressed opens the pane at its page; while the pane is
+  // open, the words are marked on whatever page it shows. Leaving an open pane where it is and
+  // handing it the line keeps the document from being opened again for each line.
+  const find = $derived(
+    paperFind.answer?.document_id === docId && paperFind.answer.state === 'found'
+      ? { answer: paperFind.answer, words: paperFind.words, place: paperFind.place }
+      : null,
+  )
+  let servedLine = -1
+  $effect(() => {
+    const place = paperFind.place
+    if (!place || place.nonce === servedLine || place.docId !== docId) return
+    servedLine = place.nonce
+    viewerPassage = null
+    if (!viewerOpen) viewerPage = place.line.page
+    viewerOpen = true
+  })
+
+  // *Needs a look* asks for a page of the document, or for the block that explains a finding.
+  let servedAsk = -1
+  $effect(() => {
+    const ask = pageJump.asked
+    if (!ask || ask.nonce === servedAsk || ask.docId !== docId) return
+    servedAsk = ask.nonce
+    if (ask.block) {
+      void toBlock(ask.block)
+      return
+    }
+    viewerPassage = null
+    viewerPage = ask.page ?? null
+    viewerOpen = true
+  })
+  // A block draws once what it says has come, so a few tries are given; then the page stays put.
+  async function toBlock(id: string): Promise<void> {
+    const asked = docId
+    for (let attempt = 0; attempt < 40 && docId === asked; attempt++) {
+      const el = document.getElementById(id)
+      if (el) return el.scrollIntoView({ block: 'start' })
+      await new Promise((done) => setTimeout(done, 50))
+    }
+  }
+
   // The index and the block order are the same list — a block cannot be added to one and
   // forgotten in the other. Each id is an anchor below (`doc-about` is on DocumentHeader).
   const BLOCKS = [
@@ -196,7 +238,6 @@
     <TextCheck
       {docId}
       listed={doc}
-      bind:check
       onShowPage={(page) => {
         viewerOpen = true
         viewerPage = page
@@ -206,7 +247,6 @@
 
     <!-- 0.9.0: the document's extraction record (docs/wireframes/extraction-record.md S2/S3). -->
     <div class="block" id="doc-found">
-      <NotDoneYet {docId} listed={doc} {check} {record} />
       <WhatIndexingFound {docId} listed={doc} bind:record />
     </div>
     </div>
@@ -272,6 +312,7 @@
         {docId}
         citedPage={viewerPage}
         passageKey={viewerPassage}
+        {find}
         onClose={() => {
           viewerOpen = false
           viewerPage = null

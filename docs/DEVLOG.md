@@ -52,6 +52,28 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-25 (2) — What needs a look, and one search box for the open paper
+
+**What.** (ROADMAP 127.) `library/needs_a_look.py` lists the papers where only a person can say whether something is
+wrong, each finding with its effect on an answer and one action; `settled_looks` keeps *It's fine* against the
+finding's own fingerprint. `need_attention` is gone from the summary: its tile counts that list and opens it. Papers
+an older version read are one offer for the library, sent to the indexing list as re-runs, and the status bar says
+*Reading papers again… 12 of 28*. `library/find_in_document.py` finds typed words in one document, a line a page,
+and gives their places for the page's picture; the sidebar's box uses it when a paper is open. `NotDoneYet` is removed.
+
+**Why.** The owner could not tell what *Not done yet for this document…* was for. It said three things in one line:
+nothing is wrong, something may be, and more could be added.
+
+**Checked.** On copies of the public papers: the list, both answers, the offer, a real re-read stopped part-way, the
+search on a PDF and on a paper whose file is gone, light and dark, 700 px. A search takes 1 to 2 ms once the paper
+is prepared (27 ms, a 15-page paper).
+
+**Rejected.** A second search box on the paper's page (drawn, found complicated). One line a match: 97 lines for one
+word. Starting the re-read alone: 2 to 4 minutes a paper here, without a graphics card, that nobody asked for. A paper without authors or year on
+the list: many print none.
+
+**Opens.** *Add more…* waits for row 109. Row 128: words lost at line ends in one public paper.
+
 ## 2026-12-25 — Papers renumbered outside the app keep their own notes
 
 **What.** `ingest/moved.py` pairs documents and files again: a document whose file is no longer the one it was read

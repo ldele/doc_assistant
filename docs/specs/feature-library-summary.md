@@ -1,4 +1,4 @@
-<!-- status: built · updated: 2026-12-24 (links kept right by the index run); 2026-12-24 (what the health words mean, and why); 2026-11-16 (A2b: the text check's two issues); 2026-11-05 (built the same day, then revised to the user's seven recommendations; § As built lists where it departs from the text below) · class: living -->
+<!-- status: built · updated: 2026-12-25 (the first tile is *Needs a look*); 2026-12-24 (links kept right by the index run); 2026-12-24 (what the health words mean, and why); 2026-11-16 (A2b: the text check's two issues); 2026-11-05 (built the same day, then revised to the user's seven recommendations; § As built lists where it departs from the text below) · class: living -->
 
 # Spec — Library summary: what went wrong at indexing, and what is in the documents (ROADMAP 112)
 
@@ -35,7 +35,8 @@ departs from the text below, this list wins:
   1. A count is navigation: every count row is the click target (row, hover, chevron), a zero row
      is plain text, and the screen's only buttons are *Count again* (quiet) and *Add documents*.
      *Show the N* below means "the row that opens the N".
-  2. *Need attention* is the first tile and scrolls to *From indexing*; passages and pages are a
+  2. *Need attention* is the first tile and scrolls to *From indexing* (since ROADMAP 127 it is
+     *Needs a look*, see below); passages and pages are a
      context line under the title.
   3. *Metadata* and *Found in each document* rows show "N of M" with a thin bar; nothing of the kind
      at 0 documents.
@@ -52,9 +53,14 @@ departs from the text below, this list wins:
 - **A2b (2026-11-16): the text check.** Two issues join the list, `addressed_to_ai` (a current
   check marked a paragraph) and `text_not_checked` (text, and no current check), counted in
   `found.text_checks` (`marked`, `checked`, `not_checked`) and shown as rows of *From indexing*;
-  *Need attention* does not count them. A check is current while the document's `doc_hash` and
+  the first tile did not count them. A check is current while the document's `doc_hash` and
   `source_checks.CHECKS_VERSION` match its row; a stale one is never shown as a finding. The fix
   row names *Re-run… › Text checks*. One grouped read of `document_text_checks` per summary.
+- **The first tile is *Needs a look* (2026-12-25, ROADMAP 127).** It counts the documents on the
+  sidebar's list of the same name (`library/needs_a_look.py`) and opens it, so the two can never
+  differ: `need_attention` is `needs_a_look` on the wire. It no longer adds up files and documents;
+  files not in the library keep their own row in *From indexing*. The card that offers to read older
+  documents again stays here after *Not now*.
 - **What the health words mean (2026-12-24, ROADMAP 121).** The reasons are still not stored: they
   are worked out again from the stored passages (`library/document_health.py`). `GET
   /api/library/flagged` (`folder_id` optional) gives the words, how many documents are flagged and
@@ -259,7 +265,7 @@ its own row if it is ever needed.
 | `test_summary_writes_nothing` | the database file's bytes and the registry rows are unchanged after a summary | same |
 | `test_summary_route` | `200` at 0 documents; `404` for an unknown folder; `last_run_failed` null without a run and equal to a fake run's failures with one | `tests/integration/api/test_api_library_summary.py` |
 | `test_documents_issue_filter` | `?issue=missing_year` returns exactly those documents; no parameter returns today's list; an unknown issue is `400` | same |
-| `summary.test.ts` | a zero count reads as a sentence; no percentage is formed when `documents` is 0; decade labels; *Need attention* is the server's number, not re-summed | `apps/desktop/src/lib/library/summary.test.ts` |
+| `summary.test.ts` | a zero count reads as a sentence; no percentage is formed when `documents` is 0; decade labels; *Needs a look* is the server's number, not re-summed | `apps/desktop/src/lib/library/summary.test.ts` |
 
 ## Estimate
 

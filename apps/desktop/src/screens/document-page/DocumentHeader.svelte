@@ -19,6 +19,7 @@
   import { tooltip } from '../../lib/shell/tooltip'
   import Icon from '../../shell/Icon.svelte'
   import IndexingLine from './IndexingLine.svelte'
+  import LookHere from './LookHere.svelte'
 
   let {
     docId,
@@ -93,6 +94,7 @@
     {/if}
   </div>
   {#if edited}<p class="muted small">{edited}</p>{/if}
+  <LookHere {docId} name={doc?.title ?? doc?.filename ?? 'Document'} />
   <IndexingLine {docId} {doc} {record} {onRerunDone} />
   {#if fileGone}
     <p class="gone small" role="status">

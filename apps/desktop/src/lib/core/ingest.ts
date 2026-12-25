@@ -80,6 +80,11 @@ export function ingestLabel(s: IngestStatus | null): string {
   switch (s.state) {
     case 'running':
       if (s.total <= 0) return 'Indexing… preparing'
+      // Papers already in the library, read again: "indexing" would sound like new ones.
+      if (s.counts && s.counts.reruns > 1 && s.counts.reruns === s.counts.total) {
+        const of = `${s.done.toLocaleString('en-US')} of ${s.total.toLocaleString('en-US')}`
+        return s.control === 'paused' ? `Reading again paused · ${of} papers` : `Reading papers again… ${of}`
+      }
       return s.control === 'paused' ? `Indexing paused · ${doneOf}` : `Indexing… ${doneOf}`
     case 'stopped':
       return `Indexing stopped · ${doneOf}${failedTail}`

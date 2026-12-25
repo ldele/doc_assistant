@@ -10,8 +10,8 @@
   // at page 1 — which looks *exactly* like a citation that really is on page 1. The flag is why
   // the header says "page 4 of this document" in one case and nothing in the other.
   import { tick, untrack } from 'svelte'
-  import type { PassagePlace, SourceDocumentView } from '../../lib/core/types'
-  import { getPassagePlace, getSourceDocumentView, sourcePageUrl } from '../../lib/core/api'
+  import type { DocumentFind, FoundLine, PageMark, PassagePlace, SourceDocumentView } from '../../lib/core/types'
+  import { findOnPage, getPassagePlace, getSourceDocumentView, sourcePageUrl } from '../../lib/core/api'
   import {
     BASE_DPI,
     canStep,
@@ -31,6 +31,7 @@
     zoomLabel,
     zoomStep,
   } from '../../lib/library/sourceviewer'
+  import { onPageSentence } from '../../lib/library/findInPaper'
   import { libPrefs, setSourceFit } from '../../lib/library/prefs.svelte'
   import Icon from '../../shell/Icon.svelte'
   import PageMarks from './PageMarks.svelte'
@@ -40,6 +41,7 @@
     docId,
     citedPage = null,
     passageKey = null,
+    find = null,
     onClose,
   }: {
     docId: string
@@ -47,6 +49,9 @@
     citedPage: number | null
     /** The cited passage to mark on its page (ROADMAP 24): a `chunk_key`, or null for none. */
     passageKey: string | null
+    /** The words searched in this document, marked on every page shown, and the line pressed. A
+     *  cited passage goes before them: it is what the pane was opened for. */
+    find?: { answer: DocumentFind; words: string; place: { line: FoundLine; nonce: number } | null } | null
     onClose: () => void
   } = $props()
 
@@ -60,7 +65,12 @@
   // The passage's place on its pages: null until it is known, and when nothing was cited.
   let place = $state<PassagePlace | null>(null)
   let placeFailed = $state(false)
-  let mark = $derived(markOnPage(place, page))
+  // The searched words on the page shown, with the page and words they are about.
+  let found = $state<{ words: string; page: number; mark: PageMark } | null>(null)
+  let foundMark = $derived(
+    !passageKey && find && found?.words === find.words && found.page === page ? found.mark : null,
+  )
+  let mark = $derived(passageKey ? markOnPage(place, page) : foundMark)
   let nextPassagePage = $derived(passageStep(place, page))
 
   let mode = $derived(sourceMode(view))
@@ -148,7 +158,8 @@
   // scrolled. It needs both the picture and the place, and either can be the last to come.
   let shownMark = ''
   async function showMark(): Promise<void> {
-    const at = `${passageKey}:${page}`
+    // For searched words, once per line pressed: typing on must not move the page under the reader.
+    const at = passageKey ? `${passageKey}:${page}` : `line ${find?.place?.nonce ?? 0}:${page}`
     if (!mark || mark.areas.length === 0 || !aspect || shownMark === at) return
     shownMark = at
     await tick() // the page's width follows the fit, which follows the shape just learned
@@ -238,6 +249,39 @@
       .catch(() => {
         if (mine === placeToken) placeFailed = true
       })
+  })
+
+  // The searched words, asked for each page as it is shown: their list says which pages have them,
+  // and the picture needs where. A page in the list whose marks do not come says so in words.
+  let foundToken = 0
+  $effect(() => {
+    const id = docId
+    const at = page
+    const words = !passageKey && mode === 'pages' && find ? find.words : null
+    const mine = ++foundToken
+    if (words === null) return
+    void findOnPage(id, at, words)
+      .then((m) => {
+        if (mine !== foundToken || !m) return
+        found = { words, page: at, mark: m }
+        void showMark()
+      })
+      .catch(() => {
+        // The page is shown without its marks; the list beside it still has the words.
+      })
+  })
+
+  // A line pressed while the pane is open turns the page; the document is not opened again.
+  let servedLine = -1
+  $effect(() => {
+    const at = find?.place ?? null
+    if (!at || at.nonce === servedLine || mode === 'loading') return
+    servedLine = at.nonce
+    const target = at.line.page
+    if (mode === 'pages' && target !== null) untrack(() => {
+      if (page !== target) goTo(target)
+      else void showMark()
+    })
   })
 
   function goTo(target: number): void {
@@ -369,7 +413,7 @@
       <span class="spagelabel">
         {pageLabel(page, pageCount)}
         <!-- Only said when the citation actually resolved. An unplaceable one opens here too. -->
-        {#if place?.pages.length ? mark : located}<span class="scited">cited here</span>{/if}
+        {#if place?.pages.length ? mark : located && !find?.place}<span class="scited">cited here</span>{/if}
       </span>
       <button
         class="snav"
@@ -400,6 +444,12 @@
       </p>
     {/if}
 
+    {#if foundMark && find}
+      <p class="splace" role="status">
+        {onPageSentence(find.words, foundMark.state, find.answer.lines.some((l) => l.page === page))}
+      </p>
+    {/if}
+
     {#if nextUrl}
       <img class="sprefetch" src={nextUrl} alt="" aria-hidden="true" />
     {/if}
@@ -409,7 +459,11 @@
         <Icon name={mode === 'text-only' ? 'file-text' : 'triangle-alert'} size={14} />
         {unavailableMessage(view)}
       </p>
-      {#if mode === 'text-only'}
+      {#if find?.place && find.place.line.wide_before !== null}
+        <!-- No page to show, so the text itself, around the place pressed. -->
+        {@const line = find.place.line}
+        <p class="splaintext">{line.wide_before}<mark>{line.match}</mark>{line.wide_after}</p>
+      {:else if mode === 'text-only'}
         <!-- Not a dead end: the reader is already on the page that holds the extracted text. -->
         <p class="shint">Open <strong>Chunks</strong> to read its extracted text.</p>
       {/if}
@@ -428,6 +482,16 @@
     min-height: 0;
     border-left: 1px solid var(--border);
     padding-left: 0.7rem;
+  }
+  .splaintext {
+    margin: var(--space-3) 0;
+    font-size: var(--text-md);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .splaintext mark {
+    background: var(--mark-bg);
+    color: inherit;
   }
   .shead {
     flex: none;
@@ -618,6 +682,7 @@
     font-size: var(--text-sm);
     color: var(--fg-2);
     text-align: left;
+    overflow-wrap: anywhere; /* a missing file's path is one long word */
   }
   .shint {
     margin: 0.4rem 0 0;

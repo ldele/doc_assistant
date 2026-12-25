@@ -1229,6 +1229,25 @@ class RerunReport(Base):
     outcomes_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
 
 
+class SettledLook(Base):
+    """A finding a person looked at and called fine (*Needs a look > It's fine*, ROADMAP 127).
+
+    ``kind`` is one of ``library.needs_a_look.KINDS`` and ``finding`` names what was found then
+    (`needs_a_look.Finding.finding`): the paper is listed again only when that has changed, so a
+    paper read again with the same result stays settled. The user's own word, so it is never
+    regenerated. Additive: ``create_all`` makes the table.
+    """
+
+    __tablename__ = "settled_looks"
+
+    document_id: Mapped[str] = mapped_column(
+        String, ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String, primary_key=True)
+    finding: Mapped[str] = mapped_column(String, nullable=False)
+    settled_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+
+
 class ExternalMetadata(Base):
     """What an outside catalogue said about a file, recorded when it was imported (ADR-049).
 

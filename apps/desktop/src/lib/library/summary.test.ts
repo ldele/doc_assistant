@@ -29,7 +29,7 @@ function summary(over: Partial<CollectionSummary> = {}): CollectionSummary {
     passages: 0,
     pages: 0,
     paged_documents: 0,
-    need_attention: 0,
+    needs_a_look: 0,
     indexing: {
       no_text: 0,
       flagged_marginal: 0,
@@ -102,13 +102,15 @@ test('plural, decade and context labels', () => {
   assert.equal(contextLine(summary({ documents: 2, passages: 1, pages: 9, paged_documents: 2 })), '1 passage · 9 pages')
 })
 
-test('need attention leads, and is the server number', () => {
-  const t = tiles(summary({ documents: 0, need_attention: 6 }))
+test('needs a look leads, and is the server number', () => {
+  const t = tiles(summary({ documents: 9, needs_a_look: 6 }))
   assert.deepEqual(
     t.map((x) => x.key),
     ['need', 'documents'],
   )
   assert.equal(t[0].value, '6')
+  assert.equal(t[0].caption, 'Papers need a look')
+  assert.equal(tiles(summary({ needs_a_look: 1 }))[0].caption, 'Paper needs a look')
   assert.equal(t[0].alert, true)
   assert.ok(t.every((tile) => !tile.value.includes('%')))
   assert.equal(tiles(summary())[0].alert, false)
@@ -124,7 +126,7 @@ test('at 0 documents only the files row shows, and it names its fix', () => {
   assert.equal(empty[0].target, null)
 
   const waiting = indexingRows(
-    summary({ need_attention: 6, indexing: { ...summary().indexing, files_not_in_library: 6, files_seen_at: seen } }),
+    summary({ indexing: { ...summary().indexing, files_not_in_library: 6, files_seen_at: seen } }),
   )
   assert.equal(waiting[0].title, '6 files in your documents folder are not in the library')
   assert.equal(waiting[0].fix, 'Index them in Settings > Documents')

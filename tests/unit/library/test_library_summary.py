@@ -192,7 +192,7 @@ def test_empty_library_reads_zero(lib: Path) -> None:
     assert s.years.by_decade == []
     assert s.years.oldest is None and s.years.newest is None
     assert s.added.first is None and s.added.last is None
-    assert s.need_attention == 0
+    assert s.needs_a_look == 0
 
 
 def test_empty_library_still_counts_files_not_in_it(lib: Path) -> None:
@@ -203,7 +203,7 @@ def test_empty_library_still_counts_files_not_in_it(lib: Path) -> None:
     assert s.documents == 0
     assert s.indexing.files_not_in_library == 2
     assert s.indexing.files_excluded == 1
-    assert s.need_attention == 2
+    assert s.needs_a_look == 0  # a file is not a document: it has its own row
 
 
 # ---- one definition per count ------------------------------------------------------------------
@@ -332,7 +332,9 @@ def test_the_mixed_library_counts(mixed: Path) -> None:
     assert s.documents == 8
     assert s.indexing.no_text == 1
     assert (s.indexing.flagged_marginal, s.indexing.flagged_broken) == (1, 1)
-    assert s.need_attention == 3  # no files registered, so the three document issues
+    # The scan, the two hard to read, the untitled one, the one that addresses an AI, and the one
+    # dated before its own references.
+    assert s.needs_a_look == 6
     assert s.found.references.on_record == 1 and s.found.references.rows == 3
     assert s.found.figures.rows == 2 and s.found.figures.described == 1
     assert s.found.figures.pdfs == 7
@@ -389,7 +391,7 @@ def test_no_text_is_not_also_flagged(lib: Path) -> None:
     assert s is not None
     assert s.indexing.no_text == 1
     assert s.indexing.flagged_broken == 0
-    assert s.need_attention == 1
+    assert s.needs_a_look == 1
 
 
 def test_unclassified_health_is_apart(lib: Path) -> None:

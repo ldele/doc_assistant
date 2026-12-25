@@ -129,6 +129,11 @@ class _Rec:
     warnings: frozenset[str]
     uncaptioned: int
     tables_extracted: int
+    #: What each warning says, by its id, and the pages that gave no text.
+    said: dict[str, str] = field(default_factory=dict)
+    empty_pages: tuple[int, ...] = ()
+    #: The document's text has changed since this record was written.
+    stale: bool = False
 
 
 def _rec_of(rec: dict[str, Any]) -> _Rec:
@@ -141,6 +146,9 @@ def _rec_of(rec: dict[str, Any]) -> _Rec:
         warnings=frozenset(w["id"] for w in rec["warnings"]),
         uncaptioned=max(0, found - captioned) if rec["states"]["figures"] == "found" else 0,
         tables_extracted=int((rec.get("tables") or {}).get("extracted") or 0),
+        said={w["id"]: w["text"] for w in rec["warnings"]},
+        empty_pages=tuple((rec.get("text") or {}).get("empty_pages") or ()),
+        stale=bool(rec.get("stale")),
     )
 
 
@@ -376,8 +384,9 @@ class CollectionSummary:
     passages: int
     pages: int
     paged_documents: int
-    #: no text + flagged + files not in the library: the screen's *Need attention* tile.
-    need_attention: int
+    #: Documents listed under *Needs a look* (`library.needs_a_look`): the screen's first tile,
+    #: and the sidebar's count.
+    needs_a_look: int
     indexing: IndexingCounts
     metadata: MetadataCounts
     found: FoundCounts
@@ -461,7 +470,10 @@ def _facts(session: Session, document_ids: set[str] | None, *, spacing: bool) ->
                 doi=d.doi,
                 added_at=d.added_at,
                 customized=is_customized(meta),
-                from_catalogue=pathkey(files.now(d.source_original)) in catalogued,
+                # Asked of the disk only when a catalogue was imported: at 10,000 documents it was
+                # half of this read.
+                from_catalogue=bool(catalogued)
+                and pathkey(files.now(d.source_original)) in catalogued,
                 references=references.get(doc_id, 0),
                 figures=figures.get(doc_id, 0),
                 figures_described=described.get(doc_id, 0),
@@ -538,6 +550,8 @@ def summarise_collection(folder_id: str | None = None) -> CollectionSummary | No
     """The summary of the whole library, or of one folder. ``None`` for an unknown folder.
 
     Correct at 0 documents (every count 0, no ratio anywhere) and read-only."""
+    from doc_assistant.library.needs_a_look import findings_of
+
     with session_scope() as session:
         try:
             scope_ids, folder_name = _folder_scope(session, folder_id)
@@ -545,6 +559,7 @@ def summarise_collection(folder_id: str | None = None) -> CollectionSummary | No
             return None
         facts = _facts(session, scope_ids, spacing=True)
         files = _files(session) if folder_id is None else None
+        looks = len(findings_of(session, facts))
 
     no_text = _count(facts, "no_text")
     marginal = sum(1 for d in facts if _flagged(d) and d.health == "marginal")
@@ -571,7 +586,7 @@ def summarise_collection(folder_id: str | None = None) -> CollectionSummary | No
         passages=sum(d.chunk_count for d in facts),
         pages=sum(d.page_count or 0 for d in facts),
         paged_documents=sum(1 for d in facts if d.page_count is not None),
-        need_attention=no_text + marginal + broken + (not_in_library or 0),
+        needs_a_look=looks,
         indexing=IndexingCounts(
             no_text=no_text,
             flagged_marginal=marginal,

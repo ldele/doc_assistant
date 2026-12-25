@@ -1,55 +1,11 @@
-// The top of the document page (docs/wireframes/document-page.md): which work is not done yet, how
-// many keywords fit one line, and what to say when there is no abstract. Pure, so it is tested
+// The top of the document page (docs/wireframes/document-page.md): how many keywords fit one line,
+// what indexing found, and what to say when there is no abstract. Pure, so it is tested
 // under node:test; the components in `screens/document-page/` only render what this returns.
 
 import type { DocumentAbstract } from '../core/types/abstract.ts'
-import type { TextCheckState } from '../core/types/textChecks.ts'
 import type { ExtractionRecord } from '../core/types/extractionRecord.ts'
 import type { RecordView } from './extractionRecord.ts'
 import type { SourceMode } from './sourceviewer.ts'
-
-/** The one line for work not done, and the *Re-run…* parts its button ticks. */
-export interface NotDone {
-  text: string
-  parts: string[]
-  tip: string
-}
-
-const CHECK = 'the check for text addressed to an AI'
-
-/** One line for what was never done or is out of date; null when nothing waits. `null` arguments
- *  are answers that have not arrived, or failed: they say nothing. A finding is never here: it
- *  needs the reader, so it keeps its own box. */
-export function notDone(check: TextCheckState | null, record: RecordView | null): NotDone | null {
-  const never: string[] = []
-  const old: string[] = []
-  const parts: string[] = []
-  if (check === 'not_checked') never.push(CHECK)
-  if (check === 'stale') old.push(CHECK)
-  if (check === 'not_checked' || check === 'stale') parts.push('checks')
-  if (record?.kind === 'never') {
-    never.push('figures, references and tables')
-    parts.push('figures', 'references')
-  }
-  if (record?.kind === 'stale') {
-    old.push(`what indexing found (${record.when})`)
-    parts.push('text')
-  }
-  if (parts.length === 0) return null
-  const lines: string[] = []
-  if (never.length) lines.push(`Not done yet for this document: ${never.join('; ')}.`)
-  if (old.length) lines.push(`Done before the text or the check changed: ${old.join('; ')}.`)
-  return {
-    text: lines.join(' '),
-    parts,
-    // Tables are read with the text, so the quick parts do not cover them. Said, not ticked:
-    // re-reading the text takes minutes and replaces the indexed text.
-    tip:
-      record?.kind === 'never'
-        ? 'Open Re-run… with these parts ticked. Tables are read with Text & chunks, which takes longer: tick it there'
-        : 'Open Re-run… with these parts ticked',
-  }
-}
 
 /** The average width of a character of the keyword line (0.78rem), on the wide side, so the line
  *  comes out short rather than wrapped. Structural: it follows the type size. */
@@ -122,21 +78,16 @@ function passes(r: ExtractionRecord): string[] {
   ]
 }
 
-/** What indexing found, on the one line above the abstract: the check's word, then what was found,
- *  then how many things to look at. The details stay below, where the button goes. */
-export function foundLine(
-  health: string | null,
-  record: RecordView | null,
-): { text: string; flagged: boolean; look: string | null } {
-  const flagged = health === 'marginal' || health === 'broken'
+/** What indexing found, on the one line above the abstract: the check's word, what was found, and
+ *  how many notes *Details* has. Nothing here is a warning: what needs the reader has its own box
+ *  (`LookHere`). */
+export function foundLine(health: string | null, record: RecordView | null): string {
   const word = health === null ? 'Text not checked' : `${health[0].toUpperCase()}${health.slice(1)}`
-  if (record === null || record.kind === 'loading') return { text: word, flagged, look: null }
-  if (record.kind === 'never') return { text: `${word} · what it holds is not recorded yet`, flagged, look: null }
-  if (record.kind === 'stale') return { text: `${word} · what was found is from before the text changed`, flagged, look: null }
-  const warnings = record.record.warnings.length
-  return {
-    text: [word, ...passes(record.record)].join(' · '),
-    flagged,
-    look: warnings === 0 ? null : `${warnings} ${warnings === 1 ? 'thing' : 'things'} to look at`,
-  }
+  if (record === null || record.kind === 'loading') return word
+  if (record.kind === 'never') return `${word} · what it holds is not recorded yet`
+  if (record.kind === 'stale') return `${word} · what was found is from before the text changed`
+  const notes = record.record.warnings.length
+  const line = [word, ...passes(record.record)]
+  if (notes > 0) line.push(`${notes} ${notes === 1 ? 'note' : 'notes'} in Details`)
+  return line.join(' · ')
 }

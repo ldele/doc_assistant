@@ -12,7 +12,7 @@ const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({
   shiftKey: false,
   ...mods,
 })
-const idle: KeyContext = { typing: false, overlay: false, onDocument: false, sidebarOver: false }
+const idle: KeyContext = { typing: false, overlay: false, onLibrary: false, onDocument: false, sidebarOver: false }
 
 test('Ctrl or ⌘ with 1, 2, 3 changes tab, and N starts a new chat, even while typing', () => {
   const typing = { ...idle, typing: true }
@@ -25,8 +25,17 @@ test('Ctrl or ⌘ with 1, 2, 3 changes tab, and N starts a new chat, even while 
   assert.equal(keyAction(press('4', { ctrlKey: true }), idle), null)
 })
 
+test('Ctrl F goes to the Library’s search box, and is left to the window elsewhere', () => {
+  const find = press('f', { ctrlKey: true })
+  assert.equal(keyAction(find, { ...idle, onLibrary: true }), 'find')
+  assert.equal(keyAction(find, { ...idle, onLibrary: true, typing: true }), 'find')
+  assert.equal(keyAction(find, { ...idle, onLibrary: true, overlay: true }), null)
+  assert.equal(keyAction(find, idle), null)
+  assert.equal(keyAction(press('F', { ctrlKey: true, shiftKey: true }), { ...idle, onLibrary: true }), null)
+})
+
 test('Ctrl with plus, minus and 0 zooms, on any keyboard, even under a dialog', () => {
-  const busy = { typing: true, overlay: true, onDocument: true }
+  const busy = { typing: true, overlay: true, onLibrary: true, onDocument: true }
   const ctrl = { ctrlKey: true }
   for (const ctx of [idle, busy]) {
     assert.equal(keyAction(press('=', ctrl), ctx), 'zoom-in') // the + key of a US keyboard

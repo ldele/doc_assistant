@@ -63,7 +63,7 @@ export interface FolderLike {
 }
 
 function documents(n: number): string {
-  return `${n} document${n === 1 ? '' : 's'}`
+  return `${n.toLocaleString('en-US')} document${n === 1 ? '' : 's'}`
 }
 
 /** *Search in*'s button: "All documents · 85", "Thesis ch.2 + Methods · 21", "3 folders · 30".
@@ -75,10 +75,10 @@ export function searchInLabel(
   libraryCount: number,
   union: number | null,
 ): string {
-  if (choice === null) return `All documents · ${libraryCount}`
+  if (choice === null) return `All documents · ${libraryCount.toLocaleString('en-US')}`
   const names = choice.map((id) => folders.find((f) => f.id === id)?.name ?? 'a folder that no longer exists')
   const head = names.length <= 2 ? names.join(' + ') : `${names.length} folders`
-  return union === null ? head : `${head} · ${union}`
+  return union === null ? head : `${head} · ${union.toLocaleString('en-US')}`
 }
 
 /** The count line under the folder list: "The whole library · 85 documents", "2 folders · 21

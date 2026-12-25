@@ -63,7 +63,7 @@
       onchange={(e) => tick(null, e.currentTarget.checked)}
       id="{name}-all"
     />
-    <span class="tickname">All documents · {libraryCount}</span>
+    <span class="tickname">All documents · {libraryCount.toLocaleString('en-US')}</span>
   </label>
   <p class="ticknote muted">Ticking it unticks every folder</p>
   {#if folders.length > 0}
@@ -77,7 +77,7 @@
             onchange={(e) => tick(f.id, e.currentTarget.checked)}
             id="{name}-{f.id}"
           />
-          <span class="tickname">{f.name} · {f.doc_count}</span>
+          <span class="tickname">{f.name} · {f.doc_count.toLocaleString('en-US')}</span>
         </label>
       {/each}
     </div>

@@ -128,6 +128,9 @@
   export function reveal(id: string): boolean {
     const i = documents.findIndex((d) => d.id === id)
     if (i < 0 || pitch === null || !scroller) return false
+    // The list may have been put back at its place with no scroll event yet: measured from the old
+    // position, a tile already in view would be moved to the window's edge.
+    readView()
     if (i >= win.start && i < win.end) return true
     const to = scrollToShow(i, cols, pitch, viewTop, viewHeight)
     if (to !== null) scroller.scrollTop = to + listTop()

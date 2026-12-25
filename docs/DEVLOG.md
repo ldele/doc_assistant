@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-23 · class: append-only -->
+<!-- status: active · updated: 2026-12-24 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -50,6 +50,17 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-24 — Going back in a long list lands where it was
+
+**What.** Back from a document, the Library shows the list where the reader left it, also far down. *Search
+in* and the Library's side list write 10,000, not 10000; *Manage…* sits on the line of *Folders*.
+**Why.** Found at 10,000 documents while preparing the walk: past the first screens, the opened tile came
+back at the window's bottom edge, 720 px from its place. `keepPlace` had already scrolled the list, but
+`reveal` measured from the position before it, its scroll event being still to come, found the tile out of
+view and moved the list. It now reads the position first.
+**Checked** live at seven depths from 0 to 340,000 px. No unit test: the fault is in the order of two
+components' events, which `node:test` cannot run.
 
 ## 2026-12-23 (5) — An Ollama model is picked, not typed; a help page on the list
 

@@ -109,7 +109,7 @@
         >
           <span class="treeicon"><Icon name="library" size={14} /></span>
           <span class="treelabel">All documents</span>
-          <span class="count">{documents.length}</span>
+          <span class="count">{documents.length.toLocaleString('en-US')}</span>
         </button>
 
         <div class="section-head-row">
@@ -132,7 +132,7 @@
             >
               <span class="treeicon"><Icon name="folder" size={14} /></span>
               <span class="treelabel">{f.name}</span>
-              <span class="count">{f.doc_count}</span>
+              <span class="count">{f.doc_count.toLocaleString('en-US')}</span>
             </button>
           {/each}
         {/if}
@@ -152,7 +152,7 @@
             >
               <span class="treeicon"><Icon name="file-text" size={14} /></span>
               <span class="treelabel">{g.value.toUpperCase()}</span>
-              <span class="count">{g.count}</span>
+              <span class="count">{g.count.toLocaleString('en-US')}</span>
             </button>
           {/each}
         {/if}
@@ -172,7 +172,7 @@
             >
               <span class="treeicon"><Icon name="calendar" size={14} /></span>
               <span class="treelabel">{DATE_BUCKET_LABELS[g.value]}</span>
-              <span class="count">{g.count}</span>
+              <span class="count">{g.count.toLocaleString('en-US')}</span>
             </button>
           {/each}
         {/if}
@@ -301,7 +301,7 @@
      write path (ADR-025 F1). Baseline-aligned with the label, not a full-width bar. */
   .section-head-row {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 0.4rem;
   }

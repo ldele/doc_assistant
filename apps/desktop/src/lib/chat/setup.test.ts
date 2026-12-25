@@ -67,6 +67,7 @@ test('each built-in mode has three sample questions; a person\'s own mode shows 
 
 test('Search in names the choice and the union count, never a sum of the folders', () => {
   assert.equal(searchInLabel(null, folders, 85, null), 'All documents · 85')
+  assert.equal(searchInLabel(null, folders, 10000, null), 'All documents · 10,000')
   assert.equal(searchInLabel(['t', 'm'], folders, 85, 21), 'Thesis ch.2 + Methods · 21')
   assert.equal(searchInLabel(['t', 'm', 'r'], folders, 85, 40), '3 folders · 40')
   assert.equal(searchInLabel(['t'], folders, 85, null), 'Thesis ch.2')

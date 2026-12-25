@@ -77,25 +77,18 @@ def add_hierarchy(body: HierarchyEdgeRequest) -> dict[str, Any]:
     Attaching a concept to a field is just an ``in_field`` edge from the concept to the domain
     node — same endpoint. ``409`` if the edge would create a cycle (ADR-028 D3); ``404`` if an id
     is not a concept/domain row; ``400`` on a bad ``type`` (guarded by the request model too)."""
-    from sqlalchemy import select
-
-    from doc_assistant.db.models import Concept
     from doc_assistant.db.session import session_scope
-    from doc_assistant.knowledge.taxonomy import TaxonomyCycleError, add_hierarchy_edge
+    from doc_assistant.knowledge.taxonomy import (
+        TaxonomyCycleError,
+        UnknownConceptError,
+        add_hierarchy_edge,
+    )
 
     with session_scope() as session:
-        present = set(
-            session.execute(
-                select(Concept.id).where(Concept.id.in_([body.source_id, body.target_id]))
-            )
-            .scalars()
-            .all()
-        )
-        for cid in (body.source_id, body.target_id):
-            if cid not in present:
-                raise HTTPException(status_code=404, detail=f"no concept/field with id {cid!r}")
         try:
             add_hierarchy_edge(session, body.source_id, body.target_id, body.type)
+        except UnknownConceptError as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
         except TaxonomyCycleError as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
         except ValueError as e:  # unknown edge type (the model narrows this, defence in depth)
@@ -125,20 +118,18 @@ def attach_document(document_id: str, field_id: str) -> dict[str, Any]:
 
     ``404`` if the document does not exist; ``400`` if the target is not a domain field
     (``NotADomainError``)."""
-    from sqlalchemy import select
-
-    from doc_assistant.db.models import Document
     from doc_assistant.db.session import session_scope
-    from doc_assistant.knowledge.taxonomy import NotADomainError, attach_document_field
+    from doc_assistant.knowledge.taxonomy import (
+        NotADomainError,
+        UnknownDocumentError,
+        attach_document_field,
+    )
 
     with session_scope() as session:
-        exists = session.execute(
-            select(Document.id).where(Document.id == document_id)
-        ).scalar_one_or_none()
-        if exists is None:
-            raise HTTPException(status_code=404, detail=f"no document with id {document_id!r}")
         try:
             attach_document_field(session, document_id, field_id)
+        except UnknownDocumentError as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
         except NotADomainError as e:
             raise HTTPException(status_code=400, detail=str(e)) from e
     return {"ok": True, "document_id": document_id, "field_id": field_id}

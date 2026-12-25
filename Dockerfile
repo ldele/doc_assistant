@@ -3,7 +3,7 @@
 #
 # Base tracks `.python-version` (3.12). Do not float it: KI-2 records that the native
 # dependencies in the LLM-client import path crash the interpreter on 3.14, and nothing in
-# `requires-python` (">=3.10") would stop a newer base from being used.
+# `requires-python` would stop a newer base from being pulled, only the install that follows it.
 FROM python:3.12-slim
 
 # System dependencies needed by some Python packages

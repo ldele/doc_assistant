@@ -497,7 +497,7 @@ def resolve_source_path(source_original: str, filename: str) -> Path | None:
     """The on-disk source file, or None if it can't be located or may not be opened.
 
     ``source_original`` may be stored resolved or not; fall back to ``DOCS_PATH / filename``
-    (mirrors the extract-* scripts' resolver). Returns None when the file has moved/been deleted.
+    (the scripts that read a PDF use it too). Returns None when the file has moved/been deleted.
 
     **Confined (ADR-061 choice 4, S-7):** a stored path outside the library's folders and roots is
     never returned, so the viewer, *reveal* and *delete* cannot act on it. The fallback still runs,

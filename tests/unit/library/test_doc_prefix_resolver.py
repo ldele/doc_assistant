@@ -162,7 +162,7 @@ class TestRunnersUseTheSharedResolver:
         "module_name",
         [
             "scripts.extract_citations",
-            "scripts.extract_doc_metadata",
+            "scripts.enrich_metadata",
             "scripts.compute_doc_vectors",
             "scripts.extract_keywords",
         ],
@@ -177,10 +177,10 @@ class TestRunnersUseTheSharedResolver:
 
     @pytest.mark.parametrize(
         "module_name",
-        ["scripts.extract_citations", "scripts.extract_doc_metadata"],
+        ["scripts.extract_citations", "scripts.enrich_metadata"],
     )
-    def test_the_two_hash_only_runners_no_longer_filter_on_doc_hash(self, module_name):
-        """Regression pin: both used ``Document.doc_hash.startswith(args.doc)``."""
+    def test_a_runner_does_not_filter_on_doc_hash_alone(self, module_name):
+        """Regression pin: `extract_citations` used ``Document.doc_hash.startswith(args.doc)``."""
         import importlib
         import inspect
 

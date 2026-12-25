@@ -25,6 +25,13 @@ def test_supported_formats():
     assert is_supported(Path("report.docx"))
 
 
+def test_a_companion_file_is_not_a_document():
+    """Word's lock file beside an open document, and what macOS leaves on a shared drive."""
+    assert not is_supported(Path("folder/~$paper.docx"))
+    assert not is_supported(Path("folder/._paper.pdf"))
+    assert is_supported(Path("folder/.paper.pdf"))
+
+
 def test_unsupported_formats():
     assert not is_supported(Path("test.doc"))
     assert not is_supported(Path("test.tex"))

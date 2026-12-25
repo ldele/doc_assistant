@@ -18,34 +18,11 @@ from __future__ import annotations
 import argparse
 import sys
 
-from sqlalchemy import select
-
-from doc_assistant.db.models import Document
-from doc_assistant.db.session import session_scope
 from doc_assistant.ingest.metadata_enrich import MetadataEnrichmentResult, enrich_metadata
+from doc_assistant.library.documents import DocumentPrefixError, resolve_document_prefix
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
-
-
-def _resolve_doc_filter(doc_arg: str) -> str | None:
-    """Map ``--doc`` (id-prefix or doc_hash-prefix) to a single Document.id."""
-    with session_scope() as session:
-        by_id = (
-            session.execute(select(Document.id).where(Document.id.like(f"{doc_arg}%")))
-            .scalars()
-            .all()
-        )
-        if len(by_id) == 1:
-            return str(by_id[0])
-        by_hash = (
-            session.execute(select(Document.id).where(Document.doc_hash.like(f"{doc_arg}%")))
-            .scalars()
-            .all()
-        )
-        if len(by_hash) == 1:
-            return str(by_hash[0])
-        return None
 
 
 def _fmt(value: object, width: int) -> str:
@@ -99,9 +76,10 @@ def main() -> int:
 
     filter_doc_id: str | None = None
     if args.doc:
-        filter_doc_id = _resolve_doc_filter(args.doc)
-        if filter_doc_id is None:
-            print(f"--doc '{args.doc}' did not uniquely resolve to one document.")
+        try:
+            filter_doc_id = resolve_document_prefix(args.doc).id
+        except DocumentPrefixError as exc:
+            print(str(exc))
             return 1
 
     result = enrich_metadata(apply=args.apply, force=args.force, document_id=filter_doc_id)

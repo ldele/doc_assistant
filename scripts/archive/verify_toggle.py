@@ -1,3 +1,5 @@
+# Archived 2026-12-24 (ROADMAP 83), kept for reference and not maintained: no caller, no document.
+# Checked that USE_PARENT_CHILD picks the right store, when that switch was new.
 """Verify that USE_PARENT_CHILD actually routes retrieval to the right store.
 
 We force the config value, instantiate the pipeline, and inspect which

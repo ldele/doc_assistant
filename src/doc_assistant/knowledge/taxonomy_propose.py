@@ -516,9 +516,9 @@ def write_proposals(session: Session, proposals: tuple[PlacementProposal, ...]) 
     overwritten. A per-proposal failure (a cycle, a wrong endpoint kind, an id that has since been
     deleted) is logged and skipped — one bad proposal does not lose the batch.
 
-    Each write runs in its own savepoint. A rejected *id* raises ``IntegrityError`` on the seam's
-    flush rather than ``ValueError``, and an unwound failed flush poisons the whole session: before
-    the savepoint, one stale id turned the rest of the batch into a lost transaction.
+    Each write runs in its own savepoint. The seam refuses a stale id before writing, but a row
+    deleted in between still fails its flush with ``IntegrityError``, and an unwound failed flush
+    poisons the whole session: before the savepoint, one such id lost the rest of the batch.
     """
     n_hierarchy = 0
     n_documents = 0

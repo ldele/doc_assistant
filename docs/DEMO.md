@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-09 · class: living -->
+<!-- status: active · updated: 2026-12-24 (every step checked against the screens) · class: living -->
 
 # Demo — 60-second walkthrough
 
@@ -50,12 +50,12 @@ Pick questions whose answers live *inside* the documents, not in the model's tra
 
 ## What to look at (the point)
 
-1. **Inline citations.** Every answer cites passages with file, page, and section — click through and verify the claim against the source.
-2. **The provenance card.** On a weak/flagged answer it expands: retrieved chunks, model, token cost, confidence signals. Clean answers stay quiet. `/export-record <id>` dumps the full audit JSON.
+1. **Inline citations.** Every answer cites passages with file, page, and section. Click a number: the source panel opens beside the answer on the exact passage, and **Show the page** draws the original page, so you can check the claim against it.
+2. **How this answer was made.** The fold under each answer holds its record: retrieved chunks, model, token cost, confidence signals. A weak answer shows its warnings; a clean one stays quiet. `/export-record <id>` prints the full record as JSON, with the id shown on the fold.
 3. **The reviewer.** On a flagged answer a separate-context reviewer re-grades faithfulness / citation density / hedging. Run `/review <id>` on any past answer.
-4. **The citation graph.** `/cites <doc>`, `/cited-by <doc>`, `/similar <doc>` — references resolved against your own library, plus embedding-similarity edges.
-5. **The Library tab.** Browse the corpus as a filterable grid (edit metadata, exclude files, safe-delete), then **open a document**: it lays out as five ordered blocks with a jump-nav — *Metadata* (title, authors, year, keywords, extraction health), *Connections* (semantically similar papers, scored), *Chunks* (the passages as indexed, collapsed until asked for), *Figures* (extracted figure images and captions, clickable to full size), *References* (the whole bibliography, with links to any copy already in your library).
-6. **The Graph tab.** The curated concept skeleton — gap badges (`single source`, `thin bridge`, `isolated`) are reading leads, and clicking a concept shows its neighbourhood plus the documents it appears in.
+4. **The citation graph.** `/cites <doc-id>`, `/cited-by <doc-id>`, `/similar <doc-id>`: references resolved against your own library, plus the documents closest in content. `/library` lists the ids. Two extra passes make these links (`usage.md`, *Enrichment passes*). The app can read one document's references itself (**Re-run…** → *References* on its page); the similarity pass has only its command.
+5. **The Library tab.** Browse the corpus as a filterable grid (edit metadata, delete documents), then **open a document**. Its page has a bar that jumps to each part: *About* (title, authors, year, abstract), *What indexing found*, *Connections* (related papers, nearest first, and the documents in your library that cite this one), *Chunks* (the passages as indexed), *Figures* (extracted images and captions), *References* (the whole bibliography, with links to any copy already in your library). **Source** on the same bar opens the original beside it.
+6. **The Graph tab.** The concepts you chose, drawn as a graph; it is empty until you pick some with **Manage keywords…**. Gap labels (*Single source*, *Thin bridge*, *Isolated*) are reading leads, and clicking a concept shows its neighbourhood, its definition and the documents it appears in.
 
 ## What this is showing
 

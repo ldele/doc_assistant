@@ -13,6 +13,7 @@ from pathlib import Path
 
 import structlog
 from langchain_chroma import Chroma
+from langchain_core.documents import Document
 from sqlalchemy import select
 
 from doc_assistant.chroma_read import get_all
@@ -23,6 +24,28 @@ from doc_assistant.db.session import session_scope
 from .figures import figure_chunk_text
 
 log = structlog.get_logger(__name__)
+
+#: Passages per write. Chroma refuses a write of more than its own maximum (5,461 with the pinned
+#: version, a limit of its SQLite), and LangChain's wrapper passes a document's passages on in one
+#: write, so a book over about 1.9 million characters could not be indexed at all. Structural, not
+#: tuned: any value under that maximum stores the same rows.
+ADD_BATCH = 5000
+
+
+def add_in_batches(store: Chroma, documents: list[Document]) -> None:
+    """Add one document's passages, however many. Nothing for an empty list.
+
+    All or nothing: if a later write fails, what the earlier ones added is taken out again, since
+    the dedup gate reads *any* passage of a hash as the whole document being there.
+    """
+    added: list[str] = []
+    try:
+        for start in range(0, len(documents), ADD_BATCH):
+            added += store.add_documents(documents[start : start + ADD_BATCH])
+    except Exception:
+        if added:
+            store.delete(ids=added)
+        raise
 
 
 def get_indexed_hashes(db: Chroma) -> set[str]:
@@ -245,6 +268,7 @@ def upsert_document_in_sqlite(
             # the row has to record what it actually holds now.
             existing.doc_hash = doc_hash
             existing.source_original = source_original
+            existing.filename = filename  # a file renamed on disk, found again by its text
             existing.source_cache = source_cache
             existing.extraction_health = extraction_health
             if page_count is not None:

@@ -137,8 +137,7 @@ NOT_SHIPPED: dict[str, str] = {
     "apps/desktop/.gitignore": "git's, not the build's",
     "apps/desktop/CLAUDE.md": "notes for agents",
     "apps/desktop/README.md": "notes for people",
-    "apps/desktop/app-icon.png": "the source `tauri icon` renders `src-tauri/icons/` from",
-    "apps/desktop/src-tauri/app-icon.png": "the same source; the rendered icons are what ship",
+    "apps/desktop/src-tauri/app-icon.png": "`tauri icon` renders `icons/` from it; those ship",
     "apps/desktop/src-tauri/Cargo.lock": "rewritten by cargo during the build (see above)",
 }
 

@@ -1,3 +1,5 @@
+# Archived 2026-12-24 (ROADMAP 83), kept for reference and not maintained: no caller, no document.
+# Counted which chunk metadata fields were filled; the library summary shows a library's now.
 """Audit metadata coverage across the chunk store."""
 
 print("Script starting...", flush=True)

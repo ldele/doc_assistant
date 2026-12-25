@@ -27,6 +27,8 @@ from doc_assistant.knowledge.taxonomy import (
     EdgeKindError,
     NotADomainError,
     TaxonomyCycleError,
+    UnknownConceptError,
+    UnknownDocumentError,
     add_hierarchy_edge,
     attach_document_field,
     load_taxonomy,
@@ -161,6 +163,19 @@ def test_self_edge_is_a_cycle(temp_db):
         _concept(s, "x", kind="domain")  # a field inside itself — kind-legal, still a cycle
         with pytest.raises(TaxonomyCycleError):
             add_hierarchy_edge(s, "x", "x", "in_field")
+
+
+def test_an_edge_names_the_endpoint_it_does_not_know(temp_db):
+    """Before the write, not as a foreign-key error from it (ROADMAP 83)."""
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as s:
+        _concept(s, "c1")
+        with pytest.raises(UnknownConceptError, match="'ghost'"):
+            add_hierarchy_edge(s, "c1", "ghost", "in_field")
+        with pytest.raises(UnknownConceptError, match="'ghost'"):
+            add_hierarchy_edge(s, "ghost", "c1", "is_a")
+        assert s.execute(select(ConceptHierarchy)).scalars().all() == []
 
 
 def test_endpoint_kinds_must_match_the_edge_type(temp_db):
@@ -299,9 +314,21 @@ def test_attach_document_field_rejects_non_domain(temp_db):
     from doc_assistant.db.session import session_scope
 
     with session_scope() as s:
+        s.add(Document(id="doc-1", filename="p", source_original="p", doc_hash="h", format="pdf"))
         _concept(s, "concept_node", kind="concept")
         with pytest.raises(NotADomainError):
             attach_document_field(s, "doc-1", "concept_node")
+
+
+def test_attach_document_field_names_a_document_it_does_not_know(temp_db):
+    """The check the API router used to make with its own SELECT (ROADMAP 83)."""
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as s:
+        _concept(s, "ml", kind="domain")
+        with pytest.raises(UnknownDocumentError, match="'ghost'"):
+            attach_document_field(s, "ghost", "ml")
+        assert s.execute(select(DocumentField)).scalars().all() == []
 
 
 def test_attach_document_field_accepts_domain_and_is_idempotent(temp_db):

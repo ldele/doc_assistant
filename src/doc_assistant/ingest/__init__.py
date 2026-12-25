@@ -52,6 +52,7 @@ from .chunking import (
     clean_chunk_text,
     compute_health_signals,
     extract_chunk_metadata,
+    locate_span,
 )
 from .cleanup import (
     _find_orphan_hashes,
@@ -65,6 +66,7 @@ from .figures import figure_parent_text, find_figure_context
 from .run import NO_TEXT, DocumentResult, IngestRun, RunSink, short_reason
 from .store import (
     _existing_document_id,
+    add_in_batches,
     build_path_index,
     figure_captions,
     figure_units,
@@ -216,12 +218,14 @@ def process_document(
             return DocumentResult("skipped", reason=NO_TEXT)
 
         documents: list[Document] = []
-        cursor = 0
+        chunk_start = 0
         for i, chunk_text in enumerate(raw_chunks):
-            chunk_start = text.find(chunk_text, cursor)
-            if chunk_start == -1:
-                chunk_start = cursor
-            cursor = chunk_start + len(chunk_text)
+            # Onward from the last passage's START: passages overlap, so the next one begins
+            # before the last one ended (`build_parent_child_chunks` has the whole reason).
+            # Searching from its end missed, and each miss moved every later page number on.
+            span = locate_span(text, chunk_text, chunk_start + 1 if i else 0)
+            if span is not None:
+                chunk_start = span[0]
 
             extra = extract_chunk_metadata(chunk_text, text, chunk_start)
 
@@ -246,12 +250,10 @@ def process_document(
                         "chunk_index": i,
                         "page": extra["page"],
                         "section": extra["section"],
-                        # Span in the cached markdown (ROADMAP 19). `chunk_start` was already
-                        # computed above for `extract_chunk_metadata` and thrown away; the end is
-                        # the raw chunk's own length, since this splitter's output IS the slice
-                        # it was cut from (unlike the parent/child path — see `locate_span`).
-                        "char_start": chunk_start,
-                        "char_end": chunk_start + len(chunk_text),
+                        # Span in the cached markdown (ROADMAP 19), left out when the passage
+                        # could not be placed: a missing offset costs a highlight, a wrong one
+                        # points at the wrong paragraph.
+                        **({} if span is None else {"char_start": span[0], "char_end": span[1]}),
                     },
                 )
             )
@@ -327,7 +329,7 @@ def process_document(
         # (F1): the row write below is the last step, so an exception in either Chroma
         # write aborts the document with no orphaned Document row left behind.
         #
-        # Both adds are guarded on a non-empty list: Chroma raises "Expected Embeddings to
+        # `add_in_batches` adds nothing for an empty list: Chroma raises "Expected Embeddings to
         # be non-empty list" on an empty upsert, which would abort the document. A scanned
         # PDF with no text layer extracts to page markers and nothing else, so once those
         # are stripped (KI-29) it legitimately yields zero chunks. That is not an error —
@@ -338,8 +340,7 @@ def process_document(
         if existing_baseline["ids"]:
             log.info("removing_existing_baseline", count=len(existing_baseline["ids"]), hash=h)
             db.delete(ids=existing_baseline["ids"])
-        if documents:
-            db.add_documents(documents)
+        add_in_batches(db, documents)
 
         pc_chunks = build_parent_child_chunks(text, pc_base_metadata)
 
@@ -376,8 +377,7 @@ def process_document(
         if existing_pc["ids"]:
             log.info("removing_existing_pc", count=len(existing_pc["ids"]), hash=h)
             pc_db.delete(ids=existing_pc["ids"])
-        if pc_chunks:
-            pc_db.add_documents(pc_chunks)
+        add_in_batches(pc_db, pc_chunks)
 
         if not documents and not pc_chunks:
             log.warning(
@@ -649,7 +649,19 @@ def main(
     # Orphan cleanup is global by design — skip when scoping to a subset (--path or an explicit
     # `files=` selection), otherwise a partial walk would falsely flag everything outside the
     # scope as missing-on-disk.
-    if not skip_cleanup and not force_rebuild and scope is None and files is None:
+    clean_up = not skip_cleanup and not force_rebuild and scope is None and files is None
+    if clean_up and not config.DOCS_PATH.is_dir():
+        # A library folder that cannot be reached (an unplugged drive, a renamed folder) makes
+        # every source look deleted, and the sweep would drop every document with its folders,
+        # tags and notes. A deleted file is only told apart from a missing drive when the folder
+        # that held it is there.
+        log.warning(
+            "cleanup_skipped_no_library_folder",
+            folder=str(config.DOCS_PATH),
+            hint="the library folder was not found, so no document was removed",
+        )
+        clean_up = False
+    if clean_up:
         orphans = cleanup_orphans_sqlite(db)
         # Vectors die for both kinds; figure PNGs only for a source that is actually gone
         # (ADR-047 — a re-extracted document keeps its figures, which are crops of the PDF).

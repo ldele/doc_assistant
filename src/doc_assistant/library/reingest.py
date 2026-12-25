@@ -26,9 +26,8 @@ attached, but the *old* hash's chunks would stay in both stores and stay retriev
 `_rerun_text` therefore records the hash before it starts and purges it after, if it moved.
 
 **Known duplication, recorded rather than discovered later (ADR-048's first consequence):**
-`scripts/extract_doc_metadata.py`, `extract_citations.py` and `extract_figures.py` each still carry
-their own copy of this per-document orchestration. Rewiring three working runners is its own
-increment; until then a change to per-document metadata logic has two homes.
+`scripts/extract_citations.py` and `extract_figures.py` each still carry their own copy of this
+per-document orchestration. Rewiring two working runners is its own increment.
 """
 
 from __future__ import annotations

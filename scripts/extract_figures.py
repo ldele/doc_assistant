@@ -31,7 +31,7 @@ from pathlib import Path
 
 from sqlalchemy import delete, func, or_, select
 
-from doc_assistant.config import DOCS_PATH, FIGURE_RENDER_DPI
+from doc_assistant.config import FIGURE_RENDER_DPI
 from doc_assistant.db.models import Document, Figure
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest.figures import (
@@ -41,20 +41,10 @@ from doc_assistant.ingest.figures import (
     figure_image_path,
     render_region,
 )
+from doc_assistant.library.documents import resolve_source_path
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
-
-
-def _resolve_pdf_path(source_original: str, filename: str) -> Path | None:
-    """Locate the source PDF (the DB path, else DOCS_PATH/filename)."""
-    p = Path(source_original)
-    if p.exists():
-        return p
-    candidate = DOCS_PATH / filename
-    if candidate.exists():
-        return candidate
-    return None
 
 
 def _existing_figure_count(document_id: str) -> int:
@@ -156,7 +146,7 @@ def _run_one(
         row["note"] = "non-PDF source (v1 is PDF-only)"
         return row
 
-    pdf_path = _resolve_pdf_path(source_original, filename)
+    pdf_path = resolve_source_path(source_original, filename)
     if pdf_path is None:
         row["status"] = "no-pdf"
         row["note"] = "source PDF not found"

@@ -57,6 +57,22 @@ class NotADomainError(ValueError):
     """Raised when a document is attached to a field node that is not ``kind="domain"``."""
 
 
+class UnknownConceptError(ValueError):
+    """Raised when an edge names an id that is no concept or field, such as one deleted since."""
+
+    def __init__(self, concept_id: str) -> None:
+        self.concept_id = concept_id
+        super().__init__(f"no concept/field with id {concept_id!r}")
+
+
+class UnknownDocumentError(ValueError):
+    """Raised when a field is attached to a document id that is not in the library."""
+
+    def __init__(self, document_id: str) -> None:
+        self.document_id = document_id
+        super().__init__(f"no document with id {document_id!r}")
+
+
 class EdgeKindError(ValueError):
     """Raised when an edge's endpoint ``kind``s do not match its type (ADR-028 D2).
 
@@ -72,14 +88,11 @@ def _hierarchy_edges(session: Session) -> list[tuple[str, str]]:
     return [(r[0], r[1]) for r in rows]
 
 
-def _check_endpoint_kinds(
-    session: Session, source_id: str, target_id: str, edge_type: str
-) -> None:
-    """Enforce ADR-028 D2's endpoint kinds: ``is_a`` concept→concept, ``in_field`` →field.
+def _check_endpoints(session: Session, source_id: str, target_id: str, edge_type: str) -> None:
+    """Both endpoints exist, and their kinds fit the type (ADR-028 D2): ``is_a`` concept→concept,
+    ``in_field`` →field.
 
-    An id that is not in ``concepts`` at all is left alone — the flush in
-    :func:`add_hierarchy_edge` raises the foreign-key error for it, and a missing row is a
-    different mistake from a wrongly-typed one.
+    A missing row and a wrongly-typed one are different mistakes, so they raise different errors.
     """
     kinds: dict[str, str] = {
         str(cid): str(kind)
@@ -87,18 +100,21 @@ def _check_endpoint_kinds(
             select(Concept.id, Concept.kind).where(Concept.id.in_([source_id, target_id]))
         ).all()
     }
+    for cid in (source_id, target_id):
+        if cid not in kinds:
+            raise UnknownConceptError(cid)
     if edge_type == "is_a":
         for cid in (source_id, target_id):
-            kind = kinds.get(cid)
-            if kind is not None and kind != "concept":
+            if kinds[cid] != "concept":
                 raise EdgeKindError(
-                    f"is_a joins two concepts; {cid!r} is kind={kind!r} "
+                    f"is_a joins two concepts; {cid!r} is kind={kinds[cid]!r} "
                     f"(a concept belongs to a field through in_field)"
                 )
         return
-    kind = kinds.get(target_id)
-    if kind is not None and kind != "domain":
-        raise EdgeKindError(f"in_field points at a field; {target_id!r} is kind={kind!r}")
+    if kinds[target_id] != "domain":
+        raise EdgeKindError(
+            f"in_field points at a field; {target_id!r} is kind={kinds[target_id]!r}"
+        )
 
 
 def add_hierarchy_edge(
@@ -114,13 +130,12 @@ def add_hierarchy_edge(
     a **curated** write over an existing ``proposed`` row *promotes* it in place (ADR-028 D8's
     accept primitive — accepting a proposal is the same call the UI already makes to attach). The
     reverse never happens: a ``proposed`` write leaves a ``curated`` row untouched, so an
-    auto-propose pass can never quietly overwrite the user's own placement. Flushes so a bad
-    foreign key (a source/target that is not a real concept) surfaces as an ``IntegrityError``
-    within this call, not later.
+    auto-propose pass can never quietly overwrite the user's own placement.
 
     Raises:
         ValueError: ``edge_type``/``origin`` is not one of :data:`HIERARCHY_EDGE_TYPES` /
             :data:`HIERARCHY_ORIGINS`.
+        UnknownConceptError: ``source_id`` or ``target_id`` is not a concept or field.
         EdgeKindError: the endpoints' ``kind``s do not match ``edge_type`` (ADR-028 D2).
         TaxonomyCycleError: the edge would make the hierarchy cyclic (incl. a self-edge).
     """
@@ -130,7 +145,7 @@ def add_hierarchy_edge(
         )
     if origin not in HIERARCHY_ORIGINS:
         raise ValueError(f"origin must be one of {sorted(HIERARCHY_ORIGINS)}, got {origin!r}")
-    _check_endpoint_kinds(session, source_id, target_id, edge_type)
+    _check_endpoints(session, source_id, target_id, edge_type)
 
     existing = session.execute(
         select(ConceptHierarchy).where(
@@ -199,11 +214,14 @@ def attach_document_field(
 
     Raises:
         ValueError: ``origin`` is not one of :data:`DOCUMENT_FIELD_ORIGINS`.
+        UnknownDocumentError: ``document_id`` is not in the library.
         NotADomainError: ``field_id`` is missing or is not a ``kind="domain"`` concept.
     """
     if origin not in DOCUMENT_FIELD_ORIGINS:
         raise ValueError(f"origin must be one of {sorted(DOCUMENT_FIELD_ORIGINS)}, got {origin!r}")
 
+    if session.execute(select(Document.id).where(Document.id == document_id)).first() is None:
+        raise UnknownDocumentError(document_id)
     kind = session.execute(select(Concept.kind).where(Concept.id == field_id)).scalar_one_or_none()
     if kind != "domain":
         raise NotADomainError(

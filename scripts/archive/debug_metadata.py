@@ -1,3 +1,5 @@
+# Archived 2026-12-24 (ROADMAP 83), kept for reference and not maintained: no caller, no document.
+# Printed the first three chunks' metadata, to check the first metadata schema.
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
 

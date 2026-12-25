@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 jobs:
-  # Which jobs a push needs, from the paths it changed (2026-12-18). Every push ran all four jobs,
+  # Which jobs a push needs, from the paths it changed (2026-12-18). Every push ran every job,
   # 4-6 minutes, a one-line doc change included. A job runs when its paths changed; a change under
   # .github/ runs all of them; a docs-only push runs the `docs` job alone. Scheduled and manual runs,
   # a new branch and a force push (whose previous commit is not here) run everything. Plain git, so
@@ -139,8 +139,10 @@ jobs:
         # runner's 16 GB carries at four. A hang is not red: on 2026-10-17 a fork deadlock sat
         # "in progress" for three hours (KI-58's shape, silent), so a stuck run fails where a
         # reader looks.
+        # The floor is 90 since 2026-12-24, when these two folders covered 94.6% of src/ (the unit
+        # tests alone 81.1%): room for what a Linux runner skips, none for losing a whole folder.
         timeout-minutes: 20
-        run: uv run pytest -n auto tests/unit/ tests/integration/ --cov=src --cov-report=term-missing --cov-fail-under=40 --ignore=tests/eval/
+        run: uv run pytest -n auto tests/unit/ tests/integration/ --cov=src --cov-report=term-missing --cov-fail-under=90 --ignore=tests/eval/
 
       # --- Security ---
       - name: bandit SAST
@@ -219,6 +221,74 @@ jobs:
 
       - name: cargo audit (blocking — reviewed ignores in cargo-audit-ignore.toml)
         run: python3 -m scripts.cargo_audit_gate
+
+  # What ships is a Windows installer, and nothing here ran on Windows until 2026-12-24: a test that
+  # passes on Linux and fails on Windows was found on the dev machine or not at all (KI-58). The
+  # same tests as the `ci` job, without lint, types, coverage or the audits, which give one answer
+  # on every system. This job and `rust-check` below stand alone: delete either and nothing else
+  # changes.
+  python-windows:
+    name: Windows — Python tests
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
+    runs-on: windows-latest
+
+    env:
+      # As in `ci`: sync once, with the CPU wheel, then never re-resolve.
+      UV_NO_SYNC: "1"
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3.2.4
+        with:
+          version: "0.11.14"
+
+      - name: Set up Python
+        run: uv python install
+
+      - name: Install dependencies
+        run: uv sync --locked --extra cpu --extra dev
+
+      - name: pytest
+        timeout-minutes: 30
+        env:
+          # The runner's own TEMP is a short 8.3 path (RUNNER~1) that can sit on another drive than
+          # the checkout; this folder is beside it. Tests that compare paths need neither surprise.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: uv run pytest -n auto tests/unit/ tests/integration/
+
+  # The desktop shell was audited here but never compiled: a Rust error showed up when somebody
+  # built the installer. On Windows because that is what ships, and because the Linux build needs a
+  # set of system libraries first. No cache: it runs when the shell changes, and once a week.
+  rust-check:
+    name: Windows — Rust shell compiles
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        working-directory: apps/desktop/src-tauri
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # tauri-build refuses to start when a bundled resource is missing. The real folder is the
+      # frozen backend (scripts/build_sidecar.py); an empty one is enough to compile.
+      - name: Stand-in for the frozen backend
+        shell: bash
+        run: mkdir -p backend
+
+      - name: cargo check
+        timeout-minutes: 20
+        run: cargo check --locked
+
+      - name: cargo test
+        timeout-minutes: 20
+        run: cargo test --locked
 
   # The container is the third way this project ships (desktop installer · source checkout ·
   # headless image) and it was the only one nothing verified: no job here referenced the Dockerfile

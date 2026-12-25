@@ -1,3 +1,7 @@
+# Archived 2026-12-24 (ROADMAP 83), kept for reference and not maintained: was tests/eval/run_eval.py.
+# The first eval harness, replaced by scripts/run_eval.py. Its question file (tests/eval/eval_set.json)
+# is no longer in the repository, and it calls the paid API without the provider guard.
+# It produced tests/eval/topk_sweep.json.
 """Run the evaluation set against the RAG pipeline.
 
 Usage:

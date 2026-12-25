@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -38,6 +38,14 @@ recorded. An error in 1, 2, 5 or 6 fails that file alone, and the reason is show
 **"New text only" is the rule to remember.** A document is known by the hash of its stored text.
 Same hash, and passes 5 to 11 do not run. So a fix to the figure or reference code does not reach
 documents already indexed: *Re-run…* does that, part by part (ADR-048).
+
+**Files left out before pass 1.** Another program's companion files carry a document's extension and
+are not one: Word's lock file (`~$paper.docx`) and what macOS leaves on a shared drive
+(`._paper.pdf`). They are skipped by name.
+
+**A run over the whole library also takes out what was deleted**: a document whose file is gone goes,
+with its rows. Not when the library folder itself cannot be found, since an unplugged drive would
+then read as every file deleted. A run started from the window never takes a document out.
 
 ## One paper through the passes
 
@@ -173,7 +181,8 @@ The same test decides HTML and EPUB tables.
 
 ### RTF, Markdown and plain text
 
-RTF through `striprtf`, with the encoding the file declares. Markdown is stored word for word.
+RTF through `striprtf`, with the encoding the file declares; a byte that encoding does not define
+becomes a replacement mark (�) and the rest is read. Markdown is stored word for word.
 Plain text too, except that a line opening with `#` is escaped. None of the three is measured.
 
 ## 3. Read as the page shows

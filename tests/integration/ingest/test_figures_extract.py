@@ -22,6 +22,7 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
+from doc_assistant import config
 from doc_assistant.db.models import Base, Document, Figure
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest import figures
@@ -61,6 +62,8 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNames
 
     fig_root = tmp_path / "figures"
     monkeypatch.setattr(figures, "FIGURE_DIR", fig_root)
+    # The runner reads a source file only inside the library's folders (ADR-061 choice 4).
+    monkeypatch.setattr(config, "DOCS_PATH", tmp_path)
 
     pdf = tmp_path / "paper.pdf"
     _build_fixture_pdf(pdf)
@@ -361,3 +364,16 @@ def test_a_figure_on_a_page_holding_a_table_is_still_a_figure(tmp_path: Path) ->
     doc.save(str(path))
     doc.close()
     assert [r.kind for r in detect_figure_regions(str(path))] == ["figure"]
+
+
+def test_a_source_outside_the_library_is_not_read(
+    env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The scripts find a source by the app's own rule, ``library.resolve_source_path``."""
+    doc_id = _seed_document(env.pdf)
+    monkeypatch.setattr(config, "DOCS_PATH", env.tmp / "elsewhere")
+
+    row = _run(doc_id, env.pdf, apply=True, force=False)
+
+    assert row["status"] == "no-pdf"
+    assert _get_figures(doc_id) == []

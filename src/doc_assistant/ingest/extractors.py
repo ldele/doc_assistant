@@ -1438,13 +1438,19 @@ def extract_docx(docx_path: Path) -> str:
 
 def extract_rtf(rtf_path: Path) -> str:
     """Extract rtf to markdown: striprtf's plain text, a line's opening ``#`` escaped
-    (``_escape_body_hashes``)."""
+    (``_escape_body_hashes``).
+
+    One byte the file's code page does not define becomes a replacement mark; read strictly, it
+    refused the whole document. RTF writes a character outside the first 65,536 (an emoji, a
+    mathematical letter) as two halves, joined here: apart, they cannot be saved as UTF-8."""
     from striprtf.striprtf import rtf_to_text
 
     data = rtf_path.read_bytes()
     page = re.search(rb"\\ansicpg(\d+)", data)
     text = _decode_text(data, f"cp{page[1].decode()}" if page else None)
-    return _escape_body_hashes(str(rtf_to_text(text)))  # type: ignore[no-untyped-call]
+    plain = str(rtf_to_text(text, errors="replace"))  # type: ignore[no-untyped-call]
+    whole = plain.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+    return _escape_body_hashes(whole)
 
 
 _ODF_TEXT = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
@@ -1854,8 +1860,18 @@ def extract_to_markdown(
     return strip_image_placeholders(md)
 
 
+#: How the names of two kinds of file start that carry a document's extension and are not one: the
+#: lock file Word keeps beside an open document (``~$paper.docx``), and the file macOS leaves on a
+#: shared drive for each real one (``._paper.pdf``).
+_COMPANION_PREFIXES = ("~$", "._")
+
+
 def is_supported(path: Path) -> bool:
-    return path.suffix.lower() in SUPPORTED_EXTENSIONS
+    """Whether indexing reads this file: a supported extension, and not another program's companion
+    file (``_COMPANION_PREFIXES``), which failed on every run under the name of a real document."""
+    return path.suffix.lower() in SUPPORTED_EXTENSIONS and not path.name.startswith(
+        _COMPANION_PREFIXES
+    )
 
 
 class IngestRefusedError(ValueError):

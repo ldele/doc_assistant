@@ -858,6 +858,10 @@ def load_or_extract(original: Path) -> str:
     if original.suffix.lower() == ".pdf":
         text = _read_as_the_page_shows(original, cached, text)
         text = _splice_tables(original, cached, text)
+    # One kind of line end, so what is hashed now is what the next run reads back: the cache is a
+    # text file, and a lone carriage return in it (an HTML page's ``&#13;``) comes back as a new
+    # line, which gave the document a second hash and indexed it again.
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
     write_cache(cached, text, source=original, spacing_record=record)
     return text
 

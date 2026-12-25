@@ -5,7 +5,7 @@ Fixes KI-13: the concept-skeleton promote seam (``scripts/seed_concepts.py``) mi
 dead on real data. This module extracts keyphrases from each document's cached markdown —
 zero LLM — and writes them as ``Keyword(source="extracted")`` rows linked to their
 documents. Additive, idempotent, and it never touches the chunk store (Enrichment-Layer
-Pattern), exactly like the ``extract_citations`` / ``extract_doc_metadata`` sidecar runners.
+Pattern), exactly like the ``extract_citations`` / ``enrich_metadata`` sidecar runners.
 Three modes: ``per_doc`` TF-IDF and ``corpus_band`` (pure Python), and ``contrastive``
 (R3 / ADR-006) — C-value nested discount * reference-corpus weirdness, using ``wordfreq``
 as the general-English reference.

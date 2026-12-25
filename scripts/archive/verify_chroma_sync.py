@@ -1,3 +1,5 @@
+# Archived 2026-12-24 (ROADMAP 83), kept for reference and not maintained: no caller, no document.
+# Compared the two chunk stores with SQLite after the 2026-06 migrations beside it.
 """Verify that baseline and parent-child Chroma stores are coherent.
 
 Checks:

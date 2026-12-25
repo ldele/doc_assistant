@@ -27,6 +27,7 @@ from apps.api.models.library import (
     LibraryDocumentMetaUpdate,
     LibraryDocumentPayload,
     MeaningSearchRequest,
+    MissingFilesPayload,
     ReingestOptionsPayload,
     ReingestPartPayload,
     ReingestRequest,
@@ -79,6 +80,18 @@ def documents_by_meaning(
         CloseDocumentPayload.from_document(d)
         for d in closest_documents(controller.rag.db, body.text)
     ]
+
+
+@router.get("/api/library/missing-files")
+def list_missing_files() -> MissingFilesPayload:
+    """The documents whose file is not where the library expects it, and why (ROADMAP 35).
+
+    Asked once when the Library is shown, beside the list rather than inside it: it reads the
+    disk, one listing per folder, and the list must not wait for a drive."""
+    from doc_assistant.library.missing_files import missing_files
+
+    missing, checked = missing_files()
+    return MissingFilesPayload(missing=missing, checked=checked)
 
 
 @router.get("/api/library/documents/{doc_id}")

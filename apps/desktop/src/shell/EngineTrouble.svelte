@@ -15,6 +15,7 @@
     type EngineState,
   } from '../lib/core/tauri'
   import type { UpdateStatus } from '../lib/core/types'
+  import { folderAbove } from '../lib/settings/library'
   import { RELEASES_PAGE, describeUpdate } from '../lib/settings/updates'
   import { ACTION_LABELS, troubleDetails, type EngineAction, type EngineTrouble } from '../lib/shell/engine'
   import { tooltip } from '../lib/shell/tooltip'
@@ -52,6 +53,7 @@
       directory: true,
       multiple: false,
       title: 'Choose a library folder (the one holding library.db)',
+      startIn: folderAbove(engine.library),
     })
     if (picked?.[0]) await switchLibrary(picked[0])
   }

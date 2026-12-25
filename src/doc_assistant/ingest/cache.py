@@ -841,11 +841,20 @@ def load_or_extract(original: Path) -> str:
     cached = get_cache_path(original)
     if is_cache_fresh(original, cached):
         return cached.read_text(encoding="utf-8")
+    return extract_into(original, cached, reason=_stale_reason(original, cached))
 
+
+def extract_into(original: Path, cached: Path, *, reason: str) -> str:
+    """Extract ``original`` and write its cache entry at ``cached``, whatever is there now.
+
+    ``cached`` is the file's own entry on the ordinary path, and a file set aside for a re-run
+    (`ingest.reread`), which must not touch the entry in use until its passages are stored.
+    Raises ``IngestRefusedError`` as :func:`load_or_extract` does.
+    """
     refusal = ingest_refusal(original)
     if refusal is not None:
         raise IngestRefusedError(refusal)
-    log.info("extracting", file=original.name, reason=_stale_reason(original, cached))
+    log.info("extracting", file=original.name, reason=reason)
     keep, spacing = rejoin_overrides(original)
     record: list[dict[str, Any]] = []
     text = extract_to_markdown(
@@ -864,6 +873,34 @@ def load_or_extract(original: Path) -> str:
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     write_cache(cached, text, source=original, spacing_record=record)
     return text
+
+
+def entry_paths(cached: Path) -> list[Path]:
+    """Every file of one cache entry: the records, then the ``.md``, then its fingerprint.
+
+    In the order they must be written: the fingerprint last, because it is what vouches for the
+    others (:func:`write_cache`). A new kind of record belongs in this list."""
+    return [
+        spacing_record_path(cached),
+        tables_record_path(cached),
+        reading_record_path(cached),
+        cached,
+        _fingerprint_path(cached),
+    ]
+
+
+def document_hash(text: str, source: Path) -> str:
+    """What a document is recorded under: :func:`doc_hash` of its text.
+
+    A file that gave no words (a scan nothing has read) gives page marks and nothing else, the same
+    for every such file of its length. There the file's own bytes count too: under the marks alone,
+    two scans were one document, and their images shared a folder (KI-79).
+    """
+    from .chunking import clean_chunk_text  # deferred: chunking is not needed to read a cache
+
+    if clean_chunk_text(text).strip():
+        return doc_hash(text)
+    return doc_hash(text + hashlib.sha256(source.read_bytes()).hexdigest())
 
 
 def doc_hash(text: str) -> str:

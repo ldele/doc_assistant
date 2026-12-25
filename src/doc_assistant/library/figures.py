@@ -16,13 +16,13 @@ guess which of them the assistant can actually see.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import structlog
 from sqlalchemy import select
 
 from doc_assistant.db.models import Document, DocumentMeta, Figure
 from doc_assistant.db.session import session_scope
+from doc_assistant.ingest.figures import stored_image
 from doc_assistant.library.documents import effective_metadata
 
 log = structlog.get_logger(__name__)
@@ -115,7 +115,7 @@ def list_document_figures(document_id: str) -> DocumentFigureView | None:
 
         figures: list[FigureView] = []
         for row in rows:
-            has_image = bool(row.image_path) and Path(str(row.image_path)).exists()
+            has_image = stored_image(row.image_path) is not None
             description = row.vlm_description
             reason = _reason(description, row.vlm_call_skipped_reason, has_image)
             figures.append(

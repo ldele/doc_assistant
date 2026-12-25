@@ -285,9 +285,7 @@ def test_a_changed_file_ingested_by_selection_is_indexed_once(env: Path) -> None
 
 
 def test_re_extraction_purges_the_superseded_chunks(env: Path) -> None:
-    """The whole reason `_rerun_text` exists rather than just calling `ingest.main(files=[...])`.
-
-    `ingest.main` runs `cleanup_orphans_*` only when `files is None`. Re-extraction moves
+    """`ingest.main` runs `cleanup_orphans_*` only when `files is None`. Re-extraction moves
     `doc_hash` (ADR-042) and ADR-047 keeps the row attached — so without the purge the OLD hash's
     chunks stay in both stores, and the document is indexed twice.
     """
@@ -315,7 +313,7 @@ def test_re_extraction_purges_the_superseded_chunks(env: Path) -> None:
     stale = _chunks_for(before)
     assert stale == {"baseline": 0, "pc": 0}, f"superseded chunks survived: {stale}"
     assert sum(_chunks_for(after).values()) > 0, "the re-extracted document is not indexed"
-    assert "superseded" in result.outcomes[0].detail
+    assert "old passages were replaced" in result.outcomes[0].detail
 
 
 def test_re_extraction_of_an_unchanged_document_says_so(env: Path) -> None:

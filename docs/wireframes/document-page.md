@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (*References*: one layout, a text sketch); 2026-12-24 (one line above the abstract, *Edit metadata…* always, the health check explained; not drawn); 2026-12-22 (revision 1, accepted by the user in chat, no markup; built) · class: living -->
+<!-- status: active · updated: 2026-12-24 (a missing file said at the top, not drawn); 2026-12-24 (*References*: one layout, a text sketch); 2026-12-24 (one line above the abstract, *Edit metadata…* always, the health check explained; not drawn); 2026-12-22 (revision 1, accepted by the user in chat, no markup; built) · class: living -->
 
 # Wireframe: the top of the document page (interface review item 13)
 
@@ -67,6 +67,9 @@ ai_usage_cards_2023.pdf · pdf · 11 pages
   items run first.* Running: *Re-running now. You can leave this page.* Both offer *Show the list*
   in place of *Details*. A part that failed, a re-run the list never reached and one the app was
   closed during are each said in the warning colour. *Report…* opens the last one's report.
+- **A missing file is said under that line**, in the warning colour (ROADMAP 35): where the library
+  expects it, how to bring it back, and that the document can still be read and searched. It goes
+  away by itself once the file is back and the window comes to the front.
 - **The health check is explained for every document**, before the record: what the word means, the
   reasons for this document, what was measured, and what the check does not read.
 ## References (2026-12-24, a text sketch, not drawn)

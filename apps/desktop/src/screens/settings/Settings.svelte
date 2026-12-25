@@ -45,6 +45,7 @@
     sectionGroups,
     type SettingsSectionId,
   } from '../../lib/settings/sections'
+  import { folderAbove } from '../../lib/settings/library'
   import { outstandingSteps } from '../../lib/settings/setup'
   import { engineAnswers, libraryWait, shell } from '../../lib/shell/shell.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -280,6 +281,7 @@
       directory: true,
       multiple: false,
       title: 'Choose a library folder (the one holding library.db)',
+      startIn: folderAbove(settings?.data_home ?? libState?.data_home ?? null),
     })
     if (!picked?.[0]) return
     // The check of the folder is the engine's; with none answering, the shell's own refusal of a
@@ -336,7 +338,7 @@
               <Icon name={s.icon} size={15} />
               <span class="name">{s.label}</span>
               {#if badge}
-                <span class="badge" aria-label="{badge} setup steps left">{badge}</span>
+                <span class="badge" aria-label="{badge} setup {badge === '1' ? 'step' : 'steps'} left">{badge}</span>
               {/if}
             </button>
           {/each}

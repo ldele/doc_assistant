@@ -40,6 +40,7 @@ from doc_assistant.ingest.figures import (
     figure_dir,
     figure_image_path,
     render_region,
+    stored_image,
 )
 from doc_assistant.library.documents import resolve_source_path
 
@@ -229,7 +230,7 @@ def _missing_crops(doc_ids: list[str]) -> dict[str, int]:
             )
         ).all()
     for document_id, image_path in rows:
-        if not Path(str(image_path)).exists():
+        if stored_image(image_path) is None:
             out[str(document_id)] = out.get(str(document_id), 0) + 1
     return out
 

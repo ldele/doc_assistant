@@ -225,6 +225,31 @@ def repoint_figures(document_id: str, new_hash: str) -> int:
         return moved
 
 
+def settle_figures(document_id: str, *, kept: str, dropped: str) -> None:
+    """Put a document's figures under ``kept``, the hash its row holds, after a re-run that was
+    cut short somewhere in :func:`repoint_figures` (`ingest.reread`).
+
+    That function renames the folder and then commits the rows, so an interruption between the two
+    leaves rows that say one hash and images under the other. Here the folder follows the rows
+    first; then the rows still on ``dropped``, if any, are moved the ordinary way."""
+    from doc_assistant.ingest.figures import figure_dir
+
+    with session_scope() as session:
+        owners = session.execute(
+            select(Figure.document_id, Figure.doc_hash).where(
+                (Figure.document_id == document_id) | (Figure.doc_hash == dropped)
+            )
+        ).all()
+    if not any(str(owner) == document_id for owner, _ in owners):
+        return
+    # Two documents with the same text share one folder; another's images are not moved.
+    shared = any(str(owner) != document_id for owner, _ in owners)
+    src_dir, dest_dir = figure_dir(dropped), figure_dir(kept)
+    if not shared and src_dir.exists() and not dest_dir.exists():
+        src_dir.rename(dest_dir)
+    repoint_figures(document_id, kept)
+
+
 def upsert_document_in_sqlite(
     document_id: str,
     filename: str,

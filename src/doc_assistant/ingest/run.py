@@ -79,6 +79,7 @@ REASON_MAX_CHARS = 200
 
 NO_TEXT = "No text found. If it is a scan, it needs OCR before it can be searched."
 UNCHANGED = "Already in your library"
+SAME_AS_ANOTHER = "It now reads the same as another document in your library."
 
 
 @dataclass(frozen=True)

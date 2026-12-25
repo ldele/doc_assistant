@@ -94,7 +94,7 @@ def test_a_re_extracted_document_keeps_its_row(temp_database, tmp_path, monkeypa
     _seed("doc-1", "hash-OLD", str(src))
 
     monkeypatch.setattr(cleanup, "load_or_extract", lambda _p: "the NEW extracted text")
-    monkeypatch.setattr(cleanup, "doc_hash", lambda _t: "hash-NEW")
+    monkeypatch.setattr(cleanup, "document_hash", lambda _t, _p: "hash-NEW")
 
     db = _FakeChroma([{"doc_hash": "hash-OLD", "source_original": str(src)}])
     result = cleanup.cleanup_orphans_sqlite(db)
@@ -134,7 +134,7 @@ def test_both_kinds_of_dead_hash_lose_their_vectors(temp_database, tmp_path, mon
     _seed("doc-4", "h-gone", str(gone))
 
     monkeypatch.setattr(cleanup, "load_or_extract", lambda _p: "new text")
-    monkeypatch.setattr(cleanup, "doc_hash", lambda _t: "h-new")
+    monkeypatch.setattr(cleanup, "document_hash", lambda _t, _p: "h-new")
 
     db = _FakeChroma(
         [
@@ -230,7 +230,7 @@ def test_a_recovered_files_empty_row_goes_and_hands_over_its_folder(
         row.folders.append(Folder(id="f1", name="Thesis"))
         row.tags.append(Tag(id="t1", name="to read"))
     monkeypatch.setattr(cleanup, "load_or_extract", lambda _p: "the text")
-    monkeypatch.setattr(cleanup, "doc_hash", lambda _t: "h-read")
+    monkeypatch.setattr(cleanup, "document_hash", lambda _t, _p: "h-read")
 
     result = cleanup.cleanup_orphans_sqlite(db)
 

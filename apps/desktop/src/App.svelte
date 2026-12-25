@@ -1566,7 +1566,7 @@
   {#if reviewingAdd && accept.pending.length > 0}
     <AddDocumentsReview
       paths={accept.pending}
-      referenceRoot={accept.referenceRoot}
+      referenceRoots={accept.referenceRoots}
       onClose={() => {
         reviewingAdd = false
         clearPending()

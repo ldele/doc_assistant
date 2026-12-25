@@ -112,6 +112,46 @@ def test_a_scan_returns_paths_and_says_what_it_left_out(client, zotero_dir: Path
     # Only one of the two has a title, and saying so is the reason to import rather than browse.
     assert body["with_metadata"] == 1
     assert Path(body["root"]) == zotero_dir / "storage"
+    assert [Path(root) for root in body["roots"]] == [zotero_dir / "storage"]
+    assert (body["linked"], body["linked_found"]) == (0, 0)
+
+
+def test_the_folder_of_the_linked_files_travels_from_the_scan_to_the_add(
+    client, tmp_path: Path
+) -> None:
+    """Asked for, given, and handed back with the add: the linked files get one root, whatever
+    folders they sit in below it."""
+    from sqlalchemy import select
+
+    from doc_assistant.db.models import SourceRoot
+    from doc_assistant.db.session import session_scope
+
+    base = tmp_path / "Papers"
+    lib = _Library(tmp_path / "Zotero")
+    for n in (1, 2):
+        (base / f"year{n}").mkdir(parents=True)
+        (base / f"year{n}" / "paper.pdf").write_bytes(f"%PDF-1.4 {n}".encode())
+        item = lib.item(f"ITEM000{n}", title=f"Paper {n}")
+        lib.attachment(
+            f"ATTACH0{n}", parent=item, link_mode=2, raw_path=f"attachments:year{n}/paper.pdf"
+        )
+    lib.close()
+
+    body = {"data_dir": str(lib.root)}
+    asked = client.post("/api/catalogue/zotero/scan", json=body).json()
+    assert (asked["found"], asked["linked"], asked["linked_found"]) == (0, 2, 0)
+
+    body["base_dir"] = str(base)
+    given = client.post("/api/catalogue/zotero/scan", json=body).json()
+    assert (given["found"], given["linked_found"]) == (2, 2)
+    r = client.post(
+        "/api/documents/add",
+        json={"paths": given["paths"], "mode": "reference", "reference_roots": given["roots"]},
+    )
+    assert len(r.json()["added"]) == 2
+    with session_scope() as session:
+        kept = session.scalars(select(SourceRoot.path).where(SourceRoot.kind == "referenced"))
+        assert [Path(p) for p in kept] == [base.resolve()], "the storage folder held none of them"
 
 
 def test_a_scan_records_the_metadata_it_read(client, zotero_dir: Path) -> None:

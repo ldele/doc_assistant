@@ -29,6 +29,7 @@ interface TauriDialogApi {
     multiple?: boolean
     directory?: boolean
     title?: string
+    defaultPath?: string
   }) => Promise<string | string[] | null>
 }
 
@@ -171,7 +172,7 @@ export function launchToken(): Promise<string | null> {
  * catching — check `canPickFiles()` first if the difference matters to the UI.
  */
 export async function pickPaths(
-  opts: { directory?: boolean; multiple?: boolean; title?: string } = {},
+  opts: { directory?: boolean; multiple?: boolean; title?: string; startIn?: string | null } = {},
 ): Promise<string[] | null> {
   const open = api()?.dialog?.open
   if (!open) return null
@@ -184,6 +185,8 @@ export async function pickPaths(
       directory: opts.directory ?? false,
       title:
         opts.title ?? (opts.directory ? 'Choose a folder of documents' : 'Choose documents'),
+      // Without one the system opens the last folder used, whatever it was used for (KI-87).
+      ...(opts.startIn ? { defaultPath: opts.startIn } : {}),
     })
     if (chosen === null) return null
     return Array.isArray(chosen) ? chosen : [chosen]

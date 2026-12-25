@@ -11,6 +11,7 @@ import {
   minimizeWindow,
   onWindowFocusChanged,
   onWindowResized,
+  pickPaths,
   openReferencePage,
   toggleMaximizeWindow,
 } from './tauri.ts'
@@ -185,4 +186,20 @@ test('a reference page is opened by the shell, by its own command', async () => 
   }
   await openReferencePage('https://doi.org/10.1/x')
   assert.deepEqual(asked, [['open_reference_page', { url: 'https://doi.org/10.1/x' }]])
+})
+
+test('the picker is told where to open, and says nothing about it when nobody asked', async () => {
+  const asked: Record<string, unknown>[] = []
+  g.__TAURI__ = {
+    dialog: {
+      open: (opts: Record<string, unknown>) => {
+        asked.push(opts)
+        return Promise.resolve('D:\\libs\\b')
+      },
+    },
+  }
+  assert.deepEqual(await pickPaths({ directory: true, startIn: 'D:\\libs' }), ['D:\\libs\\b'])
+  await pickPaths({ directory: true, startIn: null })
+  assert.equal(asked[0].defaultPath, 'D:\\libs')
+  assert.ok(!('defaultPath' in asked[1]))
 })

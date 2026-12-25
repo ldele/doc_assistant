@@ -79,6 +79,7 @@ __all__ = [
     "app",
     "create_app",
     "migrate_library",
+    "settle_rereads",
 ]
 
 log = structlog.get_logger(__name__)
@@ -112,6 +113,14 @@ def migrate_library() -> None:
         log.info("schema_current")
 
 
+def settle_rereads() -> None:
+    """Finish or undo a *Text & chunks* re-run the app was closed in the middle of, before the
+    search index is read. One directory listing when there is none (`ingest.reread`)."""
+    from doc_assistant.ingest.reread import settle_all
+
+    settle_all()
+
+
 def create_app(
     controller: ChatController | None = None,
     *,
@@ -131,6 +140,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         migrate_library()
+        settle_rereads()
         if getattr(app.state, "controller", None) is None:
             app.state.controller = ChatController()
         yield

@@ -172,6 +172,14 @@ export interface SourceDocumentView {
   reason: string | null
 }
 
+/** The documents whose file cannot be opened now, by id (ROADMAP 35).
+ *  Mirrors apps/api/models/library.py::MissingFilesPayload. */
+export interface MissingFiles {
+  missing: Record<string, 'file' | 'drive' | 'outside'>
+  /** How many documents were looked at. */
+  checked: number
+}
+
 /** Where a cited chunk is (ADR-050 D2).
  *  Mirrors apps/api/models/library.py::ChunkLocationPayload.
  *

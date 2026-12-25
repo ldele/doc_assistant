@@ -42,7 +42,7 @@ from doc_assistant.providers.embeddings import (
     get_embeddings,
 )
 
-from .cache import doc_hash, get_cache_path, is_cache_fresh, load_or_extract
+from .cache import doc_hash, document_hash, get_cache_path, is_cache_fresh, load_or_extract
 from .chunking import (
     PAGE_MARKER,
     _make_baseline_splitter,
@@ -63,7 +63,8 @@ from .cleanup import (
 )
 from .estimate import measures_speed, record_speed
 from .figures import figure_parent_text, find_figure_context
-from .run import NO_TEXT, DocumentResult, IngestRun, RunSink, short_reason
+from .reread import Reread, settle_all
+from .run import NO_TEXT, SAME_AS_ANOTHER, DocumentResult, IngestRun, RunSink, short_reason
 from .store import (
     _existing_document_id,
     add_in_batches,
@@ -147,7 +148,7 @@ def load_documents() -> list[Document]:
                         "source_cache": str(get_cache_path(path)),
                         "filename": path.name,
                         "format": path.suffix.lower().lstrip("."),
-                        "doc_hash": doc_hash(text),
+                        "doc_hash": document_hash(text, path),
                     },
                 )
             )
@@ -198,18 +199,29 @@ def process_document(
     splitter: RecursiveCharacterTextSplitter,
     indexed: set[str],
     path_index: Mapping[str, str] | None = None,
+    reread: str | None = None,
 ) -> DocumentResult:
     """Index one file into both vector stores and SQLite, and say what happened to it.
 
+    ``reread`` is the id of a document to read again from scratch, its text in use kept until the
+    new passages are stored (`ingest.reread`).
+
     Never raises: a failure is a result with its reason, so one unreadable file cannot end a run.
     """
+    again: Reread | None = None
     try:
-        text = load_or_extract(path)
+        if reread is not None:
+            again = Reread(reread, path)
+        text = again.extract() if again is not None else load_or_extract(path)
         if not text.strip():
             return DocumentResult("skipped", reason=NO_TEXT)
 
-        h = doc_hash(text)
+        h = document_hash(text, path)
         if h in indexed:
+            if again is not None:
+                if h != again.old_hash:
+                    return DocumentResult("skipped", reason=SAME_AS_ANOTHER)
+                again.note(h)  # the same text, freshly read, with today's records beside it
             return DocumentResult("skipped")
 
         # Split with positions tracked
@@ -287,11 +299,12 @@ def process_document(
         # chunks. The id is needed up front because it is stamped into every chunk's
         # metadata and is the key figure_units() queries on.
         # Coupling: ingest <-> db Document (this id) <-> both Chroma collections.
-        document_id = _existing_document_id(h, path, path_index=path_index) or str(uuid4())
+        if again is not None:
+            document_id = again.document_id
+            again.note(h)  # before the first store write, so a cut-short re-run can be undone
+        else:
+            document_id = _existing_document_id(h, path, path_index=path_index) or str(uuid4())
         superseded = _previous_hash(document_id, h)
-        # The identity survived but the content moved (ADR-047): carry the figures across before
-        # anything reads them by hash. No-op when the hash is unchanged or there are no figures.
-        repoint_figures(document_id, h)
 
         # Stamp health and document_id onto chunks
         for doc in documents:
@@ -388,6 +401,11 @@ def process_document(
                 "document is recorded with chunk_count=0 and is not retrievable",
             )
 
+        # The identity survived but the content moved (ADR-047): carry the figures across, after
+        # both stores, so a write that failed leaves them where the row still points. No-op when
+        # the hash is unchanged or there are no figures.
+        repoint_figures(document_id, h)
+
         # --- Both vector stores updated; commit the Document row + its ingestion event
         # last, keyed by the pre-resolved document_id already stamped into the chunks.
         upsert_document_in_sqlite(
@@ -425,6 +443,9 @@ def process_document(
         if not isinstance(e, IngestRefusedError):
             reason = f"Could not read it: {reason}"
         return DocumentResult("error", reason=reason)
+    finally:
+        if again is not None:
+            again.close((db, pc_db))
 
 
 def _previous_hash(document_id: str, new_hash: str) -> str | None:
@@ -578,7 +599,10 @@ def main(
     dry_run: bool = False,
     on_progress: ProgressFn | None = None,
     run: RunSink | None = None,
+    reread: str | None = None,
 ) -> dict[str, int]:
+    # `reread` is the id of a document to read again from scratch, whatever its cache says; its
+    # file is the one path in `files` (*Re-run… > Text & chunks*, `ingest.reread`).
     # `run` (ROADMAP 31): each file's outcome is recorded on it, and between two documents the
     # loop asks it whether to wait (paused) or to end (stopped). See `ingest.run`.
     # Selective ingestion (feature-selective-ingestion.md, S1). `files` is an explicit,
@@ -587,6 +611,8 @@ def main(
     # without loading embeddings or opening Chroma (Decision 6).
     if files is not None and (scope is not None or force_rebuild):
         raise ValueError("files= is mutually exclusive with --path and --rebuild")
+    if reread is not None and (files is None or len(files) != 1):
+        raise ValueError("reread= takes exactly one file")
 
     # Ensure the SQLite schema exists. Idempotent (create_all no-ops when the
     # tables are already present), so this is safe on every run and removes the
@@ -595,6 +621,9 @@ def main(
 
     if dry_run:
         return _dry_run_plan(scope, files)
+
+    # Before anything reads the stores: a re-run the app was closed in the middle of.
+    settle_all()
 
     # parents=True: the Chroma base may be a relocated ASCII path with new intermediate
     # dirs (KI-11, config._chroma_base), not just DATA_PATH/chroma.
@@ -779,7 +808,7 @@ def main(
         if run is not None:
             run.reading(done)
         started = time.perf_counter()
-        outcome = process_document(path, db, pc_db, splitter, indexed, path_index)
+        outcome = process_document(path, db, pc_db, splitter, indexed, path_index, reread)
         if measures_speed(outcome.result, outcome.passages):
             work_seconds += time.perf_counter() - started
             measured += 1

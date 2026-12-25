@@ -23,7 +23,7 @@ from doc_assistant.db.models import Figure
 from doc_assistant.db.session import session_scope
 
 from .cache import (
-    doc_hash,
+    document_hash,
     load_or_extract,
     reading_record_path,
     spacing_record_path,
@@ -69,12 +69,12 @@ def _find_orphan_hashes(
             continue
         try:
             text = load_or_extract(path)
+            current = document_hash(text, path)
         except Exception as e:
             log.warning("rehash_failed", file=path.name, error=str(e), hint="keeping it")
             continue
         if not text.strip():
             continue
-        current = doc_hash(text)
         stale.extend(h for h in hashes if h != current)
     return gone, stale
 
@@ -83,8 +83,8 @@ def _dead_rows_without_passages(stored_hashes: set[str]) -> tuple[list[str], dic
     """Dead rows the vector store cannot name, because the document has no passages (KI-46).
 
     A file that gave no text is recorded with a passage count of zero, so nothing in the store
-    carries its hash. By document id, since two such files can share a hash (the same number of
-    empty pages reads the same). Returns ``(gone, replaced)``:
+    carries its hash. By document id: rows recorded before `document_hash` can share one (the same
+    number of empty pages reads the same). Returns ``(gone, replaced)``:
 
     * ``gone``     — its source file no longer exists.
     * ``replaced`` — another row of the same file, its value here, holds what the file gives today,
@@ -127,10 +127,10 @@ def _dead_rows_without_passages(stored_hashes: set[str]) -> tuple[list[str], dic
             continue
         try:
             text = load_or_extract(path)
+            current = read.get(document_hash(text, path)) if text.strip() else None
         except Exception as e:
             log.warning("rehash_failed", file=path.name, error=str(e), hint="keeping it")
             continue
-        current = read.get(doc_hash(text)) if text.strip() else None
         if current is not None:
             replaced.update({r[0]: current for r in empty})
     return gone, replaced

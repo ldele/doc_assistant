@@ -12,6 +12,7 @@ import type {
   LibraryDocumentFigures,
   LibraryDocument,
   LibraryDocumentChunks,
+  MissingFiles,
   ReingestOptions,
   SourceDocumentView,
 } from '../types'
@@ -59,6 +60,13 @@ export async function resetDocumentMeta(docId: string): Promise<void> {
     { method: 'POST' },
   )
   if (!r.ok) throw new Error(`reset document metadata failed: ${r.status}`)
+}
+/** The documents whose file is not where the library expects it, by id. Reads the disk, so it is
+ *  asked beside the list, not with it. */
+export async function listMissingFiles(): Promise<MissingFiles> {
+  const r = await apiFetch(`${API_BASE}/api/library/missing-files`)
+  if (!r.ok) throw new Error(`list missing files failed: ${r.status}`)
+  return (await r.json()) as MissingFiles
 }
 /** Reveal a document's source file in the OS file manager (local desktop action). 404 if the file
  *  can't be located (moved/deleted since ingest). */

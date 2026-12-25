@@ -11,6 +11,7 @@
   import type { LibraryState } from '../../lib/core/tauri'
   import Icon from '../../shell/Icon.svelte'
   import Repair from './Repair.svelte'
+  import { plural } from '../../lib/library/summary'
   import { describeIndex, formatBytes, perDocument } from '../../lib/settings/corpus'
   import { engineAnswers, libraryWait, shell } from '../../lib/shell/shell.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -105,7 +106,7 @@
     <div class="set-row" data-set="contents">
       <div class="set-what"><span class="set-name">Documents</span></div>
       <div class="set-control">
-        {corpus.documents.toLocaleString('en-US')} documents · {corpus.chunks.toLocaleString('en-US')} chunks
+        {plural(corpus.documents, 'document', 'documents')} · {plural(corpus.chunks, 'chunk', 'chunks')}
       </div>
     </div>
     <div class="set-row" data-set="search-model">

@@ -47,6 +47,9 @@ export interface AddOutcome {
    */
   key: string | null
   error: string | null
+  /** The library already held this very file, without a document: it was used as it was, not
+   *  copied. Undo takes back its document and leaves the file. */
+  already_there: boolean
 }
 
 export interface AddResult {
@@ -67,12 +70,12 @@ export interface AddResult {
 export async function addDocuments(
   paths: string[],
   mode: AddMode = 'copy',
-  referenceRoot: string | null = null,
+  referenceRoots: string[] = [],
 ): Promise<AddResult> {
   const r = await apiFetch(`${API_BASE}/api/documents/add`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ paths, mode, reference_root: referenceRoot }),
+    body: JSON.stringify({ paths, mode, reference_roots: referenceRoots }),
   })
   if (!r.ok) throw new Error(await errorDetail(r, 'add documents'))
   return (await r.json()) as AddResult
@@ -82,13 +85,15 @@ export async function addDocuments(
  * Reverse a just-completed add. Drops the registry rows; deletes the file **only** when the app
  * made the copy itself — a referenced original is never touched.
  *
- * Takes the `key` of each outcome, not its `rel_path`.
+ * Takes the outcomes the add reported: each one's `key`, and whether the library already had it.
  */
-export async function undoAddDocuments(keys: string[]): Promise<number> {
+export async function undoAddDocuments(added: AddOutcome[]): Promise<number> {
+  const keys = (there: boolean): string[] =>
+    added.filter((o) => o.already_there === there).flatMap((o) => (o.key ? [o.key] : []))
   const r = await apiFetch(`${API_BASE}/api/documents/undo-add`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ rel_paths: keys }),
+    body: JSON.stringify({ rel_paths: keys(false), already_there: keys(true) }),
   })
   if (!r.ok) throw new Error(await errorDetail(r, 'undo add'))
   return ((await r.json()) as { undone: number }).undone
@@ -109,14 +114,18 @@ export async function indexPaths(paths: string[]): Promise<void> {
  * nothing** — the paths go through the same review sheet as a drag-and-drop, so the duplicate
  * check and the copy-or-reference choice are the ones the user already knows.
  *
- * `dataDir` omitted means "look where Zotero puts it" (`~/Zotero`). A 404 here is the ordinary
+ * `baseDir` is Zotero's *Linked Attachment Base Directory*, for the files it links from there.
+ * `dataDir` null means "look where Zotero puts it" (`~/Zotero`). A 404 here is the ordinary
  * "no library there" answer, not a fault — its detail is a sentence written for the user.
  */
-export async function scanZoteroLibrary(dataDir?: string): Promise<CatalogueScan> {
+export async function scanZoteroLibrary(
+  dataDir: string | null = null,
+  baseDir: string | null = null,
+): Promise<CatalogueScan> {
   const r = await apiFetch(`${API_BASE}/api/catalogue/zotero/scan`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(dataDir ? { data_dir: dataDir } : {}),
+    body: JSON.stringify({ data_dir: dataDir, base_dir: baseDir }),
   })
   if (!r.ok) throw new Error(await errorDetail(r, 'read the Zotero library'))
   return (await r.json()) as CatalogueScan

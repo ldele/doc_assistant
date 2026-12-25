@@ -23,6 +23,7 @@
   import { shell } from '../../lib/shell/shell.svelte'
   import { libPrefs } from '../../lib/library/prefs.svelte'
   import { library, pickDocument } from '../../lib/library/documents.svelte'
+  import { onWindowBack, refreshMissing } from '../../lib/library/missing.svelte'
   import { accept, canAccept, openChooser, unavailableReason } from '../../lib/library/accept.svelte'
   import { formatLine, limitPhrase } from '../../lib/library/formats'
   import {
@@ -158,12 +159,20 @@
     }
   }
 
+  // Which files are gone is asked beside the list (`missing.svelte.ts`): when the Library opens,
+  // when the list changes, and when the window comes back to the front, never as tiles are drawn.
+  $effect(() => {
+    if (documentsLoaded && documents.length > 0) untrack(() => void refreshMissing())
+  })
+
   function openFilesInSettings(): void {
     // The files that are not in the library are listed, with their state, in Settings > Documents.
     shell.settingsSection = 'documents'
     shell.showSettings = true
   }
 </script>
+
+<svelte:window onfocus={onWindowBack} />
 
   <div class="library">
     <HeaderBar

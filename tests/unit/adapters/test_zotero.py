@@ -307,7 +307,9 @@ def test_a_base_directory_link_is_skipped_rather_than_guessed(tmp_path: Path) ->
 
     scan = zotero.read_library(lib.root)
     assert scan.documents == ()
-    assert "stored somewhere this app cannot resolve" in scan.skipped
+    assert scan.skipped == {"linked from another folder": 1}
+    assert (scan.linked, scan.linked_found) == (1, 0), "the app asks for the folder on this"
+    assert scan.roots == (lib.root / "storage",)
 
 
 def test_a_base_directory_link_resolves_once_the_base_is_supplied(tmp_path: Path) -> None:
@@ -323,6 +325,25 @@ def test_a_base_directory_link_resolves_once_the_base_is_supplied(tmp_path: Path
 
     scan = zotero.read_library(lib.root, base_dir=base)
     assert [d.path for d in scan.documents] == [target.resolve()]
+    assert (scan.linked, scan.linked_found) == (1, 1)
+    assert scan.roots == (lib.root / "storage", base)
+
+
+def test_a_base_directory_that_holds_none_of_the_links_is_told_apart(tmp_path: Path) -> None:
+    """The wrong folder reads as *found none of them*, never as files not downloaded; a link in
+    the trash is not one of them."""
+    lib = _Library(tmp_path / "Zotero")
+    item = lib.item("ITEM0001", title="Relative to a base directory")
+    lib.attachment("ATTACH01", parent=item, link_mode=2, raw_path="attachments:sub/linked.pdf")
+    binned = lib.item("ITEM0002", title="Binned")
+    lib.attachment("ATTACH02", parent=binned, link_mode=2, raw_path="attachments:binned.pdf")
+    lib.trash(binned)
+    lib.close()
+
+    scan = zotero.read_library(lib.root, base_dir=tmp_path)
+    assert (scan.linked, scan.linked_found) == (1, 0)
+    assert scan.skipped == {"not in the linked folder": 1, "in the Zotero trash": 1}
+    assert scan.linked_root is None
 
 
 # --- the awkward shapes ------------------------------------------------------------------------ #

@@ -20,14 +20,16 @@ from sqlalchemy.orm import sessionmaker
 import doc_assistant.db.session as session_mod
 from doc_assistant.db.models import Base, Document, Figure
 from doc_assistant.db.session import session_scope
+from doc_assistant.ingest import figures as figures_mod
 from doc_assistant.library.figures import _reason, list_document_figures
 
 DOC_HASH = "figbrowserhash"
 
 
 @pytest.fixture
-def db(tmp_path: Path) -> Iterator[str]:
+def db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     """Temp SQLite bound to the global session machinery; yields a seeded document id."""
+    monkeypatch.setattr(figures_mod, "FIGURE_DIR", tmp_path)
     engine = create_engine(f"sqlite:///{tmp_path / 'library.db'}", future=True)
     Base.metadata.create_all(engine)
     orig_engine, orig_factory = session_mod._engine, session_mod._SessionLocal
@@ -176,6 +178,46 @@ def test_a_vanished_png_counts_as_missing(db: str, tmp_path: Path) -> None:
     assert view is not None
     assert view.figures[0].has_image is False
     assert view.missing_image_count == 1
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        "D:\\old place\\figures\\{hash}\\page1_fig0.png",
+        "/home/someone/figures/{hash}/page1_fig0.png",
+    ],
+)
+def test_a_moved_library_still_shows_its_images(db: str, tmp_path: Path, stored: str) -> None:
+    """The row holds the path from before the move; the image came along (KI-79)."""
+    from doc_assistant.ingest.figures import load_figure_image_paths
+
+    here = tmp_path / DOC_HASH / "page1_fig0.png"
+    here.parent.mkdir()
+    here.write_bytes(b"\x89PNG")
+    with session_scope() as session:
+        row = Figure(
+            document_id=db,
+            doc_hash=DOC_HASH,
+            page=1,
+            kind="figure",
+            image_path=stored.format(hash=DOC_HASH),
+            extraction_method="image_block",
+        )
+        session.add(row)
+        session.flush()
+        figure_id = str(row.id)
+
+    view = list_document_figures(db)
+    assert view is not None
+    assert view.missing_image_count == 0
+    assert load_figure_image_paths([figure_id]) == {figure_id: str(here)}
+
+
+def test_a_stored_path_cannot_climb_out_of_the_figures_folder(db: str, tmp_path: Path) -> None:
+    from doc_assistant.ingest.figures import stored_image
+
+    (tmp_path.parent / "secret.png").write_bytes(b"\x89PNG")
+    assert stored_image("elsewhere/../secret.png") is None
 
 
 def test_the_header_carries_the_document_identity(db: str, tmp_path: Path) -> None:

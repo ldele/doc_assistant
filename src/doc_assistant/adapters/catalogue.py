@@ -75,6 +75,17 @@ class ExternalScan:
     skipped: dict[str, int] = field(default_factory=dict)
     #: Human-readable name of the catalogue, for the UI. A label, never an import.
     label: str = ""
+    #: Files the catalogue names only relative to a folder of the user's that it does not record,
+    #: and how many of them are on this computer under the folder the caller gave.
+    linked: int = 0
+    linked_found: int = 0
+    #: That folder, when it was given and holds some of them: a second folder for the import.
+    linked_root: Path | None = None
+
+    @property
+    def roots(self) -> tuple[Path, ...]:
+        """The folders the documents live under (ADR-049 D4)."""
+        return (self.root,) if self.linked_root is None else (self.root, self.linked_root)
 
     @property
     def total_skipped(self) -> int:

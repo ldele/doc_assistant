@@ -63,4 +63,10 @@ export interface CatalogueScan {
   skipped: Record<string, number>
   /** How many of `paths` the catalogue could describe — the reason to import rather than browse. */
   with_metadata: number
+  /** The folders the files live under, handed back with the add. */
+  roots: string[]
+  /** Files the catalogue links from a folder it does not record, and how many of them are in the
+   *  folder that was given for them. */
+  linked: number
+  linked_found: number
 }

@@ -133,6 +133,7 @@
           type="text"
           bind:value={newName}
           placeholder="Folder name (e.g. Demo corpus)"
+          aria-label="Name of the new folder"
           onkeydown={(e) => e.key === 'Enter' && submitCreate()}
         />
         <button class="btn btn-primary" onclick={submitCreate} disabled={newName.trim() === ''} type="button" use:tooltip={newName.trim() === '' ? 'Type a name first' : 'Make a folder with this name'}>
@@ -155,6 +156,7 @@
                   class="renameinput"
                   type="text"
                   bind:value={editingValue}
+                  aria-label="New name for {f.name}"
                   use:autofocus
                   onkeydown={(e) => {
                     if (e.key === 'Enter') commitRename()

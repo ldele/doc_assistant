@@ -108,6 +108,20 @@ def test_a_folder_that_is_not_a_library_cannot_open(tmp_path: Path) -> None:
     assert not missing.can_open and "does not exist" in missing.problems[0]
 
 
+def test_a_folder_inside_a_library_names_the_library(tmp_path: Path) -> None:
+    """The picker opens in the last folder used, which can be a library's documents folder; it
+    said only that the folder holds no library.db (KI-87)."""
+    library = _made_here(tmp_path)
+    (library / "sources" / "papers").mkdir()
+    for inside in (library / "sources", library / "sources" / "papers"):
+        found = library_home.inspect_library(inside)
+        assert not found.is_library and not found.can_open
+        assert found.library_above == str(library.resolve())
+        assert str(library.resolve()) in found.problems[0]
+    assert library_home.inspect_library(library).library_above is None
+    assert library_home.inspect_library(tmp_path).library_above is None
+
+
 def test_the_library_already_open_is_not_opened_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

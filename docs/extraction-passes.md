@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -35,7 +35,13 @@ the last file, over the documents this run indexed.
 it; an error in 4 leaves it without tables; an error in 7 to 11 is logged, and for 9 and 10
 recorded. An error in 1, 2, 5 or 6 fails that file alone, and the reason is shown on its row.
 
-**"New text only" is the rule to remember.** A document is known by the hash of its stored text.
+**A text re-run closed half-way loses nothing.** *Re-run… > Text & chunks* reads the file into a
+folder of its own and notes what it is about to replace; the text, passages and images in use stay
+until the new ones are all stored. At the next start, or the next run, `ingest/reread.py` puts the
+old ones back, or finishes the change if it had been made.
+
+**"New text only" is the rule to remember.** A document is known by the hash of its stored text (of
+its file as well when the text has no words, so that two scans of as many pages are two documents).
 Same hash, and passes 5 to 11 do not run. So a fix to the figure or reference code does not reach
 documents already indexed: *Re-run…* does that, part by part (ADR-048).
 

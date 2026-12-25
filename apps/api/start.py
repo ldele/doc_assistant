@@ -95,6 +95,7 @@ def open_library(opening: Opening) -> FastAPI:
     refuse_blank_database(LibraryPaths.current())
     main.migrate_library()
     opening.at("opening your library", "search index")
+    main.settle_rereads()
     controller = main.app.state.controller_factory()
     # Searched once, so an index whose vectors are damaged is a fault here and not at every
     # question: opening it reads the counts only.

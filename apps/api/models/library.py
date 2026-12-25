@@ -356,6 +356,17 @@ class ChunkContextPayload(BaseModel):
 # ============================================================
 
 
+class MissingFilesPayload(BaseModel):
+    """GET /api/library/missing-files — the documents whose file cannot be opened now, by id.
+
+    ``file``: its folder is there and it is not. ``drive``: the folder it was added from cannot be
+    reached. ``outside``: it lies outside this library's folders."""
+
+    missing: dict[str, Literal["file", "drive", "outside"]]
+    #: How many documents were looked at.
+    checked: int
+
+
 class SourceDocumentPayload(BaseModel):
     """What the source pane needs before it renders anything — including why it cannot.
 

@@ -43,6 +43,7 @@ from doc_assistant.ingest.figures import (
     describe_error_reason,
     describe_figure,
     should_describe,
+    stored_image,
 )
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
@@ -112,7 +113,7 @@ def _describe_doc(
             described += 1  # dry-run: would describe
             continue
 
-        png = Path(str(image_path))
+        png = stored_image(image_path) or Path(str(image_path))
         if not png.exists():
             updates[fig_id] = {"vlm_call_skipped_reason": SKIP_IMAGE_MISSING}
             skipped += 1

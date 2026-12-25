@@ -6,7 +6,8 @@
   import { untrack } from 'svelte'
   import type { SourceDocumentView } from '../../lib/core/types'
   import { getSourceDocumentView, sourcePageUrl } from '../../lib/core/api'
-  import { sourceMode, type SourceMode } from '../../lib/library/sourceviewer'
+  import { sourceMode, unavailableMessage, type SourceMode } from '../../lib/library/sourceviewer'
+  import { refreshMissing } from '../../lib/library/missing.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
@@ -16,6 +17,7 @@
     onOpen,
     mode = $bindable(),
     shown = $bindable(),
+    gone = $bindable(),
   }: {
     docId: string
     /** There is width for a page beside the text. */
@@ -27,34 +29,47 @@
      *  line from them. */
     mode: SourceMode
     shown: boolean
+    /** Why the file cannot be opened, in the server's words; null when it can. */
+    gone: string | null
   } = $props()
 
   let view = $state<SourceDocumentView | null | undefined>(undefined)
   let broken = $state(false)
 
   let token = 0
+  async function look(id: string): Promise<void> {
+    const mine = ++token
+    try {
+      const v = await getSourceDocumentView(id)
+      if (mine !== token) return
+      const back = sourceMode(view) === 'unavailable' && sourceMode(v) !== 'unavailable'
+      view = v
+      if (back) void refreshMissing() // the mark on its tile goes too
+    } catch {
+      if (mine === token) broken = true
+    }
+  }
   $effect(() => {
     const id = docId
     untrack(() => {
       view = undefined
       broken = false
     })
-    const mine = ++token
-    void (async () => {
-      try {
-        const v = await getSourceDocumentView(id)
-        if (mine === token) view = v
-      } catch {
-        if (mine === token) broken = true
-      }
-    })()
+    void look(id)
   })
+  // The reader went to put the file back, or to connect a drive.
+  function onfocus(): void {
+    if (sourceMode(view) === 'unavailable') void look(docId)
+  }
 
   $effect(() => {
     mode = sourceMode(view)
+    gone = sourceMode(view) === 'unavailable' ? unavailableMessage(view) : null
     shown = room && !broken && sourceMode(view) === 'pages'
   })
 </script>
+
+<svelte:window {onfocus} />
 
 {#if shown}
   <button class="firstpage" class:large type="button" onclick={onOpen} use:tooltip={'Open the document beside this page'}>

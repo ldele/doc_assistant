@@ -317,6 +317,9 @@ def scan_zotero(body: CatalogueScanRequest) -> CatalogueScanResponse:
         found=len(scan.documents),
         skipped=dict(scan.skipped),
         with_metadata=sum(1 for d in scan.documents if d.title),
+        roots=[str(root) for root in scan.roots],
+        linked=scan.linked,
+        linked_found=scan.linked_found,
     )
 
 
@@ -403,14 +406,20 @@ def add_documents(request: Request, body: AddRequest) -> AddResultPayload:
         result = apply_add(
             [Path(p) for p in body.paths],
             mode=body.mode,
-            reference_root=Path(body.reference_root) if body.reference_root else None,
+            reference_roots=[Path(root) for root in body.reference_roots],
         )
     except AddBatchTooLargeError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
     def out(o: AddOutcome) -> AddOutcomePayload:
         return AddOutcomePayload(
-            path=o.path, name=o.name, ok=o.ok, rel_path=o.rel_path, key=o.key, error=o.error
+            path=o.path,
+            name=o.name,
+            ok=o.ok,
+            rel_path=o.rel_path,
+            key=o.key,
+            error=o.error,
+            already_there=o.already_there,
         )
 
     return AddResultPayload(
@@ -434,9 +443,12 @@ def undo_add_documents(request: Request, body: UndoAddRequest) -> dict[str, int]
     """
     from doc_assistant.library.add import undo_add
 
-    _take_back_from_list(request, body.rel_paths)
+    _take_back_from_list(request, [*body.rel_paths, *body.already_there])
     controller = request.app.state.controller
     undone = undo_add(
-        body.rel_paths, chroma_db=controller.rag.db, forget=controller.forget_document
+        body.rel_paths,
+        already_there=body.already_there,
+        chroma_db=controller.rag.db,
+        forget=controller.forget_document,
     )
     return {"undone": undone}

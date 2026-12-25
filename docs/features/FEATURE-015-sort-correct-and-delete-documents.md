@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-24 (the missing-file mark); 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
 
 # FEATURE-015 — Browse, sort into folders, correct and delete documents
 
@@ -22,6 +22,7 @@ if they choose.
 | Delete removes the library's copy only by default; deleting the file sends it to the Recycle Bin first | shipped | `tests/integration/library/test_document_delete.py::test_delete_defaults_to_library_only_and_leaves_the_file`, `::test_delete_aborts_when_trash_fails` |
 | A deleted document leaves the keyword index at once | shipped | `tests/integration/library/test_document_delete.py::test_delete_tells_the_running_keyword_index` |
 | *Show in File Explorer* runs Explorer by its full path, with no shell | shipped | `tests/unit/library/test_reveal_in_file_manager.py::test_reveal_runs_that_path_and_no_shell` |
+| A document whose file is gone, or on a drive that is not connected, says so on its tile, in the list and on its page | shipped | `tests/unit/library/test_missing_files.py::test_each_reason_and_the_same_answer_as_the_document_page`, `apps/desktop/src/lib/library/missing.test.ts` |
 | The grid, list and select bar | shipped | `apps/desktop/src/lib/library/library.test.ts`, `apps/desktop/src/lib/library/deletetarget.test.ts` |
 | The title picker prefers the paper's title to a journal name | **uncertain** | — KI-54 open; two stored titles wait for *Edit metadata* |
 

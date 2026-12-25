@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-22 (revision 1 drawn at rev 411, accepted by the user in chat, no markup) · class: living -->
+<!-- status: active · updated: 2026-12-24 (the missing-file mark, not drawn); 2026-12-22 (revision 1 drawn at rev 411, accepted by the user in chat, no markup) · class: living -->
 
 # Wireframe: the Library's document tile (interface review item 12)
 
@@ -23,6 +23,24 @@ ticks, so the reading below says `not approved yet`.
 - **Only whole keywords, no `+N` count** (the note's open question, answered by the user). A keyword
   the Library is filtered by still comes first (`[s1-t5-k0]`).
 - **Pages, passages and the date** stay in the list view and on the document page.
+
+## Amended 2026-12-24 (ROADMAP 35): not drawn
+
+- **A document whose file is gone says so** in amber at the start of the author line, on the tile
+  and in the list: *File missing*, or *Folder not reachable* when the folder it was added from is
+  not there (a drive that is not connected). The tile keeps its height and gives up some of the
+  authors. Its hover text says why and that the document can still be read and searched; *Reveal in
+  file explorer* is greyed for it.
+
+```text
++------------------------------+
+| A simple neural network      |
+| module for relational ...    |
+|                              |
+| [File missing] Adam S... 2017|
+| clevr  relational  rns       |
++------------------------------+
+```
 
 ## Wireframe
 

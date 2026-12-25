@@ -206,7 +206,7 @@ def test_an_empty_drop_is_an_empty_answer_not_an_error(client):
 
 
 def test_a_duplicate_is_named_against_the_file_it_matches(client, tmp_path):
-    from doc_assistant.db.models import SourceFile
+    from doc_assistant.db.models import Document, SourceFile
     from doc_assistant.db.session import session_scope
     from doc_assistant.library.add import sha256_file
 
@@ -220,6 +220,15 @@ def test_a_duplicate_is_named_against_the_file_it_matches(client, tmp_path):
                 size=len(body_bytes),
                 mtime=0.0,
                 source_sha256=sha256_file(registered),
+            )
+        )
+        session.add(
+            Document(
+                filename="cajal-1899.pdf",
+                source_original=str(registered),
+                source_cache="cajal-1899.md",
+                doc_hash="h-cajal",
+                format="pdf",
             )
         )
 
@@ -379,3 +388,43 @@ def test_add_is_accepted_while_an_ingest_is_running(client, tmp_path):
         assert client.post("/api/documents/undo-add", json={"rel_paths": []}).status_code == 200
     finally:
         release.set()
+
+
+def test_undo_leaves_a_file_the_library_already_had(client, tmp_path):
+    """The library's own copy of a removed document is taken up again, not copied: undoing that
+    add must not bin the file. The round trip carries the mark (KI-79)."""
+    src = _write(tmp_path / "in" / "paper.pdf", b"%PDF-1.4 already here")
+    client.post("/api/documents/add", json={"paths": [str(src)]})  # its document has since gone
+    there = tmp_path / "paper.pdf"
+
+    added = client.post("/api/documents/add", json={"paths": [str(there)]}).json()["added"]
+    assert [o["already_there"] for o in added] == [True]
+    r = client.post(
+        "/api/documents/undo-add", json={"rel_paths": [], "already_there": [added[0]["key"]]}
+    )
+    assert r.status_code == 200, r.text
+    assert there.exists()
+    assert sorted(p.name for p in tmp_path.glob("*.pdf")) == ["paper.pdf"]
+
+
+def test_the_documents_whose_file_is_gone_are_listed(client, tmp_path):
+    """ROADMAP 35, over the wire: by id, with the reason the tile's words are chosen by."""
+    from doc_assistant.db.models import Document
+    from doc_assistant.db.session import session_scope
+
+    assert client.get("/api/library/missing-files").json() == {"missing": {}, "checked": 0}
+    here = _write(tmp_path / "here.pdf", b"%PDF-1.4")
+    with session_scope() as session:
+        for name in ("here.pdf", "gone.pdf"):
+            session.add(
+                Document(
+                    id=name,
+                    filename=name,
+                    source_original=str(here.with_name(name)),
+                    source_cache="",
+                    doc_hash=name,
+                    format="pdf",
+                )
+            )
+    body = client.get("/api/library/missing-files").json()
+    assert body == {"missing": {"gone.pdf": "file"}, "checked": 2}

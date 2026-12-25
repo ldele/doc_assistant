@@ -17,6 +17,7 @@
   import { metaLine } from '../../lib/library/library'
   import type { SourceMode } from '../../lib/library/sourceviewer'
   import { tooltip } from '../../lib/shell/tooltip'
+  import Icon from '../../shell/Icon.svelte'
   import IndexingLine from './IndexingLine.svelte'
 
   let {
@@ -24,6 +25,7 @@
     doc,
     source,
     pageBeside,
+    fileGone,
     record,
     onRerunDone,
     abstractState = $bindable(),
@@ -34,6 +36,8 @@
     /** What *Source* can show of the file, and whether its first page is beside this header. */
     source: SourceMode
     pageBeside: boolean
+    /** Why the document's file cannot be opened; null when it can, or before that is known. */
+    fileGone: string | null
     /** What the block below read of the document's extraction, for the line above the abstract. */
     record: RecordView | null
     onRerunDone: (parts: string[]) => void
@@ -90,6 +94,12 @@
   </div>
   {#if edited}<p class="muted small">{edited}</p>{/if}
   <IndexingLine {docId} {doc} {record} {onRerunDone} />
+  {#if fileGone}
+    <p class="gone small" role="status">
+      <Icon name="triangle-alert" size={13} />
+      <span>{fileGone} The document can still be read and searched here.</span>
+    </p>
+  {/if}
 
   {#if abstract?.state === 'found'}
     <h3>Abstract</h3>
@@ -178,6 +188,13 @@
     margin: 0.45rem 0 0;
     font-size: 0.78rem;
     overflow-wrap: anywhere;
+  }
+  .gone {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    max-width: 52rem;
+    color: var(--warn-fg);
   }
   .keywords {
     display: flex;

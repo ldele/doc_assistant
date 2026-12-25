@@ -53,6 +53,24 @@ function loadSourceSplit(): number {
   return 0.46
 }
 
+/** The folder Zotero links files from (its *Linked Attachment Base Directory*), once one was given
+ *  that holds some of them. Null until then. */
+export function linkedFolder(): string | null {
+  try {
+    return localStorage.getItem('zoteroLinkedFolder')
+  } catch {
+    return null
+  }
+}
+
+export function rememberLinkedFolder(folder: string): void {
+  try {
+    localStorage.setItem('zoteroLinkedFolder', folder)
+  } catch {
+    /* ignore — it is asked for again next time */
+  }
+}
+
 function loadSort(): LibrarySort {
   try {
     const v = localStorage.getItem('librarySort')

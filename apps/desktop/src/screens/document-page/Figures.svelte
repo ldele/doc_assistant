@@ -11,6 +11,7 @@
   import { getDocumentFigures } from '../../lib/core/api'
   import { API_BASE } from '../../lib/core/api/_base'
   import FigureViewer from './FigureViewer.svelte'
+  import { plural } from '../../lib/library/summary'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let { docId }: { docId: string } = $props()
@@ -75,8 +76,9 @@
            images" re-renders the recorded region and touches nothing else, where "Figures"
            detects them again and can drop a description whose region moved (KI-50/KI-55). -->
       <p class="warn">
-        {data.missing_image_count} figure{data.missing_image_count === 1 ? '' : 's'} lost their
-        rendered image — re-run <strong>Figure images</strong> to put them back. Descriptions and
+        {plural(data.missing_image_count, 'figure has', 'figures have')} lost
+        {data.missing_image_count === 1 ? 'its image' : 'their images'} — re-run
+        <strong>Figure images</strong> to put {data.missing_image_count === 1 ? 'it' : 'them'} back. Descriptions and
         search are unaffected.
       </p>
     {/if}

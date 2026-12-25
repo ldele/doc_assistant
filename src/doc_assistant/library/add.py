@@ -22,6 +22,7 @@ confirmation, never the search.
 from __future__ import annotations
 
 import contextlib
+import errno
 import hashlib
 import shutil
 from collections.abc import Callable, Iterable, Sequence
@@ -211,11 +212,39 @@ def expand_paths(paths: Iterable[Path], *, max_files: int | None = None) -> list
 
 @dataclass(frozen=True)
 class _Registered:
-    """One registry row as the duplicate check needs it: its key, where it really is, its hash."""
+    """One registry row as the duplicate check needs it: its key, where it really is, its hash,
+    and whether a document was made from it."""
 
+    root_id: str
+    rel_path: str
     key: str
     path: Path
     sha256: str | None
+    has_document: bool
+
+
+def _made_into_documents(session: Session) -> tuple[set[str], set[str]]:
+    """The path keys and the file names of every document, for `_has_document`."""
+    from sqlalchemy import select
+
+    from doc_assistant.db.models import Document as DBDocument
+    from doc_assistant.ingest.registry import pathkey
+
+    rows = session.execute(select(DBDocument.source_original, DBDocument.filename)).all()
+    return {pathkey(p) for p, _ in rows if p}, {str(n).casefold() for _, n in rows if n}
+
+
+def _has_document(path: Path, documents: tuple[set[str], set[str]]) -> bool:
+    """Whether some document was made from the registered file at ``path``.
+
+    A document of the same file name counts too: a copied library's documents name the original's
+    folder (ADR-061), and calling its files new would add every one of them again. So the doubtful
+    case stays *already in your library*.
+    """
+    from doc_assistant.ingest.registry import pathkey
+
+    paths, names = documents
+    return pathkey(path) in paths or path.name.casefold() in names
 
 
 def _size_index(session: Session) -> dict[int, list[_Registered]]:
@@ -233,6 +262,7 @@ def _size_index(session: Session) -> dict[int, list[_Registered]]:
     from doc_assistant.ingest.registry import source_key
 
     index: dict[int, list[_Registered]] = {}
+    documents = _made_into_documents(session)
     rows = session.execute(
         select(
             SourceFile.root_id,
@@ -243,14 +273,36 @@ def _size_index(session: Session) -> dict[int, list[_Registered]]:
         ).join(SourceRoot, SourceFile.root_id == SourceRoot.id)
     ).all()
     for root_id, rel_path, size, cached, root_path in rows:
+        path = Path(str(root_path)) / str(rel_path)
         index.setdefault(int(size), []).append(
             _Registered(
+                root_id=str(root_id),
+                rel_path=str(rel_path),
                 key=source_key(str(root_id), str(rel_path)),
-                path=Path(str(root_path)) / str(rel_path),
+                path=path,
                 sha256=cached,
+                has_document=_has_document(path, documents),
             )
         )
     return index
+
+
+def _duplicate_advisory(match: _Registered) -> str:
+    """What to say of a file whose document is already in the library.
+
+    When the document's own file is gone, this file is the way to give it back: same bytes, so
+    putting it in the recorded place is all that is needed.
+    """
+    try:
+        gone = match.path.parent.is_dir() and not match.path.exists()
+    except OSError:
+        gone = False
+    if gone:
+        return (
+            "Already in your library, but the library's own file is gone. "
+            f"Put a copy of this one at {match.path} to give it back."
+        )
+    return "Already in your library."
 
 
 def inspect(paths: Sequence[Path], *, source_dir: Path | None = None) -> list[FileVerdict]:
@@ -314,8 +366,12 @@ def inspect(paths: Sequence[Path], *, source_dir: Path | None = None) -> list[Fi
             # Size first: only a file of exactly this byte length can be the same bytes, so the
             # library is hashed only when a collision is actually possible.
             digest: str | None = None
-            duplicate_of: str | None = None
+            duplicate_of: _Registered | None = None
             for candidate in index.get(size, []):
+                if not candidate.has_document:
+                    # A file on disk is not a document in the library: *Remove from library* keeps
+                    # both the file and its row, and that file can be added again (KI-79).
+                    continue
                 cached = candidate.sha256
                 if cached is None:
                     try:
@@ -329,7 +385,7 @@ def inspect(paths: Sequence[Path], *, source_dir: Path | None = None) -> list[Fi
                     except OSError:
                         break
                 if digest == cached:
-                    duplicate_of = candidate.key
+                    duplicate_of = candidate
                     break
 
             if duplicate_of is not None:
@@ -340,8 +396,8 @@ def inspect(paths: Sequence[Path], *, source_dir: Path | None = None) -> list[Fi
                         verdict="duplicate",
                         size=size,
                         sha256=digest,
-                        duplicate_of=duplicate_of,
-                        advisory="Already in your library.",
+                        duplicate_of=duplicate_of.key,
+                        advisory=_duplicate_advisory(duplicate_of),
                     )
                 )
                 continue
@@ -454,6 +510,9 @@ class AddOutcome:
     #: AD3b a bare `rel_path` no longer identifies a row on its own.
     key: str | None = None
     error: str | None = None
+    #: True when the library already held this very file and no copy was made: undo then takes back
+    #: the document and leaves the file and its row, which were there before.
+    already_there: bool = False
 
 
 @dataclass(frozen=True)
@@ -475,22 +534,100 @@ class AddResult:
         return self.failed is not None
 
 
-def _free_destination(root: Path, name: str) -> Path:
-    """A destination under `root` that does not overwrite an existing file.
+def _reusable(index: dict[int, list[_Registered]], src: Path, mode: AddMode) -> _Registered | None:
+    """The registered file that already is this one and has no document, or ``None``.
+
+    *Remove from library* keeps the file and its row, so adding it again finds both. For ``copy``
+    that is any file of the library folder with the same bytes; for ``reference`` only the very
+    file named, since the person asked for that one to be used where it is. The bytes are compared
+    now rather than trusted from the stored hash, which a changed file outlives.
+    """
+    from doc_assistant.db.models import LIBRARY_ROOT_ID
+    from doc_assistant.ingest.registry import pathkey
+
+    for found in index.get(src.stat().st_size, []):
+        if mode == "copy":
+            wanted = found.root_id == LIBRARY_ROOT_ID
+        else:
+            wanted = pathkey(found.path) == pathkey(src)
+        if not wanted or found.has_document:
+            continue
+        with contextlib.suppress(OSError):
+            if sha256_file(found.path) == sha256_file(src):
+                return found
+    return None
+
+
+def _register_file(
+    session: Session, root_id: str, rel: str, dest: Path, digest: str, mode: AddMode
+) -> None:
+    """Write the registry row of a file just added.
+
+    A row left by a file that has since gone, with no document made from it, is taken over: it says
+    nothing any more, and a second row for one path cannot exist.
+    """
+    from sqlalchemy import select
+
+    from doc_assistant.db.models import LIBRARY_ROOT_ID, SourceFile, _utcnow
+
+    stat = dest.stat()
+    row = None
+    if mode == "copy" and root_id == LIBRARY_ROOT_ID:  # the name was free, so any row is stale
+        row = session.execute(
+            select(SourceFile).where(SourceFile.root_id == root_id, SourceFile.rel_path == rel)
+        ).scalar_one_or_none()
+    if row is None:
+        row = SourceFile(root_id=root_id, rel_path=rel)
+        session.add(row)
+    else:
+        row.first_seen = row.last_seen = _utcnow()
+        row.excluded = False
+    row.format = dest.suffix.lstrip(".").lower()
+    row.size = stat.st_size
+    row.mtime = stat.st_mtime
+    row.source_sha256 = digest
+    row.origin = "copied" if mode == "copy" else "referenced"
+    session.flush()
+
+
+def _free_destination(
+    root: Path, name: str, documents: tuple[set[str], set[str]] = (set(), set())
+) -> Path:
+    """A destination under `root` that does not overwrite an existing file, nor take the name of a
+    document whose file is gone: a document is known by its path (ADR-047), so that one would
+    silently become the new file.
 
     Two different papers can share a filename; ADR-043 says received content is preserved
     verbatim, and silently overwriting one with the other would destroy a document the user still
     has in their library. Byte-identical files never reach here — those are `duplicate` verdicts.
     """
     candidate = root / name
-    if not candidate.exists():
+    if not candidate.exists() and not _has_document(candidate, documents):
         return candidate
     stem, suffix = Path(name).stem, Path(name).suffix
     for n in range(2, 1000):
         candidate = root / f"{stem}-{n}{suffix}"
-        if not candidate.exists():
+        if not candidate.exists() and not _has_document(candidate, documents):
             return candidate
     raise OSError(f"could not find a free name for {name!r} in {root}")
+
+
+def _why_not_added(error: Exception, name: str) -> str:
+    """The failure of one file as a sentence for the person who picked it (never a raw errno)."""
+    from sqlalchemy.exc import IntegrityError
+
+    # Only claim "already registered" when the driver actually said UNIQUE. An `IntegrityError`
+    # could in principle be a foreign-key failure instead, and a confident wrong cause is worse
+    # than an ugly right one (KI-37).
+    if isinstance(error, IntegrityError) and "unique" in str(error).lower():
+        return f"{name} is already registered in the library"
+    if isinstance(error, FileNotFoundError):
+        return "the file is no longer there. It may have been moved or renamed."
+    if isinstance(error, PermissionError):
+        return "the file could not be read or copied. Another program may have it open."
+    if isinstance(error, OSError) and error.errno == errno.ENOSPC:
+        return "there is no room left on the disk."
+    return str(error)
 
 
 def apply_add(
@@ -498,7 +635,7 @@ def apply_add(
     *,
     mode: AddMode = "copy",
     source_dir: Path | None = None,
-    reference_root: Path | None = None,
+    reference_roots: Sequence[Path] = (),
 ) -> AddResult:
     """Bring each file into the library and register it. **Indexing is not done here.**
 
@@ -510,12 +647,12 @@ def apply_add(
       **referenced** root for its parent folder, and `origin='referenced'` is what stops delete
       from ever binning a file the app does not own (ADR-014 as amended).
 
-    ``reference_root`` names the folder the whole batch belongs under, for a caller that *knows* —
+    ``reference_roots`` names the folders the batch belongs under, for a caller that *knows* —
     an ingestion adapter reading a catalogue that told it where its files live (ADR-049). Without
-    it the per-parent rule applies, which is right for a dropped folder and catastrophic for a
+    them the per-parent rule applies, which is right for a dropped folder and catastrophic for a
     Zotero library, where every attachment sits in its own `storage/<key>/` directory: one root
-    per document, each stat-ed on every scan. Given, it registers **one** root and every file in
-    the batch lands under it. Ignored for ``copy``, which has a root already.
+    per document, each stat-ed on every scan. Given, each one that holds a file of the batch is
+    registered, once, and the files land under it. Ignored for ``copy``, which has a root already.
 
     Separation on purpose: indexing goes through the existing `POST /api/ingest` with an explicit
     `paths` list (spec constraint 4), so there is one ingest path in the system rather than two.
@@ -537,10 +674,10 @@ def apply_add(
     if len(paths) > config.MAX_ADD_FILES:
         raise _too_many(config.MAX_ADD_FILES)
 
-    from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+    from sqlalchemy.exc import SQLAlchemyError
 
     from doc_assistant.app_settings import get_source_dir
-    from doc_assistant.db.models import LIBRARY_ROOT_ID, SourceFile
+    from doc_assistant.db.models import LIBRARY_ROOT_ID
     from doc_assistant.db.session import session_scope
     from doc_assistant.ingest import registry
 
@@ -549,10 +686,16 @@ def apply_add(
 
     # Registered once, outside the loop: it is one root for the batch, and registering it per file
     # would be the linear scan `register_root` does, repeated for every file in the import.
-    if mode == "reference" and reference_root is not None:
-        with session_scope() as session:
-            registry.ensure_library_root(session, library)
-            registry.register_root(session, reference_root)
+    with session_scope() as session:
+        registry.ensure_library_root(session, library)
+        if mode == "reference":
+            files = [path.resolve() for path in paths] if reference_roots else []
+            for folder in reference_roots:
+                if any(path.is_relative_to(folder.resolve()) for path in files):
+                    registry.register_root(session, folder)
+        # Read once for the batch: neither changes for the files of one add.
+        registered = _size_index(session)
+        documents = _made_into_documents(session)
 
     added: list[AddOutcome] = []
     failed: AddOutcome | None = None
@@ -566,29 +709,23 @@ def apply_add(
         # dies partway leaves a truncated file this knows to remove; `_free_destination`
         # guarantees the name was free, so it is ours to delete and never the user's.
         copied_to: Path | None = None
+        already_there = False
         try:
             with session_scope() as session:
                 registry.ensure_library_root(session, library)
-                if mode == "copy":
-                    dest = _free_destination(library, src.name)
+                there = _reusable(registered, src, mode)
+                if there is not None:
+                    root_id, rel, already_there = there.root_id, there.rel_path, True
+                elif mode == "copy":
+                    dest = _free_destination(library, src.name, documents)
                     copied_to = dest
                     shutil.copy2(src, dest)
                     root_id, rel = LIBRARY_ROOT_ID, dest.relative_to(library).as_posix()
                 else:
                     dest = src.resolve()
                     root_id, rel = _reference_target(session, dest, library)
-                stat = dest.stat()
-                session.add(
-                    SourceFile(
-                        root_id=root_id,
-                        rel_path=rel,
-                        format=dest.suffix.lstrip(".").lower(),
-                        size=stat.st_size,
-                        mtime=stat.st_mtime,
-                        source_sha256=sha256_file(dest),
-                        origin="copied" if mode == "copy" else "referenced",
-                    )
-                )
+                if not already_there:
+                    _register_file(session, root_id, rel, dest, sha256_file(dest), mode)
             copied_to = None  # registered — it belongs to the library now, not to this attempt
             added.append(
                 AddOutcome(
@@ -597,6 +734,7 @@ def apply_add(
                     ok=True,
                     rel_path=rel,
                     key=registry.source_key(root_id, rel),
+                    already_there=already_there,
                 )
             )
         except (OSError, ValueError, SQLAlchemyError) as e:
@@ -607,13 +745,8 @@ def apply_add(
             if copied_to is not None:
                 with contextlib.suppress(OSError):
                     copied_to.unlink()
-            # Only claim "already registered" when the driver actually said UNIQUE. An
-            # `IntegrityError` could in principle be a foreign-key failure instead, and a
-            # confident wrong cause is worse than an ugly right one (KI-37).
-            message = str(e)
-            if isinstance(e, IntegrityError) and "unique" in message.lower():
-                message = f"{src.name} is already registered in the library"
-            log.warning("add_failed", path=str(src), mode=mode, error=message)
+            message = _why_not_added(e, src.name)
+            log.warning("add_failed", path=str(src), mode=mode, error=str(e))
             failed = AddOutcome(path=str(src), name=src.name, ok=False, error=message)
             remaining.extend(str(p) for p in paths[i + 1 :])
             break
@@ -672,6 +805,7 @@ UNDO_DELETE_WINDOW_SECONDS = 30 * 60
 def undo_add(
     rel_paths: Sequence[str],
     *,
+    already_there: Sequence[str] = (),
     source_dir: Path | None = None,
     chroma_db: Any | None = None,
     forget: Callable[[str], None] | None = None,
@@ -713,7 +847,12 @@ def undo_add(
     The library root is never dropped, however empty it gets: it is the app's own folder, not a
     reference the user made.
 
-    Accepts `registry.source_key`s or bare rel_paths (library root). Returns how many rows went.
+    ``already_there`` names files the add found in the library and used as they were
+    (`AddOutcome.already_there`). Undo takes back their document and nothing else: the file and
+    its row were there before the add.
+
+    Accepts `registry.source_key`s or bare rel_paths (library root). Returns how many files were
+    taken back.
     """
     from datetime import timedelta
 
@@ -733,7 +872,8 @@ def undo_add(
         # add would send the unlink at the old folder.
         registry.ensure_library_root(session, library)
         known = {r.id for r in session.execute(select(SourceRoot)).scalars()}
-        wanted = {registry.split_key(k, known) for k in rel_paths}
+        kept = {registry.split_key(k, known) for k in already_there}
+        wanted = {registry.split_key(k, known) for k in rel_paths} | kept
         if not wanted:
             return 0
         rows = (
@@ -751,6 +891,9 @@ def undo_add(
             absolute = _row_path(session, row, library=library)
             if chroma_db is not None:
                 _purge_document_for(absolute, chroma_db=chroma_db, cutoff=cutoff, forget=forget)
+            if (row.root_id, row.rel_path) in kept:
+                undone += 1
+                continue
             if row.origin == "copied":
                 _delete_copied_file(session, row, library=library, cutoff=cutoff)
             touched_roots.add(row.root_id)

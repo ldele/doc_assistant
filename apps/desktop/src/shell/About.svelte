@@ -5,6 +5,7 @@
   import appMark from '../assets/brand/app-mark.png'
   import Icon from './Icon.svelte'
   import Dialog from './Dialog.svelte'
+  import { plural } from '../lib/library/summary'
   import { tooltip } from '../lib/shell/tooltip'
 
   let {
@@ -41,7 +42,7 @@
   {#if chunks !== null}
     <dl class="stats">
       {#if version}<div><dt>Version</dt><dd>{version}</dd></div>{/if}
-      <div><dt>Corpus</dt><dd>{chunks.toLocaleString('en-US')} chunks</dd></div>
+      <div><dt>Corpus</dt><dd>{plural(chunks, 'chunk', 'chunks')}</dd></div>
       {#if model}<div><dt>Answer model</dt><dd>{model}</dd></div>{/if}
       {#if embedding}<div><dt>Search model</dt><dd>{embedding}</dd></div>{/if}
     </dl>

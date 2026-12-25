@@ -62,6 +62,7 @@
   let abstractState = $state<DocumentAbstract['state'] | 'loading' | 'failed'>('loading')
   let source = $state<SourceMode>('loading')
   let pageBeside = $state(false)
+  let fileGone = $state<string | null>(null)
   let check = $state<TextCheckState | null>(null)
   let record = $state<RecordView | null>(null)
   let scrollerWidth = $state(0)
@@ -178,8 +179,9 @@
       }}
       bind:mode={source}
       bind:shown={pageBeside}
+      bind:gone={fileGone}
     />
-    <DocumentHeader {docId} {doc} {source} {pageBeside} {record} {onRerunDone} bind:abstractState />
+    <DocumentHeader {docId} {doc} {source} {pageBeside} {fileGone} {record} {onRerunDone} bind:abstractState />
     <!-- A2b: paragraphs of this document written to an AI rather than a reader. Renders nothing
          for a document with nothing found, which is nearly every document. -->
     <div class="beside" class:under={!large}>

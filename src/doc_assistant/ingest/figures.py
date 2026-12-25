@@ -33,7 +33,7 @@ import base64
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Protocol
 
 import structlog
@@ -368,6 +368,26 @@ def figure_image_path(doc_hash: str, page: int, index: int) -> Path:
     ``index`` is the 0-based region index in reading order on the page.
     """
     return figure_dir(doc_hash) / f"page{page}_fig{index}.png"
+
+
+def stored_image(image_path: str | None) -> Path | None:
+    """The image a figure row names, where it is today, or ``None``.
+
+    Rows hold the full path, so a data folder that was moved or copied left every one of them
+    pointing at the old place while the images sat in the new one (KI-79). The last two parts, the
+    document's folder and the file, are the layout of :func:`figure_dir` and move with it. Only an
+    image inside this library's figures folder is given (ADR-061 choice 4).
+    """
+    from doc_assistant.checks.stored_paths import is_confined
+
+    if not image_path:
+        return None
+    # Splits on both separators, whichever system wrote the row.
+    parts = PureWindowsPath(image_path)
+    for path in (Path(image_path), figure_dir(parts.parent.name) / parts.name):
+        if path.is_file() and is_confined(path, "figure"):
+            return path
+    return None
 
 
 # ============================================================
@@ -1144,7 +1164,7 @@ def describe_figure(
 def load_figure_image_paths(figure_ids: list[str]) -> dict[str, str]:
     """Map ``figure_id`` → on-disk PNG path for the given figures (impure, DB read).
 
-    Only figures whose ``image_path`` is set **and** the file still exists are
+    Only figures whose image is on disk (:func:`stored_image`) are
     returned — a caption-only figure (no rendered region) has no image to show. Used
     by the UI to render a retrieved ``chunk_type='figure'`` chunk's PNG as an image
     element; keeping the lookup here keeps ``apps/`` a thin shell."""
@@ -1153,7 +1173,6 @@ def load_figure_image_paths(figure_ids: list[str]) -> dict[str, str]:
 
     from sqlalchemy import select
 
-    from doc_assistant.checks.stored_paths import is_confined
     from doc_assistant.db.models import Figure
     from doc_assistant.db.session import session_scope
 
@@ -1161,9 +1180,5 @@ def load_figure_image_paths(figure_ids: list[str]) -> dict[str, str]:
         rows = session.execute(
             select(Figure.id, Figure.image_path).where(Figure.id.in_(figure_ids))
         ).all()
-    # ADR-061 choice 4: an image is served only from this library's figures folder.
-    return {
-        str(fid): str(path)
-        for fid, path in rows
-        if path and Path(path).exists() and is_confined(path, "figure")
-    }
+    found = ((str(fid), stored_image(path)) for fid, path in rows)
+    return {fid: str(path) for fid, path in found if path is not None}

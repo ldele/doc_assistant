@@ -358,3 +358,57 @@ def test_figure_dir_delete_failure_does_not_abort_sweep(
 
     assert figures.figure_dir(h1).exists()  # delete failed -> dir kept, no crash
     assert not figures.figure_dir(h2).exists()  # loop continued -> h2 swept
+
+
+# ── Files that give no words ──────────────────────────────────────────────────
+
+_SCAN = "".join(f"\n<!-- page:{n} -->\n\n\n" for n in range(1, 4))
+
+
+def _write_scan(docs: Path, name: str) -> Path:
+    src = _write_cached_source(docs, name, "")
+    src.write_text(f"the image of {name}\n", encoding="utf-8")
+    write_cache(ingest.get_cache_path(src), _SCAN, source=src)
+    return src
+
+
+def _names_and_hashes() -> dict[str, str]:
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as session:
+        rows = session.execute(select(DBDocument.filename, DBDocument.doc_hash)).all()
+    return {name: h for name, h in rows}
+
+
+def test_two_scans_of_the_same_length_are_two_documents(isolated_ingest: Path) -> None:
+    """Their extracted text is the same (page marks and nothing else), and it must not make them
+    one: in one run the second was passed over in silence, in two runs it took the first one's
+    row, name and all (KI-79)."""
+    _write_scan(isolated_ingest, "first.md")
+    _write_scan(isolated_ingest, "second.md")
+    ingest.main()
+    _write_scan(isolated_ingest, "third.md")
+    ingest.main()
+
+    found = _names_and_hashes()
+    assert set(found) == {"first.md", "second.md", "third.md"}
+    assert len(set(found.values())) == 3, "a shared hash would share their figures folder too"
+
+
+def test_a_scan_recorded_under_its_page_marks_alone_keeps_its_row(isolated_ingest: Path) -> None:
+    """A library indexed before the fix: the document keeps its id, and stays one document."""
+    from doc_assistant.db.session import session_scope
+    from doc_assistant.ingest.cache import doc_hash
+
+    _write_scan(isolated_ingest, "first.md")
+    ingest.main()
+    with session_scope() as session:
+        row = session.execute(select(DBDocument)).scalar_one()
+        row.doc_hash, before = doc_hash(_SCAN), row.id
+
+    ingest.main()
+
+    with session_scope() as session:
+        row = session.execute(select(DBDocument)).scalar_one()
+        assert (row.id, row.filename) == (before, "first.md")
+        assert row.doc_hash != doc_hash(_SCAN)

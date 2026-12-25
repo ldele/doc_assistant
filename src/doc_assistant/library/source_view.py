@@ -9,6 +9,7 @@ Read-only: nothing here writes to the registry, the chunk store, or the filesyst
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -207,7 +208,13 @@ def _unavailable_reason(source_original: str) -> str:
                 return f"The drive holding this document is not connected ({root.path})."
     except Exception as e:  # a registry that will not answer must not break the pane
         log.warning("source_view_root_lookup_failed", path=source_original, error=str(e))
-    return f"The file is not where the library expects it ({source_original})."
+    from doc_assistant.config import DOCS_PATH
+
+    # The way back is real, not advice: `resolve_source_path` looks in both places.
+    gone = f"The file is not where the library expects it ({source_original}). Put it back there"
+    if os.path.normcase(path.parent) == os.path.normcase(DOCS_PATH):
+        return f"{gone}."
+    return f"{gone}, or put a copy with the same name in {DOCS_PATH}."
 
 
 def get_source_view(document_id: str) -> SourceDocumentView | None:

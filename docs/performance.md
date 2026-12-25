@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (one runner renamed in a row); 2026-12-24 (§1: search inside chats, and documents by meaning); 2026-12-24 (references matched through a word index); 2026-12-21 (the Library list drawn near the view); 2026-12-20 (the reranker scores 8 passages at a time on the processor); 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-24 (one embedding model for asking and indexing, KI-84; the missing-files check); 2026-12-24 (one runner renamed in a row); 2026-12-24 (§1: search inside chats, and documents by meaning); 2026-12-24 (references matched through a word index); 2026-12-21 (the Library list drawn near the view); 2026-12-20 (the reranker scores 8 passages at a time on the processor); 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -364,6 +364,23 @@ retrieval by default. So disk cost carries a second copy of every embedding that
 path never reads. Not a bug (the baseline store is what the flat-mode path and some sidecars use), but
 it is 120 MB of the 584 MB here and ~20% of the projected disk at any size.
 
+**One embedding model in memory, not two** (2026-12-24, KI-84). An index run used to load its own
+copy beside the one that answers. Private memory of the engine, RTX 4070, bge-base, 28 public
+papers, one run each:
+
+| | Two copies | One, shared |
+|---|---:|---:|
+| Opened | 5.17 GiB | 5.18 GiB |
+| After indexing the 28 papers · peak | 7.28 · 7.46 GiB | 6.72 · 6.73 GiB |
+| Peak while the library reloads after the run | 8.1 GiB | 6.78 GiB |
+| After a run that embeds nothing | 5.88 GiB | 5.69 GiB |
+| The same on the processor alone · peak | 5.22 · 5.44 GiB | 4.84 · 5.16 GiB |
+
+All 9,481 vectors of the two stores are the same to the bit. One question
+every half second during the run: none of the 548 failed, and the slowest search took 1.28 s,
+against 2.74 s before.
+The 1.8 GB of KI-84 was measured on the installed 0.7.2 and has not been measured again there.
+
 **Where the memory used to go, and why the answer mattered** (historical since 2026-07-30 — the
 sparse arm no longer holds any of this, see §2). The first explanation was wrong and is worth
 keeping as a warning: the obvious mechanism (every child chunk carries its parent's full text,
@@ -429,6 +446,8 @@ Every row is a trade, not a free win. This is the section to read before "improv
 | **A page's drawings read once** (ADR-071's table finder, 2026-12-02) | The table splice **18.4 → 8.6 s** over the 52 public papers (median **0.18 → 0.11 s** a paper, slowest **4.7 → 1.3 s**), **the same output on every one of 1,057 pages**, gated and ungated | One re-read of every PDF: the finder's bytecode is in the PDF fingerprint (0.9.0 pays it once either way, `6f75916` had moved it). A chart's strokes are counted by MuPDF's rule written out, which two tests pin to PyMuPDF's own | **Lowers the constant per page, keeps the slope:** what is left is `get_drawings` itself, linear in a page's drawings | None: the output is identical, so there is nothing to turn off |
 | **The Library list drawn near the view** (2026-12-21, interface review item 7) | Engine list **7.2 → 0.5 s** at 10,000 documents (1.47 → 0.07 s at 2,000), the same output; opening the Library **1,988 → 20 ms**, scrolling with no task over 50 ms | Rows read as columns, not ORM objects: a new field is added in two places. Only tiles near the view exist, so a find-in-page misses the rest and going back reveals a tile by index. The delete dialog makes one request for the path | Drawing is bounded by the window; the list's first arrival still grows with the library (6 MB, 64 ms at 10,000) | — |
 | **References matched through a word index** (2026-12-24, KI-45) | 1,200 references against 1,504 documents **238 → 0.68 s**, the same answer on every one. It makes room for a step after every index run that links the stored references to the papers just added: at 10,000 documents and 400,000 references, **3 s** for 1 new paper, 9 s for 20, 15 s for 1,000 | A library whose references an older reader read pays about 23 s more a run until all are read again (25,000 rows a run, 16 runs at that size; a library of 600 papers finishes in one). The document page reads its entries afresh, so it does not wait | Grows with the stored references: every title is looked at once a run | None |
+| **One embedding model for asking and indexing** (2026-12-24, KI-84) | Peak private memory of an index run **7.46 → 6.73 GiB**, of the reload after it **8.1 → 6.78 GiB**; vectors the same to the bit | A question and an index run take turns at the tokenizer, for the moment it takes. A model stays loaded for the life of the process | Constant: one copy per model, whatever the library's size | — |
+| **Which files are missing, asked once** (2026-12-24, ROADMAP 35) | The Library marks missing files at **0.03 s** for 10,000 in one folder, **0.1 s** for a folder each, beside the list and never per tile | The mark can be 30 s old when the window comes back to the front. On a network drive each folder costs a round trip; a folder that is not reachable costs one | Linear in folders, not in files, where files share folders | — |
 | **Test schema copied, suite on processes** (2026-12-04) | Serial suite **16 min 56 s → 7 min 09 s**, six processes **2 min 40 s**, the same counts | Test databases come from a per-process template, not a fresh build: a test of `create_all` itself must opt out (`DOC_TESTS_REAL_CREATE_ALL=1`), and six processes hold up to ~12 GB of memory | The copy is constant per test whatever the schema grows to; processes are bounded by memory, not cores | `DOC_TESTS_REAL_CREATE_ALL=1`; `just test` stays serial |
 
 **The meta-trade worth naming.** The first four of these lowered a *constant* on the launch path.

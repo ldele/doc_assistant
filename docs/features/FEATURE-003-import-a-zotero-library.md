@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f1-ingestion · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-24 (the folder of linked files is asked for); 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f1-ingestion · template: 2.0.0 -->
 
 # FEATURE-003 — Import a Zotero library
 
@@ -21,11 +21,11 @@ and never writes to it.
 | Collections arrive as full folder paths | shipped | `tests/unit/adapters/test_zotero.py::test_collections_come_through_as_full_paths` |
 | Reading never writes to the user's Zotero library | shipped | `tests/unit/adapters/test_zotero.py::test_reading_never_writes_to_the_users_library` |
 | A real Zotero library, not a built fixture, imports as the tests expect | **uncertain** | — never run against one; the tests prove the mapping, not Zotero's schema (roadmap row 29) |
-| A file linked under Zotero's *Linked Attachment Base Directory* is imported | **uncertain** | — skipped in the app: nothing offers the setting, though the reader accepts it (`test_a_base_directory_link_resolves_once_the_base_is_supplied`) |
+| A file linked under Zotero's *Linked Attachment Base Directory* is imported: the app asks for that folder when it is needed, and remembers it | shipped | `tests/unit/adapters/test_zotero.py::test_a_base_directory_link_resolves_once_the_base_is_supplied`, `tests/integration/api/test_api_catalogue_scan.py::test_the_folder_of_the_linked_files_travels_from_the_scan_to_the_add`, `apps/desktop/src/lib/library/catalogue.test.ts` |
 
 ## Links
 
 - **Decided by:** [ADR-049](../decisions/ADR-049-ingestion-adapters-and-external-metadata.md) — an adapter is a route to paths, a catalogue's metadata a third slot; [ADR-046](../decisions/ADR-046-added-documents-copy-or-reference.md) — copy or reference
 - **Built to:** [feature-selective-ingestion](../specs/feature-selective-ingestion.md) (ADR-3, the adapter seam); [feature-add-documents](../specs/feature-add-documents.md)
-- **Roadmap:** row 17 (shipped), row 29 (a real library, Calibre, the base-directory setting)
+- **Roadmap:** row 17 (shipped), row 29 (a real library, Calibre)
 - **Known issues:** none found

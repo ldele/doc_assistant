@@ -77,6 +77,23 @@ def _register(rel_path: str, size: int, *, sha: str | None = None) -> None:
         )
 
 
+def _index(path: Path) -> None:
+    """The document an index run makes from ``path``: a registered file is not one (KI-79)."""
+    from doc_assistant.db.models import Document
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as session:
+        session.add(
+            Document(
+                filename=path.name,
+                source_original=str(path),
+                source_cache=str(path) + ".cache.md",
+                doc_hash=f"hash of {path}",
+                format=path.suffix.lstrip("."),
+            )
+        )
+
+
 def _write(path: Path, data: bytes) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
@@ -134,6 +151,7 @@ def test_identical_bytes_under_a_different_name_read_as_duplicate(temp_database,
     body = b"%PDF-1.4 " + b"x" * 500
     registered = _write(tmp_path / "cajal-1899.pdf", body)
     _register("cajal-1899.pdf", len(body), sha=sha256_file(registered))
+    _index(registered)
 
     candidate = _write(tmp_path / "downloads" / "renamed-copy.pdf", body)
     (v,) = inspect([candidate], source_dir=tmp_path)
@@ -180,7 +198,7 @@ def test_only_the_colliding_row_is_hashed(temp_database, tmp_path, monkeypatch):
     from doc_assistant.library import add as add_mod
 
     body = b"y" * 300
-    _write(tmp_path / "match.pdf", body)
+    _index(_write(tmp_path / "match.pdf", body))
     _register("match.pdf", 300)  # no cached hash — must be computed
     for i in range(10):
         _register(f"other-{i}.pdf", 900 + i)
@@ -204,7 +222,7 @@ def test_a_computed_hash_is_cached_so_the_next_inspect_is_cheaper(temp_database,
     from doc_assistant.library.add import inspect
 
     body = b"w" * 250
-    _write(tmp_path / "reg.pdf", body)
+    _index(_write(tmp_path / "reg.pdf", body))
     _register("reg.pdf", 250)
     inspect([_write(tmp_path / "cand.pdf", body)], source_dir=tmp_path)
 
@@ -657,6 +675,7 @@ def test_a_duplicate_is_found_even_when_it_lives_under_a_referenced_root(temp_da
     zotero = tmp_path / "zotero"
     original = _write(zotero / "paper.pdf", b"%PDF-1.4 the same bytes")
     apply_add([original], mode="reference", source_dir=library)
+    _index(original)
 
     # The same bytes arriving again under a different name, from somewhere else entirely.
     again = _write(tmp_path / "inbox" / "copy-of-paper.pdf", b"%PDF-1.4 the same bytes")
@@ -734,6 +753,7 @@ def test_re_registering_a_file_is_a_reported_failure_not_an_exception(temp_datab
 
     first = apply_add([paper], mode="reference", source_dir=library)
     assert len(first.added) == 1
+    _index(paper)
 
     other = _write(tmp_path / "zotero" / "other.pdf", b"%PDF-1.4 o")
     again = apply_add([other, paper], mode="reference", source_dir=library)
@@ -1029,7 +1049,7 @@ def test_the_library_root_is_never_dropped(temp_database, tmp_path):
 
 
 def test_a_catalogue_batch_registers_one_root_not_one_per_document(temp_database, tmp_path):
-    """The Zotero shape, and the reason `reference_root` exists (ADR-049).
+    """The Zotero shape, and the reason `reference_roots` exists (ADR-049).
 
     Zotero keeps every attachment in its own `storage/<key>/` folder, so the per-parent rule —
     which is exactly right for a dropped folder — would mint one `SourceRoot` per document. Five
@@ -1047,7 +1067,7 @@ def test_a_catalogue_batch_registers_one_root_not_one_per_document(temp_database
     ]
 
     result = apply_add(
-        files, mode="reference", source_dir=tmp_path / "library", reference_root=storage
+        files, mode="reference", source_dir=tmp_path / "library", reference_roots=[storage]
     )
 
     assert len(result.added) == 3 and result.failed is None
@@ -1127,3 +1147,157 @@ def test_a_sibling_folder_with_a_shared_prefix_is_not_adopted(temp_database, tmp
             .all()
         )
     assert len(roots) == 2, [r.path for r in roots]
+
+
+# ============================================================
+# A file still in the folder whose document was removed (KI-79)
+# ============================================================
+
+
+def _rows() -> list[tuple[str, str, str]]:
+    from sqlalchemy import select
+
+    from doc_assistant.db.models import SourceFile
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as session:
+        rows = session.execute(select(SourceFile)).scalars()
+        return [(r.root_id, r.rel_path, r.origin) for r in rows]
+
+
+def test_a_removed_document_can_be_added_again_without_a_second_copy(temp_database, tmp_path):
+    """*Remove from library* keeps the file and its row. The review called the file already in the
+    library, which it was not, and left no way to add it back."""
+    from doc_assistant.library.add import apply_add, inspect
+
+    library = tmp_path / "library"
+    paper = _write(tmp_path / "in" / "paper.pdf", b"%PDF-1.4 one")
+    apply_add([paper], source_dir=library)  # added once; its document has since been removed
+
+    (v,) = inspect([paper], source_dir=library)
+    assert (v.verdict, v.advisory) == ("add", None)
+    again = apply_add([paper], source_dir=library)
+
+    assert again.failed is None
+    assert [(o.key, o.already_there) for o in again.added] == [("library:paper.pdf", True)]
+    assert [p.name for p in library.iterdir()] == ["paper.pdf"], "no second copy"
+    assert len(_rows()) == 1
+
+
+def test_a_removed_referenced_document_can_be_added_again(temp_database, tmp_path):
+    from doc_assistant.library.add import apply_add
+
+    paper = _write(tmp_path / "zotero" / "paper.pdf", b"%PDF-1.4 one")
+    first = apply_add([paper], mode="reference", source_dir=tmp_path / "library")
+    again = apply_add([paper], mode="reference", source_dir=tmp_path / "library")
+
+    assert again.failed is None
+    assert [o.key for o in again.added] == [o.key for o in first.added]
+    assert again.added[0].already_there
+
+
+def test_a_registered_file_that_changed_since_is_not_reused(temp_database, tmp_path):
+    """The stored hash outlives a change of the file, so the bytes are compared now."""
+    from doc_assistant.library.add import apply_add
+
+    library = tmp_path / "library"
+    paper = _write(tmp_path / "in" / "paper.pdf", b"%PDF-1.4 one")
+    apply_add([paper], source_dir=library)
+    (library / "paper.pdf").write_bytes(b"%PDF-1.4 two")
+
+    again = apply_add([paper], source_dir=library)
+
+    assert [(o.rel_path, o.already_there) for o in again.added] == [("paper-2.pdf", False)]
+    assert (library / "paper-2.pdf").read_bytes() == b"%PDF-1.4 one"
+
+
+def test_undo_leaves_a_file_that_was_there_before_the_add(temp_database, tmp_path):
+    """Inside the undo window, and written by the app: only what the add said keeps it."""
+    from doc_assistant.library.add import apply_add, undo_add
+
+    library = tmp_path / "library"
+    paper = _write(tmp_path / "in" / "paper.pdf", b"%PDF-1.4 one")
+    apply_add([paper], source_dir=library)
+    (outcome,) = apply_add([paper], source_dir=library).added
+    assert outcome.key is not None
+
+    assert undo_add([], already_there=[outcome.key], source_dir=library) == 1
+    assert (library / "paper.pdf").exists()
+    assert len(_rows()) == 1
+
+
+def test_a_file_removed_by_hand_as_well_is_a_plain_add(temp_database, tmp_path):
+    """The row it left behind made the second add stop as "already registered"."""
+    from doc_assistant.library.add import apply_add, inspect
+
+    library = tmp_path / "library"
+    paper = _write(tmp_path / "in" / "paper.pdf", b"%PDF-1.4 one")
+    apply_add([paper], source_dir=library)
+    (library / "paper.pdf").unlink()
+
+    (v,) = inspect([paper], source_dir=library)
+    assert v.verdict == "add"
+    again = apply_add([paper], source_dir=library)
+
+    assert again.failed is None
+    assert [(o.rel_path, o.already_there) for o in again.added] == [("paper.pdf", False)]
+    assert _rows() == [("library", "paper.pdf", "copied")]
+
+
+def test_a_new_file_never_takes_the_place_of_a_document_whose_file_is_gone(
+    temp_database, tmp_path
+):
+    """A document is known by its path (ADR-047): the next index run would have made the missing
+    document into this other paper, notes, folders and all."""
+    from doc_assistant.library.add import apply_add
+
+    library = tmp_path / "library"
+    apply_add([_write(tmp_path / "in" / "paper.pdf", b"%PDF-1.4 one")], source_dir=library)
+    _index(library / "paper.pdf")
+    (library / "paper.pdf").unlink()
+
+    other = _write(tmp_path / "other" / "paper.pdf", b"%PDF-1.4 a different paper")
+    result = apply_add([other], source_dir=library)
+
+    assert result.failed is None
+    assert [o.rel_path for o in result.added] == ["paper-2.pdf"]
+
+
+def test_the_same_file_as_a_document_whose_own_is_gone_says_where_to_put_it(
+    temp_database, tmp_path
+):
+    from doc_assistant.library.add import apply_add, inspect
+
+    library = tmp_path / "library"
+    paper = _write(tmp_path / "in" / "paper.pdf", b"%PDF-1.4 one")
+    apply_add([paper], source_dir=library)
+    _index(library / "paper.pdf")
+    (v,) = inspect([paper], source_dir=library)
+    assert v.advisory == "Already in your library."
+
+    (library / "paper.pdf").unlink()
+    (v,) = inspect([paper], source_dir=library)
+    assert v.verdict == "duplicate"
+    assert str(library / "paper.pdf") in (v.advisory or "")
+
+
+def test_a_document_of_the_same_name_elsewhere_still_reads_as_a_duplicate(temp_database, tmp_path):
+    """A copied library's documents name the original's folder. Calling its files new would add
+    every one of them again (ADR-061)."""
+    from doc_assistant.library.add import inspect, sha256_file
+
+    library = tmp_path / "copy" / "sources"
+    here = _write(library / "paper.pdf", b"%PDF-1.4 one")
+    _register("paper.pdf", 12, sha=sha256_file(here))
+    _index(tmp_path / "original" / "sources" / "paper.pdf")
+
+    (v,) = inspect([_write(tmp_path / "in" / "x.pdf", b"%PDF-1.4 one")], source_dir=library)
+    assert v.verdict == "duplicate"
+
+
+def test_a_file_that_vanished_is_said_in_words(temp_database, tmp_path):
+    from doc_assistant.library.add import apply_add
+
+    result = apply_add([tmp_path / "gone.pdf"], source_dir=tmp_path / "library")
+    assert result.failed is not None
+    assert result.failed.error == "the file is no longer there. It may have been moved or renamed."

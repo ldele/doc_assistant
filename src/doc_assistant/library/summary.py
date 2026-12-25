@@ -36,6 +36,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from doc_assistant.checks.document_checks import check_states
+from doc_assistant.checks.stored_paths import SourceFiles
 from doc_assistant.db.models import (
     LIBRARY_ROOT_ID,
     Citation,
@@ -400,10 +401,10 @@ def _letter_spaced(source_original: str, source_cache: str | None) -> bool:
 
     No record means none was found, or the text was read before the record existed (ADR-056); both
     read as ``False`` here, which is why the screen says *recorded* rather than *none*."""
-    from doc_assistant.ingest.cache import get_cache_path, read_spacing_record
+    from doc_assistant.ingest.cache import own_cache, read_spacing_record
 
-    cached = Path(source_cache) if source_cache else get_cache_path(Path(source_original))
-    return any(run.get("in_text") for run in read_spacing_record(cached))
+    cached = own_cache(source_cache, source_original)
+    return cached is not None and any(run.get("in_text") for run in read_spacing_record(cached))
 
 
 def _facts(session: Session, document_ids: set[str] | None, *, spacing: bool) -> list[_Facts]:
@@ -419,7 +420,11 @@ def _facts(session: Session, document_ids: set[str] | None, *, spacing: bool) ->
     if not docs:
         return []
     overrides = {m.document_id: m for m in session.execute(select(DocumentMeta)).scalars()}
-    catalogued = set(session.execute(select(ExternalMetadata.path_key)).scalars())
+    files = SourceFiles()
+    catalogued = {
+        pathkey(files.now(key))
+        for key in session.execute(select(ExternalMetadata.path_key)).scalars()
+    }
     references = _per_document(session, Citation.source_document_id)
     figures = _per_document(session, Figure.document_id)
     described = {
@@ -456,7 +461,7 @@ def _facts(session: Session, document_ids: set[str] | None, *, spacing: bool) ->
                 doi=d.doi,
                 added_at=d.added_at,
                 customized=is_customized(meta),
-                from_catalogue=pathkey(d.source_original) in catalogued,
+                from_catalogue=pathkey(files.now(d.source_original)) in catalogued,
                 references=references.get(doc_id, 0),
                 figures=figures.get(doc_id, 0),
                 figures_described=described.get(doc_id, 0),
@@ -499,7 +504,7 @@ def _files(session: Session) -> tuple[int, int, datetime | None]:
     was added, and its other files were never meant for the library. A row counts when its
     ``last_seen`` is the root's newest, i.e. the file was there at the last look; an older row is a
     file that has since gone."""
-    from doc_assistant.ingest.registry import pathkey
+    from doc_assistant.ingest.registry import document_source_keys, pathkey
 
     root = session.get(SourceRoot, LIBRARY_ROOT_ID)
     rows = session.execute(
@@ -511,7 +516,7 @@ def _files(session: Session) -> tuple[int, int, datetime | None]:
         return 0, 0, None
     seen = max(row.last_seen for row in rows)
     # Every document, archived ones included: an archived document's file is in the library.
-    indexed = {pathkey(s) for s in session.execute(select(Document.source_original)).scalars()}
+    indexed = document_source_keys(session)
     base = Path(root.path)
     not_in = excluded = 0
     for row in rows:

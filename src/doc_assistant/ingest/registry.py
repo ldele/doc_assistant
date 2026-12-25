@@ -191,9 +191,16 @@ def _pathkey(p: Path | str) -> str:
     return os.path.normcase(os.path.abspath(str(p)))
 
 
-def _document_source_keys(session: Session) -> set[str]:
-    """The normalized absolute paths of every ingested `Document`, for the `has_document` join."""
-    return {_pathkey(s) for s in session.execute(select(DBDocument.source_original)).scalars()}
+def document_source_keys(session: Session) -> set[str]:
+    """The normalized absolute paths of every ingested `Document`, for the `has_document` join.
+
+    Where each file is now: a copied or moved library's documents name the folder it came from,
+    and every one of its files would read as new."""
+    from doc_assistant.checks.stored_paths import SourceFiles
+
+    files = SourceFiles()
+    stored = session.execute(select(DBDocument.source_original)).scalars()
+    return {_pathkey(files.now(s)) for s in stored}
 
 
 def _cache_is_fresh(file: Path) -> bool:
@@ -398,7 +405,7 @@ def scan_root(
                     row.origin = "referenced"
         session.flush()
 
-    doc_keys = _document_source_keys(session)
+    doc_keys = document_source_keys(session)
     views: list[SourceView] = []
     for rel, row in sorted(rows.items()):
         disk_path = on_disk.get(rel)
@@ -452,7 +459,7 @@ def stored_sources(session: Session) -> list[SourceView]:
     roots = sorted(
         session.execute(select(SourceRoot)).scalars(), key=lambda r: (r.kind != "library", r.path)
     )
-    doc_keys = _document_source_keys(session)
+    doc_keys = document_source_keys(session)
     views: list[SourceView] = []
     for root in roots:
         reachable = _root_available(root)
@@ -527,7 +534,7 @@ def view_for(
     disk_path = Path(root.path).resolve() / rel_path
     if available and disk_path.is_file():
         status = derive_status(
-            True, _cache_is_fresh(disk_path), _pathkey(disk_path) in _document_source_keys(session)
+            True, _cache_is_fresh(disk_path), _pathkey(disk_path) in document_source_keys(session)
         )
     else:
         status = STATUS_MISSING
@@ -566,7 +573,7 @@ def plan_files(session: Session, files: list[Path]) -> dict[str, int]:
     Returns ``{would_add, would_reembed, skip_unchanged}`` using the same status signals as
     `scan_sources` (Document rows + cache freshness) — never loads embeddings or opens Chroma.
     """
-    doc_keys = _document_source_keys(session)
+    doc_keys = document_source_keys(session)
     plan = {"would_add": 0, "would_reembed": 0, "skip_unchanged": 0}
     for f in files:
         status = derive_status(True, _cache_is_fresh(f), _pathkey(f) in doc_keys)

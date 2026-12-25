@@ -496,24 +496,17 @@ def clear_document_meta(document_id: str) -> None:
 def resolve_source_path(source_original: str, filename: str) -> Path | None:
     """The on-disk source file, or None if it can't be located or may not be opened.
 
-    ``source_original`` may be stored resolved or not; fall back to ``DOCS_PATH / filename``
-    (the scripts that read a PDF use it too). Returns None when the file has moved/been deleted.
+    ``source_original`` may be stored resolved or not; then the library's own copy of that file,
+    then ``DOCS_PATH / filename`` (the scripts that read a PDF use it too). Returns None when the
+    file has moved/been deleted.
 
     **Confined (ADR-061 choice 4, S-7):** a stored path outside the library's folders and roots is
-    never returned, so the viewer, *reveal* and *delete* cannot act on it. The fallback still runs,
-    which is what a copied library needs: its stored paths name the original, its files sit in its
-    own ``sources/``.
+    never returned, so the viewer, *reveal* and *delete* cannot act on it. A copied library's
+    stored paths name the original, and its files sit in its own ``sources/``, subfolders and all.
     """
-    from doc_assistant.checks.stored_paths import confine
-    from doc_assistant.config import DOCS_PATH
+    from doc_assistant.checks.stored_paths import SourceFiles
 
-    p = Path(source_original)
-    if p.exists():
-        kept = confine(p, "source")
-        if kept is not None:
-            return kept
-    alt = Path(DOCS_PATH) / filename
-    return confine(alt, "source") if alt.exists() else None
+    return SourceFiles().find(source_original, filename)
 
 
 def reveal_document_source(document_id: str) -> bool:
@@ -608,11 +601,11 @@ def purge_document_record(
         forget(doc_hash)
 
     cleanup_orphan_figures([doc_hash])
-    from doc_assistant.checks.stored_paths import confine
-
     # Only a cache file inside this library's cache folder is deleted (ADR-061 choice 4): a copied
-    # library's stored path names the original's file.
-    cache_path = confine(source_cache, "cache")
+    # library's stored path names the original's file, and its own copy is the one that goes.
+    from doc_assistant.ingest.cache import own_cache
+
+    cache_path = own_cache(source_cache, "")
     if cache_path is not None:
         from doc_assistant.ingest.cache import (
             reading_record_path,
@@ -730,7 +723,7 @@ def delete_document(
     # The registry row is only false once the file is gone; while the file is on disk the row
     # correctly says "here, and not indexed" (KI-52).
     if delete_file:
-        _forget_source_row(source_original)
+        _forget_source_row(str(path) if path is not None else source_original)
 
     log.info(
         "document_deleted",

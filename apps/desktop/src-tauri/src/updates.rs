@@ -109,9 +109,22 @@ fn judge(release: Release, current: &str) -> UpdateStatus {
     }
 }
 
+/// Whether a redirect stays with the host that was asked: GitHub answers a renamed repository with
+/// one. Anything else is not followed, so the check speaks to one server only.
+fn stays(host: Option<&str>, followed: usize) -> bool {
+    host == Some("api.github.com") && followed < 3
+}
+
 async fn latest_release(current: &str) -> Result<Release, reqwest::Error> {
     reqwest::Client::builder()
         .https_only(true)
+        .redirect(reqwest::redirect::Policy::custom(|next| {
+            if stays(next.url().host_str(), next.previous().len()) {
+                next.follow()
+            } else {
+                next.stop()
+            }
+        }))
         .timeout(TIMEOUT)
         // GitHub requires a name. It is all this request says.
         .user_agent(format!("Provenote/{current}"))
@@ -170,6 +183,14 @@ mod tests {
     fn github_answers_with_a_release_this_app_can_read() {
         let found = tauri::async_runtime::block_on(latest_release("0.0.1")).unwrap();
         assert_eq!(judge(found, "0.0.1").state, State::UpdateAvailable);
+    }
+
+    #[test]
+    fn a_redirect_is_followed_only_to_the_same_host() {
+        assert!(stays(Some("api.github.com"), 1));
+        assert!(!stays(Some("example.com"), 1));
+        assert!(!stays(None, 1));
+        assert!(!stays(Some("api.github.com"), 3));
     }
 
     fn release(tag: &str, url: &str) -> Release {

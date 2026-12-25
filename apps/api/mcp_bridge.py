@@ -72,10 +72,11 @@ def run_bridge(stdin: TextIO | None = None, stdout: TextIO | None = None) -> int
     source = stdin or sys.stdin
     sink = stdout or sys.stdout
     # MCP is UTF-8 both ways; a pipe on Windows defaults to the computer's code page, which reads
-    # a byte-order mark as three letters and an accented question as others.
+    # a byte-order mark as three letters and an accented question as others. A line in another
+    # encoding keeps its wrong letters as marks: refused, it would end the bridge for good.
     for stream in (source, sink):
         if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8")
+            stream.reconfigure(encoding="utf-8", errors="replace")
     token = os.environ.get(TOKEN_ENV, "").strip()
     if not token:
         sys.stderr.write(f"{TOKEN_ENV} is not set: copy the setup from Provenote's Settings.\n")

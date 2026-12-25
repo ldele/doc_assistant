@@ -97,6 +97,9 @@ def test_a_copy_says_its_cache_names_another_folder(tmp_path: Path) -> None:
     assert found.can_open  # safe: nothing outside it will be written (ADR-061 choice 4)
     assert found.sources_found == 1
     assert found.cache_named_folder == str(original)
+    note = next(n for n in found.notes if str(original) in n)
+    assert "its own copies" in note
+    assert "re-running" not in note  # a copy re-reads its own text since 2026-12-24
     assert any("copied or moved" in n for n in found.notes)
     assert any(n.startswith("1 of 2 source files") for n in found.notes)
 

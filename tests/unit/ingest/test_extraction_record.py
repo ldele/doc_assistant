@@ -19,6 +19,7 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
+from doc_assistant import config
 from doc_assistant.db.models import Base, Document, ExtractionRecord
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest import cache, record
@@ -27,7 +28,7 @@ from doc_assistant.library import reingest
 
 
 @pytest.fixture
-def lib(tmp_path: Path) -> Iterator[Path]:
+def lib(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     engine = create_engine(f"sqlite:///{tmp_path / 'library.db'}", future=True)
     Base.metadata.create_all(engine)
     orig_engine, orig_factory = session_mod._engine, session_mod._SessionLocal
@@ -36,6 +37,7 @@ def lib(tmp_path: Path) -> Iterator[Path]:
         bind=engine, autoflush=False, autocommit=False, future=True, expire_on_commit=False
     )
     (tmp_path / "cache").mkdir()
+    monkeypatch.setattr(config, "CACHE_PATH", tmp_path / "cache")
     try:
         yield tmp_path
     finally:

@@ -10,6 +10,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
+from doc_assistant import config
 from doc_assistant.db.models import Base, Citation, Document
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest import record
@@ -22,7 +23,8 @@ OTHER = "[4] J. Doe. Relational recurrent neural networks. In _NeurIPS_, 2018."
 
 
 @pytest.fixture
-def db(tmp_path: Path) -> Iterator[Path]:
+def db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    monkeypatch.setattr(config, "CACHE_PATH", tmp_path)
     engine = create_engine(f"sqlite:///{tmp_path / 'library.db'}", future=True)
     Base.metadata.create_all(engine)
     before = session_mod._engine, session_mod._SessionLocal

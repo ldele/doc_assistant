@@ -304,6 +304,7 @@ def test_proposals_are_paged_and_a_review_does_not_move_the_next_page(client: Te
 
     assert client.get(url, params={"cursor": "nonsense"}).status_code == 400
     assert client.get(url, params={"cursor": '[7, "a", "b", "c"]'}).status_code == 400
+    assert client.get(url, params={"cursor": "[" * 3000}).status_code == 400
     assert client.get(url, params={"limit": 0}).status_code == 422
 
 

@@ -344,3 +344,23 @@ def test_the_bridge_reads_a_first_line_that_starts_with_a_byte_order_mark(
     assert mcp_bridge.run_bridge(source, sink) == 0
     assert "Not JSON" not in sink.getvalue()
     assert [m["params"]["q"] for m in sent] == ["Th\u00e9ophane"] * 2
+
+
+def test_one_line_in_another_encoding_does_not_end_the_bridge(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from apps.api import mcp_bridge
+
+    asked: list[Any] = []
+
+    def forward(line: str, token: str, url: str) -> str:
+        asked.append(json.loads(line)["params"]["q"])
+        return "{}"
+
+    monkeypatch.setenv("DOC_MCP_TOKEN", "tok")
+    monkeypatch.setattr(mcp_bridge, "forward", forward)
+    line = json.dumps(_rpc("ping") | {"params": {"q": "Th\u00e9ophane"}}, ensure_ascii=False)
+    raw = (line + "\n").encode("cp1252") + (line + "\n").encode()
+    sink = io.StringIO()
+    assert mcp_bridge.run_bridge(io.TextIOWrapper(io.BytesIO(raw), encoding="cp1252"), sink) == 0
+    assert asked == ["Th\ufffdophane", "Th\u00e9ophane"]

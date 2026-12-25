@@ -22,6 +22,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
+from doc_assistant import config
 from doc_assistant.checks.source_checks import CHECKS_VERSION
 from doc_assistant.db.models import (
     LIBRARY_ROOT_ID,
@@ -49,7 +50,7 @@ from doc_assistant.library.summary import (
 
 
 @pytest.fixture
-def lib(tmp_path: Path) -> Iterator[Path]:
+def lib(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """An empty temp library; yields its folder."""
     engine = create_engine(f"sqlite:///{tmp_path / 'library.db'}", future=True)
     Base.metadata.create_all(engine)
@@ -60,6 +61,7 @@ def lib(tmp_path: Path) -> Iterator[Path]:
     )
     (tmp_path / "sources").mkdir()
     (tmp_path / "cache").mkdir()
+    monkeypatch.setattr(config, "CACHE_PATH", tmp_path / "cache")
     try:
         yield tmp_path
     finally:
@@ -148,6 +150,7 @@ def _folder(name: str, doc_ids: list[str]) -> str:
 
 def _spacing_record(home: Path, name: str, runs: list[dict[str, Any]]) -> None:
     cached = home / "cache" / (Path(name).stem + ".md")
+    cached.write_text("the text the record is about", encoding="utf-8")
     cached.with_name(cached.name + ".spacing.json").write_text(
         json.dumps({"version": 1, "runs": runs}), encoding="utf-8"
     )

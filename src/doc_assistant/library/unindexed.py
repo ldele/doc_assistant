@@ -12,6 +12,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
+from doc_assistant.checks.stored_paths import SourceFiles
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
 
@@ -31,10 +32,13 @@ def unindexed_documents(searchable: set[str]) -> Unindexed:
     anything and is left out."""
     with session_scope() as session:
         rows = session.execute(
-            select(Document.doc_hash, Document.source_original)
+            select(Document.doc_hash, Document.source_original, Document.filename)
             .where(Document.chunk_count.is_(None) | (Document.chunk_count > 0))
             .order_by(Document.filename)
         ).all()
-    wanted = [Path(source) for doc_hash, source in rows if doc_hash not in searchable]
-    files = [p for p in wanted if p.is_file()]
-    return Unindexed(files, len(wanted) - len(files))
+    where = SourceFiles()
+    found = [
+        where.find(source, name) for doc_hash, source, name in rows if doc_hash not in searchable
+    ]
+    files = [p for p in found if p is not None]
+    return Unindexed(files, len(found) - len(files))

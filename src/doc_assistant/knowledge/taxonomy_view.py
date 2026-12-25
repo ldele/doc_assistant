@@ -310,11 +310,11 @@ def _read_cursor(cursor: str | None) -> tuple[int, tuple[str, str, str] | None]:
         return _PROPOSED_IS_A, None
     try:
         kind, label, source_id, target_id = json.loads(cursor)
-    except (ValueError, TypeError) as e:
-        raise ValueError(f"unreadable proposal cursor {cursor!r}") from e
+    except (ValueError, TypeError, RecursionError) as e:
+        raise ValueError("unreadable proposal cursor") from e
     texts = (label, source_id, target_id)
     if kind not in range(3) or not all(isinstance(t, str) for t in texts):
-        raise ValueError(f"unreadable proposal cursor {cursor!r}")
+        raise ValueError("unreadable proposal cursor")
     return int(kind), texts
 
 

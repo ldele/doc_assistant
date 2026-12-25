@@ -181,11 +181,20 @@ pub fn holds_library(home: &str) -> bool {
     Path::new(home).join("library.db").is_file()
 }
 
+/// One start at a time, from the end of the engine before it to its own. Two presses close together
+/// would otherwise both end nothing, and the second would find the first one's engine on the port
+/// and show it as a program in the way. `first` says whether there is still something to start.
+fn in_turn(turn: &Mutex<()>, first: impl FnOnce() -> bool, start: impl FnOnce()) {
+    let _one = held(turn);
+    if first() {
+        start();
+    }
+}
+
 /// Start the engine, or say why not. Blocks while it waits for the port; never call it on the
-/// window's thread.
+/// window's thread, and only inside [`in_turn`].
 fn start(app: &AppHandle, how: How<'_>) {
     let engine = app.state::<Engine>();
-    let _one = held(&engine.starting);
     let Some(exe) = bundled(app) else {
         let state = if tauri::is_dev() {
             State::Development
@@ -283,12 +292,16 @@ fn ended(app: &AppHandle, launch: u64, payload: TerminatedPayload) {
     let said = exit_in_words(payload.code);
     held(&app.state::<Engine>().log).line(&format!("-- the engine ended: {said} --"));
     if again {
-        start(
-            app,
-            How {
-                safe: true,
-                ..How::default()
-            },
+        let engine = app.state::<Engine>();
+        let how = How {
+            safe: true,
+            ..How::default()
+        };
+        // A press that came while this waited has started one already.
+        in_turn(
+            &engine.starting,
+            || held(&engine.run).launch == launch,
+            || start(app, how),
         );
     } else {
         say(app, State::Stopped, Some(said), None);
@@ -309,8 +322,11 @@ fn exit_in_words(code: Option<i32>) -> String {
 }
 
 fn start_again(app: &AppHandle, how: How<'_>) {
-    end(app, false);
-    start(app, how);
+    let first = || {
+        end(app, false);
+        true
+    };
+    in_turn(&app.state::<Engine>().starting, first, || start(app, how));
 }
 
 /// Run something that may wait on a thread that may be waited on.
@@ -324,7 +340,15 @@ pub async fn off_thread<T: Send + 'static>(
 
 /// The first start of this launch, behind the window's back so that it is drawn at once.
 pub fn launch(app: AppHandle) {
-    std::thread::spawn(move || start(&app, How::default()));
+    std::thread::spawn(move || {
+        let engine = app.state::<Engine>();
+        // A press before this one's turn has started one already.
+        in_turn(
+            &engine.starting,
+            || held(&engine.run).launch == 0,
+            || start(&app, How::default()),
+        );
+    });
 }
 
 /// Start the engine again on the library now remembered (`library::open_library`).
@@ -443,6 +467,31 @@ mod tests {
         assert!(starts_again(false, false));
         assert!(!starts_again(false, true));
         assert!(!starts_again(true, false));
+    }
+
+    #[test]
+    fn a_start_ends_the_engine_of_a_start_asked_for_just_before_it() {
+        let turn = Mutex::new(());
+        let running = Mutex::new(0);
+        let in_the_way = Mutex::new(0);
+        std::thread::scope(|threads| {
+            for _ in 0..8 {
+                threads.spawn(|| {
+                    let end = || {
+                        *held(&running) = 0;
+                        true
+                    };
+                    let start = || {
+                        std::thread::sleep(Duration::from_millis(5)); // the wait for the port
+                        *held(&in_the_way) += *held(&running);
+                        *held(&running) += 1;
+                    };
+                    in_turn(&turn, end, start);
+                });
+            }
+        });
+        assert_eq!((*held(&in_the_way), *held(&running)), (0, 1));
+        in_turn(&turn, || false, || panic!("nothing was left to start"));
     }
 
     #[test]

@@ -80,11 +80,16 @@ def build_path_index() -> dict[str, str]:
     deliberately **not** module-level state — a stale map in a long-lived API process, or shared
     between tests, would resolve a document to an id the database no longer holds.
     """
+    from doc_assistant.checks.stored_paths import SourceFiles
     from doc_assistant.ingest.registry import pathkey
 
+    files = SourceFiles()
     with session_scope() as session:
         rows = session.execute(select(DBDocument.id, DBDocument.source_original)).all()
-    return {pathkey(source): str(row_id) for row_id, source in rows if source}
+    # Where each file is now first, then as stored, which wins: a copied or moved library's rows
+    # name the folder it came from, and its files, read again, would each become a new document.
+    index = {pathkey(files.now(source)): str(row_id) for row_id, source in rows if source}
+    return index | {pathkey(source): str(row_id) for row_id, source in rows if source}
 
 
 def _existing_document_id(
@@ -122,7 +127,7 @@ def _existing_document_id(
     with session_scope() as session:
         by_hash = session.execute(
             select(DBDocument.id).where(DBDocument.doc_hash == doc_hash)
-        ).scalar_one_or_none()
+        ).scalar()
         if by_hash is not None:
             return str(by_hash)
         if source_original is None:
@@ -130,7 +135,7 @@ def _existing_document_id(
 
         exact = session.execute(
             select(DBDocument.id).where(DBDocument.source_original == str(source_original))
-        ).scalar_one_or_none()
+        ).scalar()
         if exact is not None:
             log.info("document_id_reused_by_path", source=str(source_original), match="exact")
             return str(exact)
@@ -140,21 +145,10 @@ def _existing_document_id(
         wanted = pathkey(source_original)
         # `path_index` is the run-scoped map `build_path_index` prepared; without it this falls
         # back to reading the table, which is correct but O(documents) *per document*.
-        if path_index is not None:
-            found = path_index.get(wanted)
-            if found is not None:
-                log.info(
-                    "document_id_reused_by_path", source=str(source_original), match="normalised"
-                )
-            return found
-        rows = session.execute(select(DBDocument.id, DBDocument.source_original)).all()
-        for row_id, row_source in rows:
-            if row_source and pathkey(row_source) == wanted:
-                log.info(
-                    "document_id_reused_by_path", source=str(source_original), match="normalised"
-                )
-                return str(row_id)
-        return None
+        found = (path_index if path_index is not None else build_path_index()).get(wanted)
+        if found is not None:
+            log.info("document_id_reused_by_path", source=str(source_original), match="normalised")
+        return found
 
 
 def repoint_figures(document_id: str, new_hash: str) -> int:

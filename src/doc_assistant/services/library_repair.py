@@ -32,6 +32,7 @@ from typing import Literal, get_args
 import structlog
 
 from doc_assistant import config
+from doc_assistant.db.address import sqlite_uri
 from doc_assistant.services.library_fault import (
     COMPANIONS,
     LIBRARY_DB,
@@ -178,7 +179,7 @@ def _busy(file: Path) -> bool:
     nothing of, and with it work somebody might still recover (measured 2026-12-24). A program
     that only has the file open is caught by the rename, which Windows refuses."""
     try:
-        db = sqlite3.connect(f"{file.absolute().as_uri()}?mode=ro", uri=True, timeout=0)
+        db = sqlite3.connect(sqlite_uri(file), uri=True, timeout=0)
         try:
             db.execute("SELECT count(*) FROM sqlite_master").fetchone()
         finally:

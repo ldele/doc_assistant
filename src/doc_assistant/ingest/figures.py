@@ -1108,9 +1108,13 @@ def describe_error_reason(exc: BaseException, *, max_chars: int = ERROR_REASON_M
     ``error: ValidationError`` 96 times and so could not say *which* field the model
     omitted — the failure was undiagnosable without paying for another run (the same
     shape as KI-42's truncated note). Whitespace is collapsed so the value stays one
-    readable line in the report and one cell in the DB.
+    readable line in the report and one cell in the DB. A validation error is told by its fields:
+    its own text quotes the description it refused, and this line goes to the log too.
     """
-    message = _normalise(str(exc))
+    from doc_assistant.logging_config import describe_validation_error
+
+    told = describe_validation_error(exc) if callable(getattr(exc, "errors", None)) else str(exc)
+    message = _normalise(told)
     if not message:
         return f"error: {type(exc).__name__}"
     reason = f"error: {type(exc).__name__}: {message}"

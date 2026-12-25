@@ -55,11 +55,14 @@ from .chunking import (
     locate_span,
 )
 from .cleanup import (
+    SourcePresence,
     _find_orphan_hashes,
     cleanup_orphan_figures,
     cleanup_orphans_chroma,
     cleanup_orphans_sqlite,
+    hand_over,
     hashes_with_no_figure_rows,
+    remove_gone_rows,
 )
 from .estimate import measures_speed, record_speed
 from .figures import figure_parent_text, find_figure_context
@@ -690,8 +693,10 @@ def main(
             hint="the library folder was not found, so no document was removed",
         )
         clean_up = False
+    moved_or_missing: set[str] = set()
     if clean_up:
         orphans = cleanup_orphans_sqlite(db)
+        moved_or_missing = set(orphans.kept)
         # Vectors die for both kinds; figure PNGs only for a source that is actually gone
         # (ADR-047 — a re-extracted document keeps its figures, which are crops of the PDF).
         cleanup_orphans_chroma(db, orphans.dead_chunk_hashes, also_clean_cache=True)
@@ -729,6 +734,10 @@ def main(
             hint="reprocessing to recommit the missing Document row(s)",
         )
         indexed -= inverse_orphans
+
+    # A document kept although its file is gone: a file with the same text met in this run is its
+    # file, renamed or moved. Read again, it takes the same row, with today's path.
+    indexed -= moved_or_missing
 
     log.info("already_indexed", count=len(indexed))
 
@@ -968,7 +977,9 @@ def _sweep_rebuild_rows(known_before: set[str], reproduced: set[str]) -> None:
     * **stale** — another hash now exists for the same source file, i.e. the content changed. The
       old row is a leftover duplicate and goes (this is the case the bulk delete used to be the
       only cure for).
-    * **gone** — the source file is no longer on disk, so nothing will ever reproduce it.
+    * **gone** — the source file is no longer on disk, so nothing will ever reproduce it. One that
+      a person filed or typed something on is **kept** all the same, and a drive that is not
+      connected makes nothing gone (`cleanup`, the same rule).
     * **kept** — the file is still there but produced nothing *this run* (an extraction error or an
       empty extract). Deleting those would destroy folder membership, tags and metadata overrides
       on the strength of a transient failure, so they are protected and reported. That protection
@@ -984,14 +995,15 @@ def _sweep_rebuild_rows(known_before: set[str], reproduced: set[str]) -> None:
                 select(DBDocument.doc_hash, DBDocument.source_original)
             ).all()
         }
-    live_sources = {by_hash[h] for h in reproduced if h in by_hash}
+    live_sources = {by_hash[h]: h for h in reproduced if h in by_hash}
+    files = SourcePresence()
 
     stale, gone, kept = [], [], []
     for h in sorted(missing):
         source = by_hash.get(h, "")
         if source and source in live_sources:
             stale.append(h)
-        elif not source or not Path(source).exists():
+        elif files.find(source) is None and files.gone(source):
             gone.append(h)
         else:
             kept.append(h)
@@ -1000,19 +1012,22 @@ def _sweep_rebuild_rows(known_before: set[str], reproduced: set[str]) -> None:
         log.warning(
             "rebuild_kept_unreproduced_rows",
             count=len(kept),
-            hint="their source file is still on disk but produced nothing this run; "
-            "the library rows (folders, tags, metadata) are left intact",
+            hint="their source file is still on disk, or on a drive that is not connected, but "
+            "produced nothing this run; their folders, tags and metadata are left intact",
         )
-    doomed = stale + gone
-    if not doomed:
+    if gone:
+        remove_gone_rows(gone)
+    if not stale:
         return
-    log.info("rebuild_removing_rows", stale=len(stale), gone=len(gone))
+    log.info("rebuild_removing_rows", stale=len(stale))
     with session_scope() as session:
-        for h in doomed:
-            row = session.execute(
-                select(DBDocument).where(DBDocument.doc_hash == h)
-            ).scalar_one_or_none()
-            if row is not None:
+        for h in stale:
+            now = session.scalars(
+                select(DBDocument).where(DBDocument.doc_hash == live_sources[by_hash[h]])
+            ).first()
+            for row in session.scalars(select(DBDocument).where(DBDocument.doc_hash == h)).all():
+                if now is not None:
+                    hand_over(session, row, now)
                 session.delete(row)
 
 

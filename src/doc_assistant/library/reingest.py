@@ -222,17 +222,11 @@ def _cached_text(doc: _DocRow) -> str | None:
     because they work from the cache, and silently paying for an extraction inside "re-run
     metadata" would defeat the whole point of splitting the parts up.
     """
-    from doc_assistant.ingest.cache import get_cache_path
+    from doc_assistant.ingest.cache import cache_candidates
 
-    candidates: list[Path] = []
-    if doc.source_cache:
-        candidates.append(Path(doc.source_cache))
-    original = Path(doc.source_original)
-    candidates.append(get_cache_path(original))
-    for path in candidates:
+    for path in cache_candidates(doc.source_cache, doc.source_original):
         try:
-            if path.exists():
-                return path.read_text(encoding="utf-8")
+            return path.read_text(encoding="utf-8")
         except OSError as e:  # a locked or unreadable cache is a skip, not a crash
             log.warning("reingest_cache_unreadable", file=str(path), error=str(e))
     return None
@@ -649,14 +643,8 @@ def _rerun_text(doc: _DocRow) -> tuple[str, str]:
         return "skipped", "the source file is not reachable"
 
     before = doc.doc_hash
-    if doc.source_cache:
-        from doc_assistant.checks.stored_paths import confine
-
-        kept = confine(doc.source_cache, "cache")
-        if kept is None:
-            # ADR-061 choice 4: the stored cache names another library's file (a copy, or a
-            # moved library). Replacing it would reach outside this one.
-            return "error", "the cached text is outside this library, so it was left alone"
+    # The new text goes where this library keeps the text of `source`, whatever path is stored: in
+    # a copied library that is its own file, and the original's is not touched (ADR-061 choice 4).
     one = OneFile()
     stats = ingest.main(files=[source], run=one, reread=doc.id)
     said = one.done.reason if one.done is not None else None

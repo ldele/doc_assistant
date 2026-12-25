@@ -11,11 +11,12 @@ import os
 
 import structlog
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from apps.api.host_guard import LoggedTrustedHostMiddleware
 from apps.api.launch_token import LaunchTokenMiddleware, configured_token
-from apps.api.server_errors import ServerErrorCorsMiddleware
+from apps.api.server_errors import ServerErrorCorsMiddleware, refused_body
 
 log = structlog.get_logger(__name__)
 
@@ -54,6 +55,7 @@ def add_guards(app: FastAPI) -> None:
     # Added first, so it runs innermost: a route's unhandled error becomes a 500 that still
     # carries the CORS headers, which the installed window reads as a 500, not as a network error.
     app.add_middleware(ServerErrorCorsMiddleware)
+    app.add_exception_handler(RequestValidationError, refused_body)
     # S-6: added before CORS, so it runs inside it and a 401 still carries the CORS headers.
     token = configured_token()
     if token is not None:

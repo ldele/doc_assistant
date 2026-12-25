@@ -300,6 +300,8 @@ def test_the_documents_a_rebuilt_index_lacks_are_queued_from_every_folder(
     engine = create_engine(f"sqlite:///{tmp_path / 'l.db'}")
     Base.metadata.create_all(engine)
     monkeypatch.setattr("doc_assistant.db.session._SessionLocal", sessionmaker(bind=engine))
+    # Only a file inside the library's folders is read again (S-7).
+    monkeypatch.setattr("doc_assistant.config.DOCS_PATH", tmp_path)
     here = []
     for name in ("one/a.pdf", "two/b.pdf", "two/c.pdf"):
         file = tmp_path / name

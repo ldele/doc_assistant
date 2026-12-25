@@ -65,6 +65,29 @@ def only_citations(text: str) -> bool:
 # deterministic (no NLP dep); ``edit`` is the escape hatch for coarse splits.
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
 
+# The full stop of an abbreviation ends no sentence: "LSTM vs. a Transformer [2]" was two claims,
+# the first of them flagged as uncited. Each group says what has to follow, because a wrong join
+# hides a sentence's own missing citation, which is worse than a cut too many. Case counts: "Dr."
+# is a title and "CF." a disease at the end of a sentence.
+_ABBREVIATIONS = (
+    # Nothing ends in one of these.
+    (r"[Vv]s|[Ee]\.g|[Ii]\.e|[Cc]f|viz|approx|Dr|Prof|Mr|Mrs", r"\S"),
+    # Followed by its number: "Fig. 3", "Eq. (2)", "Ref. [4]", "Fig. S1".
+    (
+        r"[Ff]igs?|FIGS?|[Ee]qs?|[Ee]qns?|[Rr]efs?|[Ss]ect?|[Ss]ecs|Tab|[Vv]ol|pp|Nos?",
+        r"[(\[]?[A-Z]?\d",
+    ),
+    # Followed by its year or citation, or by the rest of the sentence.
+    (r"et\s+al", r"[a-z(\[]|(?:19|20)\d\d\b"),
+    (r"etc", r"[a-z]"),
+)
+_WITHIN_A_SENTENCE = tuple(
+    (re.compile(rf"(?<![\w.])(?<!\d\s)(?:{word})\.$"), re.compile(then))
+    for word, then in _ABBREVIATIONS
+)
+#: Longer than any abbreviation above, with the character before it.
+_ABBREVIATION_REACH = 16
+
 # Per-claim markers (persisted on AnswerClaim.marker).
 MARKER_OK = "ok"
 MARKER_WEAK = "weak"
@@ -97,7 +120,26 @@ class Claim:
 
 def split_sentences(text: str) -> list[str]:
     """Split prose into sentence-ish claim units (deterministic, no NLP dep)."""
-    return [p.strip() for p in _SENTENCE_RE.split(text.strip()) if p.strip()]
+    text = text.strip()
+    pieces: list[str] = []
+    start = 0
+    for gap in _SENTENCE_RE.finditer(text):
+        if not _abbreviates(text, gap):
+            pieces.append(text[start : gap.start()].strip())
+            start = gap.end()
+    pieces.append(text[start:].strip())
+    return [p for p in pieces if p]
+
+
+def _abbreviates(text: str, gap: re.Match[str]) -> bool:
+    """Whether the stop before ``gap`` belongs to an abbreviation inside a sentence. Never across
+    a blank line, which ends whatever came before it."""
+    if gap.group().count("\n") > 1:
+        return False
+    before = text[max(0, gap.start() - _ABBREVIATION_REACH) : gap.start()]
+    return any(
+        word.search(before) and then.match(text, gap.end()) for word, then in _WITHIN_A_SENTENCE
+    )
 
 
 # Pieces `split_sentences` produces that assert nothing. Structural shapes only — no word counts or

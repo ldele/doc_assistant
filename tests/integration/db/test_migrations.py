@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from sqlalchemy import create_engine, inspect, text
 
 from doc_assistant.db.migrations import _apply_additive_columns
@@ -129,3 +130,55 @@ def test_keyword_link_gains_score_and_rank_unset_and_keeps_its_links(tmp_path: P
         assert _apply_additive_columns(engine) == []  # idempotent second pass
     finally:
         engine.dispose()
+
+
+def test_a_failed_save_does_not_quote_what_was_saved() -> None:
+    """Every ``log.warning(..., error=str(e))`` around a save would otherwise write the values of
+    the statement that failed: the question, the answer, the passages."""
+    from sqlalchemy import text
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from doc_assistant.db.session import get_engine
+
+    with pytest.raises(SQLAlchemyError) as failed, get_engine().connect() as con:
+        con.execute(text("INSERT INTO no_such_table VALUES (:q)"), {"q": "ZEBRAQUESTION"})
+    assert "no_such_table" in str(failed.value)
+    assert "ZEBRAQUESTION" not in str(failed.value)
+
+
+def test_two_launches_that_update_the_tables_at_once_both_open(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The second met "table already exists", which was sorted as damage and offered a repair."""
+    from doc_assistant.db import migrations
+    from doc_assistant.db.models import Base
+
+    def other_launch_was_first(engine: object) -> None:
+        if len(tries) < 3:
+            tries.append(1)
+            with migrations.get_engine().connect() as con:
+                con.execute(text("CREATE TABLE documents (id TEXT)"))
+
+    tries: list[int] = []
+    migrations.init_db()
+    monkeypatch.setattr(migrations, "_UPDATE_PAUSE_S", 0)
+    monkeypatch.setattr(Base.metadata, "create_all", other_launch_was_first)
+    migrations.init_db()
+    assert len(tries) == 3
+
+
+def test_a_schema_that_is_really_wrong_still_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sqlalchemy.exc import OperationalError
+
+    from doc_assistant.db import migrations
+    from doc_assistant.db.models import Base
+
+    def broken(engine: object) -> None:
+        with migrations.get_engine().connect() as con:
+            con.execute(text("CREATE TABLE documents (id TEXT)"))
+
+    migrations.init_db()
+    monkeypatch.setattr(migrations, "_UPDATE_PAUSE_S", 0)
+    monkeypatch.setattr(Base.metadata, "create_all", broken)
+    with pytest.raises(OperationalError):
+        migrations.init_db()

@@ -510,6 +510,30 @@ def test_an_unreachable_engine_ends_the_turn_with_a_sentence(monkeypatch, temp_d
     )
 
 
+def test_a_failed_turn_writes_neither_the_question_nor_a_passage_to_the_log(monkeypatch, temp_db):
+    """The installed app keeps its log in a file. One answer with Ollama stopped wrote the
+    question on 8 lines of it, among the local variables of 31 functions (2026-12-24)."""
+    import io
+    import logging
+
+    from doc_assistant.logging_config import _HANDLER_FLAG, configure_logging
+
+    pytest.importorskip("rich")  # what makes structlog print local variables; ships with chromadb
+    monkeypatch.setattr(chat_controller.controller, "answer_record_question", lambda t: None)
+    configure_logging(json=False)
+    out = io.StringIO()
+    for handler in logging.getLogger().handlers:
+        if getattr(handler, _HANDLER_FLAG, False):
+            handler.setStream(out)
+    sources = _three_clean_sources()
+    question = "What does ZEBRAQUESTION say about my diagnosis?"
+    list(ChatController(rag=_UnreachableRAG(sources, [])).handle_message(Session(), question))
+    written = out.getvalue()
+    assert "turn_failed" in written and "ConnectError" in written
+    assert "ZEBRAQUESTION" not in written
+    assert not any(doc.page_content in written for doc, _ in sources)
+
+
 def test_the_failure_sentence_names_the_engine_never_the_error_text():
     class APIConnectionError(Exception):  # the Anthropic SDK's name, matched by name
         pass

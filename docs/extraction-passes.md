@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -50,8 +50,15 @@ are not one: Word's lock file (`~$paper.docx`) and what macOS leaves on a shared
 (`._paper.pdf`). They are skipped by name.
 
 **A run over the whole library also takes out what was deleted**: a document whose file is gone goes,
-with its rows. Not when the library folder itself cannot be found, since an unplugged drive would
-then read as every file deleted. A run started from the window never takes a document out.
+with its rows. Two things keep it. The folder its file belongs to cannot be reached, since an
+unplugged drive would then read as every file deleted. Or somebody worked on it: put it in a folder,
+gave it a tag, a note, a title or a field of their own, or archived it. It then stays, findable, and
+its page says the file is missing. If the same text is found in another file, the document takes that
+file and keeps everything. A run started from the window never takes a document out.
+
+**A library copied or moved to another folder** still names its old place in every row. Each reader
+looks for the library's own copy of the file instead, inside the library's own folders, and a run
+over the whole library then writes the new place into its rows.
 
 ## One paper through the passes
 

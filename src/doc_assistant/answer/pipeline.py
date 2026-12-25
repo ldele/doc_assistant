@@ -7,7 +7,6 @@ import threading
 import time
 from collections import OrderedDict
 from collections.abc import AsyncIterator, Generator, Iterable, Iterator
-from pathlib import Path
 from typing import Any, ClassVar
 
 import structlog
@@ -58,22 +57,23 @@ def _running_context_for(doc_hash: str) -> str:
     """
     from doc_assistant.db.models import Document as DocumentRow
     from doc_assistant.db.session import session_scope
-    from doc_assistant.ingest.cache import read_reading_record
+    from doc_assistant.ingest.cache import own_cache, read_reading_record
 
     try:
         with session_scope() as session:
-            cache = (
-                session.query(DocumentRow.source_cache)
+            row = (
+                session.query(DocumentRow.source_cache, DocumentRow.source_original)
                 .filter(DocumentRow.doc_hash == doc_hash, DocumentRow.source_cache.isnot(None))
                 .limit(1)
-                .scalar()
+                .first()
             )
+        cache = own_cache(row[0], str(row[1])) if row is not None else None
     except Exception as e:  # a broken library must not stop an answer (inform, don't block)
         log.warning("running_context_unavailable", doc_hash=doc_hash, error=str(e))
         return ""
-    if not cache:
+    if cache is None:
         return ""
-    record = read_reading_record(Path(cache))
+    record = read_reading_record(cache)
     if not record:
         return ""
     return " · ".join(str(e["line"]) for e in record.get("running_lines", []) if e.get("line"))

@@ -9,6 +9,8 @@ by ``tests/integration/ingest/test_figures_extract.py``.
 
 from __future__ import annotations
 
+import pytest
+
 from doc_assistant.ingest.figures import (
     SKIP_CAPTION_SUFFICIENT,
     SKIP_NO_IMAGE,
@@ -428,6 +430,20 @@ def test_error_reason_collapses_newlines_into_one_line():
     reason = describe_error_reason(ValueError("1 validation error\nsummary\n  Field required"))
     assert "\n" not in reason
     assert "summary Field required" in reason
+
+
+def test_error_reason_does_not_quote_the_description_it_refused():
+    """The reason is stored, shown and logged; the refused value is text about a page."""
+    from pydantic import BaseModel, ValidationError
+
+    class Shape(BaseModel):
+        summary: int
+
+    with pytest.raises(ValidationError) as refused:
+        Shape(summary="ZEBRAPASSAGE")  # type: ignore[arg-type]
+    reason = describe_error_reason(refused.value)
+    assert "summary: int_parsing" in reason
+    assert "ZEBRA" not in reason
 
 
 def test_error_reason_is_capped_but_keeps_the_head():

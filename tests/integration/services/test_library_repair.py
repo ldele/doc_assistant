@@ -224,6 +224,159 @@ def test_a_check_that_could_not_run_says_nothing_about_the_index() -> None:
     assert "0xc0000374" in ended.detail
 
 
+# --- a healthy library that only looks damaged ---
+
+
+def on_the_network(home: Path) -> Path:
+    """The same folder by its network path. Not every Windows shares its drives."""
+    path = Path(rf"\\127.0.0.1\{home.drive[0]}$") / home.relative_to(home.anchor)
+    if not path.is_dir():
+        pytest.skip("this computer's drives cannot be reached by a network path")
+    return path
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="a network path is Windows' own form")
+def test_a_healthy_library_on_a_network_path_is_healthy(library: LibraryPaths) -> None:
+    """SQLite refuses an address that names a server, with the code of a plain error, which was
+    taken for damage: the repair then set the whole library aside."""
+    shared = LibraryPaths.of(on_the_network(library.home))
+    assert check_database(shared) is None
+    before = places(library.home)
+    done = run("rebuild-library", shared)
+    assert done.moves == []
+    assert done.refused is not None and "can be read" in done.refused
+    assert places(library.home) == before
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="a network path is Windows' own form")
+def test_a_library_being_written_is_seen_on_a_network_path_too(library: LibraryPaths) -> None:
+    spoil_index(library)
+    shared = LibraryPaths.of(on_the_network(library.home))
+    other = sqlite3.connect(library.base / config.SPARSE_INDEX_FILENAME, isolation_level=None)
+    other.execute("BEGIN EXCLUSIVE")
+    try:
+        done = run("rebuild-index", shared)
+    finally:
+        other.close()
+    assert done.moves == []
+    assert done.refused is not None and "Another program is using" in done.refused
+
+
+def test_a_folder_name_does_not_end_the_address(tmp_path: Path) -> None:
+    from doc_assistant.db.address import sqlite_uri
+
+    folder = tmp_path / "Papers #1 100% (what)"
+    folder.mkdir()
+    sqlite3.connect(folder / "a.db").execute("CREATE TABLE t (x)").connection.close()
+    con = sqlite3.connect(sqlite_uri(folder / "a.db"), uri=True)
+    try:
+        assert con.execute("SELECT count(*) FROM sqlite_master").fetchone() == (1,)
+    finally:
+        con.close()
+
+
+def test_a_question_the_check_could_not_ask_is_not_damage(
+    library: LibraryPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*_: object) -> str:
+        error = sqlite3.OperationalError("invalid uri authority")
+        error.sqlite_errorcode = 1
+        raise error
+
+    monkeypatch.setattr(library_fault, "_read_sqlite", refuse)
+    for found in (check_database(library), check_index(library)):
+        assert found is not None
+        assert found.fault is None
+
+
+@pytest.mark.parametrize("name", ["chroma.sqlite3", "data_level0.bin"])
+def test_a_read_only_index_is_not_a_damaged_one(library: LibraryPaths, name: str) -> None:
+    """A copied or restored library: opening a store writes to it, and what failed for that alone
+    was called damage and set aside by the repair."""
+    file = next((library.base / "chroma").rglob(name))
+    file.chmod(0o444)
+    if os.access(file, os.W_OK):
+        pytest.skip("this account may write a read-only file")
+    before = places(library.home)
+    try:
+        found = check_index(library)
+        done = run("rebuild-index", library)
+    finally:
+        file.chmod(0o644)
+    assert found is not None and found.fault == "unreadable"
+    assert done.moves == [] and done.refused is not None and "read-only" in done.refused
+    assert places(library.home) == before
+
+
+def test_an_index_another_program_writes_is_in_use_and_said_soon(
+    library: LibraryPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(library_fault, "_WRITE_WAIT_S", 0.1)
+    monkeypatch.setattr(index_probe, "probe", lambda stores: pytest.fail("waited for the store"))
+    other = sqlite3.connect(library.base / "chroma_pc" / "chroma.sqlite3", isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")
+    try:
+        found = check_index(library)
+    finally:
+        other.close()
+    assert found is not None and found.fault == "in_use"
+
+
+@windows_only
+def test_a_store_file_held_by_another_program_is_in_use(library: LibraryPaths) -> None:
+    import ctypes
+    from ctypes import wintypes
+
+    file = next((library.base / "chroma").rglob("data_level0.bin"))
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
+    kernel.CreateFileW.restype = wintypes.HANDLE
+    held = kernel.CreateFileW(str(file), 0x80000000, 0, None, 3, 0, None)  # shared with nobody
+    try:
+        found = check_index(library)
+    finally:
+        kernel.CloseHandle(wintypes.HANDLE(held))
+    assert found is not None and found.fault == "in_use"
+
+
+@pytest.mark.parametrize("code", [5, 8, 10, 13, 1032])
+def test_a_store_that_fails_for_its_disk_is_not_a_damaged_one(code: int) -> None:
+    said = f"PROBE ready\nPROBE failed: error returned from database: (code: {code}) no"
+    assert index_probe.read_outcome(said, 1).outcome == "unknown"
+    broken = said.replace(f"(code: {code})", "(code: 11)")
+    assert index_probe.read_outcome(broken, 1).outcome == "damaged"
+
+
+@pytest.mark.parametrize("ends", [False, True])
+def test_a_store_that_fails_for_want_of_memory_is_not_a_damaged_one(
+    monkeypatch: pytest.MonkeyPatch, ends: bool
+) -> None:
+    """A healthy index failed to load with 800 MB, in the words of a damaged one."""
+    said: list[str] = []
+
+    class _Ended(BaseException):
+        """Stands in for a process that is gone: nothing after it is said."""
+
+    def read(_: str) -> None:
+        if ends:
+            raise _Ended
+        raise RuntimeError("Error loading hnsw index")
+
+    monkeypatch.setattr(index_probe, "_say", said.append)
+    monkeypatch.setattr(index_probe, "_read", read)
+    monkeypatch.setattr(index_probe, "_memory_is_short", lambda stores: True)
+    code = index_probe.main(["store"])
+    if ends:
+        said = said[: said.index("PROBE out of memory") + 1]
+    assert index_probe.read_outcome("\n".join(said), code).outcome == "unknown"
+
+
+def test_memory_is_asked_for_by_the_size_of_the_index(tmp_path: Path) -> None:
+    assert not index_probe._memory_is_short([str(tmp_path)])
+    with (tmp_path / "data_level0.bin").open("wb") as big:
+        big.truncate(1 << 20)
+    assert not index_probe._memory_is_short([str(tmp_path)])
+
+
 # --- what a repair moves ---
 
 

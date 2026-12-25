@@ -14,6 +14,7 @@ below, is idempotent (it inspects the live schema and no-ops when already correc
 justified in an ADR. See ``_rebuild_document_meta_fk``.
 """
 
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, cast
@@ -21,6 +22,7 @@ from typing import Any, cast
 import structlog
 from sqlalchemy import MetaData, Table, inspect, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.schema import CreateIndex, CreateTable
 
 from doc_assistant import config
@@ -403,6 +405,42 @@ def _migrate_legacy_definitions(engine: Engine) -> str | None:
     return f"concept_definitions (+{len(rows)} legacy definition(s) as chosen candidates)"
 
 
+#: Two launches at once both find the schema old and both update it; the second meets a table or a
+#: column the first has just made. Every step looks at the live schema first, so asking again is
+#: enough. A schema that is really wrong fails the same way each time and is raised.
+_UPDATE_TRIES = 4
+_UPDATE_PAUSE_S = 0.25
+
+
+def _may_be_another_launch(error: DBAPIError) -> bool:
+    """SQLite's general code (1), which *already exists* and *duplicate column* give, and a broken
+    constraint (19), a first row both have just written."""
+    return getattr(error.orig, "sqlite_errorcode", 0) & 0xFF in (1, 19)
+
+
+def _update_schema(engine: Engine, added: list[str]) -> None:
+    """Every step of the update, in order, each a no-op where it is done. Notes in ``added`` what
+    changed."""
+    Base.metadata.create_all(engine)
+    _seed_library_root(engine)
+    added += _apply_additive_columns(engine)
+
+    # Rebuild migrations run last: they replace a whole table, so they must see the schema the
+    # additive pass has already brought up to date (ADR-026).
+    rebuilt = _rebuild_document_meta_fk(engine)
+    if rebuilt is not None:
+        added.append(rebuilt)
+    # AD3b (ADR-046): must follow create_all, which is what makes `source_roots` exist for the
+    # foreign key this rebuild adds.
+    rerooted = _migrate_source_roots(engine)
+    if rerooted is not None:
+        added.append(rerooted)
+    # ADR-053: after create_all, which is what makes `concept_definitions` exist.
+    legacy = _migrate_legacy_definitions(engine)
+    if legacy is not None:
+        added.append(legacy)
+
+
 def init_db(reset: bool = False, *, create: bool = False) -> list[str]:
     """Create all tables + apply additive column migrations. Safe to run repeatedly.
 
@@ -429,24 +467,16 @@ def init_db(reset: bool = False, *, create: bool = False) -> list[str]:
         Base.metadata.drop_all(engine)
 
     log.info("creating_tables", path=str(db_path))
-    Base.metadata.create_all(engine)
-    _seed_library_root(engine)
-    added = _apply_additive_columns(engine)
-
-    # Rebuild migrations run last: they replace a whole table, so they must see the schema the
-    # additive pass has already brought up to date (ADR-026).
-    rebuilt = _rebuild_document_meta_fk(engine)
-    if rebuilt is not None:
-        added.append(rebuilt)
-    # AD3b (ADR-046): must follow create_all, which is what makes `source_roots` exist for the
-    # foreign key this rebuild adds.
-    rerooted = _migrate_source_roots(engine)
-    if rerooted is not None:
-        added.append(rerooted)
-    # ADR-053: after create_all, which is what makes `concept_definitions` exist.
-    legacy = _migrate_legacy_definitions(engine)
-    if legacy is not None:
-        added.append(legacy)
+    added: list[str] = []
+    for left in reversed(range(_UPDATE_TRIES)):
+        try:
+            _update_schema(engine, added)
+            break
+        except DBAPIError as e:
+            if not left or not _may_be_another_launch(e):
+                raise
+            log.info("schema_update_again", hint="another launch may be updating it too")
+            time.sleep(_UPDATE_PAUSE_S)
 
     # Verify
     inspector = inspect(engine)

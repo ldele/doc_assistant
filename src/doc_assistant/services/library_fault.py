@@ -11,11 +11,15 @@ fails safe.
 messages are no contract at all, so those are read again, by SQLite and then by a process of their
 own (``index_probe``).
 
-Nothing here writes. Light on purpose: the engine's front imports it before the search stack.
+Nothing here moves or repairs anything. Reading the vector stores is not free of writes: the
+library that reads them updates its own file as it opens it, so a healthy store's file differs
+after a check, with the same passages in it. Light on purpose: the engine's front imports this
+before the search stack.
 """
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +28,7 @@ from typing import Literal
 import structlog
 
 from doc_assistant import config
+from doc_assistant.db.address import sqlite_uri
 from doc_assistant.db.errors import LibraryMissingError
 from doc_assistant.services import index_probe
 
@@ -137,11 +142,42 @@ def sort_error(error: BaseException) -> Fault | None:
 
 
 def _os_fault(error: OSError) -> Fault | None:
-    if getattr(error, "winerror", None) in _HELD_OPEN:
+    if getattr(error, "winerror", None) in _HELD_OPEN or _held_open(error):
         return "in_use"
     if isinstance(error, FileNotFoundError):
         return "missing"
     return "unreadable"
+
+
+def _held_open(error: OSError) -> bool:
+    """Whether another program holds the file ``error`` names. Python's ``open`` drops Windows' own
+    code and says *permission denied* for both; renaming the file to its own name gives it."""
+    if not isinstance(error, PermissionError) or not isinstance(
+        error.filename, (str, os.PathLike)
+    ):
+        return False
+    try:
+        os.rename(error.filename, error.filename)
+    except OSError as e:
+        return getattr(e, "winerror", None) in _HELD_OPEN
+    return False
+
+
+#: How long a check waits for another program to finish writing a vector store.
+_WRITE_WAIT_S = 5.0
+
+
+def _ask_to_write(path: Path) -> None:
+    """Raise when this SQLite file cannot be written now: another program is writing it, or it is
+    read-only. Writes nothing: a transaction that is taken and given back."""
+    db = sqlite3.connect(
+        sqlite_uri(path, "rw"), uri=True, timeout=_WRITE_WAIT_S, isolation_level=None
+    )
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("ROLLBACK")
+    finally:
+        db.close()
 
 
 def _read_sqlite(path: Path, statement: str) -> str:
@@ -150,7 +186,7 @@ def _read_sqlite(path: Path, statement: str) -> str:
     Read-only, except beside a rollback journal: only a writer may roll back what an ended program
     left half done, and that is what opening the library does anyway."""
     mode = "rw" if path.with_name(path.name + "-journal").exists() else "ro"
-    db = sqlite3.connect(f"{path.absolute().as_uri()}?mode={mode}", uri=True, timeout=0)
+    db = sqlite3.connect(sqlite_uri(path, mode), uri=True, timeout=0)
     try:
         row = db.execute(statement).fetchone()
     finally:
@@ -174,6 +210,15 @@ def _holds(folder: Path) -> bool:
         return False
 
 
+def _sort_reading(error: BaseException) -> Fault | None:
+    """The fault an error of this module's own reading is. SQLite's general code (1) means damage
+    when an update of the tables fails with it; from two fixed statements that only read, it says
+    that the question could not be asked, which is no reason to offer a repair."""
+    if getattr(error, "sqlite_errorcode", 0) & 0xFF == 1:
+        return None
+    return sort_error(error)
+
+
 def check_database(paths: LibraryPaths) -> Finding | None:
     """Read all of ``library.db``; ``None`` when it is sound.
 
@@ -187,7 +232,7 @@ def check_database(paths: LibraryPaths) -> Finding | None:
         refuse_blank_database(paths)
         said = _read_sqlite(db, "PRAGMA quick_check(1)")
     except (sqlite3.Error, OSError, EmptyDatabaseError) as e:
-        return Finding(sort_error(e), cause_in_words(e))
+        return Finding(_sort_reading(e), cause_in_words(e))
     if said == "ok":
         return None
     # The first line only names the database; the second says what is wrong with it.
@@ -195,17 +240,21 @@ def check_database(paths: LibraryPaths) -> Finding | None:
 
 
 def check_index(paths: LibraryPaths) -> Finding | None:
-    """Read the vector stores; ``None`` when they are sound, or when there are none."""
+    """Read the vector stores; ``None`` when they are sound, or when there are none.
+
+    Opening a store writes to it, so one that cannot be written fails to open in the same words as
+    a damaged one. That is asked first, of every file, and answered as what it is."""
     for store in paths.stores:
         try:
             for file in store.rglob("*"):
                 if file.is_file():
-                    with file.open("rb") as handle:
+                    with file.open("r+b") as handle:  # opened for writing, never written
                         handle.read(1)
             if (store / "chroma.sqlite3").is_file():
                 _read_sqlite(store / "chroma.sqlite3", "SELECT count(*) FROM sqlite_master")
+                _ask_to_write(store / "chroma.sqlite3")
         except (sqlite3.Error, OSError) as e:
-            fault = sort_error(e)
+            fault = _sort_reading(e)
             return Finding("index_damaged" if fault == "damaged" else fault, cause_in_words(e))
     result = index_probe.probe(paths.stores)
     if result.outcome == "sound":
@@ -216,8 +265,8 @@ def check_index(paths: LibraryPaths) -> Finding | None:
 #: What each fault says, before the cause's own words.
 _SENTENCES: dict[Fault, str] = {
     "in_use": "Another program is using this library. Close it, then try again",
-    "unreadable": "This library's files cannot be read. Check that its drive is connected and "
-    "that you may read the folder",
+    "unreadable": "This library's files cannot be read or changed. Check that its drive is "
+    "connected, that you may change the folder, and that its files are not read-only",
     "damaged": "This library's database is damaged",
     "index_damaged": "This library's search index is damaged",
 }

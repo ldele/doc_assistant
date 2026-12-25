@@ -172,8 +172,11 @@ def test_deleting_a_document_now_cascades_the_override(legacy_db: Engine) -> Non
     assert _overrides(legacy_db) == {}
 
 
-def test_orphan_sweep_no_longer_leaves_an_override_behind(legacy_db: Engine) -> None:
-    """The live path that was still creating orphans after KI-24: ``cleanup_orphans_sqlite``."""
+def test_orphan_sweep_keeps_an_override_with_its_document(legacy_db: Engine) -> None:
+    """The live path that was still creating orphans after KI-24: ``cleanup_orphans_sqlite``.
+
+    Until 2026-12-24 the sweep took the document and its override together. What a person typed is
+    no longer lost to a clean-up, so both stay; an override alone is still impossible (above)."""
     _seed_document("doc-gone", "gone.pdf")
     _insert_override(legacy_db, "doc-gone", "notes on a file I deleted")
     init_db()
@@ -187,10 +190,12 @@ def test_orphan_sweep_no_longer_leaves_an_override_behind(legacy_db: Engine) -> 
 
     removed = cleanup_orphans_sqlite(_FakeChroma())  # type: ignore[arg-type]
 
-    # ADR-047 split the return into gone/stale; a missing source file is `gone`.
-    assert removed.gone == ["hash-gone.pdf"]
+    assert removed.gone == []
     assert removed.stale == []
-    assert _overrides(legacy_db) == {}
+    assert removed.kept == ["hash-gone.pdf"]
+    assert _overrides(legacy_db) == {"doc-gone": "notes on a file I deleted"}
+    with session_scope() as session:
+        assert session.get(Document, "doc-gone") is not None
 
 
 def test_an_override_for_an_unknown_document_is_now_rejected(legacy_db: Engine) -> None:

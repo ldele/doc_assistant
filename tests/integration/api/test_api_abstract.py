@@ -51,6 +51,8 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
         sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True),
     )
     Base.metadata.create_all(engine)
+    # The cached text is read only inside the library's cache folder (S-7).
+    monkeypatch.setattr("doc_assistant.config.CACHE_PATH", tmp_path)
     yield TestClient(create_app(controller=FakeController()))
     engine.dispose()
     with contextlib.suppress(OSError):

@@ -486,17 +486,11 @@ def summary_line(record: dict[str, Any]) -> str:
 
 
 def _cached_text(doc: Document) -> tuple[str | None, Path | None]:
-    from doc_assistant.ingest.cache import get_cache_path
+    from doc_assistant.ingest.cache import cache_candidates
 
-    for path in (
-        Path(doc.source_cache) if doc.source_cache else None,
-        get_cache_path(Path(doc.source_original)),
-    ):
-        if path is None:
-            continue
+    for path in cache_candidates(doc.source_cache, doc.source_original):
         try:
-            if path.exists():
-                return path.read_text(encoding="utf-8"), path
+            return path.read_text(encoding="utf-8"), path
         except OSError as e:
             log.warning("record_cache_unreadable", file=str(path), error=str(e))
     return None, None

@@ -29,6 +29,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from doc_assistant.checks.stored_paths import SourceFiles
 from doc_assistant.db.models import Document as DBDocument
 from doc_assistant.db.models import ExternalMetadata
 from doc_assistant.ingest.registry import pathkey
@@ -137,11 +138,19 @@ def record_external(session: Session, records: Iterable[ExternalDocument], *, so
 def external_for_path(session: Session, path: Path | str) -> ExternalMetadata | None:
     """The catalogue's record for a file, if any catalogue described it."""
     key = pathkey(path)
-    return (
+    found = (
         session.execute(select(ExternalMetadata).where(ExternalMetadata.path_key == key))
         .scalars()
         .first()
     )
+    return found or _by_current_path(session, SourceFiles()).get(key)
+
+
+def _by_current_path(session: Session, files: SourceFiles) -> dict[str, ExternalMetadata]:
+    """The catalogue's records by where each file is now: in a copied or moved library a file read
+    again is stored under its new path, and the catalogue's record under the old one."""
+    rows = session.execute(select(ExternalMetadata)).scalars()
+    return {pathkey(files.now(r.path_key)): r for r in rows}
 
 
 # --- applying it to the documents that exist ------------------------------------------------- #
@@ -179,10 +188,10 @@ def apply_external_metadata(
     Idempotent: running it twice writes the same values. Safe on an empty library — it reads
     nothing and reports zeroes.
     """
-    rows = session.execute(select(ExternalMetadata)).scalars().all()
-    if not rows:
+    files = SourceFiles()
+    by_key = _by_current_path(session, files)
+    if not by_key:
         return MetadataApplication(considered=0, filled=0)
-    by_key = {r.path_key: r for r in rows}
 
     stmt = select(DBDocument)
     if document_ids is not None:
@@ -195,7 +204,7 @@ def apply_external_metadata(
     filled = 0
     considered = 0
     for doc in documents:
-        record = by_key.get(pathkey(str(doc.source_original or "")))
+        record = by_key.get(pathkey(files.now(str(doc.source_original or ""))))
         if record is None:
             continue
         considered += 1

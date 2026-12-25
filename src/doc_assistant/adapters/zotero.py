@@ -30,6 +30,7 @@ from pathlib import Path
 
 import structlog
 
+from doc_assistant.db.address import sqlite_uri
 from doc_assistant.ingest.extractors import is_supported
 
 from .catalogue import CatalogueUnavailable, ExternalDocument, ExternalScan
@@ -82,7 +83,7 @@ def _open_copy(db_path: Path) -> Iterator[sqlite3.Connection]:
                 f"Could not read the Zotero database at {db_path} ({type(e).__name__}). "
                 "If Zotero is mid-sync, try again in a moment."
             ) from e
-        connection = sqlite3.connect(f"file:{target}?mode=ro", uri=True)
+        connection = sqlite3.connect(sqlite_uri(target), uri=True)
         try:
             connection.row_factory = sqlite3.Row
             yield connection

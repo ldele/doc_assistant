@@ -25,6 +25,7 @@ from pathlib import Path
 import structlog
 
 from doc_assistant import config
+from doc_assistant.db.address import sqlite_uri
 from doc_assistant.providers.embeddings import get_active_model_name, get_collection_name
 
 log = structlog.get_logger(__name__)
@@ -61,7 +62,7 @@ class LibraryInspection:
 
 def _ro(path: Path) -> sqlite3.Connection:
     """A read-only connection: the URI's ``mode=ro`` refuses every write, and creates no file."""
-    return sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+    return sqlite3.connect(sqlite_uri(path.resolve()), uri=True)
 
 
 def _same(a: Path, b: Path) -> bool:
@@ -180,8 +181,7 @@ def inspect_library(folder: Path) -> LibraryInspection:
     if elsewhere is not None:
         notes.append(
             f"Its cached text names another folder ({elsewhere}): it was copied or moved. "
-            "Opening it is safe, nothing outside it will be written, but re-running a document's "
-            "text needs the library where it was made."
+            "Opening it is safe: it uses its own copies, and leaves that other folder alone."
         )
     if not rows:
         notes.append("It holds no documents yet.")

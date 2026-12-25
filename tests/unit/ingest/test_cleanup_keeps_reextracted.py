@@ -24,7 +24,9 @@ from sqlalchemy.orm import sessionmaker
 
 
 @pytest.fixture
-def temp_database(monkeypatch):
+def temp_database(monkeypatch, tmp_path):
+    # The library's folder: what the sweep may read is only what is inside it.
+    monkeypatch.setattr("doc_assistant.config.DOCS_PATH", tmp_path)
     fd, path = tempfile.mkstemp(suffix=".db")
     os.close(fd)
     engine = create_engine(f"sqlite:///{path}", future=True)
@@ -305,3 +307,126 @@ def test_a_row_whose_passages_the_store_does_not_hold_is_left_alone(
     _seed_empty("elsewhere", "h-1", str(tmp_path / "deleted.pdf"), chunks=chunks)
     assert cleanup.cleanup_orphans_sqlite(_FakeChroma([])).gone == []
     assert _ids() == {"elsewhere"}
+
+
+# --- What a person typed or filed (review of 2026-12-24, findings 4 and 5) ---------------------
+
+
+def _type_on(doc_id: str, what: str) -> None:
+    from doc_assistant.db.models import (
+        Concept,
+        Document,
+        DocumentField,
+        DocumentMeta,
+        Folder,
+        Tag,
+    )
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as s:
+        row = s.get(Document, doc_id)
+        if what == "folder":
+            row.folders.append(Folder(name="Thesis"))
+        elif what == "tag":
+            row.tags.append(Tag(name="to read"))
+        elif what == "title":
+            s.add(DocumentMeta(document_id=doc_id, title_override="The right title"))
+        elif what == "note":
+            row.notes = "Read the methods again."
+        elif what == "archive":
+            row.is_archived = True
+        else:
+            s.add(Concept(id="c1", label="Neuroscience"))
+            s.flush()
+            origin = "curated" if what == "field" else "proposed"
+            s.add(DocumentField(document_id=doc_id, concept_id="c1", origin=origin))
+
+
+_TYPED = ["folder", "tag", "title", "note", "archive", "field"]
+
+
+@pytest.mark.parametrize("what", _TYPED)
+@pytest.mark.parametrize("empty", [False, True])
+def test_a_document_somebody_worked_on_outlives_its_file(temp_database, tmp_path, what, empty):
+    from doc_assistant.ingest import cleanup
+
+    gone = str(tmp_path / "deleted.pdf")
+    _seed_empty("mine", "h-1", gone, chunks=0 if empty else 12)
+    _type_on("mine", what)
+    db = _FakeChroma([] if empty else [{"doc_hash": "h-1", "source_original": gone}])
+
+    result = cleanup.cleanup_orphans_sqlite(db)
+
+    assert _ids() == {"mine"}
+    assert result.dead_chunk_hashes == []
+
+
+def test_what_the_app_put_there_by_itself_does_not_keep_a_document(temp_database, tmp_path):
+    from doc_assistant.ingest import cleanup
+
+    gone = str(tmp_path / "deleted.pdf")
+    _seed("theirs", "h-1", gone)
+    _type_on("theirs", "proposed")
+    db = _FakeChroma([{"doc_hash": "h-1", "source_original": gone}])
+    assert cleanup.cleanup_orphans_sqlite(db).gone == ["h-1"]
+
+
+def test_a_recovered_files_empty_row_hands_over_everything_typed_on_it(
+    temp_database, tmp_path, monkeypatch
+):
+    from doc_assistant.db.models import Document, DocumentField, DocumentMeta
+    from doc_assistant.db.session import session_scope
+    from doc_assistant.ingest import cleanup
+
+    _src, db = _recovered(tmp_path)
+    for what in ("title", "note", "archive", "field"):
+        _type_on("empty", what)
+    with session_scope() as s:
+        s.add(DocumentMeta(document_id="read", year_override=1999))
+        s.get(Document, "read").notes = "Mine too."
+    monkeypatch.setattr(cleanup, "load_or_extract", lambda _p: "the text")
+    monkeypatch.setattr(cleanup, "document_hash", lambda _t, _p: "h-read")
+
+    cleanup.cleanup_orphans_sqlite(db)
+
+    assert _ids() == {"read"}
+    with session_scope() as s:
+        kept, meta = s.get(Document, "read"), s.get(DocumentMeta, "read")
+        assert (meta.title_override, meta.year_override) == ("The right title", 1999)
+        assert kept.notes == "Mine too.\n\nRead the methods again."
+        assert kept.is_archived
+        assert [f.origin for f in s.scalars(select(DocumentField))] == ["curated"]
+
+
+@pytest.mark.parametrize("empty", [False, True])
+def test_a_drive_that_is_not_connected_deletes_nothing(temp_database, tmp_path, empty):
+    """Files referenced on another drive. The library's own folder is there, so the run cleans up;
+    the drive is not, so its files are not deleted ones."""
+    from doc_assistant.db.models import SourceRoot
+    from doc_assistant.db.session import session_scope
+    from doc_assistant.ingest import cleanup
+
+    drive = tmp_path / "drive" / "Papers"
+    with session_scope() as s:
+        s.add(SourceRoot(path=str(drive), kind="referenced"))
+    away = str(drive / "sub" / "paper.pdf")
+    _seed_empty("away", "h-1", away, chunks=0 if empty else 12)
+    db = _FakeChroma([] if empty else [{"doc_hash": "h-1", "source_original": away}])
+
+    assert cleanup.cleanup_orphans_sqlite(db).dead_chunk_hashes == []
+    assert _ids() == {"away"}
+
+    drive.mkdir(parents=True)  # connected, and the file really is gone
+    assert cleanup.cleanup_orphans_sqlite(db).gone == ["h-1"]
+    assert _ids() == set()
+
+
+def test_two_rows_of_one_text_do_not_stop_the_sweep(temp_database, tmp_path):
+    from doc_assistant.ingest import cleanup
+
+    gone = str(tmp_path / "deleted.pdf")
+    _seed("one", "h-1", gone)
+    _seed("two", "h-1", gone)
+    db = _FakeChroma([{"doc_hash": "h-1", "source_original": gone}])
+    assert cleanup.cleanup_orphans_sqlite(db).gone == ["h-1"]
+    assert _ids() == set()

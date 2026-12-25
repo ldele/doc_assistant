@@ -314,3 +314,31 @@ def test_a_dev_run_keeps_httpx_defaults(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(compatible.httpx, "Client", lambda **kw: captured.update(kw) or kw)
     compatible.http_client(5.0)
     assert "verify" not in captured
+
+
+# --- a server that prints the request back ------------------------------------------------------
+
+_PROMPT = "Answer from the passages. ZEBRAQUESTION what does it say about my diagnosis?"
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        f"could not parse: {_PROMPT[:60]} ...",
+        "Incorrect API key provided: made-up-key-1. Check it.",
+    ],
+)
+def test_a_reason_that_quotes_the_request_is_reduced_to_its_status(message: str) -> None:
+    """The reason is shown under the question and written to the log."""
+    point = Endpoint("s", "S", "http://localhost:1234/v1", key="made-up-key-1")
+    client = _client(httpx.Response(400, json={"error": {"message": message}}))
+    with pytest.raises(CompatibleError) as info:
+        list(stream_chat(point, "m", [{"role": "user", "content": _PROMPT}], client=client))
+    assert info.value.reason == "the server answered 400"
+
+
+def test_a_reason_in_the_servers_own_words_is_kept() -> None:
+    said = "This model's maximum context length is 4096 tokens. You requested 9000 tokens."
+    client = _client(httpx.Response(400, json={"error": {"message": said}}))
+    with pytest.raises(CompatibleError, match="maximum context length is 4096"):
+        list(stream_chat(_POINT, "m", [{"role": "user", "content": _PROMPT}], client=client))

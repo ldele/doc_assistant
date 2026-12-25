@@ -18,7 +18,6 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable
-from pathlib import Path
 from typing import Any
 
 from sqlalchemy import func, select
@@ -278,14 +277,12 @@ class _Pager:
 
     def _text(self, document_id: str) -> str:
         if document_id not in self._texts:
-            from doc_assistant.checks.stored_paths import confine
+            from doc_assistant.ingest.cache import own_cache
 
             row = self._session.get(Document, document_id)
-            path = confine(row.source_cache, "cache") if row is not None else None
+            path = own_cache(row.source_cache, row.source_original) if row is not None else None
             try:
-                self._texts[document_id] = (
-                    Path(path).read_text(encoding="utf-8") if path and Path(path).exists() else ""
-                )
+                self._texts[document_id] = path.read_text(encoding="utf-8") if path else ""
             except OSError:
                 self._texts[document_id] = ""
         return self._texts[document_id]

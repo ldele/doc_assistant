@@ -12,6 +12,7 @@ Run as ``python -m doc_assistant.services.index_probe <store> …`` in developme
 
 from __future__ import annotations
 
+import re
 import subprocess  # nosec B404
 import sys
 from dataclasses import dataclass
@@ -31,6 +32,14 @@ _READY = "PROBE ready"
 _OK = "PROBE ok"
 _FAILED = "PROBE failed: "
 _NO_MEMORY = "PROBE out of memory"
+
+#: SQLite's codes in the store library's messages that are no damage: in use, locked, read-only, a
+#: drive that does not answer, a full disk, a file that cannot be opened.
+_NO_DAMAGE = (5, 6, 8, 10, 13, 14)
+_CODE = re.compile(r"\(code: (\d+)\)")
+#: What the store library needs beside an index's own size: loading a healthy one of 14 MB failed
+#: with 850 MB for the whole process and passed with 900 (2026-12-24).
+_SPARE_MEMORY = 256 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -85,13 +94,31 @@ def read_outcome(output: str, code: int) -> Probe:
         return Probe("unknown", "there was not enough memory to check it")
     failed = next((x for x in lines if x.startswith(_FAILED)), None)
     if failed is not None:
-        return Probe("damaged", failed.removeprefix(_FAILED))
+        said = failed.removeprefix(_FAILED)
+        code_said = _CODE.search(said)
+        if code_said is not None and int(code_said.group(1)) & 0xFF in _NO_DAMAGE:
+            return Probe("unknown", said)
+        return Probe("damaged", said)
     return Probe("damaged", f"reading it ends the program (exit code {code & 0xFFFFFFFF:#x})")
 
 
 def _say(line: str) -> None:
     sys.stdout.write(line + "\n")
     sys.stdout.flush()
+
+
+def _memory_is_short(stores: list[str]) -> bool:
+    """Whether there is too little memory to load these stores. A store that fails to load for
+    want of memory says the same as a damaged one, and the moment a check runs is after an engine
+    that died, which short memory is one reason for. Asked by taking it: the only answer that
+    counts a limit on this process as well as what the computer has left."""
+    index = sum(f.stat().st_size for s in stores for f in Path(s).rglob("*.bin"))
+    try:
+        taken = bytearray(2 * index + _SPARE_MEMORY)
+    except MemoryError:
+        return True
+    del taken
+    return False
 
 
 def _read(store: str) -> None:
@@ -114,6 +141,9 @@ def main(stores: list[str]) -> int:
     import chromadb  # noqa: F401  # a library that cannot load is not a damaged index
 
     _say(_READY)
+    # Said before reading: a store that ends the process says nothing after.
+    if _memory_is_short(stores):
+        _say(_NO_MEMORY)
     try:
         for store in stores:
             _read(store)
@@ -121,6 +151,8 @@ def main(stores: list[str]) -> int:
         _say(_NO_MEMORY)
         return 1
     except BaseException as e:  # the store library raises its panics outside Exception
+        if _memory_is_short(stores):
+            _say(_NO_MEMORY)
         first = (str(e).strip().splitlines() or [""])[0]
         _say(_FAILED + (first or type(e).__name__))
         return 1

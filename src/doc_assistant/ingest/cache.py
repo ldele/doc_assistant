@@ -15,7 +15,7 @@ import inspect
 import json
 import os
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from functools import cache
 from pathlib import Path
 from types import CodeType
@@ -93,28 +93,60 @@ def get_cache_path(original: Path) -> Path:
     return config.CACHE_PATH / relative.parent / _library_cache_name(original)
 
 
-def locate_cache(source_cache: str | None, source_original: str) -> Path | None:
-    """Find a document's cached ``.md`` from its stored paths, or None. Never extracts.
+def cache_candidates(source_cache: str | None, source_original: str) -> Iterator[Path]:
+    """The files of the open library that may hold a document's cached text, likeliest first; only
+    those that exist, and never one outside ``config.CACHE_PATH`` (S-7).
 
-    Tried in order: the stored ``source_cache``; the path ``get_cache_path`` gives the source;
-    then a file of the cache's own name at the top of ``config.CACHE_PATH``, for paths stored on
-    another computer. That last step matches a whole cache name, never a bare stem, which would
-    find a namesake's text (KI-116).
+    In order: the stored ``source_cache``; the same place in this library when the path is that of
+    the folder it was copied or moved from; the path ``get_cache_path`` gives the source.
     """
-    candidates: list[Path] = []
+    from doc_assistant.checks.stored_paths import is_confined, own_copies
+
+    seen: set[Path] = set()
+
+    def new(path: Path) -> bool:
+        if path in seen or not path.is_file():
+            return False
+        seen.add(path)
+        return is_confined(path, "cache")
+
     if source_cache:
-        candidates.append(Path(source_cache))
+        yield from filter(new, [Path(source_cache)])
+        yield from filter(new, own_copies(source_cache, Path(config.CACHE_PATH)))
     if source_original:
-        original = Path(source_original)
-        candidates.append(get_cache_path(original))
-        flat = Path(source_original.replace("\\", "/"))
-        candidates.append(config.CACHE_PATH / _library_cache_name(flat))
+        yield from filter(new, [get_cache_path(Path(source_original))])
+        copies = own_copies(source_original, Path(config.DOCS_PATH))
+        yield from filter(new, (get_cache_path(copy) for copy in copies))
+
+
+def own_cache(source_cache: str | None, source_original: str) -> Path | None:
+    """A document's cached ``.md`` in the open library, or None. What a delete may act on."""
+    from doc_assistant.checks.stored_paths import confine
+
+    found = next(cache_candidates(source_cache, source_original), None)
+    if found is None:
+        confine(source_cache, "cache")  # says so in the log when the file is another library's
+    return found
+
+
+def locate_cache(source_cache: str | None, source_original: str) -> Path | None:
+    """Find a document's cached ``.md`` from its stored paths, or None. Never extracts, and never
+    gives a file outside the open library.
+
+    :func:`own_cache`, then a file of the cache's own name at the top of ``config.CACHE_PATH``, for
+    paths stored on another computer. That last step matches a whole cache name, never a bare
+    stem, which would find a namesake's text (KI-116).
+    """
+    found = own_cache(source_cache, source_original)
+    if found is not None:
+        return found
+    flat: list[Path] = []
+    if source_original:
+        original = Path(source_original.replace("\\", "/"))
+        flat.append(config.CACHE_PATH / _library_cache_name(original))
     if source_cache:
-        candidates.append(config.CACHE_PATH / Path(source_cache.replace("\\", "/")).name)
-    for path in candidates:
-        if path.exists():
-            return path
-    return None
+        flat.append(config.CACHE_PATH / Path(source_cache.replace("\\", "/")).name)
+    return next((path for path in flat if path.is_file()), None)
 
 
 def _fingerprint_path(cached: Path) -> Path:

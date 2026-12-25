@@ -49,6 +49,7 @@ import structlog
 from langchain_core.documents import Document
 
 from doc_assistant.config import SPARSE_INDEX_FILENAME
+from doc_assistant.db.address import sqlite_uri
 from doc_assistant.knowledge.keywords import tokenize
 
 log = structlog.get_logger(__name__)
@@ -384,7 +385,7 @@ def _fill(con: sqlite3.Connection, pages: Iterator[tuple[str, dict[str, Any]]]) 
 def _connect(path: Path) -> sqlite3.Connection:
     """Open read-only-ish: the answer path never writes, and `check_same_thread=False` because the
     FastAPI shell serves requests from a threadpool while holding one pipeline."""
-    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False)
+    con = sqlite3.connect(sqlite_uri(path), uri=True, check_same_thread=False)
     con.execute("PRAGMA query_only = ON")
     return con
 

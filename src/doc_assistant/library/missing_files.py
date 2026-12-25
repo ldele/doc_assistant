@@ -10,8 +10,8 @@ local disk). A folder on a drive that is not connected is answered from its root
 not looked for at all: on a network share each of those would wait for its own timeout.
 
 The rule is `documents.resolve_source_path`'s, which the document page and every action use: the
-stored path, else the same file name in the library's own sources folder, and in both cases only
-inside the library's folders (ADR-061 choice 4).
+stored path, else this library's own copy of that file (it was copied or moved), else the same file
+name in its sources folder, and always only inside the library's folders (ADR-061 choice 4).
 """
 
 from __future__ import annotations
@@ -63,8 +63,9 @@ class _Folders:
 
 def missing_files() -> tuple[dict[str, Missing], int]:
     """The documents whose file cannot be opened now, by id, and how many were looked at."""
-    from doc_assistant.checks.stored_paths import is_confined
+    from doc_assistant.checks.stored_paths import is_confined, own_copies
 
+    own = Path(config.DOCS_PATH)
     with session_scope() as session:
         rows = session.execute(
             select(Document.id, Document.filename, Document.source_original).where(
@@ -89,7 +90,8 @@ def missing_files() -> tuple[dict[str, Missing], int]:
             if allowed[folder]:
                 continue
             kind = "outside"
-        if folders.holds(os.path.join(str(config.DOCS_PATH), str(filename))):
+        copies = [str(p) for p in own_copies(source, own)]
+        if any(folders.holds(p) for p in [*copies, os.path.join(str(own), str(filename))]):
             continue
         found[str(doc_id)] = kind
     if found:

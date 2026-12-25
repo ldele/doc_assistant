@@ -143,16 +143,31 @@ def test_the_copys_own_file_is_found_in_its_sources_folder(
     assert resolve_source_path(str(copied_library.source), "paper.md") == own
 
 
-def test_a_text_rerun_refuses_to_delete_the_originals_cache(
-    copied_library: SimpleNamespace,
+def test_a_text_rerun_reads_the_copys_file_and_leaves_the_originals_text(
+    copied_library: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (copied_library.lib / "sources" / "paper.md").write_text("the copy's file", encoding="utf-8")
+    """It was refused until 2026-12-24, because the stored cache path is the original's. The new
+    text has gone to this library's own cache since a re-run stopped deleting the old one first."""
+    from langchain_core.embeddings import DeterministicFakeEmbedding
+
+    from doc_assistant import ingest
+
+    for name, folder in (("CHROMA_PATH", "chroma"), ("PC_CHROMA_PATH", "chroma_pc")):
+        monkeypatch.setattr(config, name, str(copied_library.lib / folder))
+    fake = DeterministicFakeEmbedding(size=16)
+    monkeypatch.setattr(ingest, "get_embeddings", lambda name=None: fake)
+    own = copied_library.lib / "sources" / "paper.md"
+    own.write_text("# The copy's file\n\nIts own words.\n", encoding="utf-8")
 
     result = reingest.rerun([copied_library.doc_id], ["text"])
 
-    outcome = result.outcomes[0]
-    assert outcome.status == "error"
-    assert "outside this library" in outcome.detail
+    assert result.outcomes[0].status == "ok", result.outcomes[0].detail
+    with session_scope() as session:
+        row = session.query(Document).one()
+        assert (row.id, row.source_original) == (copied_library.doc_id, str(own))
+        written = Path(str(row.source_cache))
+    assert written.is_relative_to(copied_library.lib / "cache")
+    assert "Its own words." in written.read_text(encoding="utf-8")
     _untouched(copied_library)
 
 

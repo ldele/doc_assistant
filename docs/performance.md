@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (references matched through a word index); 2026-12-21 (the Library list drawn near the view); 2026-12-20 (the reranker scores 8 passages at a time on the processor); 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-24 (§1: search inside chats, and documents by meaning); 2026-12-24 (references matched through a word index); 2026-12-21 (the Library list drawn near the view); 2026-12-20 (the reranker scores 8 passages at a time on the processor); 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -114,6 +114,29 @@ at the median against 1.42 s at 32, a pass of the 12 in 14.8 s against 18.9 s. T
 back in the same order in every pass; the recorded scores move by 3e-7 at most. A graphics card keeps
 the library's 32: one run there also favoured 8 (0.32 s against 0.44 s for the scoring, same order in
 all 36), but the card was busy with another program, so it is not changed on that evidence.
+
+### The search window (2026-12-24)
+
+**Inside chats** (`services/chat_search.py`): no index, every answer is read. On a made-up store of
+2,000 chats, 10,000 turns of about 6,000 characters (a 125 MB file), best of repeated runs,
+in the service itself:
+
+| Asked for | Time |
+|---|---:|
+| a word most answers hold | 4 to 10 ms (the walk stops at nine chats) |
+| two words together | 155 to 170 ms |
+| a word a few answers hold | 190 ms |
+| nothing matches | 300 ms |
+| a word with an accent | 240 to 450 ms |
+| three single letters (the worst found) | 800 to 850 ms |
+| the first search of a new process, code and file not yet in memory | 2.5 to 3.4 s |
+
+It grows with the text of the chats, not with the library. The window asks once typing has rested
+200 ms and drops the request when the words change.
+
+**Documents by meaning** (`library/by_meaning.py`): one look at the vector store, the same one a
+question's vector arm makes. On 28 public papers (6,850 chunks): about 90 ms for 50 passages, 130 ms
+for the second look at 400, 745 ms for the first of a process. Not measured on a large library.
 
 ### Ingest (per document)
 

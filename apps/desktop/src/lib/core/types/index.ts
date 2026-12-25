@@ -8,7 +8,7 @@
 
 export type { ClaimView, Decision, FoundDocument, LibraryListing, ModeOffer, RagOverrides, RecordsView, ReviewView, SourceEpistemics, SourceEvalSummary, SourceView, TurnClaim, TurnContext, TurnResult, TurnScope, TurnStep, UsageView } from './chat'
 export type { Health, LibraryOpening } from './health'
-export type { ChatSetup, ContinuedFrom, ContinueRequest, ContinueResult, ConversationDetail, ConversationSource, ConversationSummary, ConversationTurn, ResumeResult } from './conversations'
+export type { ChatExcerpt, ChatHit, ChatSearch, ChatSetup, ContinuedFrom, ContinueRequest, ContinueResult, ConversationDetail, ConversationSource, ConversationSummary, ConversationTurn, ResumeResult } from './conversations'
 export type { NewChatDefaults, ProviderOption, Settings } from './settings'
 export type { ApiKeyResult, ProviderReadiness, SetupState, SetupStep } from './setup'
 export type {
@@ -23,7 +23,7 @@ export type {
   SourceFile,
 } from './sources'
 export type { Accepts, AddVerdict, CatalogueScan, FileVerdict, InspectResponse } from './documents'
-export type { ChunkContext, ChunkLocation, DocumentRerun, LibraryChild, LibraryDocument, LibraryDocumentChunks, LibraryDocumentFigures, LibraryFigure, LibraryParent, ReingestOptions, ReingestOutcome, ReingestPart, SourceDocumentView } from './library'
+export type { ChunkContext, ChunkLocation, CloseDocument, DocumentRerun, LibraryChild, LibraryDocument, LibraryDocumentChunks, LibraryDocumentFigures, LibraryFigure, LibraryParent, ReingestOptions, ReingestOutcome, ReingestPart, SourceDocumentView } from './library'
 export type { LibraryFolder } from './folders'
 export type { KeywordFamily, KeywordFamilyDeletion, KeywordFamilyProposal, MemberBreadth } from './keywords'
 export type { CitedByDoc, DocConnections, RelatedDoc } from './connections'

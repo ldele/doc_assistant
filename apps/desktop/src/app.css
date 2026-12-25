@@ -412,6 +412,13 @@ summary {
   border-color: color-mix(in srgb, var(--danger-fill) 85%, black);
 }
 
+/* The words a search found, in the turn it opened a chat at (lib/chat/showTurn.ts). In
+   the accent, not --mark-bg: a weak claim is already coloured with that one, often on the same line. */
+::highlight(found-words) {
+  background-color: var(--accent-fill);
+  color: var(--accent-fill-fg);
+}
+
 /* The shared tooltip: a button's hover text (lib/shell/tooltip.ts, ADR-063 choice 6). Inverse ink,
    so it reads as a note on top of the screen in both themes (16:1 light, 14:1 dark). It takes the
    pointer (WCAG 2.2 SC 1.4.13: the pointer can move onto it), and it sits above every dialog. */

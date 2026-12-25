@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { keyAction, takesText, type KeyContext, type KeyPress } from './keys.ts'
+import { keyAction, repeatsWhenHeld, takesText, type KeyContext, type KeyPress } from './keys.ts'
 
 const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({
   key,
@@ -11,7 +11,7 @@ const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({
   shiftKey: false,
   ...mods,
 })
-const idle: KeyContext = { typing: false, overlay: false, onDocument: false }
+const idle: KeyContext = { typing: false, overlay: false, onDocument: false, sidebarOver: false }
 
 test('Ctrl or ⌘ with 1, 2, 3 changes tab, and N starts a new chat, even while typing', () => {
   const typing = { ...idle, typing: true }
@@ -38,7 +38,7 @@ test('Alt+Left and Alt+Right walk the history; Esc leaves a document; neither wh
   assert.equal(keyAction(press('ArrowRight', { altKey: true }), idle), 'forward')
   assert.equal(keyAction(press('Escape'), { ...idle, onDocument: true }), 'leave-document')
   assert.equal(keyAction(press('Escape'), idle), null)
-  const typing = { typing: true, overlay: false, onDocument: true }
+  const typing = { ...idle, typing: true, onDocument: true }
   assert.equal(keyAction(press('ArrowLeft', { altKey: true }), typing), null)
   assert.equal(keyAction(press('Escape'), typing), null)
   assert.equal(keyAction(press('ArrowLeft'), idle), null)
@@ -58,4 +58,16 @@ test('a text field takes typed keys; a checkbox or a button does not', () => {
   assert.equal(takesText(el('BUTTON')), false)
   assert.equal(takesText(el('DIV', {}, true)), true)
   assert.equal(takesText(null), false)
+})
+
+test('Esc puts away a sidebar open over the screen before it leaves the document under it', () => {
+  const over = { ...idle, sidebarOver: true, onDocument: true }
+  assert.equal(keyAction(press('Escape'), over), 'close-sidebar')
+  assert.equal(keyAction(press('Escape'), { ...over, typing: true }), 'close-sidebar')
+  assert.equal(keyAction(press('Escape'), { ...over, overlay: true }), null)
+})
+
+test('a key held down does its job once, except walking the history', () => {
+  for (const a of ['search', 'settings', 'new-chat', 'tab-library'] as const) assert.equal(repeatsWhenHeld(a), false)
+  assert.equal(repeatsWhenHeld('back'), true)
 })

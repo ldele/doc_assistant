@@ -1,6 +1,6 @@
 """Conversations router — the history sidebar (read, management flags, bulk cleanup).
 
-Route-order note: the literal paths (``/export``, ``/bulk``) are declared **before**
+Route-order note: the literal paths (``/export``, ``/search``, ``/bulk``) are declared **before**
 ``/{session_id}`` so a conversation can never be named out of existence by one of them.
 """
 
@@ -16,6 +16,8 @@ from starlette.background import BackgroundTask
 
 from apps.api.models.chat import ScopePayload
 from apps.api.models.conversations import (
+    ChatSearchPayload,
+    ChatSearchRequest,
     ChatSetupPayload,
     ContinuePayload,
     ContinueRequest,
@@ -80,6 +82,15 @@ def export_history_route() -> FileResponse:
         filename="provenote-chat-history.md",
         background=BackgroundTask(Path(name).unlink, missing_ok=True),
     )
+
+
+@router.post("/api/conversations/search")
+def search_conversations_route(body: ChatSearchRequest) -> ChatSearchPayload:
+    """The chats whose questions or answers say these words, each with its first matching turns.
+    Reads only; a deleted chat is never searched. Titles are searched by the window itself."""
+    from doc_assistant.services.chat_search import search_chats
+
+    return ChatSearchPayload.from_search(search_chats(body.text))
 
 
 @router.post("/api/conversations/bulk")

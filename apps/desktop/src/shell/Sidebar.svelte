@@ -56,10 +56,18 @@
   const types = $derived(typeGroups(documents))
   const dates = $derived(dateGroups(documents, new Date()))
   const folderNames = $derived(folderNameMap(folders))
+
+  // Open over a narrow window that is then widened, it takes its place beside the screen again; left
+  // open, it would cover the screen the next time the window is narrowed.
+  function onResize(): void {
+    if (open && !window.matchMedia('(max-width: 720px)').matches) onClose?.()
+  }
 </script>
 
 <!-- The mode switch + collapse + search moved to the top toolbar (App). The sidebar is now purely
      the contextual list for the active mode. -->
+<svelte:window onresize={onResize} />
+
 <aside class="sidebar" class:open>
   {#if mode === 'library' && documents.length > 0}
     <div class="toolbar">
@@ -386,12 +394,15 @@
       left: 0;
       width: min(85vw, 320px);
       z-index: 20;
-      transform: translateX(-100%);
-      transition: transform 0.2s ease;
+      /* Away means gone: only moved off the edge, its rows were still Tab stops nobody could see. */
+      visibility: hidden;
       box-shadow: var(--shadow-2);
     }
     .sidebar.open {
-      transform: translateX(0);
+      visibility: visible;
+      /* An animation of opening it, not a transition of its place: a transition also ran when the
+         window was narrowed past 720 px, and drew the sidebar over the screen on its way out. */
+      animation: slide-in 0.2s ease;
     }
     .scrim {
       display: block;
@@ -401,9 +412,14 @@
       z-index: 15;
     }
   }
+  @keyframes slide-in {
+    from {
+      transform: translateX(-100%);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .sidebar {
-      transition: none;
+    .sidebar.open {
+      animation: none;
     }
   }
 </style>

@@ -7,6 +7,7 @@ import type {
   DocumentRerun,
   ChunkContext,
   ChunkLocation,
+  CloseDocument,
   DocReferences,
   LibraryDocumentFigures,
   LibraryDocument,
@@ -20,6 +21,17 @@ export async function listLibraryDocuments(): Promise<LibraryDocument[]> {
   const r = await apiFetch(`${API_BASE}/api/library/documents`)
   if (!r.ok) throw new Error(`library documents failed: ${r.status}`)
   return (await r.json()) as LibraryDocument[]
+}
+/** The documents closest in meaning to a few words, the closest first (ROADMAP 58). */
+export async function closestDocuments(text: string, signal: AbortSignal): Promise<CloseDocument[]> {
+  const r = await apiFetch(`${API_BASE}/api/library/documents/by-meaning`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+    signal,
+  })
+  if (!r.ok) throw new Error(`search by meaning failed: ${r.status}`)
+  return (await r.json()) as CloseDocument[]
 }
 /** One document's chunks grouped into parent blocks (each expandable to its children). 404 unknown. */
 export async function getLibraryDocument(docId: string): Promise<LibraryDocumentChunks> {

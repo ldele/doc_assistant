@@ -6,7 +6,7 @@
   //
   // Four shapes: a `card` centred on the screen (most dialogs), a `side` panel along the right
   // edge (a source), a `screen` that takes most of the window (Indexing), and a `window` with a
-  // title strip that moves it and edges that resize it (Settings). The list of open dialogs
+  // title strip and edges that resize it (Settings). The list of open dialogs
   // (lib/shell/dialogs.ts) decides which one *Esc* closes and puts a dialog opened from another
   // above it.
   //
@@ -14,7 +14,13 @@
   // Its backdrop covers the bar, window controls included, as every dialog's does (ADR-065 choice 6,
   // kept by the user on 2026-12-21: until then this one shape left the bar usable, interface review
   // item 9). Its strip carries `label` and the close button; a double-click on the strip
-  // puts it back in the middle at its first size. Where it may go is lib/shell/windowFrame.ts.
+  // puts it back in the middle at its first size.
+  //
+  // Every shape but the side panel moves by its title row, which is its first child: the title, or
+  // the row that holds it (ROADMAP 79). It is a pointer's convenience: each opens whole and usable
+  // in the middle, and the next opening is in the middle again, so no key has to move it (WCAG 2.2
+  // SC 2.5.7). A double or triple click still selects a title's words. Where it may go is
+  // lib/shell/windowFrame.ts.
   import type { Snippet } from 'svelte'
   import { onDestroy, tick } from 'svelte'
   import { fade, fly } from 'svelte/transition'
@@ -29,7 +35,17 @@
     setFrame,
     wrapTab,
   } from '../lib/shell/dialogs'
-  import { GRIPS, keptInside, moved, resized, type Grip, type Place } from '../lib/shell/windowFrame'
+  import {
+    GRIPS,
+    NARROW,
+    type Grip,
+    type Place,
+    isDrag,
+    keptInside,
+    moved,
+    onTitleRow,
+    resized,
+  } from '../lib/shell/windowFrame'
   import { tooltip } from '../lib/shell/tooltip'
   import Icon from './Icon.svelte'
 
@@ -117,38 +133,89 @@
     if (mayRestoreTo(opener, front ? (o) => front.contains(o as Node) : null)) opener?.focus()
   })
 
-  // A `window`: where it was moved or resized to, or null for the middle at its first size.
+  // Where it was moved to (a `window`: or resized to), or null for the middle at its first size.
   let place = $state<Place | null>(null)
   let scrim = $state<HTMLDivElement | null>(null)
 
+  let stopDrag: (() => void) | null = null
+  const narrow = (): boolean => window.matchMedia(NARROW).matches
+
+  /** What a press on the title row belongs to, before moving the dialog. */
+  const CONTROLS = 'a, button, input, select, textarea, label, summary, [role="option"]'
+
+  function onTitle(e: MouseEvent): boolean {
+    const row = frame?.firstElementChild
+    if (shape === 'side' || !frame || !row || narrow() || (e.target as Element).closest(CONTROLS)) return false
+    const bottom = row.getBoundingClientRect().bottom
+    return onTitleRow(e.clientX, e.clientY, frame.getBoundingClientRect(), frame.clientWidth, bottom)
+  }
+
   function grab(e: PointerEvent, grip: Grip | null): void {
-    if (e.button !== 0 || !frame || !scrim || (e.target as Element).closest('button')) return
-    e.preventDefault()
-    const { x, y, width: w, height: h } = frame.getBoundingClientRect()
+    if (e.button !== 0 || !e.isPrimary || e.shiftKey || !frame || !scrim) return
+    if (grip ? narrow() : !onTitle(e)) return
+    if (grip) e.stopPropagation() // the top edge lies over the title row
+    const held = frame
+    const { x, y, width: w, height: h } = held.getBoundingClientRect()
     const from: Place = { x, y, w, h }
     const room = scrim.getBoundingClientRect()
     const startX = e.clientX
     const startY = e.clientY
-    const handle = e.currentTarget as HTMLElement
-    handle.setPointerCapture(e.pointerId)
+    let dragging = false
     const follow = (ev: PointerEvent): void => {
+      if (ev.pointerId !== e.pointerId) return
       const dx = ev.clientX - startX
       const dy = ev.clientY - startY
+      if (!dragging && !isDrag(dx, dy)) return
+      // Taken only once it is a drag: a captured pointer would keep a double-click from the strip.
+      if (!dragging) held.setPointerCapture(e.pointerId)
+      dragging = true
       place = grip ? resized(from, room, grip, dx, dy) : moved(from, room, dx, dy)
     }
-    const drop = (): void => {
-      handle.removeEventListener('pointermove', follow)
-      handle.removeEventListener('pointerup', drop)
-      handle.removeEventListener('pointercancel', drop)
+    const stop = (): void => {
+      window.removeEventListener('pointermove', follow)
+      window.removeEventListener('pointerup', drop)
+      window.removeEventListener('pointercancel', drop)
+      stopDrag = null
     }
-    handle.addEventListener('pointermove', follow)
-    handle.addEventListener('pointerup', drop)
-    handle.addEventListener('pointercancel', drop)
+    const drop = (ev: PointerEvent): void => {
+      if (ev.pointerId === e.pointerId) stop()
+    }
+    stopDrag?.()
+    stopDrag = stop
+    window.addEventListener('pointermove', follow)
+    window.addEventListener('pointerup', drop)
+    window.addEventListener('pointercancel', drop)
+  }
+  onDestroy(() => stopDrag?.())
+
+  // A first press on the title takes the dialog, so it must not start selecting text or take the
+  // focus from a field; a second or third is a double or triple click, which selects as anywhere.
+  function onPress(e: MouseEvent): void {
+    if (e.button !== 0 || e.shiftKey || !onTitle(e)) return
+    if (e.detail > 1) stopDrag?.()
+    else e.preventDefault()
   }
 
-  function onAppResize(): void {
-    if (place && scrim) place = keptInside(place, scrim.getBoundingClientRect())
+  /** Kept whole on the screen when the app's window or the dialog's own content changes size. */
+  function keep(): void {
+    if (!place || !scrim || !frame) return
+    if (narrow()) {
+      place = null
+      return
+    }
+    // Only a `window` carries its size in its place; the others size themselves.
+    const { width: w, height: h } = frame.getBoundingClientRect()
+    const now = shape === 'window' ? place : { ...place, w, h }
+    const next = keptInside(now, scrim.getBoundingClientRect())
+    if (next.x !== place.x || next.y !== place.y || next.w !== place.w || next.h !== place.h) place = next
   }
+
+  $effect(() => {
+    if (!frame || shape === 'side') return
+    const seen = new ResizeObserver(keep)
+    seen.observe(frame)
+    return () => seen.disconnect()
+  })
 
   function onWindowKey(e: KeyboardEvent): void {
     // A field that uses Esc itself (a rename) calls preventDefault, and the dialog stays.
@@ -169,7 +236,7 @@
   }
 </script>
 
-<svelte:window onkeydown={onWindowKey} onresize={onAppResize} />
+<svelte:window onkeydown={onWindowKey} onresize={keep} />
 
 <div
   class="scrim"
@@ -184,11 +251,12 @@
   class="frame {shape}"
   class:top
   class:scroll
+  class:movable={shape !== 'side'}
   class:placed={place !== null}
   style:left={place ? `${place.x}px` : null}
   style:top={place ? `${place.y}px` : null}
-  style:width={place ? `${place.w}px` : null}
-  style:height={place ? `${place.h}px` : null}
+  style:width={place && shape === 'window' ? `${place.w}px` : null}
+  style:height={place && shape === 'window' ? `${place.h}px` : null}
   style:z-index={layer + 1}
   style:--w={width}
   style:--h={height}
@@ -202,12 +270,12 @@
   tabindex="-1"
   bind:this={frame}
   onkeydown={onFrameKey}
+  onpointerdown={(e) => grab(e, null)}
+  onmousedown={onPress}
   in:enter
 >
   {#if shape === 'window'}
-    <!-- Moving it is a pointer's convenience: it opens in the middle, whole and usable, so no key
-         has to move it. -->
-    <header class="strip" role="presentation" onpointerdown={(e) => grab(e, null)} ondblclick={() => (place = null)}>
+    <header class="strip" role="presentation" ondblclick={() => (place = null)}>
       <h2>{label}</h2>
       <button class="strip-close" type="button" onclick={onClose} aria-label="Close {label}" use:tooltip={`Close ${label} (Esc)`}>
         <Icon name="x" size={16} />
@@ -298,9 +366,16 @@
     border-radius: 12px;
     box-shadow: var(--shadow-2);
   }
-  .window.placed {
-    inset: auto;
+  .frame.placed {
+    right: auto;
+    bottom: auto;
     margin: 0;
+  }
+  @media not all and (max-width: 720px) {
+    .movable > :global(:first-child) {
+      cursor: move;
+      touch-action: none;
+    }
   }
   .strip {
     flex: none;
@@ -311,9 +386,7 @@
     padding: 0.55rem 0.6rem 0.55rem 1.1rem;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
-    cursor: move;
     user-select: none;
-    touch-action: none;
   }
   .strip h2 {
     margin: 0;
@@ -411,6 +484,10 @@
     .card {
       width: 94vw;
       max-height: 90vh;
+    }
+    /* It starts 12vh down: at 90vh the end of a long list was under the window's edge. */
+    .card.top {
+      max-height: 84vh;
     }
   }
 </style>

@@ -19,12 +19,14 @@ from apps.api.models.connections import DocConnectionsPayload
 from apps.api.models.library import (
     ChunkContextPayload,
     ChunkLocationPayload,
+    CloseDocumentPayload,
     DeleteResultPayload,
     DocumentRerunPayload,
     LibraryDocumentChunksPayload,
     LibraryDocumentFiguresPayload,
     LibraryDocumentMetaUpdate,
     LibraryDocumentPayload,
+    MeaningSearchRequest,
     ReingestOptionsPayload,
     ReingestPartPayload,
     ReingestRequest,
@@ -61,6 +63,22 @@ def list_library_documents(
     except UnknownIssueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     return [LibraryDocumentPayload.from_summary(s) for s in summaries]
+
+
+@router.post("/api/library/documents/by-meaning")
+def documents_by_meaning(
+    request: Request, body: MeaningSearchRequest
+) -> list[CloseDocumentPayload]:
+    """The documents closest in meaning to a few words, the closest first (ROADMAP 58).
+
+    The vectors already stored and the search model already loaded; no language model."""
+    from doc_assistant.library.by_meaning import closest_documents
+
+    controller: ChatController = request.app.state.controller
+    return [
+        CloseDocumentPayload.from_document(d)
+        for d in closest_documents(controller.rag.db, body.text)
+    ]
 
 
 @router.get("/api/library/documents/{doc_id}")

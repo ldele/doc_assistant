@@ -1,4 +1,5 @@
-// Where a movable window sits and how a drag changes it (shell/Dialog.svelte, shape `window`).
+// Where a moved dialog sits and how a drag changes it (shell/Dialog.svelte: a card, a screen and a
+// window move by their title row; only a window is resized).
 //
 // Pure geometry in CSS pixels, so `node --test` reaches it: the frame reads the pointer and the
 // room it may use, and asks here for the next place. Two rules hold throughout: the window stays
@@ -25,6 +26,23 @@ export type Grip = (typeof GRIPS)[number]
 
 export const MIN_WIDTH = 640
 export const MIN_HEIGHT = 480
+
+/** Under this the dialog already takes the window's width, so there is nowhere to move it. The same
+ *  width as the app's narrow layout. */
+export const NARROW = '(max-width: 720px)'
+
+/** A press that moves less than this is a click, not a drag. */
+const SHAKE = 3
+
+export function isDrag(dx: number, dy: number): boolean {
+  return Math.hypot(dx, dy) >= SHAKE
+}
+
+/** Whether a press at `x`, `y` is on the title row: from the dialog's own top edge down to the foot
+ *  of its first line (`rowBottom`), leaving out its scrollbar. `inner` is its width without one. */
+export function onTitleRow(x: number, y: number, frame: Room, inner: number, rowBottom: number): boolean {
+  return x >= frame.left && x <= frame.left + inner && y >= frame.top && y <= Math.min(rowBottom, frame.bottom)
+}
 
 /** `v` between `lo` and `hi`; `lo` when the two have crossed (a room smaller than the window). */
 function clamp(v: number, lo: number, hi: number): number {

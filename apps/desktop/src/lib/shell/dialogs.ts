@@ -78,9 +78,11 @@ export function mayRestoreTo(opener: { isConnected: boolean } | null, frontConta
   return frontContains === null || frontContains(opener)
 }
 
-/** What *Tab* may land on inside a dialog. */
-export const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+/** What *Tab* may land on inside a dialog: never a control taken out of the round (`tabindex="-1"`,
+ *  the search window's lines), or the last one the browser stops at would not be the last here. */
+export const FOCUSABLE = ['a[href]', 'button:not([disabled])', 'input:not([disabled])', 'select:not([disabled])', 'textarea:not([disabled])', '[tabindex]']
+  .map((s) => `${s}:not([tabindex="-1"])`)
+  .join(', ')
 
 /**
  * Where *Tab* should go to stay inside a modal dialog (`aria-modal` tells assistive technology the
@@ -100,4 +102,10 @@ export function wrapTab<T>(
   if (backwards && (active === first || active === frame)) return last
   if (!backwards && active === last) return first
   return null
+}
+
+/** Whether every open dialog is one that only shows something (Settings, About), so the search may
+ *  close them and open; a question or a run in progress keeps the screen. */
+export function allGiveWay(open: number, showing: readonly boolean[]): boolean {
+  return open <= showing.filter(Boolean).length
 }

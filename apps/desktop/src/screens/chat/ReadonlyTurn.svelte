@@ -59,7 +59,7 @@
   }
 </script>
 
-<div class="turn" data-exchange>
+<div class="turn" data-exchange data-record={turn?.record_id}>
   <div class="you">
     <span class="who">You</span>
     <p>{question}</p>

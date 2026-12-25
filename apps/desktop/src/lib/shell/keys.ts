@@ -15,6 +15,7 @@ export type KeyAction =
   | 'back'
   | 'forward'
   | 'leave-document'
+  | 'close-sidebar'
 
 export interface KeyPress {
   key: string
@@ -31,6 +32,8 @@ export interface KeyContext {
   overlay: boolean
   /** A document's page is on screen. */
   onDocument: boolean
+  /** On a narrow window, the sidebar is open over the screen. */
+  sidebarOver: boolean
 }
 
 /** The job a press asks for, or null when it is not one of the app's keys or is not for now. */
@@ -48,6 +51,8 @@ export function keyAction(e: KeyPress, ctx: KeyContext): KeyAction | null {
     if (k === 'n') return 'new-chat'
     return null
   }
+  // It covers the screen, so Esc puts it away first, from its own filter box too.
+  if (k === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey && ctx.sidebarOver) return 'close-sidebar'
   if (ctx.typing) return null
   if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
     if (k === 'ArrowLeft') return 'back'
@@ -56,6 +61,12 @@ export function keyAction(e: KeyPress, ctx: KeyContext): KeyAction | null {
   }
   if (k === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey && ctx.onDocument) return 'leave-document'
   return null
+}
+
+/** Whether a key held down does its job again and again. Only walking the history does: Ctrl/⌘ K held
+ *  a moment too long opened and closed the search in turn (ROADMAP 74). */
+export function repeatsWhenHeld(action: KeyAction): boolean {
+  return action === 'back' || action === 'forward'
 }
 
 /** Whether `el` takes typed text, so a bare key there is the user's, not the app's. */

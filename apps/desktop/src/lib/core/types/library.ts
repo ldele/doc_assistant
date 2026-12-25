@@ -181,3 +181,10 @@ export interface ChunkLocation {
   document_id: string
   page: number | null
 }
+
+/** One document ranked by meaning, and the opening of its closest passage.
+ *  Mirrors apps/api/models/library.py::CloseDocumentPayload. */
+export interface CloseDocument {
+  document_id: string
+  passage: string
+}

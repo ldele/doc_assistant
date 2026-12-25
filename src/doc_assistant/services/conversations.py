@@ -132,6 +132,11 @@ def _truncate(text: str, limit: int = _TITLE_MAX) -> str:
     return collapsed[: limit - 1].rstrip() + "…"
 
 
+def chat_title(own_title: str | None, first_question: str) -> str:
+    """A chat's title: the one the person gave it, else its first question, cut to size."""
+    return own_title or _truncate(first_question)
+
+
 def _sources_from_json(retrieved_chunks_json: str | None) -> list[ConversationSource]:
     """Rebuild the citation list from the persisted chunk JSON.
 
@@ -504,8 +509,8 @@ def get_conversation(session_id: str) -> ConversationDetail | None:
             for row in rows
         ]
         meta = session.get(ConversationMeta, session_id)
-        title = (meta.title_override if meta and meta.title_override else None) or _truncate(
-            rows[0].original_query or rows[0].query
+        title = chat_title(
+            meta.title_override if meta else None, rows[0].original_query or rows[0].query
         )
     setup = read_setup(session_id)
     return ConversationDetail(

@@ -72,7 +72,9 @@
     sortDocs,
     sameCollection,
   } from './lib/library/library'
-  import { searchEverything } from './lib/shell/search'
+  import { type FoundAt, searchEverything } from './lib/shell/search'
+  import { rememberSearch, useAskedSearches } from './lib/shell/searchWindow.svelte'
+  import { forgetWords, showTurn } from './lib/chat/showTurn'
   // Per-domain reactive state (`.svelte.ts` = a rune module). Cross-domain orchestration —
   // selectMode, the nav-history observer, the readiness gate, the chat-scope guard — stays in
   // this file on purpose: splitting it would only hide the coupling across import graphs.
@@ -183,8 +185,8 @@
   import { goesNow, queued } from './lib/chat/queue'
   import { chatKey, forgetPlace } from './lib/shell/places'
   import { tooltip } from './lib/shell/tooltip'
-  import { keyAction, takesText } from './lib/shell/keys'
-  import { openCount } from './lib/shell/dialogs'
+  import { keyAction, repeatsWhenHeld, takesText } from './lib/shell/keys'
+  import { allGiveWay, openCount } from './lib/shell/dialogs'
   import {
     closeContinue,
     loadDefaults,
@@ -261,7 +263,9 @@
 
   // Global-search overlay (docs/specs/feature-app-shell-search-collapse.md, sub-item a). A
   // navigation search over chats + documents, opened from the header or Cmd/Ctrl-K. App owns the
-  // query + derives the results (searchEverything is pure/tested); GlobalSearch just renders.
+  // query + derives the results by title (searchEverything is pure/tested); what the chats say is
+  // asked of the engine (searchWindow.svelte.ts); GlobalSearch renders both.
+  useAskedSearches(() => shell.status === 'ready')
 
   // Library space (feature-library-browser.md L1; nav redesign feature-library-redesign.md L4
   // Phase A). `mode` swaps the sidebar + main pane between Chat and Library; the chat state
@@ -1141,18 +1145,25 @@
 
   // Open a past conversation read-only (H2). Selecting the live chat returns to it; the live
   // chat's in-memory state is never destroyed by viewing an old one.
-  async function openConversation(sid: string): Promise<void> {
+  // `at`, from a search inside the chats, is the turn to open it at; without it a chat opens where
+  // the reader left it (useChatScroll).
+  async function openConversation(sid: string, at: FoundAt | null = null): Promise<void> {
     shell.sidebarOpen = false
     chat.activeCitation = null
+    forgetWords()
     if (sid === chat.sessionId) {
       backToCurrent()
-      return
+    } else {
+      const found = await opener.open(sid)
+      if (!found) return
+      chat.activeCitation = null
+      viewedConvo = found
+      viewing = sid
     }
-    const found = await opener.open(sid)
-    if (!found) return
-    chat.activeCitation = null
-    viewedConvo = found
-    viewing = sid
+    if (!at) return
+    await tick() // drawn, and at the place it would have opened
+    if (viewing === null) setPinned(false) // an answer being written must not pull the reader away
+    if (chat.convoEl) showTurn(chat.convoEl, at)
   }
 
   function backToCurrent(): void {
@@ -1251,6 +1262,12 @@
   // Global search (spec sub-item a). Opening refreshes both lists (inform-don't-block): documents
   // lazy-load only on entering the Library, so a chat-only user must still be able to find a paper.
   function openSearch(): void {
+    // Over another window, the result would open behind it. The windows that only show something
+    // give way to the search; one that asks something keeps the screen, and the press does nothing.
+    const showing = [shell.showSettings, shell.showShortcuts, shell.showAbout, ingestRun.panelOpen, sourceOpen && !wideWindow]
+    if (!allGiveWay(openCount(), showing)) return
+    shell.showSettings = shell.showShortcuts = shell.showAbout = ingestRun.panelOpen = false
+    if (!wideWindow) chat.activeCitation = null
     shell.appMenuOpen = false
     shell.searchQuery = ''
     shell.searchOpen = true
@@ -1258,18 +1275,19 @@
     if (!library.loaded) void refreshDocuments()
   }
   function closeSearch(): void {
+    rememberSearch()
     shell.searchOpen = false
   }
   // Reuse the existing entry points (spec A6): a chat opens in Chat mode, a document in Library
   // mode. selectMode already lazy-loads what each mode needs; opening a doc in chat mode shows
   // nothing. Close the overlay on select.
-  function searchOpenChat(sid: string): void {
-    shell.searchOpen = false
+  function searchOpenChat(sid: string, at: FoundAt | null): void {
+    closeSearch()
     if (shell.mode !== 'chat') selectMode('chat')
-    void openConversation(sid)
+    void openConversation(sid, at)
   }
   function searchOpenDoc(id: string): void {
-    shell.searchOpen = false
+    closeSearch()
     if (shell.mode !== 'library') selectMode('library')
     openDocument(id)
   }
@@ -1321,14 +1339,17 @@
       typing: takesText(document.activeElement),
       overlay: openCount() > 0 || shell.appMenuOpen || document.querySelector('[role="menu"]') !== null,
       onDocument: shell.mode === 'library' && libraryDocId !== null,
+      sidebarOver: shell.sidebarOpen,
     })
     if (action === null) return
     e.preventDefault()
+    if (e.repeat && !repeatsWhenHeld(action)) return
     if (action === 'search') {
       if (shell.searchOpen) closeSearch()
       else openSearch()
     } else if (action === 'settings') {
       shell.appMenuOpen = false
+      if (shell.searchOpen) closeSearch()
       shell.showSettings = !shell.showSettings
     } else if (action === 'tab-chat') {
       selectMode('chat')
@@ -1344,6 +1365,12 @@
       void tick().then(() => chat.taEl?.focus())
     } else if (action === 'back') navBack()
     else if (action === 'forward') navForward()
+    else if (action === 'close-sidebar') {
+      const inIt = document.activeElement?.closest('.sidebar') != null
+      shell.sidebarOpen = false
+      // Focus goes back to what opened it, not nowhere.
+      if (inIt) void tick().then(() => document.querySelector<HTMLElement>('.topbar .only-mobile')?.focus())
+    }
     else if (action === 'leave-document') libraryBack()
   }
 
@@ -1877,6 +1904,7 @@
   <GlobalSearch
     bind:query={shell.searchQuery}
     results={searchResults}
+    documents={library.list}
     onSelectChat={searchOpenChat}
     onSelectDoc={searchOpenDoc}
     onClose={closeSearch}
@@ -1943,7 +1971,7 @@
   /* Collapsed sidebar — desktop only. The toolbar keeps the mode tabs + search reachable, so
      collapsing simply hides the rail + its handle (no mini-rail needed). The min-width guard
      leaves the mobile off-canvas drawer untouched. */
-  @media (min-width: 721px) {
+  @media not all and (max-width: 720px) {
     .app.collapsed :global(.sidebar) {
       display: none;
     }

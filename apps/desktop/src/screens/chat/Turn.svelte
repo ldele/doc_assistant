@@ -75,7 +75,7 @@
   const usageText = $derived(usageLabel(usage))
 </script>
 
-<div class="turn">
+<div class="turn" data-record={result?.record_id}>
   <div class="you">
     <span class="who">You</span>
     <p>{question}</p>

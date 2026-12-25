@@ -9,7 +9,7 @@ reports the scope it actually ran under.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel
 
@@ -18,6 +18,7 @@ from apps.api.models.chat import RecordsPayload, ReviewPayload, ScopePayload, Tu
 from apps.api.models.modes import ChatModePayload
 
 if TYPE_CHECKING:
+    from doc_assistant.services.chat_search import ChatSearch
     from doc_assistant.services.chat_setup import SetupView
     from doc_assistant.services.conversations import (
         ConversationDetail,
@@ -117,6 +118,67 @@ class ConversationBulkResult(BaseModel):
     """How many conversations the bulk action touched (deduped ids)."""
 
     updated: int
+
+
+class ChatSearchRequest(BaseModel):
+    """POST body for the search inside chats. A body, not a query string: the engine's log keeps
+    every address it is asked for, and what a person looks for does not belong in it."""
+
+    text: str
+
+
+class ChatExcerptPayload(BaseModel):
+    """One turn that says it: the words found and a few on each side, as plain text."""
+
+    record_id: str
+    where: Literal["question", "answer"]
+    before: str
+    match: str
+    after: str
+
+
+class ChatHitPayload(BaseModel):
+    """One chat that says it, with its first matching turns; ``matches`` counts them all."""
+
+    session_id: str
+    title: str
+    last_at: datetime
+    turn_count: int
+    matches: int
+    excerpts: list[ChatExcerptPayload]
+
+
+class ChatSearchPayload(BaseModel):
+    """The chats found, newest matching turn first; ``more`` = others match too."""
+
+    chats: list[ChatHitPayload]
+    more: bool
+
+    @classmethod
+    def from_search(cls, found: ChatSearch) -> ChatSearchPayload:
+        return cls(
+            chats=[
+                ChatHitPayload(
+                    session_id=c.session_id,
+                    title=c.title,
+                    last_at=_as_utc(c.last_at),
+                    turn_count=c.turn_count,
+                    matches=c.matches,
+                    excerpts=[
+                        ChatExcerptPayload(
+                            record_id=x.record_id,
+                            where=x.where,
+                            before=x.before,
+                            match=x.match,
+                            after=x.after,
+                        )
+                        for x in c.excerpts
+                    ],
+                )
+                for c in found.chats
+            ],
+            more=found.more,
+        )
 
 
 class ConversationSourcePayload(BaseModel):

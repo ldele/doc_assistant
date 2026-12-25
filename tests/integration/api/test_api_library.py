@@ -8,6 +8,7 @@ minimal fake suffices and a write-trap fake proves it.
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -250,3 +251,28 @@ def test_document_references_route_empty_list_for_bare_doc(temp_db) -> None:
     r = client.get(f"/api/library/documents/{a}/references")
     assert r.status_code == 200
     assert r.json() == {"references": [], "total": 0, "in_library": 0, "shown": 0}
+
+
+def test_documents_by_meaning_come_closest_first(temp_db: None) -> None:
+    near, far = _seed_doc("near.pdf"), _seed_doc("far.pdf")
+
+    class RankedChroma(FakeChroma):
+        def similarity_search_with_score(
+            self, query: str, k: int, filter: dict[str, Any]
+        ) -> list[tuple[Any, float]]:
+            assert query == "how machines remember"
+            return [
+                (SimpleNamespace(page_content=t, metadata={"document_id": i}), d)
+                for i, t, d in [(near, "a memory", 0.2), (far, "a meal", 0.9)]
+            ]
+
+    controller = FakeController({})
+    controller.rag = FakeRag(RankedChroma({}))
+    client = TestClient(create_app(controller=controller))  # type: ignore[arg-type]
+    found = client.post(
+        "/api/library/documents/by-meaning", json={"text": " how machines remember "}
+    ).json()
+    assert found == [
+        {"document_id": near, "passage": "a memory"},
+        {"document_id": far, "passage": "a meal"},
+    ]

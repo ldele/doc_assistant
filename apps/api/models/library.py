@@ -28,6 +28,25 @@ if TYPE_CHECKING:
         ParentBlock,
         SourceDocumentView,
     )
+    from doc_assistant.library.by_meaning import CloseDocument
+
+
+class MeaningSearchRequest(BaseModel):
+    """The words to rank documents by. A body and not a query string, so what is searched for stays
+    out of the engine's log of addresses."""
+
+    text: str
+
+
+class CloseDocumentPayload(BaseModel):
+    """One document and the opening of its closest passage (``library.by_meaning``)."""
+
+    document_id: str
+    passage: str
+
+    @classmethod
+    def from_document(cls, d: CloseDocument) -> CloseDocumentPayload:
+        return cls(document_id=d.document_id, passage=d.passage)
 
 
 class LibraryDocumentPayload(BaseModel):

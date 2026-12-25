@@ -188,3 +188,26 @@ def test_bulk_delete_with_an_empty_list_changes_nothing(temp_db: None) -> None:
     r = client.post("/api/conversations/bulk", json={"session_ids": []})
     assert r.json() == {"updated": 0}
     assert len(client.get("/api/conversations").json()) == 1
+
+
+def test_search_inside_chats_endpoint(temp_db: None) -> None:
+    _seed("s1", "hello world", datetime(2026, 7, 13, 10, 0, 0))
+    _seed("s2", "the zebrafish question", datetime(2026, 7, 13, 11, 0, 0))
+
+    body = _client().post("/api/conversations/search", json={"text": "zebrafish"}).json()
+    assert body["more"] is False
+    assert [c["session_id"] for c in body["chats"]] == ["s2"]
+    chat = body["chats"][0]
+    assert chat["last_at"].endswith("Z") or "+00:00" in chat["last_at"]
+    assert chat["excerpts"][0]["where"] == "question"
+    assert (chat["excerpts"][0]["before"], chat["excerpts"][0]["match"]) == ("the ", "zebrafish")
+
+
+def test_search_inside_chats_with_no_chats(temp_db: None) -> None:
+    r = _client().post("/api/conversations/search", json={"text": "zebrafish"})
+    assert r.json() == {"chats": [], "more": False}
+
+
+def test_what_is_searched_stays_out_of_the_address(temp_db: None) -> None:
+    """The engine's log keeps every address it is asked for."""
+    assert _client().get("/api/conversations/search?text=zebrafish").status_code in (404, 405)

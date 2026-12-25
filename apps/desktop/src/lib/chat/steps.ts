@@ -18,6 +18,7 @@ export function readStep(data: string): TurnStep | null {
       scope_documents: raw.scope_documents ?? null,
       passages: raw.passages ?? null,
       documents: raw.documents ?? [],
+      little: raw.little ?? false,
     }
   } catch {
     return null

@@ -186,6 +186,7 @@ def test_chat_streams_sse_events_in_order():
         "scope_documents": None,
         "passages": 1,
         "documents": [{"document_id": "d1", "filename": "a.pdf", "passages": 1}],
+        "little": False,
     }
     # the result event carries a valid TurnResult payload
     result = next(e for e in events if e["event"] == "result")

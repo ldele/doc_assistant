@@ -164,6 +164,7 @@ async def mcp_endpoint(request: Request) -> Response:
     ctx = mcp_server.McpContext(
         retrieve=controller.rag.retrieve_with_scores,
         store=controller.rag.db,
+        holds=controller.rag.library_holds,
         conversations=app_settings.get_mcp_conversations(),
         on_call=_log(request).record,
     )

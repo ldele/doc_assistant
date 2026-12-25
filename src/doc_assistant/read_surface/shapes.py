@@ -178,6 +178,37 @@ class SearchResult:
 
 
 @dataclass(frozen=True)
+class NearDocument:
+    """A document a check found passages in, those passages with it, best first."""
+
+    document_id: str | None
+    title: str
+    authors: str | None
+    year: int | None
+    passages: list[Passage] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class LibraryCheck:
+    """Whether the library covers a question or a term (``check_library``).
+
+    ``outcome`` is ``found`` (passages answer it, and they are given), ``little`` (no telling: the
+    nearest passages are given) or ``not_found`` (the library does not seem to cover it; the
+    passages are only the nearest). ``meaning`` says the outcome in a sentence, or why nothing was
+    searched. ``missing_words`` are the question's words that no document holds, when they counted.
+    ``count`` is how many documents are listed."""
+
+    question: str
+    outcome: str
+    meaning: str
+    missing_words: list[str]
+    documents: list[NearDocument]
+    count: int
+    folder_id: str | None = None
+    version: int = SURFACE_VERSION
+
+
+@dataclass(frozen=True)
 class LabelDocument:
     document_id: str
     title: str

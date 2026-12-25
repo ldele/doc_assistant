@@ -90,6 +90,28 @@ class TestSemantics:
         assert any("BM25" in h for h in _texts(index.search("bm25", k=10)))  # query casefolded
         assert any("BM25" in h for h in _texts(index.search("BM25?", k=10)))  # punctuation dropped
 
+    def test_a_word_is_held_alone_or_opening_a_hyphenated_one(self, index):
+        """The look-up behind *is it in my library?*: a whole word, never a part of one."""
+        assert index.holds_any(["colbert"]) is True
+        assert index.holds_any(["cross"]) is True, "it opens cross-encoder"
+        assert index.holds_any(["encoder"]) is False, "the second half is asked for by nobody"
+        assert index.holds_any(["passag"]) is False
+        assert index.holds_any(["absent", "BM25"]) is True, "any spelling will do"
+        assert index.holds_any(['" OR 1']) is False, "a user's text is never an expression"
+        assert index.holds_any([]) is False
+
+    def test_a_word_is_looked_up_within_a_scope_and_not_in_a_removed_document(self, index):
+        assert index.holds_any(["colbert"], scope=frozenset({"bbb"})) is True
+        assert index.holds_any(["colbert"], scope=frozenset({"aaa"})) is False
+        assert index.holds_any(["colbert"], scope=frozenset()) is False
+        index.forget("bbb")
+        assert index.holds_any(["colbert"]) is False
+        assert index.holds_any(["passages"]) is True
+
+    def test_a_look_up_that_fails_says_it_cannot_tell(self, index):
+        index.close()
+        assert index.holds_any(["colbert"]) is None
+
     def test_scope_is_applied_before_the_limit(self, index):
         """A scoped turn must get *its own* top-k, not the global top-k filtered down to whatever
         survives — the difference between "the best k in this folder" and "however many of the

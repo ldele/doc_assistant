@@ -365,9 +365,11 @@ class StepPayload(BaseModel):
     name: str
     status: str
     phase: Literal["reading", "searching", "found", "checking"] | None = None
-    scope_documents: int | None = None  # searching: the scope's documents; null = the library
+    scope_documents: int | None = None  # searching, found: the scope's; null = the library
     passages: int | None = None  # found
     documents: list[FoundDocumentPayload] = []  # found: best ranked first
+    # found: the library does not seem to cover the question; `documents` are only the nearest.
+    little: bool = False
 
     @classmethod
     def from_step(cls, s: Step) -> StepPayload:
@@ -383,6 +385,7 @@ class StepPayload(BaseModel):
                 )
                 for d in s.documents
             ],
+            little=s.little,
         )
 
 

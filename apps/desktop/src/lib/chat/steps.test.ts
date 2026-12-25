@@ -5,7 +5,7 @@ import type { LibraryDocument, TurnStep } from '../core/types'
 import { foundRows, readStep, showsStep, stepLine } from './steps.ts'
 
 const step = (s: Partial<TurnStep>): TurnStep => ({
-  name: '', status: '', phase: null, scope_documents: null, passages: null, documents: [], ...s,
+  name: '', status: '', phase: null, scope_documents: null, passages: null, documents: [], little: false, ...s,
 })
 const doc = (id: string, title: string | null) => ({ id, title }) as LibraryDocument
 const found = step({

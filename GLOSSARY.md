@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (U-004: the *search window*); 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-24 (U-013: *In your library?* and its outcomes); 2026-12-24 (U-004: the *search window*); 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -400,6 +400,18 @@ on one screen.
 **Authoritative in:** `src/doc_assistant/ingest/run.py` (`DocumentResult.passages`) +
 `src/doc_assistant/answer/pipeline.py` (`chunk_count`). In code the stored column keeps its name,
 `Document.chunk_count`.
+
+## U-013 — In your library?, and what it answers
+
+**Canonical:** `In your library?` (the search window's row) · its answers `Yes` · `Not sure` · `It
+does not seem so` · in code and for MCP `found` · `little` · `not_found`
+**Definition:** Whether the library covers what was asked, worked out by rule from one search and the
+keyword index, with the nearest documents and passages. `little` means the check *cannot tell*, not
+that there is little: no screen shows that word for it. The line above an answer, *Your library has
+little on this.*, is shown for `not_found` alone. An absence is never stated as certain.
+**Forbidden:** none as a bare word; ruled out is a flat *not in your library*.
+**Authoritative in:** `src/doc_assistant/read_surface/in_library.py` +
+`apps/desktop/src/lib/shell/inLibrary.ts` + `apps/desktop/src/lib/chat/nearest.ts`
 
 ## D-001 — Provenote vs doc_assistant
 

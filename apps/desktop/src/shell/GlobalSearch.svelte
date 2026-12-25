@@ -26,6 +26,7 @@
   import { authorLabel } from '../lib/library/library'
   import Icon from './Icon.svelte'
   import Dialog from './Dialog.svelte'
+  import InYourLibrary from './InYourLibrary.svelte'
   import { tooltip } from '../lib/shell/tooltip'
 
   let {
@@ -34,6 +35,7 @@
     documents,
     onSelectChat,
     onSelectDoc,
+    onOpenPassage,
     onClose,
   }: {
     query?: string
@@ -43,6 +45,7 @@
     /** `at` names the turn to open the chat at, when the words were found inside it. */
     onSelectChat: (sessionId: string, at: FoundAt | null) => void
     onSelectDoc: (documentId: string) => void
+    onOpenPassage: (chunkKey: string) => void
     onClose: () => void
   } = $props()
 
@@ -226,6 +229,8 @@
       </button>
     </div>
   {/if}
+
+  <InYourLibrary {query} onOpenDocument={onSelectDoc} {onOpenPassage} />
 
   <!-- One group after another. A group is a heading and its lines; the lines are `rows`, so a new
        group adds its kind to `searchRows` and the arrow keys reach it. A row that is not a result

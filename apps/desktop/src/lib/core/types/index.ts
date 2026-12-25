@@ -39,6 +39,7 @@ export type {
   RecordWarning,
 } from './extractionRecord'
 export type { DocumentHealth, DocumentHealthReply, FlaggedHealth, HealthWords } from './documentHealth'
+export type { InLibrary, NearestDocument, NearPassage } from './inLibrary'
 export type { CompareEff, CompareResult, CompareRow, CompareSource } from './compare'
 export type { ConceptCommunity, ConceptGraph, ConceptGraphEdge, ConceptGraphNode, ConceptPresence, FormChange, FormChangeKind, Gap, GapKind, GapListItem, GapStatus, GraphRebuildStatus, GraphStaleness, ReferenceMentions } from './concepts'
 export type { CitedAuthor, ConceptDefinitions, ConceptSignals, ConceptUsage, DefinitionCandidate, FormOffer, SignalExample, SignalPlace, SignalPlaceKind, UsageLine, VocabularyMatch } from './definitions'

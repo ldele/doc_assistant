@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ComponentProps } from 'svelte'
-  import type { TurnResult, TurnStep } from '../../lib/core/types'
+  import type { FoundDocument, TurnResult, TurnStep } from '../../lib/core/types'
   import Markdown from './Markdown.svelte'
   import ClaimReview from './ClaimReview.svelte'
   import Provenance from './Provenance.svelte'
@@ -10,6 +10,7 @@
   import RecordsCard from './RecordsCard.svelte'
   import TurnProgress from './TurnProgress.svelte'
   import AnswerNote from './AnswerNote.svelte'
+  import NearestPapers from './NearestPapers.svelte'
   import LibraryCard from './LibraryCard.svelte'
   import StoppedNote from './StoppedNote.svelte'
   import TurnActions from './TurnActions.svelte'
@@ -25,6 +26,7 @@
     answer,
     result,
     step = null,
+    nearest = null,
     streaming = false,
     stopped = false,
     error = null,
@@ -41,6 +43,8 @@
     result: TurnResult | null
     /** What the turn is doing now, until its result is in. */
     step?: TurnStep | null
+    /** What came nearest, when the documents searched do not seem to cover the question. */
+    nearest?: { documents: FoundDocument[]; scoped: boolean } | null
     streaming?: boolean
     /** The reader stopped it: the answer is the part written by then. */
     stopped?: boolean
@@ -82,6 +86,7 @@
   </div>
 
   <div class="assistant">
+    {#if nearest && !error}<NearestPapers {...nearest} {onOpenRecord} />{/if}
     {#if error}
       <p class="error"><Icon name="triangle-alert" size={15} /> {error}</p>
     {:else if result}

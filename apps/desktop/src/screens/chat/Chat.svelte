@@ -239,6 +239,7 @@
         answer={t.answer}
         result={t.result}
         step={t.step}
+        nearest={t.nearest}
         streaming={t.streaming}
         stopped={t.stopped}
         error={t.error}

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (`/library`; an answer of citations alone); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the flow shows questions answered from the library's records); 2026-11-20 (A8b: claims coloured in the answer; What it looked up; What the answer carried); 2026-11-20 (A8a: a chat's mode and folders are set when it starts; Continue in a new chat carries its exchanges); 2026-11-20 (A7b: asking within several folders or one concept; `/folder` and `/concept` questions); 2026-11-20 (A7: chat modes; evidence only calls no model); 2026-11-19 (A6: questions about the library itself, answered from its records); 2026-09-17 (KL1: contested?/superseded? chips labelled experimental; unsourced_claim shown as Uncited in answers) · class: living -->
+<!-- status: active · updated: 2026-12-24 (*When your library has little on a question*); 2026-12-24 (`/library`; an answer of citations alone); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the flow shows questions answered from the library's records); 2026-11-20 (A8b: claims coloured in the answer; What it looked up; What the answer carried); 2026-11-20 (A8a: a chat's mode and folders are set when it starts; Continue in a new chat carries its exchanges); 2026-11-20 (A7b: asking within several folders or one concept; `/folder` and `/concept` questions); 2026-11-20 (A7: chat modes; evidence only calls no model); 2026-11-19 (A6: questions about the library itself, answered from its records); 2026-09-17 (KL1: contested?/superseded? chips labelled experimental; unsourced_claim shown as Uncited in answers) · class: living -->
 
 # How answers work — evidence vs. interpretation
 
@@ -116,6 +116,23 @@ opens its document, folder or concept.
 - A question about content stays a content question: *which documents in the Demo corpus folder
   are about attention?* is answered from passages.
 - Gaps are not answered this way: their signals are not yet reliable enough to state as records.
+
+## When your library has little on a question
+
+Before the answer is written, the app checks whether your library covers the question at all, from
+the passages it has just found. When it does not seem to, one line stands above the answer: *Your
+library has little on this.*, with the papers that came nearest, each opening in the Library. The answer
+is still written. In a chat on folders the line speaks of *the documents searched*.
+
+The check is a rule, not a model. It speaks up only when two things agree: no passage scores as
+likely to answer, and a word that names your subject is in none of the documents. When only one of
+them says so, it stays quiet, because it cannot tell. So an answer without the line is no promise that the library
+covers the question. On a test set of 140 questions over 28 papers it never spoke up wrongly about the 100 the
+papers covered; over a library of one to five papers it did, for about 1 question in 15.
+
+**Ask it yourself.** In *Search* (Ctrl/⌘ K), type a question, a term or a name and press *In your
+library?*. It answers *Yes*, *Not sure* or *It does not seem so*, names the words no document
+holds, and lists the nearest documents and passages, each of which opens. No model is asked.
 
 ## Asking within folders or a concept
 

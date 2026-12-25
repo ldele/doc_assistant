@@ -6,7 +6,7 @@ import sqlite3
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import AsyncIterator, Generator, Iterator
+from collections.abc import AsyncIterator, Generator, Iterable, Iterator
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -409,6 +409,16 @@ class RAGPipeline:
         if self._sparse is not None:
             return self._sparse.doc_hashes()
         return None if self.keyword_index_unavailable else set()
+
+    def library_holds(
+        self, spellings: Iterable[str], *, scope: frozenset[str] | None = None
+    ) -> bool | None:
+        """Whether any of these spellings of a word occurs in a searchable passage, within
+        ``scope`` when one is given. ``None`` when no keyword index can say; an empty library
+        holds nothing."""
+        if self._sparse is None:
+            return None if self.keyword_index_unavailable else False
+        return self._sparse.holds_any(spellings, scope=scope)
 
     def release_sparse_index(self) -> None:
         """Close the keyword index so a new pipeline can replace its file (KI-77).

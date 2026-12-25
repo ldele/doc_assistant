@@ -27,6 +27,7 @@ export {
 export type { AddMode, AddOutcome, AddResult } from './documents'
 export { listFolders, createFolder, renameFolder, deleteFolder, addDocumentsToFolder, removeDocumentFromFolder } from './folders'
 export { listKeywordFamilies, createKeywordFamily, renameKeywordFamily, setFamilyGraphInclude, addFamilyMember, removeFamilyMember, setFamilyMemberBreadth, describeFamilyDeletion, deleteKeywordFamily, detectKeywordFamilies } from './keywords'
+export { checkInLibrary } from './inLibrary'
 export { compareRetrieval } from './compare'
 export {
   getSettings,

@@ -1,7 +1,7 @@
 """The MCP endpoint (ADR-066 choices 2, 8 and 9; A4), over the wire.
 
 ADR-066's "Enforced by" items that are the endpoint's: it refuses a call while the switch is off,
-and with a missing, wrong or replaced token; a client sees seven tools while the conversations
+and with a missing, wrong or replaced token; a client sees eight tools while the conversations
 switch is off; a passage in a tool result is inside the fence; the call log keeps no arguments.
 Also: the window's launch token neither guards nor opens the endpoint, and the bridge forwards.
 
@@ -48,6 +48,9 @@ class _Rag:
             },
         )
         return [(chunk, 0.9)]
+
+    def library_holds(self, spellings: Any, *, scope: Any = None) -> bool:
+        return False
 
 
 class _Controller:
@@ -149,18 +152,32 @@ def test_initialize_names_the_server_and_agrees_a_version(env: dict[str, Any]) -
     assert _call(client, token, note).status_code == 202
 
 
-def test_seven_tools_while_conversations_are_off_nine_when_on(env: dict[str, Any]) -> None:
+def test_eight_tools_while_conversations_are_off_ten_when_on(env: dict[str, Any]) -> None:
     client = env["client"]
     token = _turn_on(client, conversations=False)
     names = [t["name"] for t in _call(client, token, _rpc("tools/list")).json()["result"]["tools"]]
-    assert len(names) == 7 and "list_conversations" not in names
+    assert len(names) == 8 and "list_conversations" not in names
     hidden = _call(client, token, _rpc("tools/call", {"name": "list_conversations"})).json()
     assert hidden["error"]["code"] == mcp_server.INVALID_PARAMS
 
     client.post("/api/mcp/settings", json={"conversations": True})
     tools = _call(client, token, _rpc("tools/list")).json()["result"]["tools"]
-    assert len(tools) == 9
+    assert len(tools) == 10
     assert all(t["inputSchema"]["type"] == "object" and t["description"] for t in tools)
+
+
+def test_a_check_gives_its_outcome_and_the_nearest_passages_fenced(env: dict[str, Any]) -> None:
+    client = env["client"]
+    token = _turn_on(client)
+    call = {"name": "check_library", "arguments": {"question": "BM25"}}
+    result = _call(client, token, _rpc("tools/call", call)).json()["result"]
+    check = result["structuredContent"]
+    assert result["isError"] is False
+    assert (check["outcome"], check["count"]) == ("found", 1)
+    (near,) = check["documents"]
+    assert near["document_id"] == env["doc_id"]
+    assert near["passages"][0]["fenced"].startswith("<source")
+    assert near["passages"][0]["addressed_to_ai"], "text written to an AI is named"
 
 
 def test_a_search_result_is_fenced_sourced_and_logged_without_its_question(

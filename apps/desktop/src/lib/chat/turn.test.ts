@@ -22,6 +22,26 @@ test('words add up until the result takes their place', () => {
   assert.equal(t.stopped, false)
 })
 
+test('what came nearest is said from the search on, and stays above the answer', () => {
+  const documents = [{ document_id: 'd1', filename: 'a.pdf', passages: 2 }]
+  const found = (more: object) => ({
+    event: 'step', data: JSON.stringify({ phase: 'found', documents, ...more }),
+  })
+  const t = newTurn(0, 'q')
+  take(t, found({ little: true }))
+  take(t, step('checking'))
+  take(t, result('An answer.', false))
+  assert.deepEqual(t.nearest, { documents, scoped: false })
+
+  const folder = newTurn(1, 'q')
+  take(folder, found({ little: true, scope_documents: 3 }))
+  assert.equal(folder.nearest?.scoped, true)
+
+  const covered = newTurn(2, 'q')
+  take(covered, found({}))
+  assert.equal(covered.nearest, null)
+})
+
 test('after a stop no more words arrive, and the recorded answer stays', () => {
   const t = newTurn(0, 'q')
   take(t, token('one '))

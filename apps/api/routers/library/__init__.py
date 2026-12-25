@@ -22,6 +22,7 @@ from apps.api.routers.library import (
     documents,
     extraction_record,
     folders,
+    in_library,
     keywords,
     spacing,
     summary,
@@ -45,6 +46,8 @@ router.include_router(extraction_record.router)
 router.include_router(abstract.router)
 # What *healthy* means and why, under /documents/{id}/health and /flagged.
 router.include_router(document_health.router)
+# The search window's *In your library?*, at /in-library, which no other module's routes reach.
+router.include_router(in_library.router)
 
 __all__ = [
     "abstract",
@@ -52,6 +55,7 @@ __all__ = [
     "documents",
     "extraction_record",
     "folders",
+    "in_library",
     "keywords",
     "router",
     "spacing",

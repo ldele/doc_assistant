@@ -124,3 +124,11 @@ No wire-type change (`types.ts`/`models.py` untouched) — nothing crosses the A
   change beyond the two new callers in the overlay's navigation handlers.
 - `searchEverything('', …)` returns recents, never the whole document list (an empty query must not
   dump 76 papers into the overlay).
+
+## Amendment: *In your library?* (2026-12-24)
+
+A1 stands: the results are still titles and names, and the box answers no question. Above them, one
+row asks the documents themselves, on request: *In your library?* says *Yes*, *Not sure* or *It does not
+seem so*, with the nearest documents and passages, each a door. It is one search and no model
+(`read_surface/in_library.py`), shown as its own row so it is never taken for the title search.
+It lives in `shell/InYourLibrary.svelte`; its words are in `lib/shell/inLibrary.ts`.

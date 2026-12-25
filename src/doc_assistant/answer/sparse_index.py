@@ -255,6 +255,37 @@ class SparseIndex:
             return []
         return [Document(page_content=text, metadata=json.loads(meta)) for text, meta, _ in rows]
 
+    def holds_any(
+        self, spellings: Iterable[str], *, scope: frozenset[str] | None = None
+    ) -> bool | None:
+        """Whether a searchable chunk holds one of these tokens, alone or opening a hyphenated
+        word (*attention* in *attention-based*). ``None`` when the index cannot be read.
+
+        A look-up, never a scan: the index is asked for each token's first chunk, so the cost does
+        not grow with the library. Within a ``scope``, or after a removal, chunks are read until
+        one belongs to a document that counts: at most the chunks holding the token, which a
+        search for it ranks anyway.
+        """
+        terms = sorted({t for s in spellings for t in tokenize(s)})
+        if not terms or (scope is not None and not scope):
+            return False
+        expression = " OR ".join(f'"{t}" OR "{t}-"*' for t in terms)
+        sql = "SELECT 1 FROM chunks_fts"
+        params: list[Any] = [expression]
+        where = " WHERE chunks_fts MATCH ?"
+        if scope is not None or self._forgotten:
+            sql += " JOIN chunks c ON c.rowid = chunks_fts.rowid"
+            for hashes, inside in ((scope, True), (self._forgotten, False)):
+                if hashes:
+                    marks = ",".join("?" * len(hashes))
+                    where += f" AND c.doc_hash {'IN' if inside else 'NOT IN'} ({marks})"
+                    params.extend(sorted(hashes))
+        try:
+            return self._con.execute(f"{sql}{where} LIMIT 1", params).fetchone() is not None
+        except sqlite3.Error as e:
+            log.warning("sparse_index_query_failed", error=str(e))
+            return None
+
     def parent_text(self, doc_hash: str, parent_index: int) -> str | None:
         """The parent block a child belongs to (KI-32 step 1's map, now a table)."""
         row = self._con.execute(

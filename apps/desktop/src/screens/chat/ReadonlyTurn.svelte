@@ -13,6 +13,7 @@
   import RecordsCard from './RecordsCard.svelte'
   import CarriedCard from './CarriedCard.svelte'
   import AnswerNote from './AnswerNote.svelte'
+  import NearestPapers from './NearestPapers.svelte'
   import StoppedNote from './StoppedNote.svelte'
   import { ONLY_CITATIONS_NOTE } from '../../lib/chat/turn'
   import { CITED_TOOLTIP, WEAK_TOOLTIP, claimKind } from '../../lib/chat/claims'
@@ -65,6 +66,9 @@
     <p>{question}</p>
   </div>
   <div class="assistant">
+    {#if turn?.context?.nearest}
+      <NearestPapers documents={turn.context.nearest} scoped={scope !== null} {onOpenRecord} />
+    {/if}
     {#if scope}
       <ScopeChip {scope} />
     {/if}

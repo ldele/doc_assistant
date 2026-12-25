@@ -6,9 +6,9 @@ notification of MCP's JSON-RPC: ``initialize``, ``tools/list``, ``tools/call``, 
 ``notifications/initialized``. This module answers them as pure functions of a message, so the
 HTTP route (`apps/api/routers/mcp.py`) and the stdio bridge carry bytes and nothing else.
 
-**What is offered.** The nine read tools of `read_surface`, with the descriptions below as their
+**What is offered.** The ten read tools of `read_surface`, with the descriptions below as their
 contract to a client's model. The two conversation tools are listed only while the person's
-conversations switch is on (choice 9); with it off a client sees seven tools, and a call to a
+conversations switch is on (choice 9); with it off a client sees eight tools, and a call to a
 hidden one is refused as unknown. Every result names its source and carries the shapes' version.
 
 **What a call leaves behind.** ``on_call`` is told the tool, how many items it returned and how
@@ -174,6 +174,25 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
             "required": ["concept"],
         },
     },
+    "check_library": {
+        "description": (
+            "Whether the person's library covers a question or a term at all, with the documents "
+            "and passages that come nearest. Cheaper to read than a search, and worth a call "
+            "before saying that something is or is not in the library. outcome is found (passages "
+            "are about it), little (no telling: read the nearest passages, the library may cover "
+            "it in other words) or not_found (it does not seem to). It is a check by rule, not a "
+            "reading: say 'does not seem to', never state an absence as certain. missing_words "
+            "are the question's words that no document holds. " + _FENCE_NOTE
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "question": {"type": "string", "description": "A question, a term or a name."},
+                "folder_id": {"type": "string", "description": "Check one folder only."},
+            },
+            "required": ["question"],
+        },
+    },
 }
 
 
@@ -182,11 +201,13 @@ class McpContext:
     """What the engine hands the protocol for one request.
 
     ``retrieve`` and ``store`` are the engine's retrieval and chunk store (search and
-    get_passage); ``conversations`` is the person's switch; ``on_call`` is told
+    get_passage); ``holds`` tells whether a word occurs in the library (check_library);
+    ``conversations`` is the person's switch; ``on_call`` is told
     ``(tool, items, milliseconds)`` after each call, never its arguments."""
 
     retrieve: read_surface.Retrieve
     store: Any
+    holds: read_surface.Holds
     conversations: bool = False
     on_call: Callable[[str, int, float], None] | None = None
 
@@ -222,6 +243,8 @@ def _call_tool(name: str, args: dict[str, Any], ctx: McpContext) -> object:
     rs = read_surface
     if name == "search_library":
         return rs.search_library(ctx.retrieve, **args)
+    if name == "check_library":
+        return rs.check_library(ctx.retrieve, ctx.holds, **args)
     if name == "get_passage":
         return rs.get_passage(ctx.store, **args)
     if name == "get_document":

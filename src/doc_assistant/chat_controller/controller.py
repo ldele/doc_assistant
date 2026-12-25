@@ -11,6 +11,7 @@ import hashlib
 import threading
 import time
 from collections.abc import Iterator
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -103,6 +104,7 @@ from doc_assistant.library import document_years
 from doc_assistant.providers import providers
 from doc_assistant.providers.embeddings import get_active_model_name
 from doc_assistant.providers.tracking import TokenCounter
+from doc_assistant.read_surface import in_library
 from doc_assistant.services import chat_setup, conversations, corpus_stats, export
 from doc_assistant.services.turn_details import TurnClaim, describe_records
 
@@ -889,6 +891,7 @@ class ChatController:
             yield Result(self._stopped_before_answer(session, standalone, scope_view))
             return
         docs = [doc for doc, _ in scored]
+        little = self._library_has_little(standalone, scored, scope)
 
         # A5: the answer call carries the best-ranked passages that fit; a passage it cannot carry
         # leaves the sources too, so the answer never cites what its model did not see.
@@ -907,12 +910,15 @@ class ChatController:
                 scored = [(d, scored[i][1]) for i, d in enumerate(answer_fit.docs)]
                 docs = list(answer_fit.docs)
         # After the fit: the documents named here are the ones the answer is written from.
+        found_documents = _found_documents(scored)
         yield Step(
             "Searching documents",
             f"Found {len(scored)} relevant passages",
             phase="found",
+            scope_documents=scope_view.doc_count if scope_view is not None else None,
             passages=len(scored),
-            documents=_found_documents(scored),
+            documents=found_documents,
+            little=little,
         )
         # A8a: how many carried exchanges the rewrite call held, recorded beside A5's counts.
         carried = chat_setup.carried_held(
@@ -921,7 +927,13 @@ class ChatController:
             rewrite_fit.history_used if rewrite_fit is not None and not rewrite_fit.skipped else 0,
         )
         context_record = (
-            context.ContextRecord.of(window, rewrite_fit, answer_fit, carried)
+            context.ContextRecord.of(
+                window,
+                rewrite_fit,
+                answer_fit,
+                carried,
+                [asdict(d) for d in found_documents] if little else None,
+            )
             if rewrite_fit is not None or answer_fit is not None
             else None
         )
@@ -1153,6 +1165,25 @@ class ChatController:
                 only_citations=only_citations(full_answer),
             )
         )
+
+    def _library_has_little(
+        self,
+        question: str,
+        scored: list[tuple[Document, float]],
+        scope: frozenset[str] | None,
+    ) -> bool:
+        """Whether the documents searched do not seem to cover ``question``, from the passages this
+        turn already found (no second search). Only the firm outcome counts: *little* means the
+        check cannot tell, and it is common on questions the library does answer. A check that
+        fails costs its line, never the answer."""
+        if not scored:
+            return False  # the answer says so itself (`_no_sources_result`)
+        try:
+            verdict = in_library.judge(question, scored, self.rag.library_holds, scope=scope)
+        except Exception as e:
+            log.warning("in_library_check_failed", error=str(e))
+            return False
+        return verdict.outcome == "not_found"
 
     def _stopped_before_answer(
         self, session: Session, standalone: str, scope: ScopeView | None

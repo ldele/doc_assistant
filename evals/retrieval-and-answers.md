@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (§ The rewrite step); 2026-12-12 (§ The chat benchmark: 0.8.2's release baseline); 2026-12-11 (§ The chat benchmark: 0.8.1's release baseline); 2026-12-07 (moved verbatim from evals/README.md when the evals docs were split by kind) · class: living -->
+<!-- status: active · updated: 2026-12-24 (§ Is it in my library?); 2026-12-24 (§ The rewrite step); 2026-12-12 (§ The chat benchmark: 0.8.2's release baseline); 2026-12-11 (§ The chat benchmark: 0.8.1's release baseline); 2026-12-07 (moved verbatim from evals/README.md when the evals docs were split by kind) · class: living -->
 
 # Retrieval and answers — benchmark results
 
@@ -119,6 +119,15 @@ On 12 true follow-ups it earned its place: 28 of 36 runs, against 4 of 12 as typ
 tried, a rule and another prompt; neither is in the app, and each has a cost. Twelve pairs a family on one model are
 enough to show the fault, not to pick its repair. *New chat* avoids it.
 [Baseline](../tests/eval/baselines/rewrite_step_2026-12-24.md); `scripts/measure_rewrite.py`.
+
+## Is it in my library?
+
+A rule, without a model, that says whether the library covers a question: *found*, *little* (it cannot tell) or
+*not found*. On 140 questions over the 28 public papers it said *not found* for none of the 100 the papers
+cover in full or in part (95% interval 0% to 4%), and for 25 of the 40 they do not; it said *found* for 2
+of those 40. A third of the answered questions get *little*, so only *not found* shows a line in the chat.
+Libraries of one and five papers fare worse: 5 and 3 of 60 answered questions were called *not found*.
+[Baseline](../tests/eval/baselines/in_library_2026-12-24.md); `scripts/measure_in_library.py`.
 
 ## The headline benchmark
 

@@ -59,11 +59,13 @@ export interface TurnStep {
   name: string
   status: string
   phase: 'reading' | 'searching' | 'found' | 'checking' | null
-  /** searching: the documents in the chat's folders; null = the whole library. */
+  /** searching, found: the documents in the chat's folders; null = the whole library. */
   scope_documents: number | null
   /** found: how many passages, and the documents they come from, best ranked first. */
   passages: number | null
   documents: FoundDocument[]
+  /** found: the library does not seem to cover the question; `documents` are only the nearest. */
+  little: boolean
 }
 export interface TurnResult {
   answer: string
@@ -163,6 +165,8 @@ export interface TurnContext {
     top_passage_clipped: boolean
   } | null
   carried?: { exchanges: number; kept: number; dropped: number } | null
+  /** The documents that came nearest, when the library did not seem to cover the question. */
+  nearest?: FoundDocument[]
 }
 export interface ModeOffer {
   action: 'continue' | 'set'

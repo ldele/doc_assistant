@@ -204,6 +204,9 @@ class ContextRecord:
     # A8a: the carried exchanges the turn's prompt held, ``{exchanges, kept, dropped}``
     # (`chat_setup.carried_held`); absent from the record when the chat carried nothing.
     carried: dict[str, int] | None = None
+    # The documents that came nearest, when the library does not seem to cover the question
+    # (`read_surface.in_library`): what the line above the answer names. Absent otherwise.
+    nearest: list[dict[str, Any]] | None = None
 
     @classmethod
     def of(
@@ -212,6 +215,7 @@ class ContextRecord:
         rewrite: RewriteFit | None,
         answer: AnswerFit | None,
         carried: dict[str, int] | None = None,
+        nearest: list[dict[str, Any]] | None = None,
     ) -> ContextRecord:
         def _rewrite(r: RewriteFit) -> dict[str, Any]:
             return {
@@ -236,12 +240,15 @@ class ContextRecord:
             rewrite=_rewrite(rewrite) if rewrite is not None else None,
             answer=_answer(answer) if answer is not None else None,
             carried=carried,
+            nearest=nearest,
         )
 
     def as_dict(self) -> dict[str, Any]:
         out = asdict(self)
         if out.get("carried") is None:
             out.pop("carried", None)  # a chat that carried nothing records what it did before A8a
+        if out.get("nearest") is None:
+            out.pop("nearest", None)
         return out
 
 

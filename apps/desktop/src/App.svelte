@@ -1907,6 +1907,10 @@
     documents={library.list}
     onSelectChat={searchOpenChat}
     onSelectDoc={searchOpenDoc}
+    onOpenPassage={(key) => {
+      shell.searchOpen = false
+      void openCitationInDocument(key)
+    }}
     onClose={closeSearch}
   />
 {/if}

@@ -281,6 +281,125 @@ def test_a_known_but_unplaceable_chunk_is_a_200_with_a_null_page(client):
     assert r.json() == {"document_id": "doc-7", "page": None}
 
 
+# --- the passage marked on its page (ROADMAP 24) ----------------------------------------------- #
+
+_PRINTED = {
+    1: "The first page ends with the opening words of the passage",
+    2: "and the second page carries the rest of what it says",
+}
+
+
+@pytest.fixture
+def cited(client, tmp_path, monkeypatch):
+    """A two-page paper on disk, its stored text, and a passage that runs over the break."""
+    import pymupdf
+
+    monkeypatch.setattr("doc_assistant.config.CACHE_PATH", tmp_path)
+    doc = pymupdf.open()
+    for text in _PRINTED.values():
+        doc.new_page().insert_text((72, 144), text, fontsize=12)
+    doc.save(str(tmp_path / "paper.pdf"))
+    doc.close()
+    text = "".join(f"<!-- page:{n} -->\n\n{t}\n\n" for n, t in _PRINTED.items())
+    cache = tmp_path / "paper.md"
+    cache.write_text(text, encoding="utf-8")
+    doc_id = _add_document(tmp_path / "paper.pdf", pages=2)
+    _seed_chunk(
+        client,
+        document_id=doc_id,
+        parent_index=0,
+        source_cache=str(cache),
+        parent_char_start=str(text.index("with the opening")),
+        parent_char_end=str(len(text)),
+    )
+    return doc_id
+
+
+def test_a_passage_over_a_page_break_has_its_place_on_both_pages(client, cited):
+    r = client.get("/api/library/passage-place", params={"key": f"{cited}:p0"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["document_id"] == cited
+    assert [(m["page"], m["state"]) for m in body["pages"]] == [(1, "marked"), (2, "marked")]
+    [[x0, y0, x1, y1]] = body["pages"][0]["areas"]
+    assert 0 < x0 < x1 <= 1 and 0 < y0 < y1 <= 1
+    [[whole, *_rest]] = body["pages"][1]["areas"]
+    assert x0 > whole  # page 1 is marked from the passage's first word, not from the line's
+
+
+def test_a_library_indexed_in_another_folder_still_marks_the_passage(client, cited, tmp_path):
+    """The index keeps the full path of the folder it was made in; the text is beside it here."""
+    from doc_assistant.ingest.cache import get_cache_path
+
+    text = (tmp_path / "paper.md").read_text(encoding="utf-8")
+    own = get_cache_path(tmp_path / "paper.pdf")
+    own.parent.mkdir(parents=True, exist_ok=True)
+    own.write_text(text, encoding="utf-8")
+    _seed_chunk(
+        client,
+        document_id=cited,
+        parent_index=1,
+        source_original="C:/another/computer/sources/paper.pdf",
+        source_cache="C:/another/computer/cache/paper.pdf.md",
+        parent_char_start=str(text.index("with the opening")),
+        parent_char_end=str(len(text)),
+    )
+    pages = client.get("/api/library/passage-place", params={"key": f"{cited}:p1"}).json()["pages"]
+    assert [m["state"] for m in pages] == ["marked", "marked"]
+
+
+def test_a_passage_the_page_does_not_print_is_said_not_marked(client, cited, tmp_path):
+    cache = tmp_path / "paper.md"
+    said = cache.read_text(encoding="utf-8").replace("the second page carries the", "x" * 27)
+    cache.write_text(said.replace("rest of what it says", "y" * 20), encoding="utf-8")
+    pages = client.get("/api/library/passage-place", params={"key": f"{cited}:p0"}).json()["pages"]
+    assert [m["state"] for m in pages] == ["marked", "not_found"]
+    assert pages[1]["areas"] == []
+
+
+def test_a_passage_with_no_file_has_no_pages_and_is_not_an_error(client, cited, tmp_path):
+    (tmp_path / "paper.pdf").unlink()
+    r = client.get("/api/library/passage-place", params={"key": f"{cited}:p0"})
+    assert r.status_code == 200
+    assert r.json()["pages"] == []
+
+
+def test_an_unknown_passage_is_a_404(client):
+    r = client.get("/api/library/passage-place", params={"key": "doc-1:p3"})
+    assert r.status_code == 404
+
+
+def test_a_cited_figure_is_marked_by_the_box_its_detection_kept(client, cited):
+    from doc_assistant.db.models import Figure
+    from doc_assistant.db.session import session_scope
+
+    box = {"bbox_x0": 59.5, "bbox_y0": 84.2, "bbox_x1": 297.5, "bbox_y1": 421.0}
+    with session_scope() as session:
+        for figure_id, where in (("boxed", box), ("caption-only", {})):
+            session.add(
+                Figure(
+                    id=figure_id,
+                    document_id=cited,
+                    doc_hash="hash-under-test",
+                    page=2,
+                    kind="chart",
+                    **where,
+                )
+            )
+    for n, figure_id in enumerate(("boxed", "caption-only"), start=1):
+        _seed_chunk(
+            client, document_id=cited, parent_index=n, chunk_type="figure", figure_id=figure_id
+        )
+    got = [
+        client.get("/api/library/passage-place", params={"key": f"{cited}:p{n}"}).json()["pages"]
+        for n in (1, 2)
+    ]
+    [mark] = got[0]
+    assert (mark["page"], mark["state"]) == (2, "marked")
+    assert mark["areas"][0] == pytest.approx([0.1, 0.1, 0.5, 0.5], abs=0.001)
+    assert [m["state"] for m in got[1]] == ["not_found"]
+
+
 # --- zoom: a sharper render on demand (ROADMAP 18, second pass) -------------------------------- #
 
 

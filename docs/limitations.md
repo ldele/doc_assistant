@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (a new subject searched with the last one mixed in); 2026-12-24 (a reference-list mention is counted apart); 2026-11-15 (citation coverage re-measured on the fixed build); 2026-11-09 (row 95 dated to 0.8.0; moved verbatim from the README's Limitations section, links re-based) · class: living -->
+<!-- status: active · updated: 2026-12-24 (the cited passage on its page: when it is not marked); 2026-12-24 (a new subject searched with the last one mixed in); 2026-12-24 (a reference-list mention is counted apart); 2026-11-15 (citation coverage re-measured on the fixed build); 2026-11-09 (row 95 dated to 0.8.0; moved verbatim from the README's Limitations section, links re-based) · class: living -->
 
 # Limitations
 
@@ -77,6 +77,12 @@ development library on 2026-10-18 (104 documents, 3,341 pages) unless a date say
   and 34,600 on another, on the same machine, and the extraction cache keeps whichever came first.
   Opt-in OCR whose output is marked as such is designed and not built
   ([ADR-039](decisions/ADR-039-ocr-sidecar-for-scanned-pdfs.md)).
+- **A passage is marked on its page only when its place is certain.** Otherwise the page opens
+  without a mark and says so: a table without rules, or words the PDF prints in another order than
+  they were read. On 14 papers kept for the test, 6 places of 882 were declined and 3 were counted
+  wrong by a separate check
+  ([baseline](../tests/eval/baselines/page_marks_2026-12-24.md)). Only PDFs have a page to mark, and
+  a chat reopened from the list has no *Show the page*.
 - **A reference links to a paper in your library only when the titles agree, and the links are
   worked out once.** A document's bibliography is shown in full (5,639 references); a reference
   becomes a link only on an exact DOI or an agreeing title, because surname-plus-year alone was

@@ -76,6 +76,11 @@
   /* The backing of a page image, a crop or a figure: white in both themes, because a scan or a
      figure with a transparent background was drawn for white paper. */
   --paper: #ffffff;
+  /* The cited passage on a page's picture (ROADMAP 24): laid over --paper, so one pair for both
+     themes. The fill is multiplied into the picture, the print stays as it was; the edge is what
+     tells the area from the page (3:1, WCAG 2.2 SC 1.4.11). */
+  --page-mark: #ffe28a;
+  --page-mark-edge: #a87400;
 
   /* Font stacks. --font-serif on reading surfaces (answers, chunks, excerpts, content headings);
      --font-sans on chrome. Both degrade gracefully to system faces until the local woff2 load

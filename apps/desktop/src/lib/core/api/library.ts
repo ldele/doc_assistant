@@ -8,6 +8,7 @@ import type {
   ChunkContext,
   ChunkLocation,
   CloseDocument,
+  PassagePlace,
   DocReferences,
   LibraryDocumentFigures,
   LibraryDocument,
@@ -194,4 +195,13 @@ export async function locateChunk(chunkKey: string): Promise<ChunkLocation | nul
   const r = await apiFetch(`${API_BASE}/api/library/chunk-page?key=${encodeURIComponent(chunkKey)}`)
   if (!r.ok) return null
   return (await r.json()) as ChunkLocation
+}
+
+/** Where a cited passage is printed, page by page, to mark on the page's picture (ROADMAP 24).
+ *  `null` only for a key the chunk store does not know (a 404). */
+export async function getPassagePlace(chunkKey: string): Promise<PassagePlace | null> {
+  const r = await apiFetch(`${API_BASE}/api/library/passage-place?key=${encodeURIComponent(chunkKey)}`)
+  if (r.status === 404) return null
+  if (!r.ok) throw new Error(`passage-place: ${r.status}`)
+  return (await r.json()) as PassagePlace
 }

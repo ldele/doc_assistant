@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (the claim badges and colours, as the screen has them); 2026-12-24 (*When your library has little on a question*); 2026-12-24 (`/library`; an answer of citations alone); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the flow shows questions answered from the library's records); 2026-11-20 (A8b: claims coloured in the answer; What it looked up; What the answer carried); 2026-11-20 (A8a: a chat's mode and folders are set when it starts; Continue in a new chat carries its exchanges); 2026-11-20 (A7b: asking within several folders or one concept; `/folder` and `/concept` questions); 2026-11-20 (A7: chat modes; evidence only calls no model); 2026-11-19 (A6: questions about the library itself, answered from its records); 2026-09-17 (KL1: contested?/superseded? chips labelled experimental; unsourced_claim shown as Uncited in answers) · class: living -->
+<!-- status: active · updated: 2026-12-24 (*Show the page* marks the passage); 2026-12-24 (the claim badges and colours, as the screen has them); 2026-12-24 (*When your library has little on a question*); 2026-12-24 (`/library`; an answer of citations alone); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the flow shows questions answered from the library's records); 2026-11-20 (A8b: claims coloured in the answer; What it looked up; What the answer carried); 2026-11-20 (A8a: a chat's mode and folders are set when it starts; Continue in a new chat carries its exchanges); 2026-11-20 (A7b: asking within several folders or one concept; `/folder` and `/concept` questions); 2026-11-20 (A7: chat modes; evidence only calls no model); 2026-11-19 (A6: questions about the library itself, answered from its records); 2026-09-17 (KL1: contested?/superseded? chips labelled experimental; unsourced_claim shown as Uncited in answers) · class: living -->
 
 # How answers work — evidence vs. interpretation
 
@@ -13,6 +13,9 @@ These are the passages the retriever found and the reranker ranked highest, show
 *verbatim* with their source, page, and a relevance score (e.g. `dpr.pdf, p.4 ·
 relevance 0.82`). No model rewrites this layer — it is the ground truth you can
 check.
+
+*Show the page* opens the paper itself with the passage marked on it. When its place on
+the page is not certain, nothing is marked and the page says so.
 
 **2. Interpretation — the AI's synthesis.**
 This is the model's answer, written from the evidence above and **clearly labelled

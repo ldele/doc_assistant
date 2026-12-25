@@ -241,7 +241,7 @@
         {#if query.trim() === ''}
           Type to search your chats and documents.
         {:else}
-          No chats or documents match “{query.trim()}”.
+          No chats match “{query.trim()}”, and no documents by name.
         {/if}
       </p>
     {/if}

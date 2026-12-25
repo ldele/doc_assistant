@@ -9,19 +9,23 @@
   // The state that is easy to get wrong is `located`. A citation that could not be placed opens
   // at page 1 — which looks *exactly* like a citation that really is on page 1. The flag is why
   // the header says "page 4 of this document" in one case and nothing in the other.
-  import { untrack } from 'svelte'
-  import type { SourceDocumentView } from '../../lib/core/types'
-  import { getSourceDocumentView, sourcePageUrl } from '../../lib/core/api'
+  import { tick, untrack } from 'svelte'
+  import type { PassagePlace, SourceDocumentView } from '../../lib/core/types'
+  import { getPassagePlace, getSourceDocumentView, sourcePageUrl } from '../../lib/core/api'
   import {
     BASE_DPI,
     canStep,
     clampPage,
     clampZoom,
     fitPageZoom,
+    markOnPage,
     openingPage,
     pageLabel,
     pageWidthPt,
+    passageStep,
+    placeSentence,
     renderDpi,
+    scrollToMark,
     sourceMode,
     unavailableMessage,
     zoomLabel,
@@ -29,16 +33,20 @@
   } from '../../lib/library/sourceviewer'
   import { libPrefs, setSourceFit } from '../../lib/library/prefs.svelte'
   import Icon from '../../shell/Icon.svelte'
+  import PageMarks from './PageMarks.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
     docId,
     citedPage = null,
+    passageKey = null,
     onClose,
   }: {
     docId: string
     /** The page a citation resolved to, or null when it could not be placed (ADR-050 D2). */
     citedPage: number | null
+    /** The cited passage to mark on its page (ROADMAP 24): a `chunk_key`, or null for none. */
+    passageKey: string | null
     onClose: () => void
   } = $props()
 
@@ -48,6 +56,12 @@
   let page = $state(1)
   let located = $state(false)
   let loadFailed = $state(false)
+
+  // The passage's place on its pages: null until it is known, and when nothing was cited.
+  let place = $state<PassagePlace | null>(null)
+  let placeFailed = $state(false)
+  let mark = $derived(markOnPage(place, page))
+  let nextPassagePage = $derived(passageStep(place, page))
 
   let mode = $derived(sourceMode(view))
   let pageCount = $derived(view?.page_count ?? null)
@@ -71,6 +85,7 @@
   let aspect = $state(0)
   let widthPt = $state(0)
   let bodyEl = $state<HTMLDivElement | null>(null)
+  let pictureEl = $state<HTMLDivElement | null>(null)
 
   let cssWidth = $derived(boxW > 0 ? Math.round((boxW - PAGE_CHROME_PX) * zoom) : 0)
   /** Sharper renders as the page is drawn bigger; snapped to a ladder so a drag is not a
@@ -125,6 +140,30 @@
     aspect = img.naturalHeight / img.naturalWidth
     // `dpi` is what we asked for, so this is exact rather than an estimate.
     widthPt = pageWidthPt(img.naturalWidth, dpi)
+    void showMark()
+  }
+
+  // Bring the mark into view once per passage and page: at fit-width it is often below the fold.
+  // Once, because a sharper render arrives on every zoom step and must not move a reader who has
+  // scrolled. It needs both the picture and the place, and either can be the last to come.
+  let shownMark = ''
+  async function showMark(): Promise<void> {
+    const at = `${passageKey}:${page}`
+    if (!mark || mark.areas.length === 0 || !aspect || shownMark === at) return
+    shownMark = at
+    await tick() // the page's width follows the fit, which follows the shape just learned
+    if (!mark || !bodyEl || !pictureEl) return
+    const picture = pictureEl.getBoundingClientRect()
+    const box = bodyEl.getBoundingClientRect()
+    bodyEl.scrollTo({
+      ...scrollToMark(
+        mark,
+        { width: cssWidth, height: cssWidth * aspect },
+        { width: bodyEl.clientWidth, height: bodyEl.clientHeight },
+        { left: picture.left - box.left + bodyEl.scrollLeft, top: picture.top - box.top + bodyEl.scrollTop },
+      ),
+      behavior: 'instant',
+    })
   }
 
   // Track the pane's box so a fitted page stays fitted when the split or the window is dragged.
@@ -175,12 +214,42 @@
       })
   })
 
-  function step(delta: number): void {
-    if (!canStep(page, pageCount, delta)) return
-    page = clampPage(page + delta, pageCount)
+  // The passage's place is its own request: the page is shown at once, and the mark laid over it
+  // when it arrives (about 40 ms). A failure is said under the page and costs nothing else.
+  let placeToken = 0
+  $effect(() => {
+    const key = passageKey
+    const id = docId
+    const mine = ++placeToken
+    untrack(() => {
+      place = null
+      placeFailed = false
+      shownMark = ''
+    })
+    if (!key) return
+    void getPassagePlace(key)
+      .then((p) => {
+        // A key left from the document the pane showed before says nothing about this one.
+        if (mine !== placeToken || (p && p.document_id !== id)) return
+        place = p
+        placeFailed = p === null
+        void showMark()
+      })
+      .catch(() => {
+        if (mine === placeToken) placeFailed = true
+      })
+  })
+
+  function goTo(target: number): void {
+    page = clampPage(target, pageCount)
+    shownMark = '' // coming back to a page brings its mark into view again
     // Stepping away from the cited page means the header should stop claiming it.
     located = false
     loadFailed = false
+  }
+
+  function step(delta: number): void {
+    if (canStep(page, pageCount, delta)) goTo(page + delta)
   }
 
   function onKey(e: KeyboardEvent): void {
@@ -270,16 +339,18 @@
         <!-- Keyed on page AND dpi: a sharper render is a different image, and swapping the
              element rather than mutating `src` avoids showing the old one stretched while the
              new one decodes. Width is set explicitly so the picture's own pixel size — which
-             changes with dpi — never drives the layout. -->
+             changes with dpi — never drives the layout; the shape is, too, so the page keeps its
+             height (and the reader their place) while a sharper render loads. -->
         {#key `${page}:${dpi}`}
-          <img
-            class="spage"
-            src={sourcePageUrl(docId, page, dpi)}
-            alt={`Page ${page} of ${view?.filename ?? 'the document'}`}
-            style={cssWidth > 0 ? `width:${cssWidth}px` : ''}
-            onload={onPageLoad}
-            onerror={() => (loadFailed = true)}
-          />
+          <div class="spage" bind:this={pictureEl} style={cssWidth > 0 ? `width:${cssWidth}px${aspect > 0 ? `;aspect-ratio:${1 / aspect}` : ''}` : ''}>
+            <img
+              src={sourcePageUrl(docId, page, dpi)}
+              alt={`Page ${page} of ${view?.filename ?? 'the document'}`}
+              onload={onPageLoad}
+              onerror={() => (loadFailed = true)}
+            />
+            {#if mark}<PageMarks {mark} />{/if}
+          </div>
         {/key}
       {/if}
     </div>
@@ -298,7 +369,7 @@
       <span class="spagelabel">
         {pageLabel(page, pageCount)}
         <!-- Only said when the citation actually resolved. An unplaceable one opens here too. -->
-        {#if located}<span class="scited">cited here</span>{/if}
+        {#if place?.pages.length ? mark : located}<span class="scited">cited here</span>{/if}
       </span>
       <button
         class="snav"
@@ -311,6 +382,23 @@
         <Icon name="arrow-right" size={13} />
       </button>
     </footer>
+    <!-- Where the passage is, in words: the mark is only a colour on a picture, and a place that
+         was not found must be said rather than left to be noticed. -->
+    {#if passageKey && (place || placeFailed)}
+      <p class="splace" role="status">
+        {place ? placeSentence(place, page) : 'The place of the passage in this document could not be found.'}
+        {#if nextPassagePage !== null}
+          {@const target = nextPassagePage}
+          <button
+            class="btn btn-quiet"
+            type="button"
+            onclick={() => goTo(target)}
+            use:tooltip={mark && target > page ? 'Show where the passage goes on' : 'Show where the passage starts'}
+            >Show page {target}</button
+          >
+        {/if}
+      </p>
+    {/if}
 
     {#if nextUrl}
       <img class="sprefetch" src={nextUrl} alt="" aria-hidden="true" />
@@ -468,9 +556,23 @@
      page jump on every zoom step. `flex: none` stops the flex parent shrinking it back to fit. */
   .spage {
     flex: none;
-    height: auto;
+    position: relative; /* what PageMarks is laid over */
     border: 1px solid var(--border);
     background: var(--paper);
+  }
+  .spage img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .splace {
+    flex: none;
+    margin: 0;
+    padding-top: 0.3rem;
+    font-size: var(--text-meta);
+    line-height: 1.4;
+    color: var(--fg-2);
+    text-align: center;
   }
   .sfoot {
     flex: none;

@@ -108,7 +108,7 @@ No wire-type change (`types.ts`/`models.py` untouched) — nothing crosses the A
    overflowing; **empty query** shows up to 6 recent chats.
 3. **Selecting** a chat opens it in Chat mode; selecting a document opens it in Library mode; the
    overlay closes in both cases. ↑/↓/Enter/Esc and mouse all work.
-4. **Honest-empty:** a query that matches nothing shows a "No chats or documents match …" line, not a
+4. **Honest-empty:** a query that matches nothing shows a "No chats match …, and no documents by name" line, not a
    blank box. Zero documents / zero chats never throws.
 5. **Collapse** hides the rail on desktop and the button re-expands it to the same width; state
    survives a reload; **no effect** on the mobile drawer (< 720 px still uses the hamburger).

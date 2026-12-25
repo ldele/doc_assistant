@@ -113,6 +113,7 @@ from doc_assistant.library.models import (
     LibrarySummary,
     ListedDocument,
 )
+from doc_assistant.library.page_marks import PageMark, PassagePlace, passage_place
 from doc_assistant.library.pins import (
     SourceMatch,
     SourcePin,
@@ -195,8 +196,10 @@ __all__ = [
     "LibraryListing",
     "LibrarySummary",
     "ListedDocument",
+    "PageMark",
     "PageUnavailable",
     "ParentBlock",
+    "PassagePlace",
     "SimilarDoc",
     "SourceDocumentView",
     "SourceMatch",
@@ -259,6 +262,7 @@ __all__ = [
     "newest_documents",
     "page_for_chunk",
     "page_for_offset",
+    "passage_place",
     "remove_documents_from_folder",
     "remove_entries",
     "remove_family_member",

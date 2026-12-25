@@ -44,8 +44,8 @@
     doc: LibraryDocument | null
     onOpenDocument?: (id: string) => void
     /** A request from elsewhere in the app — a chat citation — to open the source pane at a
-     *  page. `nonce` is what lets the same document+page be asked for twice in a row. */
-    sourceJump?: { docId: string; page: number | null; nonce: number } | null
+     *  page, with the cited `passage` (a `chunk_key`) marked on it. `nonce` is what lets the same document+page be asked for twice in a row. */
+    sourceJump?: { docId: string; page: number | null; passage: string; nonce: number } | null
   } = $props()
 
   // The source pane (ROADMAP 18). Closed by default: it is a second read of the same document,
@@ -55,6 +55,12 @@
   // opened without asking for its place in the original. `SourceViewer` treats null as "page 1,
   // claiming nothing", which is the honest reading (ADR-050 D2).
   let viewerPage = $state<number | null>(null)
+  // The passage the pane was opened for, marked on its page (ROADMAP 24). Only a passage's own
+  // buttons set it; every other way in, and closing the pane, leaves none.
+  let viewerPassage = $state<string | null>(null)
+  $effect(() => {
+    if (!viewerOpen) viewerPassage = null
+  })
 
   // --- the top of the page (docs/wireframes/document-page.md) --------------------------------
   //
@@ -147,6 +153,7 @@
     servedJump = jump.nonce
     viewerOpen = true
     viewerPage = jump.page
+    viewerPassage = jump.passage
   })
 
   // The index and the block order are the same list — a block cannot be added to one and
@@ -176,6 +183,7 @@
       onOpen={() => {
         viewerOpen = true
         viewerPage = null
+        viewerPassage = null
       }}
       bind:mode={source}
       bind:shown={pageBeside}
@@ -192,6 +200,7 @@
       onShowPage={(page) => {
         viewerOpen = true
         viewerPage = page
+        viewerPassage = null
       }}
     />
 
@@ -209,7 +218,7 @@
     </div>
 
     <div class="block under" id="doc-chunks">
-      {#key reread.chunks}<Chunks {docId} {doc} bind:viewerOpen bind:viewerPage />{/key}
+      {#key reread.chunks}<Chunks {docId} {doc} bind:viewerOpen bind:viewerPage bind:viewerPassage />{/key}
     </div>
 
     <!-- L1b: figures, addressed separately from the text chunks — a figure is a different
@@ -230,6 +239,7 @@
       onShowPage={(page) => {
         viewerOpen = true
         viewerPage = page
+        viewerPassage = null
       }}
       onOpenSettings={() => {
         shell.settingsSection = 'documents'
@@ -261,6 +271,7 @@
       <SourceViewer
         {docId}
         citedPage={viewerPage}
+        passageKey={viewerPassage}
         onClose={() => {
           viewerOpen = false
           viewerPage = null

@@ -26,6 +26,7 @@ if TYPE_CHECKING:
         DocumentSummary,
         FigureView,
         ParentBlock,
+        PassagePlace,
         SourceDocumentView,
     )
     from doc_assistant.library.by_meaning import CloseDocument
@@ -408,3 +409,36 @@ class ChunkLocationPayload(BaseModel):
 
     document_id: str
     page: int | None
+
+
+class PageMarkPayload(BaseModel):
+    """A passage's place on one page (ROADMAP 24). Mirrors ``doc_assistant.library.PageMark``.
+
+    ``areas`` are ``[x0, y0, x1, y1]`` as shares of the page (0 to 1), so they fit its picture at
+    any size. ``state``: ``marked`` whole, ``part`` of it, or ``not_found`` (no areas).
+    """
+
+    page: int
+    state: Literal["marked", "part", "not_found"]
+    areas: list[tuple[float, float, float, float]]
+    column: Literal["left", "right"] | None
+    top: float | None
+
+
+class PassagePlacePayload(BaseModel):
+    """Every page a cited passage is printed on, in order; none when it cannot be said."""
+
+    document_id: str
+    pages: list[PageMarkPayload]
+
+    @classmethod
+    def from_place(cls, place: PassagePlace) -> PassagePlacePayload:
+        return cls(
+            document_id=place.document_id,
+            pages=[
+                PageMarkPayload(
+                    page=m.page, state=m.state, areas=m.areas, column=m.column, top=m.top
+                )
+                for m in place.pages
+            ],
+        )

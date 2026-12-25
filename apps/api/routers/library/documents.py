@@ -28,6 +28,7 @@ from apps.api.models.library import (
     LibraryDocumentPayload,
     MeaningSearchRequest,
     MissingFilesPayload,
+    PassagePlacePayload,
     ReingestOptionsPayload,
     ReingestPartPayload,
     ReingestRequest,
@@ -340,6 +341,23 @@ def chunk_page(request: Request, key: str) -> ChunkLocationPayload:
     if found is None:
         raise HTTPException(status_code=404, detail="no such chunk")
     return ChunkLocationPayload(document_id=found.document_id, page=found.page)
+
+
+@router.get("/api/library/passage-place")
+def passage_place_on_pages(request: Request, key: str) -> PassagePlacePayload:
+    """Where a cited passage is printed on each of its pages, to mark on the picture (ROADMAP 24).
+
+    Worked out when asked and stored nowhere. A page where it could not be found with certainty is
+    in the list as ``not_found``: it is never marked somewhere likely. A key nothing knows is a
+    404; a passage nothing can be said about is a 200 with no pages.
+    """
+    from doc_assistant.library import passage_place
+
+    controller: ChatController = request.app.state.controller
+    place = passage_place(key, controller.rag.db)
+    if place is None:
+        raise HTTPException(status_code=404, detail="no such passage")
+    return PassagePlacePayload.from_place(place)
 
 
 # --- per-part re-ingest (ADR-048, ROADMAP 20/21) ---------------------------------------------- #

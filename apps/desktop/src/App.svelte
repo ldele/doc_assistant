@@ -1296,7 +1296,7 @@
   // A chat citation asking to be shown in its source (ROADMAP 18). The chat side knows only a
   // `chunk_key`; the server turns that into a document and a page, because the key's shape is a
   // contract and a second copy of it in the client would rot.
-  let sourceJump = $state<{ docId: string; page: number | null; nonce: number } | null>(null)
+  let sourceJump = $state<{ docId: string; page: number | null; passage: string; nonce: number } | null>(null)
   let sourceJumpNonce = 0
 
   async function openCitationInDocument(chunkKey: string): Promise<void> {
@@ -1307,7 +1307,7 @@
     chat.activeCitation = null
     if (shell.mode !== 'library') selectMode('library')
     openDocument(found.document_id)
-    sourceJump = { docId: found.document_id, page: found.page, nonce: ++sourceJumpNonce }
+    sourceJump = { docId: found.document_id, page: found.page, passage: chunkKey, nonce: ++sourceJumpNonce }
   }
   // At launch the question box takes focus, once, if nothing else has it: asking is what the app
   // opens for, and it took 29 presses of Tab to reach (interface review item 10).

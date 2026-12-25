@@ -196,3 +196,21 @@ export interface CloseDocument {
   document_id: string
   passage: string
 }
+
+/** A passage's place on one page (ROADMAP 24). Mirrors apps/api/models/library.py::PageMarkPayload.
+ *  `areas` are `[x0, y0, x1, y1]` as shares of the page, 0 to 1, so they fit its picture at any
+ *  size; `top` is how far down the page the passage starts. */
+export interface PageMark {
+  page: number
+  state: 'marked' | 'part' | 'not_found'
+  areas: [number, number, number, number][]
+  column: 'left' | 'right' | null
+  top: number | null
+}
+
+/** Every page a cited passage is printed on, in order. Mirrors
+ *  apps/api/models/library.py::PassagePlacePayload. No pages: its place cannot be said. */
+export interface PassagePlace {
+  document_id: string
+  pages: PageMark[]
+}

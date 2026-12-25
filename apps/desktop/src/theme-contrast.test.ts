@@ -94,6 +94,14 @@ function mixed(a: string, b: string, share: number): string {
   return `#${part(1)}${part(3)}${part(5)}`
 }
 
+// The cited passage on a page's picture: the page is white in both themes, and so is the mark.
+test('the mark on a page picture keeps the print readable and its edge visible', () => {
+  const v = tokens(':root {')
+  assert.ok(contrastRatio('#000000', v['--page-mark']) >= 7, 'black print on --page-mark below 7:1')
+  assert.ok(contrastRatio(v['--page-mark-edge'], v['--paper']) >= 3, '--page-mark-edge on --paper below 3:1')
+  for (const t of THEMES.slice(1)) assert.equal(tokens(t.selector)['--page-mark'], undefined)
+})
+
 /** The OKLCH hue of a colour, in degrees. */
 function hue(hex: string): number {
   const [r, g, b] = [1, 3, 5]

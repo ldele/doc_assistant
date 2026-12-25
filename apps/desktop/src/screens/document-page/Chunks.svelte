@@ -25,6 +25,7 @@
     doc,
     viewerOpen = $bindable(),
     viewerPage = $bindable(),
+    viewerPassage = $bindable(),
   }: {
     docId: string
     /** The open document's list summary: its chunk count recorded at ingest, shown until the
@@ -33,6 +34,8 @@
     /** DocumentPage's source pane, which *Show this page in the document* opens at a page. */
     viewerOpen: boolean
     viewerPage: number | null
+    /** The passage that pane marks on its page. */
+    viewerPassage: string | null
   } = $props()
 
   // The chunk payload: null until the reader opens the Chunks block.
@@ -51,6 +54,7 @@
     viewerOpen = true
     viewerPage = null
     const key = `${docId}:p${parentIndex}`
+    viewerPassage = key
     const found = await locateChunk(key)
     // Guard the late answer: the reader may have opened another block, or closed the pane.
     if (viewerOpen) viewerPage = found?.page ?? null

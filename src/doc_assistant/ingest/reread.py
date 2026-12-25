@@ -16,6 +16,10 @@ finish; it is not, so take back whatever step 3 left. The same function ends a r
 one that failed, and one the app was closed in the middle of (:func:`settle_all`, called when the
 engine opens the library and when an index run starts). Every step of it can be repeated, so a
 second interruption is settled the same way.
+
+**A book is stored in several writes** (`store.ADD_BATCH`), and any passage of a text reads as the
+whole text being there. :class:`LongWrite` leaves a mark while such a book is being stored, so one
+cut short between two writes is taken out again and indexed at the next run.
 """
 
 from __future__ import annotations
@@ -36,6 +40,7 @@ from doc_assistant import config
 from doc_assistant.db.models import Document as DBDocument
 from doc_assistant.db.session import session_scope
 
+from . import store as store_module
 from .cache import entry_paths, extract_into, get_cache_path
 from .fsutil import atomic_write_text
 from .store import settle_figures
@@ -47,6 +52,8 @@ log = structlog.get_logger(__name__)
 _FOLDER = ".rereading"
 _NOTE = "note.json"
 _LOCK = "lock"
+#: Where a book being stored in several writes is marked, beside it. One folder per text.
+_STORING = ".storing"
 
 
 def _root() -> Path:
@@ -81,6 +88,54 @@ def _lock(folder: Path) -> IO[bytes] | None:
         handle.close()
         return None
     return handle
+
+
+class LongWrite:
+    """The mark of one text being stored in more than one write. Nothing for a shorter one."""
+
+    def __init__(self, doc_hash: str) -> None:
+        self._folder = Path(config.CACHE_PATH) / _STORING / doc_hash
+        self._held: IO[bytes] | None = None
+
+    def begin(self, passages: int) -> None:
+        """Call before each store is written, with how many passages it gets."""
+        if passages > store_module.ADD_BATCH and self._held is None:
+            self._folder.mkdir(parents=True, exist_ok=True)
+            self._held = _lock(self._folder)
+
+    def end(self) -> None:
+        """Both stores hold the whole text. Not called when a write failed: the mark then stays,
+        and what is left of the text goes at the next start."""
+        if self._held is not None:
+            self.release()
+            shutil.rmtree(self._folder, ignore_errors=True)
+
+    def release(self) -> None:
+        """Let go of the mark without removing it. Safe to repeat."""
+        if self._held is not None:
+            self._held.close()
+            self._held = None
+
+
+def _settle_long_writes() -> None:
+    root = Path(config.CACHE_PATH) / _STORING
+    if not root.is_dir():
+        return
+    for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+        try:
+            held = _lock(folder)
+            if held is None:  # another process is storing it now
+                continue
+            held.close()
+            _delete_passages(folder.name, None)  # whatever its row says: the text is not whole
+            shutil.rmtree(folder)
+            log.warning(
+                "half_stored_document_taken_out",
+                doc_hash=folder.name,
+                hint="the app was closed while it was being stored; the next index run reads it",
+            )
+        except Exception as e:
+            log.warning("half_stored_document_not_settled", doc_hash=folder.name, error=str(e))
 
 
 class Reread:
@@ -183,6 +238,10 @@ def _drop_passages(doc_hash: str | None, stores: Iterable[Chroma] | None) -> Non
     with session_scope() as session:
         if session.execute(select(DBDocument.id).where(DBDocument.doc_hash == doc_hash)).first():
             return
+    _delete_passages(doc_hash, stores)
+
+
+def _delete_passages(doc_hash: str, stores: Iterable[Chroma] | None) -> None:
     for store in stores if stores is not None else _open_stores():
         ids = list(store.get(where={"doc_hash": doc_hash}, include=[]).get("ids", []))
         if ids:
@@ -204,7 +263,9 @@ def settle_all() -> int:
     """Settle every re-run an earlier session was closed in the middle of. Returns how many.
 
     One directory listing when there is none, whatever the size of the library. Never raises: one
-    that cannot be settled is logged and tried again the next time."""
+    that cannot be settled is logged and tried again the next time. Books cut short between two
+    writes are taken out first (:class:`LongWrite`)."""
+    _settle_long_writes()
     root = _root()
     if not root.is_dir():
         return 0

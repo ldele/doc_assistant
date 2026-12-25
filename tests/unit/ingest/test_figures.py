@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import pytest
 
+from doc_assistant.ingest import figures
 from doc_assistant.ingest.figures import (
     SKIP_CAPTION_SUFFICIENT,
     SKIP_NO_IMAGE,
@@ -586,3 +587,30 @@ def test_caption_blocks_carry_the_next_column_and_keep_their_own_rectangle():
             (40.0, 489.0, 295.0, 536.0),
         )
     ]
+
+
+def test_a_chart_of_many_marks_is_not_measured_pair_by_pair(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A scatter plot can be thousands of separate marks: every mark was compared with the text of
+    the page again for each one taken, a minute's work at 10,000 marks."""
+    side = 20
+    marks = [
+        (100.0 + 10 * (k % side), 100.0 + 10 * (k // side), 104.0 + 10 * (k % side), 0.0)
+        for k in range(side * side)
+    ]
+    marks = [(x0, y0, x1, y0 + 4) for x0, y0, x1, _ in marks]
+    caption = ("Figure 1: a scatter plot.", (100.0, 320.0, 300.0, 330.0))
+    text = [(100.0, 340.0 + 12 * k, 300.0, 350.0 + 12 * k) for k in range(10)]
+    real, asked = figures._overlaps, []
+
+    def counted(a: figures.BBox, b: figures.BBox) -> bool:
+        asked.append(1)
+        return real(a, b)
+
+    monkeypatch.setattr(figures, "_overlaps", counted)
+    found = join_under_captions(
+        [], marks, [caption], text, page_bbox=(0.0, 0.0, 600.0, 800.0), min_area_fraction=0.01
+    )
+    assert [(bbox, method) for bbox, method, _ in found] == [((100, 100, 294, 294), "joined")]
+    assert len(asked) < 50 * len(marks)

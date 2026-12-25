@@ -760,3 +760,54 @@ def test_a_hyphen_moved_to_the_front_of_the_title_goes_back() -> None:
     assert extract_metadata(two).title == "POST HOC CONCEPT BOTTLENECK MODELS"
     one = "## - POST HOC STOCHASTIC CONCEPT MODELS\n\nPost-hoc methods need no retraining.\n"
     assert extract_metadata(one).title == "POST-HOC STOCHASTIC CONCEPT MODELS"
+
+
+# A year that is another paper's, or no year at all (2026-12-24)
+_MADE_IN = (
+    "# **A Paper**\n\nJane Quinn, Omar Reyes\n\n## Abstract\n\n{}\n\n" + _FILLER + "\n\n© 2019 X\n"
+)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "We build on the model of arXiv:1706.03762 and its successors.",
+        "This was published by Smith et al. (1998) and never repeated.",
+        "The effect was first published by Smith and Jones (1998), who used mice.",
+        "Accuracy by age: (a) all, (b) young, (c) old. The survey of 1998 had fewer.",
+        "Funded by grant 9912.4455 of the science office.",
+    ],
+)
+def test_a_year_in_the_abstract_that_is_not_the_papers(sentence: str) -> None:
+    assert extract_metadata(_MADE_IN.format(sentence)).year == 2019
+
+
+def test_a_year_to_come_is_a_subject_not_a_date() -> None:
+    assert extract_metadata("# **Towards 2050: a plan**\n\nJane Quinn, 2021\n").year == 2021
+    assert extract_metadata("# **Towards 2050: a plan**\n\nJane Quinn\n").year is None
+
+
+def test_a_paper_named_in_the_first_lines_does_not_date_this_one() -> None:
+    """An arXiv web page has no *Abstract* heading, so its first lines run into the abstract."""
+    md = "# **Ring Galaxies**\n\nThe galaxy first described by Hoag (1950), is the prototype.\n"
+    assert extract_metadata(md).year is None
+
+
+def test_the_year_of_a_report_by_someone_is_kept() -> None:
+    assert extract_metadata("# **A Report**\n\nPrepared by Jane Quinn (2019)\n").year == 2019
+
+
+def test_an_arxiv_number_dates_the_paper_only_in_its_own_place() -> None:
+    stamp = "# **A Paper**\n\n## Abstract\n\nWords.\n\narXiv:1908.10084v1 [cs.CL] 27 Aug 2019\n"
+    assert _extract_year(stamp) == 2019
+    assert _extract_year("arXiv:1908.10084\n\n# **A Paper**\n\n## Abstract\n\nWords.\n") == 2019
+    assert _extract_year("# **A Paper**\n\n## Abstract\n\nSee arXiv:1706.03762.\n") is None
+
+
+def test_a_title_with_a_large_number_is_not_a_journal_line() -> None:
+    assert extract_metadata("# **Learning from 10000 images**\n\nJane Quinn\n").title == (
+        "Learning from 10000 images"
+    )
+    assert extract_metadata(
+        "# J. Physiol. (1952) 117, 500-544\n\n# **Of Nerves in Squid**\n"
+    ).title == ("Of Nerves in Squid")

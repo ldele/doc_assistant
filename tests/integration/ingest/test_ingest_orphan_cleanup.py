@@ -16,6 +16,7 @@ data dirs, and a temp SQLite bound to the global session machinery.
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -470,12 +471,23 @@ def test_a_filed_document_whose_file_is_renamed_is_the_same_document(
         assert session.scalars(select(DBDocument.source_original)).all() == [str(renamed)]
 
 
+def _let_go_of_the_index() -> None:
+    """As a program that ends does: Chroma keeps one system per folder for the whole process."""
+    from chromadb.api.client import SharedSystemClient
+
+    for system in list(getattr(SharedSystemClient, "_identifier_to_system", {}).values()):
+        with contextlib.suppress(Exception):
+            system.stop()
+    SharedSystemClient.clear_system_cache()
+
+
 def test_a_rebuild_keeps_a_filed_document_whose_file_is_gone(isolated_ingest: Path) -> None:
     src = _write_cached_source(isolated_ingest, "paper.md", _DOC_V1)
     _write_cached_source(isolated_ingest, "other.md", _DOC_V2)
     ingest.main()
     doc_id = _file_in_folder("paper.md")
     src.unlink()
+    _let_go_of_the_index()  # a rebuild is refused while a program holds it
 
     ingest.main(force_rebuild=True)
 

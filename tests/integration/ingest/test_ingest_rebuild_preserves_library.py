@@ -18,6 +18,7 @@ SQLite bound to the global session machinery. No HuggingFace download, no LLM.
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -86,15 +87,15 @@ def isolated_ingest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator
 def _drop_chroma_client_cache() -> None:
     """Release chromadb's per-path shared system between two in-process ``ingest.main()`` calls.
 
-    chromadb caches one system per persist path, so the second call reattaches to the store the
-    rebuild's ``rmtree`` was supposed to remove (and on Windows the open handles make that
-    ``ignore_errors=True`` rmtree a no-op anyway). Production never hits this — ``--rebuild`` is a
-    CLI entrypoint in a fresh process and no API route exposes it — but the sweep must be correct
-    either way, which is why it keys on "what this run produced" rather than assuming an empty
-    store.
+    chromadb keeps one system per folder for the whole process, and its files stay open until that
+    system is stopped, so a rebuild in the same process would be refused on Windows: the stores
+    are in use. ``--rebuild`` is a command run in its own program, where none is open.
     """
     from chromadb.api.client import SharedSystemClient
 
+    for system in list(getattr(SharedSystemClient, "_identifier_to_system", {}).values()):
+        with contextlib.suppress(Exception):
+            system.stop()
     SharedSystemClient.clear_system_cache()
 
 

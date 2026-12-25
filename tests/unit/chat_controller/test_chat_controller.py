@@ -334,7 +334,7 @@ def test_export_conversation_refuses_an_unsafe_session_id(monkeypatch, sid):
 
 def test_dispatch_slash_command_short_circuits(monkeypatch):
     monkeypatch.setattr(
-        chat_controller.controller, "execute_command", lambda cmd, arg: f"CMD::{cmd}::{arg}"
+        chat_controller.controller, "execute_command", lambda cmd, arg, **_kw: f"CMD::{cmd}::{arg}"
     )
     controller = ChatController(rag=FakeRAG([], []))
     result = _final(_results(controller, Session(), "/bibtex broken"))
@@ -378,7 +378,7 @@ def test_failing_command_is_surfaced_not_raised(monkeypatch, message, entry):
     # A command that raises (e.g. an empty/missing DB) must yield a graceful error result,
     # never propagate out of the generator (which would break the SSE stream). `/library` has an
     # entry of its own: broken through the other one, this passed only where no database existed.
-    def _boom(*_args):
+    def _boom(*_args, **_kwargs):
         raise RuntimeError("no such table: documents")
 
     monkeypatch.setattr(chat_controller.controller, entry, _boom)
@@ -1590,3 +1590,101 @@ def test_the_provenance_header_never_says_zero_tokens(tokens: tuple[int, int], t
     ):
         card = chat_controller.helpers._format_provenance_card(prov, signals, is_local=False)
         assert tag in card and "\u00b7 0 tokens" not in card
+
+
+class _CountingRAG(FakeRAG):
+    """Each answer reports the same usage to the turn's counter, as a provider does."""
+
+    def stream_answer(
+        self,
+        question: str,
+        docs: list[Document],
+        counter: object = None,
+        llm: object = None,
+        prompt: object = None,
+        stop: object = None,
+    ) -> Iterator[str]:
+        usage = {"input_tokens": 10_000, "output_tokens": 1_000}
+        reply = types.SimpleNamespace(message=types.SimpleNamespace(usage_metadata=usage))
+        counter.on_llm_end(types.SimpleNamespace(generations=[[reply]]))  # type: ignore[attr-defined]
+        yield from self._tokens
+
+
+def test_a_turn_shows_its_own_cost_at_its_own_models_price(
+    monkeypatch: pytest.MonkeyPatch, temp_db: Path
+) -> None:
+    """The line under an answer gave the whole conversation's cost beside the turn's tokens, and
+    priced every Claude model as Haiku 4.5: ten times too much on the default model."""
+    monkeypatch.setattr(chat_controller.controller, "answer_record_question", lambda t: None)
+    rag = _CountingRAG(_three_clean_sources(), ["Answer [1]."])
+    rag.model = "claude-haiku-5-5"
+    controller, session = ChatController(rag=rag), Session()
+    _final(_results(controller, session, "first"))
+    second = _final(_results(controller, session, "second"))
+    assert second.usage.cost_usd == pytest.approx(0.0015)
+    assert "~$0.0015" in second.usage_md and "~$0.0030 on Claude" in second.usage_md
+
+    rag.model = "claude-haiku-9"
+    third = _final(_results(controller, session, "third"))
+    assert third.usage.cost_usd is None
+    assert third.usage.billing == "Billed by Anthropic; Provenote does not know its price."
+    assert "does not know the price of claude-haiku-9" in third.usage_md
+
+
+def test_a_lone_slash_is_answered(temp_db: Path) -> None:
+    """It ended the turn with an error, before any answer."""
+    controller = ChatController(rag=FakeRAG([], []))
+    assert "/help" in _final(_results(controller, Session(), "/")).answer
+
+
+def test_an_unrecorded_turn_is_said_in_the_log(
+    monkeypatch: pytest.MonkeyPatch, temp_db: Path
+) -> None:
+    """A turn with no record is missing from the history: it was dropped without a word."""
+
+    def fails(*_args: object, **_kwargs: object) -> None:
+        raise OSError("disk full")
+
+    fake_log = _FakeLog()
+    monkeypatch.setattr(chat_controller.controller, "log", fake_log)
+    monkeypatch.setattr(chat_controller.controller, "answer_record_question", lambda t: None)
+    monkeypatch.setattr(chat_controller.controller, "record_answer", fails)
+    monkeypatch.setattr(chat_controller.controller.export, "append_log_event", fails)
+    found = ChatController(rag=FakeRAG(_three_clean_sources(), ["Answer [1]."]))
+    _final(_results(found, Session(), "q", RagOverrides(synthesis_mode="human")))
+    _final(_results(ChatController(rag=_NoSourcesRAG(chunks=0)), Session(), "q"))
+    assert {
+        "evidence_record_failed",
+        "no_sources_record_failed",
+        "session_log_not_written",
+    } <= set(fake_log.warnings)
+
+
+def test_the_review_command_follows_the_model_in_use(
+    monkeypatch: pytest.MonkeyPatch, temp_db: Path
+) -> None:
+    """It asked the reviewer named at launch, so an answer written on this computer, with its
+    passages, was sent to Claude; and it was recorded as Claude's review whoever wrote it."""
+    from doc_assistant.integrity import reviewer
+    from doc_assistant.providers import llm
+
+    monkeypatch.setattr(config, "REVIEWER_PROVIDER_PINNED", False)
+    monkeypatch.setattr(config, "REVIEWER_PROVIDER", "anthropic")
+    monkeypatch.setattr(chat_controller.controller, "answer_record_question", lambda t: None)
+    asked: list[tuple[str, str]] = []
+    kept: list[tuple[str, str | None]] = []
+    monkeypatch.setattr(llm, "make_client", lambda p, m, **_k: asked.append((p, m)))
+    monkeypatch.setattr(reviewer, "review_answer", lambda *_a: ReviewResult(faithfulness=4))
+    monkeypatch.setattr(
+        reviewer,
+        "persist_review",
+        lambda _id, _r, *, reviewer_kind, model_name: kept.append((reviewer_kind, model_name)),
+    )
+    rag = FakeRAG(_three_clean_sources(), ["Answer [1]."])
+    rag.provider, rag.model = "ollama", "llama3.1"
+    controller, session = ChatController(rag=rag), Session()
+    _final(_results(controller, session, "q"))
+    asked.clear()
+    assert "Reviewer assessment" in _final(_results(controller, session, "/review")).answer
+    assert asked == [("ollama", "llama3.1")]
+    assert kept == [("llm_ollama", "llama3.1")]

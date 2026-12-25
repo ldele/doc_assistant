@@ -7,6 +7,7 @@ Returns markdown strings — the UI layer decides how to display them.
 No UI framework imports in this module.
 """
 
+import re
 from collections.abc import Callable
 
 from doc_assistant.answer.query_router import health_badge
@@ -306,7 +307,7 @@ def parse_command(message: str) -> tuple[str, str] | None:
     if not msg.startswith("/"):
         return None
     parts = msg[1:].split(maxsplit=1)
-    cmd = parts[0].lower()
+    cmd = parts[0].lower() if parts else ""
     arg = parts[1].strip().lower() if len(parts) > 1 else ""
     return cmd, arg
 
@@ -332,10 +333,15 @@ def library_command(arg: str) -> tuple[str, LibraryListing | None]:
     return format_library_message(library_summary(), listing), listing
 
 
+#: An id, or its first eight characters or more. A shorter word is a title's ("decade", "b"), and
+#: so is anything longer than an id.
+_ID_START = re.compile(r"[0-9a-f-]{8,36}")
+
+
 def _find_one(arg: str) -> tuple[str | None, str]:
     """The document a command names by its title, its file name or the start of its id: its id, or
     ``None`` and what to say."""
-    full_id = find_document_by_short_id(arg) if len(arg) < 36 else arg
+    full_id = find_document_by_short_id(arg) if _ID_START.fullmatch(arg) else None
     if full_id:
         return full_id, ""
     found = find_documents(arg)
@@ -351,8 +357,13 @@ def _find_one(arg: str) -> tuple[str | None, str]:
     return None, "\n".join(lines)
 
 
-def execute_command(cmd: str, arg: str) -> str:
-    """Execute a parsed command, returning a markdown response."""
+def execute_command(
+    cmd: str, arg: str, *, provider: str | None = None, model: str | None = None
+) -> str:
+    """Execute a parsed command, returning a markdown response.
+
+    ``provider`` and ``model`` are the ones that answer in the app now: ``/review`` follows them
+    (ADR-011) unless a reviewer is pinned, so text answered on this computer is not sent away."""
     if cmd == "help":
         return help_message()
 
@@ -420,20 +431,27 @@ def execute_command(cmd: str, arg: str) -> str:
         return "\n".join(lines)
 
     if cmd == "review":
-        from doc_assistant.config import REVIEWER_MODEL, REVIEWER_PROVIDER
         from doc_assistant.integrity.provenance import (
             find_record_by_short_id,
             get_record,
             list_recent_records,
         )
-        from doc_assistant.integrity.reviewer import persist_review, review_answer
-        from doc_assistant.providers.llm import get_reviewer_client, reviewer_available
+        from doc_assistant.integrity.reviewer import (
+            persist_review,
+            review_answer,
+            reviewer_kind,
+        )
+        from doc_assistant.providers.llm import (
+            get_reviewer_client,
+            resolve_reviewer,
+            reviewer_available,
+        )
 
-        if not reviewer_available():
+        reviewer_provider, reviewer_model = resolve_reviewer(provider, model)
+        if not reviewer_available(reviewer_provider):
             return (
-                f"`/review` needs `ANTHROPIC_API_KEY` set — the reviewer "
-                f"(`{REVIEWER_PROVIDER}`) is an LLM call. Set `REVIEWER_PROVIDER=ollama` "
-                f"to review locally without a key."
+                f"`/review` asks a model, and `{reviewer_provider}` has no key saved. Add one in "
+                "Settings → Provider & model, or pick a model that runs on this computer."
             )
         if not arg:
             # No id → review the most recent answer.
@@ -449,8 +467,13 @@ def execute_command(cmd: str, arg: str) -> str:
             if prov is None:
                 return f"No answer record matching `{arg}`. Try `/records` to list recent answers."
         try:
-            result = review_answer(prov, get_reviewer_client())
-            persist_review(prov.id, result, reviewer_kind="llm_haiku", model_name=REVIEWER_MODEL)
+            result = review_answer(prov, get_reviewer_client(provider, model))
+            persist_review(
+                prov.id,
+                result,
+                reviewer_kind=reviewer_kind(reviewer_provider),
+                model_name=reviewer_model,
+            )
         except Exception as e:
             return f"Reviewer failed: {type(e).__name__}: {e}"
         if result.error:

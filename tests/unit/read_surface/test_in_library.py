@@ -218,3 +218,16 @@ def test_a_folder_is_checked_alone(library: None) -> None:
 
 def test_the_likely_mark_is_the_scores_midpoint() -> None:
     assert in_library.LIKELY == 0.5, "a sigmoid's midpoint, never a value fitted to a library"
+
+
+def test_a_pasted_text_is_not_looked_up_word_by_word() -> None:
+    """One look-up a word, and in a folder each reads passages: 147 words took 4.8 s."""
+    asked: list[object] = []
+
+    def holds(spellings: Any, *, scope: Any = None) -> bool:
+        asked.append(spellings)
+        return False
+
+    pasted = "what is " + " ".join(f"zq{chr(97 + i)}x" for i in range(26))
+    assert judge(pasted, [_found("other words", 0.01)], holds).outcome == "little"
+    assert asked == []

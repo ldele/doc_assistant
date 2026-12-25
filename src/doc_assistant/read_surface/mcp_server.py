@@ -182,12 +182,15 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
             "are about it), little (no telling: read the nearest passages, the library may cover "
             "it in other words) or not_found (it does not seem to). It is a check by rule, not a "
             "reading: say 'does not seem to', never state an absence as certain. missing_words "
-            "are the question's words that no document holds. " + _FENCE_NOTE
+            "are the question's words that no document holds on their own. " + _FENCE_NOTE
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "question": {"type": "string", "description": "A question, a term or a name."},
+                "question": {
+                    "type": "string",
+                    "description": "A question, a term or a name; 2,000 characters are read.",
+                },
                 "folder_id": {"type": "string", "description": "Check one folder only."},
             },
             "required": ["question"],

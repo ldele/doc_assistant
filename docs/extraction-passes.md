@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2026-12-24 (files that moved, and when a stored text is good; the year's rules; turned pages); 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -53,8 +53,11 @@ are not one: Word's lock file (`~$paper.docx`) and what macOS leaves on a shared
 with its rows. Two things keep it. The folder its file belongs to cannot be reached, since an
 unplugged drive would then read as every file deleted. Or somebody worked on it: put it in a folder,
 gave it a tag, a note, a title or a field of their own, or archived it. It then stays, findable, and
-its page says the file is missing. If the same text is found in another file, the document takes that
-file and keeps everything. A run started from the window never takes a document out.
+its page says the file is missing. A run started from the window never takes a document out.
+
+**A file that moved is followed, not deleted and added.** Before anything is removed, a document
+whose file is gone is matched to a new file by the bytes recorded for it, then by the text, never by
+name, and keeps its folders, tags, notes and passages.
 
 **A library copied or moved to another folder** still names its old place in every row. Each reader
 looks for the library's own copy of the file instead, inside the library's own folders, and a run
@@ -80,10 +83,15 @@ evaluation set:
 
 **In:** the file's path. **Out:** the stored text, or a request to read the file again.
 
-The text of every file is kept in `data/cache/`. It is reused when it is not older than the file
-and its *fingerprint* still matches: a hash of the code that reads this format, its constants, and
-the versions of the libraries it calls. A change to the EPUB reader re-reads EPUBs and nothing
-else. A change anywhere in passes 3 and 4 re-reads every PDF, comments aside.
+The text of every file is kept in `data/cache/`. It is reused when the file still has the size and
+date it had when it was read, kept beside the text in `<entry>.source.json` with the file's SHA-256,
+and its *fingerprint* still matches. A file with a new date and the same bytes is not read again;
+one with an older date and other bytes is. A text stored before 2026-12-24 has no such record: it is
+reused when it is not older than the file, and is then given one.
+
+The fingerprint is a hash of the code that reads this format, its constants, and the versions of the
+libraries it calls. A change to the EPUB reader re-reads EPUBs and nothing else. A change anywhere in
+passes 3 and 4 re-reads every PDF, comments aside.
 
 Before a file is read it can be refused, with a sentence for the person who added it:
 
@@ -93,6 +101,7 @@ Before a file is read it can be refused, with a sentence for the person who adde
 | `config.MAX_ARCHIVE_EXPANDED_BYTES` | 1073741824 | An EPUB, DOCX or ODT that unpacks to more is refused (`DOC_MAX_ARCHIVE_BYTES`) |
 | `config.MAX_ARCHIVE_ENTRY_RATIO` | 1000 | So is one holding a part packed more tightly than this |
 | `cache._EXTRACTION_VERSION` | 2 | Raised by hand to re-read everything |
+| `cache._DATE_STEP_NS` | 2000000000 | Two dates this close (2 seconds) are one: some disks store no finer |
 
 **Known limits**
 
@@ -365,9 +374,11 @@ edit always wins (ADR-013, ADR-049).
 - **Authors:** the names between the title and the abstract, line by line. A line that reads as a
   sentence is refused (KI-89, KI-115). Failing that, the names in the citation line.
 - **Year**, the first that is found: an arXiv number in the file's name; the version-of-record
-  date; *published* or *©* in the head; an arXiv number in the head; a year inside the DOI; a dated
-  copyright or publication line anywhere; a month and year above the abstract; *received* or
-  *accepted*; a loose year above the abstract. A year in the file's name replaces the ones that
+  date; *published* or *©* in the head; arXiv's own stamp, or an arXiv number above the abstract; a
+  year inside the DOI; a dated copyright or publication line anywhere; a month and year above the
+  abstract; *received* or *accepted*; a loose year above the abstract. A year after *cited by* or
+  *citation*, one later than next year, and an arXiv number with an impossible month are never this
+  paper's. A year in the file's name replaces the ones that
   are guesses: the month and year, the loose year, and an arXiv number that is not arXiv's own
   stamp above the abstract (`arXiv:1706.03762v7 [cs.CL]`), since it may be a cited paper's.
 - **DOI:** the head's, else the one the journal prints on its pages.
@@ -384,6 +395,7 @@ edit always wins (ADR-013, ADR-049).
 
 - **A journal's bare name can be taken as the title** (KI-54).
 - **A preprint that prints its venue's year is given that year.**
+- **A sentence such as *data published in 1998* near the top** can still give its year.
 - **arXiv's stamp is lost from a PDF**: it is printed up the margin and does not reach the text. So
   a 2017 preprint saved as `name_2019.pdf` is given 2019; saved as a web page, it is given 2017.
 - **A title under 10 characters is skipped**, and the next heading is taken instead.
@@ -413,6 +425,7 @@ Nothing is added to the text.
 4. **Captions** are followed into the next column when they carry on there.
 5. **A page-sized image is the page itself**, not a figure, unless it has a caption and hardly any
    other text.
+6. **A page that cannot be read** costs its own figures, and the log says which.
 
 | Constant | Value | What it is for |
 |---|---|---|
@@ -431,6 +444,8 @@ Nothing is added to the text.
 **Known limits** ([measured](../evals/ingestion/pdf-figures.md))
 
 - **PDF only.** Images in the other formats are not read.
+- **A page saved turned** (a landscape table's) has its figures cut out in the right place since
+  2026-12-24. Its tables are still not found.
 - **A long caption is cut** where it goes on in a block below it.
 - **A figure inside a scanned page of prose is lost** with the page.
 - **A page's one label** decides chart or photo; a page with both gets one.

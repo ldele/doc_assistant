@@ -26,10 +26,10 @@ test('each outcome has its own words, and only a found one says yes', () => {
 test('not found names the words that no document holds', () => {
   const not = (missing_words: string[]) => checkLine(check({ outcome: 'not_found', missing_words, documents: one }))
   assert.equal(not(['YOLO']).verdict, 'It does not seem so.')
-  assert.equal(not(['YOLO']).detail, 'No document holds the word “YOLO”. These come nearest:')
+  assert.equal(not(['YOLO']).detail, 'No document holds the word “YOLO” on its own. These come nearest:')
   assert.equal(
     not(['a', 'b', 'c']).detail,
-    'No document holds the words “a”, “b” and “c”. These come nearest:',
+    'No document holds the words “a”, “b” and “c” on their own. These come nearest:',
   )
 })
 

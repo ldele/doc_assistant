@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from doc_assistant import config
-from doc_assistant.ingest import main
+from doc_assistant.ingest import _resolve_walk_root, main
+from doc_assistant.ingest.rebuild import RebuildRefusedError
 
 
 def _cli() -> None:
@@ -82,14 +84,25 @@ def _cli() -> None:
     if len(chosen) > 1:
         parser.error(f"{' and '.join(chosen)} are mutually exclusive")
     file_paths = [Path(p) for p in args.files] if args.files else None
-    main(
-        force_rebuild=args.rebuild,
-        skip_cleanup=args.skip_cleanup,
-        scope=args.path,
-        files=file_paths,
-        dry_run=args.dry_run,
-        workers=args.workers,
-    )
+    try:
+        _resolve_walk_root(args.path)
+    except FileNotFoundError as e:
+        parser.error(str(e))
+    try:
+        stats = main(
+            force_rebuild=args.rebuild,
+            skip_cleanup=args.skip_cleanup,
+            scope=args.path,
+            files=file_paths,
+            dry_run=args.dry_run,
+            workers=args.workers,
+        )
+    except RebuildRefusedError as e:
+        sys.stderr.write(f"{e}\n")
+        sys.exit(1)
+    # A script that runs this must be able to tell a run in which nothing could be read.
+    if stats.get("error") and not stats.get("added") and not stats.get("skipped"):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

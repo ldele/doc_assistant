@@ -11,6 +11,7 @@ store and no reranker are loaded.
 
 from __future__ import annotations
 
+import sqlite3
 from collections import OrderedDict
 from typing import Any
 
@@ -439,3 +440,19 @@ class TestRebuild:
 
         assert chunks == 3
         assert rag.sparse_index_active is True
+
+    def test_a_rebuild_that_fails_leaves_the_index_in_use_answering(self, tmp_path, monkeypatch):
+        """The index in use was closed before the new one was built, so after a full disk every
+        question in a folder failed until the app was started again."""
+        rag = _constructed(tmp_path, monkeypatch)
+
+        def full(*_a: Any) -> int:
+            raise sqlite3.OperationalError("database or disk is full")
+
+        monkeypatch.setattr(sparse_index, "_fill", full)
+        with pytest.raises(sqlite3.OperationalError):
+            rag.rebuild_sparse_index()
+
+        assert rag.indexed_doc_hashes == {"aaa", "bbb"}
+        assert len(rag._ensemble_for(frozenset({"aaa"})).retrievers) == 2, "both arms"
+        assert not list(tmp_path.rglob("*.building"))

@@ -84,20 +84,22 @@ _YEAR_AFTER_AUTHORS = re.compile(
 _PARTICLES = "van|von|der|den|de|di|da|du|dos|del|la|le|dan|tau|el|al|bin|ben|ten|ter"
 _NAME = rf"[A-Z\u00c0-\u00d6\u00d8-\u00de\u0100-\u017f][\w'\u2019{_ACCENTS}-]+"
 _INITIALS = r"(?:[A-Z]\.[\s-]?)+"
+# Between names, a space only: a hyphen is already part of a name. Allowed in both, a chain of
+# hyphenated capitals (a peptide) could be cut in every way, and one entry froze the engine.
 #: `Smith, J.` · `Smith, Jane` · `van der Berg, J.` · `Gil de Paz, A.`: the surname comes first.
 _SURNAME_FIRST = re.compile(
     rf"^(?:(?:{_PARTICLES})\s)*(?:{_NAME},\s+(?:[A-Z\u00c0-\u00de])|"
-    rf"{_NAME}(?:[\s-](?:(?:{_PARTICLES})\s)*{_NAME})+,\s+{_INITIALS}(?=[\s,(:]|$))",
+    rf"{_NAME}(?:\s(?:(?:{_PARTICLES})\s)*{_NAME})+,\s+{_INITIALS}(?=[\s,(:]|$))",
 )
 #: `Smith JA, Doe B.`: surname, then initials without stops.
 _BARE_INITIALS = re.compile(
-    rf"^(?:(?:{_PARTICLES})\s)*{_NAME}(?:[\s-]+{_NAME})*\s"
+    rf"^(?:(?:{_PARTICLES})\s)*{_NAME}(?:\s+{_NAME})*\s"
     r"(?:[A-Z](?:-?[A-Z]){0,3}\s?,|[A-Z](?:-?[A-Z]){1,3}\s?\.)"
 )
 #: `Smith J. One title.`: one author with one initial, told from `Jane J. Smith.` by what follows.
 _ONE_BARE_INITIAL = re.compile(rf"^(?:(?:{_PARTICLES})\s)*{_NAME}\s[A-Z]$")
 _SURNAME_DOTTED = re.compile(
-    rf"^(?:(?:{_PARTICLES})\s)*{_NAME}(?:[\s-](?:(?:{_PARTICLES})\s)*{_NAME})*\s{_INITIALS},"
+    rf"^(?:(?:{_PARTICLES})\s)*{_NAME}(?:\s(?:(?:{_PARTICLES})\s)*{_NAME})*\s{_INITIALS},"
 )
 _YEAR_COMMA = re.compile(rf",?\s({_YEAR})[a-z]?,\s")
 _INITIAL_COLON = re.compile(r"(?:\b[A-Z]\.|\bal\.?|\bet al\.?):\s+(?=\S)")

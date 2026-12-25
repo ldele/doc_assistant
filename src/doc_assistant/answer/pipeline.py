@@ -447,7 +447,8 @@ class RAGPipeline:
         Three things have to move together, and forgetting any one of them serves stale results
         from an index the user just rebuilt:
 
-        1. the handle (`self._sparse`) — the old one is closed, so its file can be replaced;
+        1. the handle (`self._sparse`) — the old one is closed when the new one is written, so its
+           file can be replaced and a failed build changes nothing;
         2. the prebuilt whole-corpus ensemble, whose `SparseRetriever` binds the old handle;
         3. the scoped-ensemble LRU, whose entries bind it too.
 
@@ -484,9 +485,11 @@ class RAGPipeline:
         if empty:
             raise RuntimeError("the corpus is empty; there is nothing to index")
 
-        if self._sparse is not None:
-            self._sparse.close()
-        rebuilt = sparse_index.SparseIndex.build(path, stamp, self._iter_retrievable_chunks())
+        # The index in use is let go of only once the new one is written: closed first, a build
+        # that failed (a full disk) left a closed handle, and every folder question failed on it.
+        rebuilt = sparse_index.SparseIndex.build(
+            path, stamp, self._iter_retrievable_chunks(), release=self.release_sparse_index
+        )
         self._sparse = rebuilt
         self._scoped.clear()
         vector = self.db.as_retriever(

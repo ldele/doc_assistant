@@ -21,7 +21,9 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -649,9 +651,33 @@ def run_index_passes(
     return written
 
 
+#: The documents whose references wait for the end of :func:`references_linked_once`, if in one.
+_waiting: ContextVar[set[str] | None] = ContextVar("references_waiting", default=None)
+
+
+@contextmanager
+def references_linked_once() -> Iterator[None]:
+    """Link the references of everything indexed or read again inside, once, at the end.
+
+    Each linking reads every stored reference (4.7 s at 500,000 of them), so a list of a hundred
+    re-runs did it a hundred times."""
+    waiting: set[str] = set()
+    token = _waiting.set(waiting)
+    try:
+        yield
+    finally:
+        _waiting.reset(token)
+        if waiting:
+            link_references_to(waiting)
+
+
 def link_references_to(document_ids: Collection[str]) -> None:
     """Link the stored references that name these documents, and read again the ones an older
     reader stored (`library.reference_links`). Never fails the run that called it."""
+    waiting = _waiting.get()
+    if waiting is not None:
+        waiting.update(document_ids)
+        return
     from doc_assistant.library.reference_links import refresh_references
 
     try:

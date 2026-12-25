@@ -147,6 +147,46 @@ def test_a_write_that_fails_part_way_leaves_nothing_behind(
     assert db.get()["ids"] == []
 
 
+def test_a_book_cut_short_between_two_writes_is_stored_whole_by_the_next_run(
+    library: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its row already names the text, so half a book in both stores read as all of it."""
+    monkeypatch.setattr(store, "ADD_BATCH", 3)
+    (library / "book.md").write_text(_PROSE * 8, encoding="utf-8")
+    real = Chroma.add_documents
+    writes: list[int] = []
+
+    def counted(self: Chroma, documents: list[Document], **kw: object) -> list[str]:
+        writes.append(len(documents))
+        return real(self, documents, **kw)
+
+    with monkeypatch.context() as whole_run:
+        whole_run.setattr(Chroma, "add_documents", counted)
+        ingest.main(workers=1)
+    last = len(writes)
+    whole = len(_store(config.PC_CHROMA_PATH).get()["ids"])
+    for path in (config.CHROMA_PATH, config.PC_CHROMA_PATH):  # what a rebuild empties
+        emptied = _store(path)
+        emptied.delete(ids=emptied.get()["ids"])
+
+    writes.clear()
+
+    def ends_the_program(self: Chroma, documents: list[Document], **kw: object) -> list[str]:
+        if len(writes) == last - 1:
+            raise KeyboardInterrupt
+        return counted(self, documents, **kw)
+
+    with monkeypatch.context() as cut:
+        cut.setattr(Chroma, "add_documents", ends_the_program)
+        with pytest.raises(KeyboardInterrupt):
+            ingest.main(workers=1)
+    assert 0 < len(_store(config.PC_CHROMA_PATH).get()["ids"]) < whole
+
+    ingest.main(workers=1)
+    assert len(_store(config.PC_CHROMA_PATH).get()["ids"]) == whole
+    assert not list((Path(config.CACHE_PATH) / ".storing").iterdir())
+
+
 def test_a_library_folder_that_is_not_there_deletes_no_document(library: Path) -> None:
     for name in ("a", "b"):
         (library / f"{name}.md").write_text(_PROSE + name, encoding="utf-8")

@@ -18,7 +18,7 @@ function quoted(words: string[]): string {
 
 function nowhere(words: string[]): string {
   if (words.length === 0) return ''
-  return ` No document holds ${words.length === 1 ? 'the word' : 'the words'} ${quoted(words)}.`
+  return ` No document holds ${words.length === 1 ? 'the word' : 'the words'} ${quoted(words)} on ${words.length === 1 ? 'its' : 'their'} own.`
 }
 
 /** The verdict in a word or two, then what it rests on. */

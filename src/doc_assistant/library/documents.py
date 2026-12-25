@@ -607,18 +607,9 @@ def purge_document_record(
 
     cache_path = own_cache(source_cache, "")
     if cache_path is not None:
-        from doc_assistant.ingest.cache import (
-            reading_record_path,
-            spacing_record_path,
-            tables_record_path,
-        )
+        from doc_assistant.ingest.cache import entry_paths
 
-        for path in (
-            cache_path,
-            spacing_record_path(cache_path),
-            tables_record_path(cache_path),
-            reading_record_path(cache_path),
-        ):
+        for path in entry_paths(cache_path):
             if path.exists():
                 try:
                     path.unlink()

@@ -16,8 +16,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import pytest
+
+from doc_assistant.ingest import record
 from doc_assistant.ingest.queue import IngestQueue
 from doc_assistant.ingest.run import DocumentResult
+from doc_assistant.library import reference_links
 
 TIMEOUT = 10
 
@@ -229,3 +233,25 @@ def test_a_re_run_of_a_document_deleted_meanwhile_says_so() -> None:
     assert q.run is not None
     done = q.run.item(row)
     assert done.state == "failed" and "not in the library any more" in (done.detail or "")
+
+
+def test_the_references_of_a_list_of_reruns_are_linked_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each linking reads every stored reference, so a hundred re-runs must not do it each."""
+    linked: list[set[str]] = []
+    monkeypatch.setattr(
+        reference_links, "refresh_references", lambda ids: linked.append(set(ids)) or {}
+    )
+
+    def rerun(document_ids: list[str], parts: list[str]) -> _Rerun:
+        record.link_references_to(document_ids)
+        return _rerun(document_ids, parts)
+
+    q = IngestQueue(ingest_fn=_Ingest(), rerun_fn=rerun)
+    q.add_rerun([("1", "a.pdf"), ("2", "b.pdf"), ("3", "c.pdf")], ["metadata"])
+    q.join(TIMEOUT)
+    assert linked == [{"1", "2", "3"}]
+
+    record.link_references_to(["4"])
+    assert linked[1:] == [{"4"}], "outside a list it is done at once"

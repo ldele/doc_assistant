@@ -3,6 +3,8 @@ text layer gave it."""
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from doc_assistant.ingest.reference_entry import (
@@ -185,3 +187,11 @@ def test_a_doi_the_page_broke_is_put_together_and_a_stub_is_not_a_doi() -> None:
 def test_a_scrap_is_read_without_error_and_never_guessed_at(text: str) -> None:
     e = read_entry(text)
     assert e.authors is None and e.title is None
+
+
+@pytest.mark.parametrize("ending", ["", ", J. A title. 2001.", " J. A title. 2001."])
+def test_a_long_hyphenated_chain_is_read_at_once(ending: str) -> None:
+    """A peptide's name could be cut in every way: 26 pieces took 31 s and froze the engine."""
+    started = time.perf_counter()
+    read_entry("-".join(["Ala", "Gly", "Ser", "Lys"] * 40) + ending)
+    assert time.perf_counter() - started < 1.0

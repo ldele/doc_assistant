@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 
 from apps.api.models.mcp import (
@@ -169,9 +170,11 @@ async def mcp_endpoint(request: Request) -> Response:
         on_call=_log(request).record,
     )
     if isinstance(message, list):  # a batch, which older protocol versions allow
-        answers = [a for a in (mcp_server.handle(m, ctx) for m in message) if a is not None]
+        replies = await run_in_threadpool(lambda: [mcp_server.handle(m, ctx) for m in message])
+        answers = [a for a in replies if a is not None]
         return JSONResponse(answers) if answers else Response(status_code=202)
-    answer = mcp_server.handle(message, ctx)
+    # In a worker thread: a search must not keep the engine from answering the window.
+    answer = await run_in_threadpool(mcp_server.handle, message, ctx)
     return JSONResponse(answer) if answer is not None else Response(status_code=202)
 
 

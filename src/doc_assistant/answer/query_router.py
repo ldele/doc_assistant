@@ -43,9 +43,34 @@ _LIBRARY_PATTERNS = [
 ]
 
 
+#: Every word a question about the library itself is made of. One word more ("how many papers did
+#: the *survey review*?", "what do recent papers *say* about dropout?") and it asks what documents
+#: say, which only their passages answer: it was given the library's count instead.
+_LIBRARY_WORDS = frozenset(
+    re.findall(
+        r"\S+",
+        """
+    a all an and any are at been by can containing could count currently did display do does far
+    for get give got had has have here how i in is it list many me much my now number of or our
+    please right see show so stored tell that the there these this those to total up was we were
+    what what's which with you your
+    collection database library
+    chunk chunks document documents epub epubs file files paper papers passage passages pdf pdfs
+    added add adding imported indexed ingested last latest most new newest recent recently today
+    broken health healthy marginal unhealthy
+    overview stats statistics status summary
+    """,
+    )
+)
+_WORD = re.compile(r"[^\W_]+(?:['\u2019][^\W_]+)?")
+
+
 def is_library_query(text: str) -> bool:
     """Return True if the message is about library metadata, not content."""
-    return any(p.search(text) for p in _LIBRARY_PATTERNS)
+    if not any(p.search(text) for p in _LIBRARY_PATTERNS):
+        return False
+    words = {w.replace("\u2019", "'") for w in _WORD.findall(text.lower())}
+    return words <= _LIBRARY_WORDS
 
 
 # ============================================================

@@ -37,11 +37,12 @@ retired in-RAM arm used to hide.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import inspect
 import json
 import sqlite3
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -311,6 +312,8 @@ class SparseIndex:
         path: Path,
         fingerprint: str,
         pages: Iterator[tuple[str, dict[str, Any]]],
+        *,
+        release: Callable[[], None] | None = None,
     ) -> SparseIndex:
         """Build the database from a **stream** of ``(text, metadata)`` and return a read handle.
 
@@ -320,7 +323,9 @@ class SparseIndex:
         plus the parent map for the document currently being read.
 
         Written to a temporary file and moved into place, so an interrupted build cannot leave a
-        half-index that the next launch has to detect.
+        half-index that the next launch has to detect. ``release`` closes the index in use, which
+        Windows does not let go of while it is open; it is called once the new one is written, so
+        a build that fails leaves the old one answering.
         """
         tmp = path.with_suffix(".building")
         tmp.unlink(missing_ok=True)
@@ -339,8 +344,13 @@ class SparseIndex:
             raise
         con.close()
 
-        path.unlink(missing_ok=True)
-        tmp.replace(path)
+        if release is not None:
+            release()
+        try:
+            tmp.replace(path)
+        except OSError:
+            tmp.unlink(missing_ok=True)
+            raise
         log.info("sparse_index_built", chunks=n, mb=round(path.stat().st_size / 1e6, 1))
         return cls(_connect(path), n)
 
@@ -380,6 +390,27 @@ def _fill(con: sqlite3.Connection, pages: Iterator[tuple[str, dict[str, Any]]]) 
             flush()
     flush()
     return rowid
+
+
+def relabel(path: Path, doc_hash: str, fields: dict[str, str]) -> None:
+    """Change what an index already built says of one document's chunks: its file was moved.
+
+    The chunks keep their ids, so the fingerprint cannot tell and the index would name the old file
+    until something else made it be built again. Written in place, because a running app holds the
+    file open. An index that is not there, or cannot be written, is left with a warning."""
+    if not path.exists() or not fields:
+        return
+    changes = ", ".join("'$.' || ?, ?" for _ in fields)
+    values = [part for pair in fields.items() for part in pair]
+    try:
+        with contextlib.closing(sqlite3.connect(path)) as con, con:
+            con.execute(
+                # Only "?" marks are put in the text; every value is bound.
+                f"UPDATE chunks SET meta = json_set(meta, {changes}) WHERE doc_hash = ?",  # nosec B608
+                [*values, doc_hash],
+            )
+    except sqlite3.Error as e:
+        log.warning("sparse_index_not_relabelled", error=str(e), path=str(path))
 
 
 def _connect(path: Path) -> sqlite3.Connection:

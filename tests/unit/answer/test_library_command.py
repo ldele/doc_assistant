@@ -106,3 +106,15 @@ def test_the_document_commands_take_a_title() -> None:
     several = execute_command("similar", "networks")
     assert "2 documents match" in several and "- Recurrent Entity Networks" in several
     assert "No document found matching `transformers`" in execute_command("graph", "transformers")
+
+
+def test_a_title_is_not_taken_for_an_id() -> None:
+    """A title longer than an id was looked up as one and "could not be loaded"; a short word that
+    happens to start one document's id opened that document."""
+    long_title = "Neural Message Passing for Quantum Chemistry"
+    _add(1, title=long_title, id="b6b34285-dd3b-470a-92ad-36439c29e561", filename="gilmer.pdf")
+    _add(2, title="The B Side")
+    assert "## gilmer.pdf" in execute_command("document", long_title.lower())
+    assert "**file2.pdf**" in execute_command("cites", "b")
+    for named in ("b6b34285", "b6b34285-dd3b-470a-92ad-36439c29e561"):
+        assert "## gilmer.pdf" in execute_command("document", named)

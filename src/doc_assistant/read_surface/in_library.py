@@ -90,6 +90,14 @@ ORDINARY_WORDS: frozenset[str] = frozenset(
 #: British and American spellings of one ending, so *optimisation* finds *optimization*.
 _ISE = re.compile(r"(?<=[a-z]{3})i([sz])(?=(?:e|ed|es|er|ers|ing|ation|ations)$)")
 
+#: More subject words than this, and it is a pasted text, not a question about one missing word:
+#: its words are not looked up, and the outcome is never ``not_found``. The look-up in a folder
+#: reads passages, so 147 words took 4.8 s (2026-12-24).
+MAX_SUBJECT_WORDS = 20
+
+#: The longest question the check takes, from the window and over MCP.
+MAX_QUESTION_CHARS = 2000
+
 #: A question of more words than this is a sentence, and an English one has at least
 #: :data:`_ENGLISH_WORDS` of the stop list's words in it.
 _BARE_TERM_WORDS = 3
@@ -157,8 +165,10 @@ def judge(
     searched, so a word the rest of the library holds is still missing from a folder without it."""
     likely = bool(found) and found[0][1] >= LIKELY
     words = subject_words(question) if _words_can_be_read(question) else []
+    if len(words) > MAX_SUBJECT_WORDS:
+        words = []
     # A library that writes only *cross-encoder* knows the *encoder* of a question that says so.
-    whole = [t for t in tokenize(question) if "-" in t]
+    whole = [t for t in tokenize(question) if "-" in t] if words else []
     missing = [
         w
         for w in words
@@ -205,7 +215,7 @@ def look(
     retrieve: Retrieve, holds: Holds, question: str, *, folder_id: str | None = None
 ) -> Looked:
     """Search once and judge. Never widens an empty folder; an empty library is not searched."""
-    asked = question.strip()
+    asked = question.strip()[:MAX_QUESTION_CHARS]
     if count_documents() == 0:
         return Looked(Verdict("not_found"), [], NO_DOCUMENTS)
     if folder_id is not None and not _folder_exists(folder_id):

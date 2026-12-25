@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (the `just` commands; `enrich_metadata` is the one runner for missing metadata); 2026-12-24 (`/library` names the ten added last; the commands take a title); 2026-12-19 (the letter-spacing listing, ADR-056; 2026-09-17: ingest limits: 1 GB per file, 50,000 files per add) · class: living -->
+<!-- status: active · updated: 2026-12-24 (what a rebuild needs, and files that moved); 2026-12-24 (the `just` commands; `enrich_metadata` is the one runner for missing metadata); 2026-12-24 (`/library` names the ten added last; the commands take a title); 2026-12-19 (the letter-spacing listing, ADR-056; 2026-09-17: ingest limits: 1 GB per file, 50,000 files per add) · class: living -->
 
 # Usage
 
@@ -33,6 +33,15 @@ To rebuild from scratch (after changing chunking strategy, for example):
 ```bash
 uv run python -m doc_assistant.ingest --rebuild
 ```
+
+Close the app first: a rebuild empties the search index, and one that is open cannot be emptied. The
+command then stops before it changes anything and says so. It stops as well when the library folder
+cannot be found, as on an unplugged drive. Documents you added from other folders are rebuilt with
+the rest; one whose folder cannot be reached keeps its entry.
+
+A file you moved or renamed keeps its folders, tags and notes: a run over the whole library finds it
+by what it holds. The command ends with an error code when it could not start, or when every file
+failed.
 
 ## Commands with `just`
 

@@ -92,7 +92,7 @@ class UsageView:
     turn_input: int
     turn_output: int
     session_total: int
-    cost_usd: float | None  # None under local provider (no metered cost)
+    cost_usd: float | None  # this turn's cost; None where Provenote has no price for it
     is_local: bool
     # ADR-060: the cost line for a provider Provenote has no price for (every provider but Claude
     # that is not local), e.g. "Billed by Groq; Provenote does not know its price." None otherwise.

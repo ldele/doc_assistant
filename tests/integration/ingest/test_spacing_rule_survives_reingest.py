@@ -11,6 +11,7 @@ worker (in this process, as the installed build runs).
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -110,7 +111,7 @@ def test_a_keep_spaced_rule_holds_through_every_re_ingest(library: Path) -> None
 
     for label, run in (
         ("an index of the folder", lambda: ingest.main()),
-        ("a rebuild", lambda: ingest.main(force_rebuild=True)),
+        ("a rebuild", _rebuild),
     ):
         assert not run().get("error"), label
         same_id, text = _row()
@@ -124,6 +125,17 @@ def test_a_keep_spaced_rule_holds_through_every_re_ingest(library: Path) -> None
     assert not _closed(text), "a fresh extraction reads the rule from the list"
     record = spacing.document_spacing(doc_id)
     assert record is not None and record.keep_all
+
+
+def _rebuild() -> dict[str, int]:
+    """``--rebuild``, run as its own program is: with nothing holding the stores open."""
+    from chromadb.api.client import SharedSystemClient
+
+    for system in list(getattr(SharedSystemClient, "_identifier_to_system", {}).values()):
+        with contextlib.suppress(Exception):
+            system.stop()
+    SharedSystemClient.clear_system_cache()
+    return ingest.main(force_rebuild=True)
 
 
 def _cache_path() -> str:

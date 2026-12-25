@@ -377,3 +377,42 @@ def test_a_source_outside_the_library_is_not_read(
 
     assert row["status"] == "no-pdf"
     assert _get_figures(doc_id) == []
+
+
+def test_a_page_that_cannot_be_read_costs_its_own_figures_only(
+    env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import pymupdf
+
+    one = pymupdf.open(str(env.pdf))
+    two = pymupdf.open(str(env.pdf))
+    one.insert_pdf(two)
+    one.save(str(env.tmp / "two.pdf"))
+    real = figures._page_geometry
+
+    def first_page_is_broken(page: pymupdf.Page) -> object:
+        if page.number == 0:
+            raise RuntimeError("syntax error in content stream")
+        return real(page)
+
+    monkeypatch.setattr(figures, "_page_geometry", first_page_is_broken)
+    assert [f.page for f in detect_figure_regions(str(env.tmp / "two.pdf"))] == [2]
+    with pytest.raises(RuntimeError, match="content stream"):  # nothing left: the run is told
+        detect_figure_regions(str(env.pdf))
+
+
+@pytest.mark.parametrize("turn", [0, 90, 180, 270])
+def test_a_figure_on_a_turned_page_is_cropped_where_it_is(env: SimpleNamespace, turn: int) -> None:
+    import pymupdf
+
+    doc = pymupdf.open(str(env.pdf))
+    doc[0].set_rotation(turn)
+    turned = env.tmp / "turned.pdf"
+    doc.save(str(turned))
+    (region,) = detect_figure_regions(str(turned))
+    assert region.bbox is not None
+    crop = env.tmp / "crop.png"
+    figures.render_region(pymupdf.open(str(turned))[0], region.bbox, crop, dpi=72)
+    picture = pymupdf.Pixmap(str(crop))
+    middle = picture.pixel(picture.width // 2, picture.height // 2)
+    assert middle == (200, 30, 30), "the red square, not the white of the page"

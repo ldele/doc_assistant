@@ -18,7 +18,6 @@ keeps working unchanged after the split. Path/model config is read dynamically v
 
 from __future__ import annotations
 
-import shutil
 import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -66,7 +65,13 @@ from .cleanup import (
 )
 from .estimate import measures_speed, record_speed
 from .figures import figure_parent_text, find_figure_context
-from .reread import Reread, settle_all
+from .moved import follow_a_known_text, follow_moved_files
+from .rebuild import (
+    clear_stores,
+    documents_elsewhere,
+    refuse_without_library_folder,
+)
+from .reread import LongWrite, Reread, settle_all
 from .run import NO_TEXT, SAME_AS_ANOTHER, DocumentResult, IngestRun, RunSink, short_reason
 from .store import (
     _existing_document_id,
@@ -212,6 +217,7 @@ def process_document(
     Never raises: a failure is a result with its reason, so one unreadable file cannot end a run.
     """
     again: Reread | None = None
+    long_write: LongWrite | None = None
     try:
         if reread is not None:
             again = Reread(reread, path)
@@ -225,6 +231,8 @@ def process_document(
                 if h != again.old_hash:
                     return DocumentResult("skipped", reason=SAME_AS_ANOTHER)
                 again.note(h)  # the same text, freshly read, with today's records beside it
+            else:
+                follow_a_known_text(path, h, (db, pc_db), path_index)
             return DocumentResult("skipped")
 
         # Split with positions tracked
@@ -352,6 +360,8 @@ def process_document(
         # it is a document with nothing to retrieve, and it must still reach the SQLite
         # write below so its row records `chunk_count=0` and health `broken` instead of
         # vanishing or crashing the run.
+        long_write = LongWrite(h)
+        long_write.begin(len(documents))
         existing_baseline = db.get(where={"doc_hash": h}, include=[])
         if existing_baseline["ids"]:
             log.info("removing_existing_baseline", count=len(existing_baseline["ids"]), hash=h)
@@ -389,11 +399,13 @@ def process_document(
                 )
             )
 
+        long_write.begin(len(pc_chunks))
         existing_pc = pc_db.get(where={"doc_hash": h}, include=[])
         if existing_pc["ids"]:
             log.info("removing_existing_pc", count=len(existing_pc["ids"]), hash=h)
             pc_db.delete(ids=existing_pc["ids"])
         add_in_batches(pc_db, pc_chunks)
+        long_write.end()
 
         if not documents and not pc_chunks:
             log.warning(
@@ -447,6 +459,8 @@ def process_document(
             reason = f"Could not read it: {reason}"
         return DocumentResult("error", reason=reason)
     finally:
+        if long_write is not None:
+            long_write.release()
         if again is not None:
             again.close((db, pc_db))
 
@@ -565,17 +579,27 @@ def _resolve_ingest_files(scope: str | None, files: list[Path] | None) -> tuple[
     return _drop_excluded(walked)
 
 
-def _dry_run_plan(scope: str | None, files: list[Path] | None) -> dict[str, int]:
+def _dry_run_plan(
+    scope: str | None, files: list[Path] | None, rebuild: bool = False
+) -> dict[str, int]:
     """The dry-run plan (Decision 6): resolve + classify stat-only, report — never loads
     embeddings or opens Chroma, so a monkeypatched `get_embeddings` trap stays untouched."""
     from doc_assistant.ingest import registry
 
     to_process, excluded_skipped = _resolve_ingest_files(scope, files)
+    if rebuild:
+        to_process += documents_elsewhere(to_process)
     with session_scope() as session:
-        plan = registry.plan_files(session, to_process)
+        plan = registry.plan_files(session, to_process, rebuild=rebuild)
     plan["excluded"] = excluded_skipped
     log.info("dry_run_plan", **plan)
     return plan
+
+
+def _worker_count(asked: str | int | None) -> int:
+    from doc_assistant import app_settings
+
+    return resolve_workers(asked if asked is not None else app_settings.get_ingest_budget())
 
 
 def _report(on_progress: ProgressFn | None, done: int, total: int, current: str | None) -> None:
@@ -614,6 +638,8 @@ def main(
     # without loading embeddings or opening Chroma (Decision 6).
     if files is not None and (scope is not None or force_rebuild):
         raise ValueError("files= is mutually exclusive with --path and --rebuild")
+    if force_rebuild and scope is not None:
+        raise ValueError("--rebuild and --path are mutually exclusive (rebuild is global)")
     if reread is not None and (files is None or len(files) != 1):
         raise ValueError("reread= takes exactly one file")
 
@@ -623,10 +649,10 @@ def main(
     init_db()
 
     if dry_run:
-        return _dry_run_plan(scope, files)
+        return _dry_run_plan(scope, files, force_rebuild)
 
-    # Before anything reads the stores: a re-run the app was closed in the middle of.
-    settle_all()
+    if force_rebuild:
+        refuse_without_library_folder()
 
     # parents=True: the Chroma base may be a relocated ASCII path with new intermediate
     # dirs (KI-11, config._chroma_base), not just DATA_PATH/chroma.
@@ -654,18 +680,18 @@ def main(
     # because it reads its candidate set from the Chroma metadata this branch just deleted.
     rebuild_known_hashes: set[str] = set()
     if force_rebuild:
-        if scope is not None:
-            raise ValueError("--rebuild and --path are mutually exclusive (rebuild is global)")
+        # After the model is loaded, so a model that cannot be leaves the index as it is, and
+        # before anything in this program opens a store, or it could not be cleared.
+        clear_stores()
         log.warning(
             "force_rebuild",
             hint="clearing vector stores and re-embedding; the library registry "
             "(folders, tags, metadata, figures) is preserved",
         )
-        shutil.rmtree(config.CHROMA_PATH, ignore_errors=True)
-        shutil.rmtree(config.PC_CHROMA_PATH, ignore_errors=True)
-        Path(config.CHROMA_PATH).mkdir(parents=True, exist_ok=True)
-        Path(config.PC_CHROMA_PATH).mkdir(parents=True, exist_ok=True)
         rebuild_known_hashes = get_document_row_hashes()
+
+    # Before anything reads the stores: a re-run the app was closed in the middle of.
+    settle_all()
 
     db = Chroma(
         persist_directory=config.CHROMA_PATH,
@@ -693,10 +719,23 @@ def main(
             hint="the library folder was not found, so no document was removed",
         )
         clean_up = False
-    moved_or_missing: set[str] = set()
+
+    to_process, excluded_skipped = _resolve_ingest_files(scope, files)
+    log.info(
+        "found_files",
+        count=len(to_process),
+        scope=str(_resolve_walk_root(scope)) if scope is not None else None,
+        excluded_skipped=excluded_skipped,
+    )
+    budget = _worker_count(workers) if to_process else 1
+    if clean_up or force_rebuild:
+        # Before the clean-up, which reads a moved file as a deleted one.
+        follow_moved_files(to_process, (db, pc_db), workers=budget)
+    if force_rebuild:
+        # A document added from another folder lost its passages here: the walk never reached it.
+        to_process += documents_elsewhere(to_process)
     if clean_up:
         orphans = cleanup_orphans_sqlite(db)
-        moved_or_missing = set(orphans.kept)
         # Vectors die for both kinds; figure PNGs only for a source that is actually gone
         # (ADR-047 — a re-extracted document keeps its figures, which are crops of the PDF).
         cleanup_orphans_chroma(db, orphans.dead_chunk_hashes, also_clean_cache=True)
@@ -735,21 +774,9 @@ def main(
         )
         indexed -= inverse_orphans
 
-    # A document kept although its file is gone: a file with the same text met in this run is its
-    # file, renamed or moved. Read again, it takes the same row, with today's path.
-    indexed -= moved_or_missing
-
     log.info("already_indexed", count=len(indexed))
 
     splitter = _make_baseline_splitter()
-
-    to_process, excluded_skipped = _resolve_ingest_files(scope, files)
-    log.info(
-        "found_files",
-        count=len(to_process),
-        scope=str(_resolve_walk_root(scope)) if scope is not None else None,
-        excluded_skipped=excluded_skipped,
-    )
 
     # ADR-025 F3 — the demo auto-assign trigger is "a Document row that did not exist before this
     # run", captured as a set-difference around the loop. Deliberately NOT keyed on
@@ -779,12 +806,9 @@ def main(
     # indexed, never the time spent paused at a checkpoint.
     started = time.perf_counter()
     if to_process:
-        from doc_assistant import app_settings
-
-        budget = workers if workers is not None else app_settings.get_ingest_budget()
         warm_extraction_cache(
             to_process,
-            resolve_workers(budget),
+            budget,
             should_stop=run.stop_requested if run is not None else None,
         )
     work_seconds = time.perf_counter() - started
@@ -830,7 +854,8 @@ def main(
     _report(on_progress, finished, total, None)
     if run is not None:
         run.end()
-    record_speed(work_seconds, measured)
+    if not force_rebuild:  # its texts come from the cache: that is not the time a new file takes
+        record_speed(work_seconds, measured)
 
     _assign_demo_folder(get_document_row_hashes() - rows_before)
     _apply_imported_metadata()
@@ -981,9 +1006,10 @@ def _sweep_rebuild_rows(known_before: set[str], reproduced: set[str]) -> None:
       a person filed or typed something on is **kept** all the same, and a drive that is not
       connected makes nothing gone (`cleanup`, the same rule).
     * **kept** — the file is still there but produced nothing *this run* (an extraction error or an
-      empty extract). Deleting those would destroy folder membership, tags and metadata overrides
-      on the strength of a transient failure, so they are protected and reported. That protection
-      is new: the bulk delete removed them unconditionally, silently.
+      empty extract), or the folder it was added from cannot be reached now. Deleting those would
+      destroy folder membership, tags and metadata overrides on the strength of a transient
+      failure, so they are protected and reported. That protection is new: the bulk delete removed
+      them unconditionally, silently.
     """
     missing = known_before - reproduced
     if not missing:

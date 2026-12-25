@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from doc_assistant.db.models import LIBRARY_ROOT_ID, SourceFile, SourceRoot, _utcnow
@@ -325,6 +325,51 @@ def _root_available(root: SourceRoot) -> bool:
         return False
 
 
+def follow_move(session: Session, old: Path, new: Path) -> None:
+    """Give the row of ``old`` the path of ``new``, a file moved outside the app.
+
+    Within one folder the row is kept, with whether the app owns the file and whether it is
+    excluded. A file moved to another folder gets its row from that folder's next scan, which knows
+    who owns what is there. A row the scan already made for ``new`` stays, and takes the
+    exclusion."""
+    old_key, new_key = _pathkey(old), _pathkey(new)
+    for root in session.execute(select(SourceRoot)).scalars().all():
+        prefix = os.path.join(_pathkey(root.path), "")
+        if not old_key.startswith(prefix):
+            continue
+        row = _row_at(session, root, old)
+        if row is None:
+            continue
+        inside = new_key.startswith(prefix)
+        there = _row_at(session, root, new) if inside else None
+        if there is not None:
+            there.excluded = there.excluded or row.excluded
+        if there is not None or not inside:
+            session.delete(row)
+        else:
+            row.rel_path = _relative(new, root)
+        session.flush()
+
+
+def _relative(path: Path, root: SourceRoot) -> str:
+    return os.path.relpath(os.path.abspath(path), os.path.abspath(root.path)).replace(os.sep, "/")
+
+
+def _row_at(session: Session, root: SourceRoot, path: Path) -> SourceFile | None:
+    """The row of ``path``, a file under ``root``, by its indexed name first and then whatever the
+    case of its letters, so that a thousand moved files do not read the whole list each."""
+    relative = _relative(path, root)
+    rows = session.execute(
+        select(SourceFile).where(
+            SourceFile.root_id == root.id,
+            (SourceFile.rel_path == relative)
+            | (func.lower(SourceFile.rel_path) == relative.lower()),
+        )
+    ).scalars()
+    wanted = _pathkey(path)
+    return next((r for r in rows if _pathkey(Path(root.path) / r.rel_path) == wanted), None)
+
+
 def list_roots(session: Session, source_dir: Path) -> list[RootView]:
     """Every registered root, library first, each with its live availability."""
     ensure_library_root(session, source_dir)
@@ -389,6 +434,8 @@ def scan_root(
                 rows[rel] = row
             else:
                 row.format = fmt
+                if (row.size, row.mtime) != (stat.st_size, stat.st_mtime):
+                    row.source_sha256 = None  # the hash was of the file that was here
                 row.size = stat.st_size
                 row.mtime = stat.st_mtime
                 row.last_seen = now
@@ -567,11 +614,12 @@ def excluded_paths(session: Session) -> set[str]:
     return {_pathkey(Path(root_path) / rel) for rel, root_path in rows}
 
 
-def plan_files(session: Session, files: list[Path]) -> dict[str, int]:
+def plan_files(session: Session, files: list[Path], *, rebuild: bool = False) -> dict[str, int]:
     """Stat-only ingest plan for a list of on-disk files (Decision 6, dry-run).
 
     Returns ``{would_add, would_reembed, skip_unchanged}`` using the same status signals as
     `scan_sources` (Document rows + cache freshness) — never loads embeddings or opens Chroma.
+    A ``rebuild`` skips nothing: every indexed file is embedded again.
     """
     doc_keys = document_source_keys(session)
     plan = {"would_add": 0, "would_reembed": 0, "skip_unchanged": 0}
@@ -579,7 +627,7 @@ def plan_files(session: Session, files: list[Path]) -> dict[str, int]:
         status = derive_status(True, _cache_is_fresh(f), _pathkey(f) in doc_keys)
         if status == STATUS_NEW:
             plan["would_add"] += 1
-        elif status == STATUS_CHANGED:
+        elif status == STATUS_CHANGED or rebuild:
             plan["would_reembed"] += 1
         else:  # ingested
             plan["skip_unchanged"] += 1

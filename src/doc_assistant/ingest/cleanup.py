@@ -33,11 +33,9 @@ from doc_assistant.db.session import session_scope
 
 from .cache import (
     document_hash,
+    entry_paths,
     load_or_extract,
     own_cache,
-    reading_record_path,
-    spacing_record_path,
-    tables_record_path,
 )
 from .figures import figure_dir
 
@@ -412,10 +410,8 @@ def cleanup_orphans_chroma(
     if also_clean_cache and orphan_caches:
         for cache_path in set(orphan_caches):
             try:
-                cache_path.unlink()
-                spacing_record_path(cache_path).unlink(missing_ok=True)
-                tables_record_path(cache_path).unlink(missing_ok=True)
-                reading_record_path(cache_path).unlink(missing_ok=True)
+                for part in entry_paths(cache_path):  # the text, and every record beside it
+                    part.unlink(missing_ok=True)
             except Exception as e:
                 log.warning("cache_delete_failed", file=cache_path.name, error=str(e))
         log.info("removed_orphan_caches", count=len(set(orphan_caches)))

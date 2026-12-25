@@ -6,7 +6,6 @@ claim segmentation + persistence, citation audit, usage accounting and export st
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import threading
 import time
@@ -88,7 +87,12 @@ from doc_assistant.integrity.provenance import (
     record_answer,
     template_hash,
 )
-from doc_assistant.integrity.reviewer import ReviewResult, persist_review, review_answer
+from doc_assistant.integrity.reviewer import (
+    ReviewResult,
+    persist_review,
+    review_answer,
+    reviewer_kind,
+)
 from doc_assistant.integrity.synthesis import (
     audit_citations,
     only_citations,
@@ -471,7 +475,14 @@ class ChatController:
                     result.library = listing
                     yield Result(result)
                 else:
-                    yield Result(self._command_result(execute_command(cmd, arg), route="command"))
+                    yield Result(
+                        self._command_result(
+                            execute_command(
+                                cmd, arg, provider=self.rag.provider, model=self.rag.model
+                            ),
+                            route="command",
+                        )
+                    )
             except Exception as e:
                 # A failing command (empty/missing DB, no API key, …) must not break the
                 # turn or the SSE stream — surface it as a normal result.
@@ -763,21 +774,14 @@ class ChatController:
                         review = review_answer(
                             prov, get_reviewer_client(pin.turn_provider, pin.turn_model)
                         )
-                        # ADR-011: the recorded kind must match the instrument that actually ran.
-                        # A followed switch to Ollama is no longer the Haiku reviewer — labeling it
-                        # "llm_haiku" beside an ollama model_name would be a provenance lie.
-                        reviewer_kind = (
-                            "llm_haiku"
-                            if reviewer_provider == "anthropic"
-                            else f"llm_{reviewer_provider}"
-                        )
                         persist_review(
                             record_id,
                             review,
-                            reviewer_kind=reviewer_kind,
+                            reviewer_kind=reviewer_kind(reviewer_provider),
                             model_name=reviewer_model,
                         )
                     except Exception as e:
+                        log.warning("reviewer_failed", error=str(e))
                         review = ReviewResult(error=f"reviewer setup failed: {e}")
             provenance_block = _format_provenance_card(
                 prov,
@@ -847,6 +851,8 @@ class ChatController:
         scope, scope_view = _resolve_scope(scope_folder_ids, concept_id)
 
         pre_in, pre_out = counter.input_tokens, counter.output_tokens
+        counter.claude_model = turn_model if turn_provider == "anthropic" else None
+        pre_cost, pre_unpriced = counter.cost_usd, counter.unpriced_calls
         turn_start = time.monotonic()
 
         # --- A5 (docs/specs/context-handling.md): every call is fitted to the turn's window. ---
@@ -1029,6 +1035,14 @@ class ChatController:
 
         turn_in = counter.input_tokens - pre_in
         turn_out = counter.output_tokens - pre_out
+        # Priced only on Claude: every other provider bills at rates Provenote does not know
+        # (ADR-060), and so does a Claude model newer than its price list. The line then says who
+        # bills instead of a guess.
+        turn_cost = (
+            counter.cost_usd - pre_cost
+            if turn_provider == "anthropic" and counter.unpriced_calls == pre_unpriced
+            else None
+        )
         latency_ms = (time.monotonic() - turn_start) * 1000.0
 
         # --- Provenance capture + reviewer (sidecar; never blocks the answer — E1.2) ---
@@ -1074,7 +1088,13 @@ class ChatController:
             ""
             if stopped
             else self._usage_block(
-                full_answer, turn_in, turn_out, counter, provider=turn_provider, model=turn_model
+                full_answer,
+                turn_in,
+                turn_out,
+                counter,
+                provider=turn_provider,
+                model=turn_model,
+                turn_cost=turn_cost,
             )
         )
 
@@ -1138,11 +1158,9 @@ class ChatController:
                     turn_input=turn_in,
                     turn_output=turn_out,
                     session_total=counter.total(),
-                    # Priced only on Claude: every other provider bills at rates Provenote does
-                    # not know (ADR-060), so its line says who bills instead of a guess.
-                    cost_usd=counter.cost_usd() if turn_provider == "anthropic" else None,
+                    cost_usd=turn_cost,
                     is_local=_is_local(turn_provider, turn_model),
-                    billing=_billing_chip(turn_provider, turn_model),
+                    billing=_billing_chip(turn_provider, turn_model, priced=turn_cost is not None),
                 ),
                 standalone_query=standalone,
                 record_id=record_id,
@@ -1232,7 +1250,7 @@ class ChatController:
         ``had_history``: the turn followed earlier ones, so the answer says it searched the
         question as typed."""
         human_answer = "(human synthesis mode — evidence only; no AI interpretation)"
-        with contextlib.suppress(Exception):  # provenance is a sidecar, never blocks
+        try:
             record_answer(
                 query=standalone,
                 original_query=_original_query(user_question, standalone, typed),
@@ -1246,6 +1264,8 @@ class ChatController:
                 retrieval_scope=_scope_dict(scope),
                 epistemics_markers_enabled=markers_enabled,
             )
+        except Exception as e:  # provenance is a sidecar, never blocks, but never silently
+            log.warning("evidence_record_failed", error=str(e))
         self._append_export_turn(
             session,
             export.ExportTurn(
@@ -1306,7 +1326,7 @@ class ChatController:
         answer = _no_sources_answer(
             scope, corpus_empty=scope is None and self.rag.chunk_count() == 0
         )
-        with contextlib.suppress(Exception):  # provenance is a sidecar, never blocks
+        try:
             record_answer(
                 query=standalone,
                 original_query=_original_query(user_question, standalone, typed),
@@ -1320,6 +1340,8 @@ class ChatController:
                 retrieval_scope=_scope_dict(scope),
                 epistemics_markers_enabled=markers_enabled,
             )
+        except Exception as e:  # provenance is a sidecar, never blocks, but never silently
+            log.warning("no_sources_record_failed", error=str(e))
         self._append_export_turn(
             session,
             export.ExportTurn(
@@ -1357,6 +1379,7 @@ class ChatController:
         *,
         provider: str,
         model: str,
+        turn_cost: float | None,
     ) -> str:
         reported = turn_in + turn_out
         if _is_local(provider, model):
@@ -1387,18 +1410,24 @@ class ChatController:
                 f"**{facts.route.short}.** {facts.billing.chip} (`{provider}/{model}`; "
                 f"{counts}.)"
             )
-        turn_total = turn_in + turn_out
+        this_turn = (
+            f"~${turn_cost:.4f}"
+            if turn_cost is not None
+            else f"Provenote does not know the price of {model}"
+        )
+        left_out = "; calls it has no price for are left out" if counter.unpriced_calls else ""
         return (
             f"\n\n---\n"
             f"**This turn:** {turn_in:,} in + {turn_out:,} out "
-            f"= {turn_total:,} tokens "
-            f"(~${(turn_in * 1.0 + turn_out * 5.0) / 1_000_000:.4f})  \n"
+            f"= {reported:,} tokens ({this_turn})  \n"
             f"**Session total:** {counter.total():,} tokens "
-            f"(~${counter.cost_usd():.4f})"
+            f"(~${counter.cost_usd:.4f} on Claude{left_out})"
         )
 
     def _append_export_turn(self, session: Session, turn: export.ExportTurn) -> None:
         """Stash a turn in the session transcript and append its event to the session log."""
         session.export_turns.append(turn)
-        with contextlib.suppress(Exception):  # the log is a sidecar — never break a turn
+        try:
             export.append_log_event(session.session_id, export.log_event(turn))
+        except Exception as e:  # the log is a sidecar, never breaks a turn, but never silently
+            log.warning("session_log_not_written", error=str(e))

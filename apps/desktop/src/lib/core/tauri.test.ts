@@ -5,12 +5,16 @@ import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 
 import {
+  canZoom,
   closeWindow,
   drawsOwnWindowControls,
   isWindowMaximized,
   minimizeWindow,
   onWindowFocusChanged,
   onWindowResized,
+  pickPaths,
+  openReferencePage,
+  setWindowZoom,
   toggleMaximizeWindow,
 } from './tauri.ts'
 
@@ -170,4 +174,56 @@ test('unsubscribing before the listener is ready still removes it once it is', a
   win.releaseListens()
   await tick()
   assert.deepEqual(win.unlistened, ['resized'])
+})
+
+test('a reference page is opened by the shell, by its own command', async () => {
+  const asked: unknown[] = []
+  g.__TAURI__ = {
+    core: {
+      invoke: (name: string, args: unknown) => {
+        asked.push([name, args])
+        return Promise.resolve()
+      },
+    },
+  }
+  await openReferencePage('https://doi.org/10.1/x')
+  assert.deepEqual(asked, [['open_reference_page', { url: 'https://doi.org/10.1/x' }]])
+})
+
+test('the picker is told where to open, and says nothing about it when nobody asked', async () => {
+  const asked: Record<string, unknown>[] = []
+  g.__TAURI__ = {
+    dialog: {
+      open: (opts: Record<string, unknown>) => {
+        asked.push(opts)
+        return Promise.resolve('D:\\libs\\b')
+      },
+    },
+  }
+  assert.deepEqual(await pickPaths({ directory: true, startIn: 'D:\\libs' }), ['D:\\libs\\b'])
+  await pickPaths({ directory: true, startIn: null })
+  assert.equal(asked[0].defaultPath, 'D:\\libs')
+  assert.ok(!('defaultPath' in asked[1]))
+})
+
+test('zoom goes to the window, and says when there is none or it refused', async () => {
+  assert.equal(canZoom(), false)
+  assert.equal(await setWindowZoom(1.25), false)
+  const asked: number[] = []
+  let refuses = false
+  // A class, as Tauri's own is: the call must stay on the object.
+  const webview = {
+    label: 'main',
+    async setZoom(this: { label: string }, factor: number): Promise<void> {
+      assert.equal(this.label, 'main')
+      if (refuses) throw new Error('webview.set_webview_zoom not allowed')
+      asked.push(factor)
+    },
+  }
+  g.__TAURI__ = { webview: { getCurrentWebview: () => webview } }
+  assert.equal(canZoom(), true)
+  assert.equal(await setWindowZoom(1.25), true)
+  assert.deepEqual(asked, [1.25])
+  refuses = true
+  assert.equal(await setWindowZoom(2), false)
 })

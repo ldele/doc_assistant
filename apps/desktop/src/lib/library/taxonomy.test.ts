@@ -4,7 +4,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { buildForest } from './taxonomy.ts'
+import {
+  buildForest,
+  proposalKinds,
+  proposalTotal,
+  withPage,
+  withReviewedMember,
+  withoutProposal,
+} from './taxonomy.ts'
 import type { TaxonomyField, TaxonomyView } from '../core/types/index.ts'
 
 const field = (id: string, child_ids: string[], parent_ids: string[] = []): TaxonomyField => ({
@@ -84,4 +91,85 @@ test('buildForest: the ancestor-path guard truncates a cycle instead of hanging'
 
 test('buildForest: empty forest → []', () => {
   assert.deepEqual(buildForest(view([], [])), [])
+})
+
+// ---------- the review list (KI-81) ----------
+
+const proposal = (
+  source_id: string,
+  target_id: string,
+  source_kind = 'document',
+  type: 'is_a' | 'in_field' = 'in_field',
+) => ({ source_id, source_label: source_id, source_kind, target_id, target_label: target_id, type })
+
+const page = (proposals: ReturnType<typeof proposal>[], next_cursor: string | null = null) => ({
+  proposals,
+  next_cursor,
+  n_is_a: 1,
+  n_in_field: 2,
+  n_documents: 9000,
+})
+
+test('a page joins the rows before it, once each, and its counts replace theirs', () => {
+  const first = withPage(null, page([proposal('d1', 'f'), proposal('d2', 'f')], 'next'))
+  assert.equal(first.cursor, 'next')
+  const both = withPage(first, {
+    ...page([proposal('d2', 'f'), proposal('d3', 'f')]),
+    n_documents: 8999,
+  })
+  assert.deepEqual(
+    both.rows.map((r) => r.source_id),
+    ['d1', 'd2', 'd3'],
+  )
+  assert.equal(both.counts.n_documents, 8999)
+  assert.equal(both.cursor, null)
+})
+
+test('an answered proposal leaves the list and the count of its own kind', () => {
+  const list = withPage(null, page([proposal('d1', 'f'), proposal('d1', 'g')], 'next'))
+  const left = withoutProposal(list, proposal('d1', 'f'))
+  assert.deepEqual(
+    left.rows.map((r) => r.target_id),
+    ['g'], // the same document's other proposal stays
+  )
+  assert.deepEqual(left.counts, { n_is_a: 1, n_in_field: 2, n_documents: 8999 })
+  assert.equal(proposalTotal(left.counts), 9002)
+  assert.equal(left.cursor, 'next')
+  const isA = withoutProposal(left, proposal('c1', 'c2', 'concept', 'is_a'))
+  assert.deepEqual(isA.counts, { n_is_a: 0, n_in_field: 2, n_documents: 8999 })
+  const inField = withoutProposal(isA, proposal('c1', 'f', 'concept'))
+  assert.equal(inField.counts.n_in_field, 1) // not read yet, counted all the same
+  assert.equal(inField.rows.length, 1)
+})
+
+test('an open field shows the answer: the member is yours, or gone', () => {
+  const detail = {
+    id: 'f',
+    label: 'F',
+    concepts: [{ id: 'c1', label: 'c1', origin: 'proposed' as const }],
+    documents: [
+      { id: 'd1', label: 'd1', origin: 'proposed' as const },
+      { id: 'd2', label: 'd2', origin: 'proposed' as const },
+    ],
+    n_concepts_rollup: 1,
+    n_documents_rollup: 2,
+  }
+  const kept = withReviewedMember(detail, proposal('d1', 'f'), true)
+  assert.deepEqual(
+    kept.documents.map((d) => d.origin),
+    ['curated', 'proposed'],
+  )
+  const gone = withReviewedMember(detail, proposal('c1', 'f', 'concept'), false)
+  assert.equal(gone.concepts.length, 0)
+  assert.equal(gone.documents.length, 2)
+  // Another field's proposal, and a link between two concepts, leave it as it is.
+  assert.equal(withReviewedMember(detail, proposal('d1', 'g'), false), detail)
+  assert.equal(withReviewedMember(detail, proposal('c1', 'f', 'concept', 'is_a'), false), detail)
+})
+
+test('every kind is counted, the ones with none too (KI-69)', () => {
+  assert.equal(
+    proposalKinds({ n_is_a: 0, n_in_field: 12, n_documents: 9877 }),
+    'Concepts as a kind of another: 0 · Concepts in a field: 12 · Documents in a field: 9,877',
+  )
 })

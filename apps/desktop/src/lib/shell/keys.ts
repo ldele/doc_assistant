@@ -8,6 +8,7 @@
 export type KeyAction =
   | 'search'
   | 'settings'
+  | 'find'
   | 'tab-chat'
   | 'tab-library'
   | 'tab-graph'
@@ -15,9 +16,15 @@ export type KeyAction =
   | 'back'
   | 'forward'
   | 'leave-document'
+  | 'close-sidebar'
+  | 'zoom-in'
+  | 'zoom-out'
+  | 'zoom-reset'
 
 export interface KeyPress {
   key: string
+  /** The physical key: on a keyboard whose top row types accents, `0` is only a `code`. */
+  code: string
   ctrlKey: boolean
   metaKey: boolean
   altKey: boolean
@@ -29,8 +36,12 @@ export interface KeyContext {
   typing: boolean
   /** A dialog, window or menu is open. */
   overlay: boolean
+  /** The Library is on screen: its search box is what Ctrl/⌘ F goes to. */
+  onLibrary: boolean
   /** A document's page is on screen. */
   onDocument: boolean
+  /** On a narrow window, the sidebar is open over the screen. */
+  sidebarOver: boolean
 }
 
 /** The job a press asks for, or null when it is not one of the app's keys or is not for now. */
@@ -40,14 +51,21 @@ export function keyAction(e: KeyPress, ctx: KeyContext): KeyAction | null {
   // Search and Settings toggle their own overlay, so they answer even with it open.
   if (mod && !e.shiftKey && k === 'k') return 'search'
   if (mod && !e.shiftKey && k === ',') return 'settings'
+  // So does the zoom: a dialog too small to read is when it is wanted.
+  if (mod && (k === '+' || (k === '=' && !e.shiftKey))) return 'zoom-in'
+  if (mod && !e.shiftKey && k === '-') return 'zoom-out'
+  if (mod && !e.shiftKey && (k === '0' || e.code === 'Digit0')) return 'zoom-reset'
   if (ctx.overlay) return null
   if (mod && !e.shiftKey) {
     if (k === '1') return 'tab-chat'
     if (k === '2') return 'tab-library'
     if (k === '3') return 'tab-graph'
     if (k === 'n') return 'new-chat'
+    if (k === 'f' && ctx.onLibrary) return 'find'
     return null
   }
+  // It covers the screen, so Esc puts it away first, from its own filter box too.
+  if (k === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey && ctx.sidebarOver) return 'close-sidebar'
   if (ctx.typing) return null
   if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
     if (k === 'ArrowLeft') return 'back'
@@ -57,6 +75,16 @@ export function keyAction(e: KeyPress, ctx: KeyContext): KeyAction | null {
   if (k === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey && ctx.onDocument) return 'leave-document'
   return null
 }
+
+/** Whether a key held down does its job again and again. Only walking the history does: Ctrl/⌘ K held
+ *  a moment too long opened and closed the search in turn (ROADMAP 74). */
+export function repeatsWhenHeld(action: KeyAction): boolean {
+  return action === 'back' || action === 'forward'
+}
+
+/** The name of the key the app's shortcuts are held with, as this computer's keyboard prints it. */
+export const MOD_KEY =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform ?? '') ? '⌘' : 'Ctrl'
 
 /** Whether `el` takes typed text, so a bare key there is the user's, not the app's. */
 export function takesText(el: Element | null): boolean {

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 (the engine half of choice 8 built); 2026-11-12 (accepted as proposed: all eight choices; the window half of choice 8's third bullet built as KI-93); 2026-11-05 (proposed; revised the same day: choice 8, the start-up, and the settings docs; step 7's third row and step 5 corrected for KI-88) · class: append-only -->
+<!-- status: active · updated: 2026-12-24 (built: the fault kinds, the safe start, Repair and the shell's half); 2026-12-19 (the engine half of choice 8 built); 2026-11-12 (accepted as proposed: all eight choices; the window half of choice 8's third bullet built as KI-93); 2026-11-05 (proposed; revised the same day: choice 8, the start-up, and the settings docs; step 7's third row and step 5 corrected for KI-88) · class: append-only -->
 
 # ADR-062 — The app stays repairable: Settings opens in every state, and a repair never destroys a library
 
@@ -10,7 +10,22 @@
   before the MCP server. **Built 2026-12-19:** the engine half of choice 8 (`apps/api/start.py`
   answers health, provider setup, updates and the library check at once and opens the library
   behind them) and, of choice 1, that an unreadable library leaves the engine up with its reason.
-  Still to build: the shell's own screen and log, the fault kinds, the safe start and Repair.
+  **Built 2026-12-24:** the rest, in code; no part of the shell's half has been driven in an
+  installed build yet (`docs/release-ux-checklist.md` §6 lists what to try). Where it is:
+  `services/library_fault.py` (choice 4), `services/library_repair.py` (choice 3), `apps/api/start.py`
+  and `opening.py` (`DOC_REPAIR`, `DOC_SAFE_START`, `DOC_LIBRARY_MUST_EXIST`), Settings › Storage ›
+  *Repair* (the library folder's page since *Documents* was split, with a door from *Documents*),
+  `shell/EngineTrouble.svelte` and, in the shell, `engine.rs`, `engine_log.rs`, `port.rs`,
+  `library.rs` and `updates.rs`. Four points differ from the text below or add to it:
+  - *An open vector store cannot be tested in the engine's own process*, because a damaged one can
+    end it. A child process of the engine opens it (`services/index_probe.py`); a crash there
+    counts as damage only once the child was reading the stores.
+  - *A database is checked read-only first.* SQLite, opened for writing, discards a leftover
+    journal it cannot use, so the check itself could have changed the file.
+  - *The concept map (`skeleton/`) moves with `library.db`*, since it is drawn from it. A damaged
+    index offers only *Rebuild the search index*: the other repairs would cost more and fix no more.
+  - *The TLS backend is the system's* (`reqwest` with `native-tls`, Schannel on Windows). It adds
+    six crates to the Windows build. Windows' own proxy setting is not read; `HTTPS_PROXY` is.
   *As proposed:* Not accepted, not built. This is ROADMAP row 100,
   *the app stays repairable when it cannot work*, as the user widened it on 2026-11-05: Settings must
   open whatever state the app is in, with fewer features rather than none; *Check for updates* at
@@ -449,7 +464,9 @@ Proposed: **A**, with choices 1 to 8 as recommended. Build order:
 
 ## Enforced by
 
-Planned; nothing is built yet.
+Planned on 2026-11-05. Built 2026-12-24: `test_library_repair.py`, `test_api_repair.py`,
+`test_api_start.py`, `tests/fixtures/version_pairs.json` read by `test_update_check.py` and by
+`updates.rs`, and the rows of `docs/release-ux-checklist.md` §6. As planned:
 
 - A test for each start-up fault: the engine answers `/api/health` with `status: "repair"` and the
   fault named, and the library routes refuse.

@@ -418,6 +418,20 @@ def test_the_card_names_where_an_ollama_cloud_model_sends_the_text(
     assert _row(state, "ollama").remote == {"gemma4:cloud": "ollama.com"}
 
 
+def test_no_cost_is_said_only_where_the_billing_is_known(
+    clean_install: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """KI-114: *10 models installed, at no cost* stood under *Billing not known*."""
+    monkeypatch.setattr(llm, "ollama_probe", _probe(True, ("llama3.1:8b", "qwen3.5:9b")))
+    monkeypatch.setattr(config, "OLLAMA_HOST", "http://localhost:11434")
+    here = readiness.provider_readiness("ollama")
+    assert (here.billing, here.detail) == ("Not billed", "2 models installed, at no cost.")
+
+    monkeypatch.setattr(config, "OLLAMA_HOST", "http://192.168.1.40:11434")
+    there = readiness.provider_readiness("ollama")
+    assert (there.billing, there.detail) == ("Billing not known", "2 models installed.")
+
+
 def test_a_preset_selection_answers_with_its_key(
     clean_install: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:

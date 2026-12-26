@@ -70,10 +70,9 @@ def test_a_chunk_whose_document_is_gone_is_skipped(
         ],
     }
     monkeypatch.setattr(chromadb, "PersistentClient", _FakeClient)
-    monkeypatch.setattr(dv, "get_all", lambda coll, include: store)
+    monkeypatch.setattr(dv, "iter_pages", lambda coll, include: iter([store]))
 
-    grouped = dv.load_chunk_embeddings_by_document()
+    loaded = list(dv.load_chunk_embeddings())
 
-    assert set(grouped) == {"live"}
-    assert len(grouped["live"]) == 2
-    assert all(isinstance(v, np.ndarray) for v in grouped["live"])
+    assert [doc_id for doc_id, _ in loaded] == ["live", "live"]
+    assert all(isinstance(v, np.ndarray) for _, v in loaded)

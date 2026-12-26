@@ -1,7 +1,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { GRIPS, MIN_HEIGHT, MIN_WIDTH, keptInside, moved, resized, type Place, type Room } from './windowFrame.ts'
+import {
+  GRIPS,
+  MIN_HEIGHT,
+  MIN_WIDTH,
+  isDrag,
+  keptInside,
+  moved,
+  onTitleRow,
+  resized,
+  type Place,
+  type Room,
+} from './windowFrame.ts'
 
 const room: Room = { left: 0, top: 40, right: 1400, bottom: 900 }
 const from: Place = { x: 200, y: 100, w: 900, h: 600 }
@@ -54,4 +65,24 @@ test('a room smaller than the smallest size is used whole, never overflowed', ()
   const phone: Room = { left: 0, top: 40, right: 375, bottom: 400 }
   const p = resized({ x: 0, y: 40, w: 375, h: 360 }, phone, 'se', -200, -200)
   assert.deepEqual([p.w, p.h], [375, 360])
+})
+
+test('a dialog is taken by its title row only: not its body, not its scrollbar', () => {
+  const card: Room = { left: 100, top: 50, right: 500, bottom: 400 }
+  const on = (x: number, y: number, rowBottom = 90): boolean => onTitleRow(x, y, card, 385, rowBottom)
+  assert.equal(on(110, 52), true) // the space above the title counts: it is the easiest to hit
+  assert.equal(on(300, 90), true)
+  assert.equal(on(300, 91), false)
+  assert.equal(on(495, 60), false) // the scrollbar
+  assert.equal(on(300, 60, 20), false) // the title is scrolled away
+})
+
+test('a click with an unsteady hand does not move the dialog', () => {
+  assert.equal(isDrag(1, -2), false)
+  assert.equal(isDrag(0, 3), true)
+})
+
+test('a dialog that grew near the bottom edge is moved up to show whole', () => {
+  const grown = keptInside({ x: 200, y: 500, w: 500, h: 700 }, room)
+  assert.deepEqual(grown, { x: 200, y: 200, w: 500, h: 700 })
 })

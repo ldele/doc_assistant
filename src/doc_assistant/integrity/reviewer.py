@@ -311,6 +311,12 @@ def review_answer(
 # ============================================================
 
 
+def reviewer_kind(provider: str) -> str:
+    """The kind a review is recorded under: the instrument that ran, not the default one, or a
+    review by a local model would be kept as Claude's (ADR-011)."""
+    return "llm_haiku" if provider == "anthropic" else f"llm_{provider}"
+
+
 def persist_review(
     answer_record_id: str,
     result: ReviewResult,

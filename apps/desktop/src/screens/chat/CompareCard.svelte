@@ -93,7 +93,7 @@
   }
   h3 {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: var(--text-lg);
   }
   .q {
     margin: 0;

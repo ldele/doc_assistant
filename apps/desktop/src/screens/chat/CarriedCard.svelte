@@ -42,12 +42,12 @@
   }
   h4 {
     margin: 0 0 0.35rem;
-    font-size: 0.86rem;
+    font-size: var(--text-md);
     color: var(--fg);
   }
   .warn {
     margin: 0 0 0.4rem;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--warn-fg);
     background: var(--warn-bg);
     border-radius: 6px;
@@ -58,7 +58,7 @@
     grid-template-columns: max-content 1fr;
     gap: 0.15rem 0.8rem;
     margin: 0;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
   }
   dd {
     margin: 0;

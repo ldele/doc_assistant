@@ -16,6 +16,9 @@
   import { authorLabel, docLabel, metaLine, orderedUnits, tileFormat } from '../../lib/library/library'
   import { openDeleteDocument, openEditMetadata, revealDoc } from '../../lib/library/documents.svelte'
   import { openManageFoldersForDoc } from '../../lib/library/folders.svelte'
+  import { missingLabel, missingWhy } from '../../lib/library/missing'
+  import { missing } from '../../lib/library/missing.svelte'
+  import { plural } from '../../lib/library/summary'
   import Icon from '../../shell/Icon.svelte'
   import { isSelectClick } from '../../lib/shell/selection'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -227,6 +230,15 @@
     if (menuDoc) openDeleteDocument(menuDoc.id)
     closeMenu()
   }
+  function hover(d: LibraryDocument, selected: boolean): string {
+    const act = selectMode ? `${selected ? 'Deselect' : 'Select'} ${d.filename}` : `Open ${d.filename}`
+    const kind = missing.kinds[d.id]
+    return kind ? `${act}. ${missingWhy(kind)}` : act
+  }
+  function spoken(d: LibraryDocument): string {
+    const kind = missing.kinds[d.id]
+    return kind ? `${docLabel(d)} · ${missingLabel(kind)}` : docLabel(d)
+  }
   // Close on Esc or any scroll/wheel (the fixed menu would otherwise detach from its tile).
   $effect(() => {
     if (openMenuFor === null) return
@@ -259,8 +271,8 @@
           onclick={(e) => onBodyClick(d.id, e)}
           onkeydown={(e) => onBodyKey(d.id, e)}
           type="button"
-          use:tooltip={selectMode ? `${isSel ? 'Deselect' : 'Select'} ${d.filename}` : `Open ${d.filename}`}
-          aria-label={docLabel(d)}
+          use:tooltip={hover(d, isSel)}
+          aria-label={spoken(d)}
           aria-pressed={selectMode ? isSel : undefined}
         >
           <!-- The title leads (interface review item 12, docs/wireframes/library-tile.md): what the
@@ -268,9 +280,13 @@
           <span class="name">{d.title ?? d.filename}</span>
           <!-- Reserved even when empty, so every tile is one height. -->
           <span class="byrow">
+            {#if missing.kinds[d.id]}<span class="nofile">{missingLabel(missing.kinds[d.id])}</span>{/if}
             {#if tileFormat(d)}<span class="fmt">{tileFormat(d)}</span>{/if}
             {#if authorLabel(d)}<span class="byline">{authorLabel(d)}</span>{/if}
-            {#if d.year != null}<span class="year">{authorLabel(d) ? `· ${d.year}` : d.year}</span>{/if}
+            {#if d.year != null}
+              <!-- The dot is a piece of its own, so the row's gap is the space on both its sides. -->
+              {#if authorLabel(d)}<span class="year">·</span>{/if}<span class="year">{d.year}</span>
+            {/if}
             {#if d.customized}<span class="editmark" title="Edited metadata"></span>{/if}
           </span>
           {#if showAdded}
@@ -319,8 +335,8 @@
           onclick={(e) => onBodyClick(d.id, e)}
           onkeydown={(e) => onBodyKey(d.id, e)}
           type="button"
-          use:tooltip={selectMode ? `${isSel ? 'Deselect' : 'Select'} ${d.filename}` : `Open ${d.filename}`}
-          aria-label={docLabel(d)}
+          use:tooltip={hover(d, isSel)}
+          aria-label={spoken(d)}
           aria-pressed={selectMode ? isSel : undefined}
         >
           {#if selectMode}
@@ -335,13 +351,14 @@
               ></span>{/if}</span
           >
           <span class="rowmeta">
+            {#if missing.kinds[d.id]}<span class="nofile">{missingLabel(missing.kinds[d.id])}</span>{/if}
             {#if authorLabel(d)}<span class="rowauthor">{authorLabel(d)}</span>{/if}
             <span
               >{metaLine([
                 d.format,
                 d.year != null && String(d.year),
-                d.page_count != null && `${d.page_count.toLocaleString('en-US')} pages`,
-                d.chunk_count != null && `${d.chunk_count.toLocaleString('en-US')} passages`,
+                d.page_count != null && plural(d.page_count, 'page', 'pages'),
+                d.chunk_count != null && plural(d.chunk_count, 'passage', 'passages'),
                 addedShort(d.added_at) && `Added ${addedShort(d.added_at)}`,
               ])}</span
             >
@@ -369,7 +386,14 @@
     <button class="menuitem" role="menuitem" onclick={menuEdit} type="button" use:tooltip={'Change the title, authors or year shown for this document'}>
       <Icon name="pencil" size={14} /> Edit metadata…
     </button>
-    <button class="menuitem" role="menuitem" onclick={menuReveal} type="button" use:tooltip={'Show the file in its folder on this computer'}>
+    <button
+      class="menuitem"
+      role="menuitem"
+      onclick={menuReveal}
+      disabled={missing.kinds[menuDoc.id] !== undefined}
+      type="button"
+      use:tooltip={missing.kinds[menuDoc.id] ? missingWhy(missing.kinds[menuDoc.id]) : 'Show the file in its folder on this computer'}
+    >
       <Icon name="folder" size={14} /> Reveal in file explorer
     </button>
     <button class="menuitem" role="menuitem" onclick={menuAddToFolder} type="button" use:tooltip={'Put this document in one of your folders'}>
@@ -449,7 +473,7 @@
     justify-content: center;
     width: 15px;
     height: 15px;
-    border: 1.5px solid var(--border);
+    border: 1.5px solid var(--field-border);
     border-radius: 4px;
     background: var(--bg);
     color: var(--accent-fg);
@@ -477,8 +501,17 @@
   .rowbody.selmode {
     padding-left: 2.1rem;
   }
+  /* The file is gone or out of reach: amber, the colour of what needs a look. */
+  .nofile {
+    flex: none;
+    font-size: var(--text-xs);
+    color: var(--warn-fg);
+    background: var(--warn-bg);
+    border-radius: 5px;
+    padding: 0.05rem 0.35rem;
+  }
   .fmt {
-    font-size: 0.64rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -523,7 +556,7 @@
     align-items: center;
     gap: 0.3rem;
     height: 1.1rem;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
   }
   .byrow .editmark {
@@ -539,7 +572,7 @@
     text-overflow: ellipsis;
   }
   .added {
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     min-height: 1.5em;
   }
@@ -557,7 +590,7 @@
      lavender tags out-drew the titles and read 3.9:1 in the light theme. --fg-2 on --surface-2 is
      4.9:1 there and 5.4:1 in the dark one (theme-contrast.test.ts). */
   .kw {
-    font-size: 0.64rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     background: var(--surface-2);
     border-radius: 5px;
@@ -588,7 +621,7 @@
     min-width: 24px;
     min-height: 24px;
     padding: 0.15rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 6px;
     background: var(--surface);
     color: var(--fg-2);
@@ -648,11 +681,11 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     min-height: 0;
   }
   .rowmeta {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     display: flex;
     flex-wrap: wrap;
@@ -694,7 +727,7 @@
     border-radius: 6px;
     cursor: pointer;
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     text-align: left;
   }
   .menuitem:hover {
@@ -704,6 +737,10 @@
      its rows' look). Red names the act; *Delete this document?* follows. */
   .menuitem.danger {
     color: var(--danger);
+  }
+  .menuitem:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
   .menusep {
     height: 1px;

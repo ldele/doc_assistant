@@ -8,8 +8,7 @@
   // the three cannot disagree.
   import { getSetup } from '../../lib/core/api'
   import Icon from '../../shell/Icon.svelte'
-  import { shell } from '../../lib/shell/shell.svelte'
-  import { waitingLine } from '../../lib/shell/startup'
+  import { libraryWait, shell } from '../../lib/shell/shell.svelte'
   import { stepLink, type SettingsSectionId } from '../../lib/settings/sections'
   import { setupSummary, stepTone } from '../../lib/settings/setup'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -70,7 +69,7 @@
     <!-- Before the engine answers the read can only fail (KI-93). The shell reads the setup state
          when the engine comes up, and this page fills from it. -->
     <p class="muted" role="status">
-      {waitingLine(shell.opening)}
+      {libraryWait()}
     </p>
   {:else if loadError}
     <p class="set-err" role="alert">Couldn't read the setup state: {loadError}</p>
@@ -82,11 +81,11 @@
 <style>
   h4 {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--text-lg);
   }
   .sub {
     margin: 0.25rem 0 0.8rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
   }
   .rows {

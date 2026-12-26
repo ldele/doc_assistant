@@ -45,13 +45,14 @@
     | 'pause'
     | 'square'
 
+  /** `size` is in pixels at the default text size; it grows with the text (app.css's 17 px root). */
   let { name, size = 18 }: { name: IconName; size?: number } = $props()
 </script>
 
 <svg
   class="icon"
-  width={size}
-  height={size}
+  width="{size / 17}rem"
+  height="{size / 17}rem"
   viewBox="0 0 24 24"
   fill="none"
   stroke="currentColor"

@@ -15,7 +15,8 @@ import inspect
 import json
 import os
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from dataclasses import asdict, dataclass
 from functools import cache
 from pathlib import Path
 from types import CodeType
@@ -93,28 +94,60 @@ def get_cache_path(original: Path) -> Path:
     return config.CACHE_PATH / relative.parent / _library_cache_name(original)
 
 
-def locate_cache(source_cache: str | None, source_original: str) -> Path | None:
-    """Find a document's cached ``.md`` from its stored paths, or None. Never extracts.
+def cache_candidates(source_cache: str | None, source_original: str) -> Iterator[Path]:
+    """The files of the open library that may hold a document's cached text, likeliest first; only
+    those that exist, and never one outside ``config.CACHE_PATH`` (S-7).
 
-    Tried in order: the stored ``source_cache``; the path ``get_cache_path`` gives the source;
-    then a file of the cache's own name at the top of ``config.CACHE_PATH``, for paths stored on
-    another computer. That last step matches a whole cache name, never a bare stem, which would
-    find a namesake's text (KI-116).
+    In order: the stored ``source_cache``; the same place in this library when the path is that of
+    the folder it was copied or moved from; the path ``get_cache_path`` gives the source.
     """
-    candidates: list[Path] = []
+    from doc_assistant.checks.stored_paths import is_confined, own_copies
+
+    seen: set[Path] = set()
+
+    def new(path: Path) -> bool:
+        if path in seen or not path.is_file():
+            return False
+        seen.add(path)
+        return is_confined(path, "cache")
+
     if source_cache:
-        candidates.append(Path(source_cache))
+        yield from filter(new, [Path(source_cache)])
+        yield from filter(new, own_copies(source_cache, Path(config.CACHE_PATH)))
     if source_original:
-        original = Path(source_original)
-        candidates.append(get_cache_path(original))
-        flat = Path(source_original.replace("\\", "/"))
-        candidates.append(config.CACHE_PATH / _library_cache_name(flat))
+        yield from filter(new, [get_cache_path(Path(source_original))])
+        copies = own_copies(source_original, Path(config.DOCS_PATH))
+        yield from filter(new, (get_cache_path(copy) for copy in copies))
+
+
+def own_cache(source_cache: str | None, source_original: str) -> Path | None:
+    """A document's cached ``.md`` in the open library, or None. What a delete may act on."""
+    from doc_assistant.checks.stored_paths import confine
+
+    found = next(cache_candidates(source_cache, source_original), None)
+    if found is None:
+        confine(source_cache, "cache")  # says so in the log when the file is another library's
+    return found
+
+
+def locate_cache(source_cache: str | None, source_original: str) -> Path | None:
+    """Find a document's cached ``.md`` from its stored paths, or None. Never extracts, and never
+    gives a file outside the open library.
+
+    :func:`own_cache`, then a file of the cache's own name at the top of ``config.CACHE_PATH``, for
+    paths stored on another computer. That last step matches a whole cache name, never a bare
+    stem, which would find a namesake's text (KI-116).
+    """
+    found = own_cache(source_cache, source_original)
+    if found is not None:
+        return found
+    flat: list[Path] = []
+    if source_original:
+        original = Path(source_original.replace("\\", "/"))
+        flat.append(config.CACHE_PATH / _library_cache_name(original))
     if source_cache:
-        candidates.append(config.CACHE_PATH / Path(source_cache.replace("\\", "/")).name)
-    for path in candidates:
-        if path.exists():
-            return path
-    return None
+        flat.append(config.CACHE_PATH / Path(source_cache.replace("\\", "/")).name)
+    return next((path for path in flat if path.is_file()), None)
 
 
 def _fingerprint_path(cached: Path) -> Path:
@@ -500,16 +533,83 @@ def is_cache_fresh(original: Path, cached: Path) -> bool:
     existed) is **stale** — which is the point: those are precisely the caches holding output no
     current version would produce.
     """
-    if not cached.exists():
-        return False
-    if cached.stat().st_mtime < original.stat().st_mtime:
-        return False
-    fp = _fingerprint_path(cached)
+    return (
+        cached.exists()
+        and not source_differs(original, cached)
+        and _written_by_this_version(original, cached)
+    )
+
+
+def _written_by_this_version(original: Path, cached: Path) -> bool:
     try:
-        recorded = fp.read_text(encoding="utf-8").strip()
+        recorded = _fingerprint_path(cached).read_text(encoding="utf-8").strip()
     except OSError:
         return False  # never fingerprinted, or unreadable → re-extract
     return recorded == document_fingerprint(original)
+
+
+@dataclass(frozen=True)
+class SourceRecord:
+    """The file a cached text was read from, as it was then. ``sha256`` is ``None`` for a text
+    cached before this was kept: its file was not hashed when it was read."""
+
+    size: int
+    mtime_ns: int
+    sha256: str | None
+
+    @classmethod
+    def of(cls, source: Path, *, hashed: bool = True) -> SourceRecord:
+        """The record of ``source`` as it is now. ``hashed=False`` does not open the file."""
+        from doc_assistant.ingest.sources_manifest import sha256_file
+
+        stat = source.stat()
+        return cls(stat.st_size, stat.st_mtime_ns, sha256_file(source) if hashed else None)
+
+
+#: The coarsest step a file's date is stored in (FAT and exFAT, two seconds): a copy through such
+#: a disk comes back with a date this far off. A fact about disks, not a setting.
+_DATE_STEP_NS = 2_000_000_000
+
+
+def source_record_path(cached: Path) -> Path:
+    """Sibling of the cached ``.md`` holding the size, date and SHA-256 of the file it was read
+    from (``{"version": 1, "size", "mtime_ns", "sha256"}``). A separate file for the same reason as
+    the fingerprint: the ``.md``'s bytes are the document's identity."""
+    return cached.with_name(cached.name + ".source.json")
+
+
+def read_source_record(cached: Path) -> SourceRecord | None:
+    """What was recorded of this cache's file, or None (a cache from before it was kept)."""
+    try:
+        data = json.loads(source_record_path(cached).read_text(encoding="utf-8"))
+        return SourceRecord(
+            int(data["size"]), int(data["mtime_ns"]), data["sha256"] and str(data["sha256"])
+        )
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _write_source_record(cached: Path, record: SourceRecord) -> None:
+    atomic_write_text(source_record_path(cached), json.dumps({"version": 1, **asdict(record)}))
+
+
+def source_differs(original: Path, cached: Path) -> bool:
+    """Whether the file looks like another one than the text was read from. Asks for its size and
+    date only, so a scan of a large library stays quick.
+
+    A date newer than the cache was the whole test until 2026-12-24, so a file replaced by one
+    with an **older** date (a corrected copy out of a mail or an archive) was never read again.
+    That rule still decides where nothing was recorded."""
+    now = original.stat()
+    newer = cached.stat().st_mtime < now.st_mtime
+    then = read_source_record(cached)
+    if then is None:
+        return newer
+    if now.st_size != then.size:
+        return True
+    if now.st_mtime_ns == then.mtime_ns:
+        return False
+    return newer or abs(now.st_mtime_ns - then.mtime_ns) > _DATE_STEP_NS
 
 
 #: The parsed ignore list, by (path, mtime_ns, size) of the file it was read from: a registry scan
@@ -780,7 +880,7 @@ def _stale_reason(original: Path, cached: Path) -> str:
     """
     if not cached.exists():
         return "no_cache"
-    if cached.stat().st_mtime < original.stat().st_mtime:
+    if source_differs(original, cached):
         return "source_changed"
     return "extractor_changed"
 
@@ -791,6 +891,7 @@ def write_cache(
     *,
     source: Path,
     spacing_record: list[dict[str, Any]] | None = None,
+    source_record: SourceRecord | None = None,
 ) -> None:
     """Write a cache entry: the markdown **and** the fingerprint of the extractor that made it.
 
@@ -817,8 +918,12 @@ def write_cache(
     a fingerprint never vouches for a record of other text. An empty list removes a previous
     record; ``None`` leaves it alone, for a caller that rewrites the text without extracting it
     again.
+
+    ``source_record`` is the file as it was *before* it was read, so that one changed while it was
+    being read is read again. ``None`` records it as it is now.
     """
     atomic_write_text(cached, text)
+    _write_source_record(cached, source_record or SourceRecord.of(source))
     if spacing_record is not None:
         record = spacing_record_path(cached)
         if spacing_record:
@@ -840,12 +945,41 @@ def load_or_extract(original: Path) -> str:
     """
     cached = get_cache_path(original)
     if is_cache_fresh(original, cached):
+        if read_source_record(cached) is None:
+            _write_source_record(cached, SourceRecord.of(original, hashed=False))
         return cached.read_text(encoding="utf-8")
+    if _only_its_date_changed(original, cached):
+        return cached.read_text(encoding="utf-8")
+    return extract_into(original, cached, reason=_stale_reason(original, cached))
 
+
+def _only_its_date_changed(original: Path, cached: Path) -> bool:
+    """Whether a file that looks different holds the same bytes, which are then not extracted
+    again: a library copied to another disk has new dates on every file. Records the new date."""
+    then = read_source_record(cached)
+    if then is None or then.sha256 is None or not cached.exists():
+        return False
+    if original.stat().st_size != then.size or not _written_by_this_version(original, cached):
+        return False
+    now = SourceRecord.of(original)
+    if now.sha256 != then.sha256:
+        return False
+    _write_source_record(cached, now)
+    return True
+
+
+def extract_into(original: Path, cached: Path, *, reason: str) -> str:
+    """Extract ``original`` and write its cache entry at ``cached``, whatever is there now.
+
+    ``cached`` is the file's own entry on the ordinary path, and a file set aside for a re-run
+    (`ingest.reread`), which must not touch the entry in use until its passages are stored.
+    Raises ``IngestRefusedError`` as :func:`load_or_extract` does.
+    """
     refusal = ingest_refusal(original)
     if refusal is not None:
         raise IngestRefusedError(refusal)
-    log.info("extracting", file=original.name, reason=_stale_reason(original, cached))
+    log.info("extracting", file=original.name, reason=reason)
+    source_record = SourceRecord.of(original)
     keep, spacing = rejoin_overrides(original)
     record: list[dict[str, Any]] = []
     text = extract_to_markdown(
@@ -858,8 +992,42 @@ def load_or_extract(original: Path) -> str:
     if original.suffix.lower() == ".pdf":
         text = _read_as_the_page_shows(original, cached, text)
         text = _splice_tables(original, cached, text)
-    write_cache(cached, text, source=original, spacing_record=record)
+    # One kind of line end, so what is hashed now is what the next run reads back: the cache is a
+    # text file, and a lone carriage return in it (an HTML page's ``&#13;``) comes back as a new
+    # line, which gave the document a second hash and indexed it again.
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    write_cache(cached, text, source=original, spacing_record=record, source_record=source_record)
     return text
+
+
+def entry_paths(cached: Path) -> list[Path]:
+    """Every file of one cache entry: the records of the text, the ``.md``, the record of the file
+    it was read from, and the fingerprint.
+
+    In the order they must be written: the fingerprint last, because it is what vouches for the
+    others (:func:`write_cache`). A new kind of record belongs in this list."""
+    return [
+        spacing_record_path(cached),
+        tables_record_path(cached),
+        reading_record_path(cached),
+        cached,
+        source_record_path(cached),
+        _fingerprint_path(cached),
+    ]
+
+
+def document_hash(text: str, source: Path) -> str:
+    """What a document is recorded under: :func:`doc_hash` of its text.
+
+    A file that gave no words (a scan nothing has read) gives page marks and nothing else, the same
+    for every such file of its length. There the file's own bytes count too: under the marks alone,
+    two scans were one document, and their images shared a folder (KI-79).
+    """
+    from .chunking import clean_chunk_text  # deferred: chunking is not needed to read a cache
+
+    if clean_chunk_text(text).strip():
+        return doc_hash(text)
+    return doc_hash(text + hashlib.sha256(source.read_bytes()).hexdigest())
 
 
 def doc_hash(text: str) -> str:

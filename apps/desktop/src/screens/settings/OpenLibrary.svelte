@@ -12,14 +12,21 @@
 
   let { folder, onClose }: { folder: string; onClose: () => void } = $props()
 
+  // The folder picked, until the person takes the library it is inside of (KI-87).
+  let above = $state<string | null>(null)
+  const looked = $derived(above ?? folder)
   let found = $state<LibraryInspection | null>(null)
   let loadError = $state<string | null>(null)
   let opening = $state(false)
   let openError = $state<string | null>(null)
 
   $effect(() => {
-    inspectLibrary(folder)
-      .then((f) => (found = f))
+    const asked = looked
+    found = null
+    inspectLibrary(asked)
+      .then((f) => {
+        if (asked === looked) found = f
+      })
       .catch((e: unknown) => (loadError = String(e)))
   })
 
@@ -40,7 +47,7 @@
 
 <Dialog labelledby="open-library-title" width="34rem" locked={opening} {onClose}>
   <h2 class="dialog-title" id="open-library-title">Open this library?</h2>
-  <p class="folder mono" title={folder}>{folder}</p>
+  <p class="folder mono" title={looked}>{looked}</p>
 
   {#if loadError}
     <p class="err" role="alert">Couldn't read the folder: {loadError}</p>
@@ -56,6 +63,11 @@
     {#each found.problems as problem (problem)}
       <p class="err" role="alert">{problem}</p>
     {/each}
+    {#if found.library_above}
+      <button class="btn above" type="button" onclick={() => (above = found?.library_above ?? null)} use:tooltip={'Read what the library above this folder holds'}>
+        Use that library
+      </button>
+    {/if}
     {#each found.notes as note (note)}
       <p class="note">{note}</p>
     {/each}
@@ -63,7 +75,7 @@
       <p class="muted small">
         From now on the app works in this folder: documents you add, its settings and an update of
         its database are written there. Use it from one copy of the app at a time. Settings ›
-        Documents switches back whenever you like.
+        Storage switches back whenever you like.
       </p>
     {/if}
   {/if}
@@ -88,13 +100,16 @@
 <style>
   p {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     line-height: 1.55;
   }
   .folder {
     font-size: var(--text-meta);
     color: var(--fg-2);
     overflow-wrap: anywhere;
+  }
+  .above {
+    align-self: flex-start;
   }
   .summary {
     font-weight: 600;

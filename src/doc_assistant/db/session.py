@@ -14,6 +14,9 @@ from doc_assistant.config import SQLITE_URL
 _engine = create_engine(
     SQLITE_URL,
     echo=False,  # set True to log all SQL (verbose)
+    # An error's text otherwise ends with the values of the statement that failed, and a failed
+    # save of an answer would write the question and the passages to the log (security.md, Logs).
+    hide_parameters=True,
     future=True,
     # The app touches the DB from multiple threads: FastAPI runs sync route handlers in a
     # worker-thread pool, and the desktop API streams a turn from a worker thread (so SSE

@@ -28,12 +28,12 @@
      * The folder these paths all belong under, when the batch came from somewhere that knows —
      * a catalogue import (ADR-049). `null` for a drop or a picker. Only `reference` uses it.
      */
-    referenceRoot: string | null
+    referenceRoots: string[]
     onClose: () => void
     /** Called after a successful add so the caller can clear the staged paths + refresh. */
     onAdded?: () => void
   }
-  const { paths, referenceRoot, onClose, onAdded }: Props = $props()
+  const { paths, referenceRoots, onClose, onAdded }: Props = $props()
 
   let result = $state<InspectResponse | null>(null)
   let error = $state<string | null>(null)
@@ -126,7 +126,7 @@
    */
   function reason(f: FileVerdict): string {
     if (f.verdict === 'duplicate') {
-      const of = f.duplicate_of ? `: it matches ${sourceKeyName(f.duplicate_of)}` : ''
+      const of = f.duplicate_of ? ` It is the same file as ${sourceKeyName(f.duplicate_of)}.` : ''
       return `${f.advisory ?? 'Already in your library.'}${of}`
     }
     if (f.advisory) return f.advisory
@@ -149,7 +149,7 @@
       const result = await addDocuments(
         addable.map((f) => f.path),
         mode,
-        mode === 'reference' ? referenceRoot : null,
+        mode === 'reference' ? referenceRoots : [],
       )
       applied = result
       // Index only what actually landed — never what the run did not reach.
@@ -175,7 +175,7 @@
     if (!applied) return
     undoing = true
     try {
-      await undoAddDocuments(applied.added.map((o) => o.key).filter((k): k is string => !!k))
+      await undoAddDocuments(applied.added)
       applied = null
       onAdded?.()
       onClose()
@@ -220,10 +220,11 @@
   {#if loading}
     <p class="muted">Checking {paths.length} {paths.length === 1 ? 'item' : 'items'}…</p>
   {:else if error}
-    <p class="err" role="alert"><Icon name="triangle-alert" size={14} /> {error}</p>
+    <p class="small-err" role="alert"><Icon name="triangle-alert" size={14} /> {error}</p>
   {:else}
     <div class="headrow">
-      <p class="headline">{headline}</p>
+      <!-- Once files are added, the outcome below says how many: "would be added" is over. -->
+      {#if !applied}<p class="headline">{headline}</p>{/if}
       {#if tickableCount > 1 && !applied}
         <button
           class="linkish"
@@ -330,7 +331,7 @@
     {/if}
 
     {#if applyError}
-      <p class="err" role="alert"><Icon name="triangle-alert" size={14} /> {applyError}</p>
+      <p class="small-err" role="alert"><Icon name="triangle-alert" size={14} /> {applyError}</p>
     {/if}
   {/if}
 
@@ -371,7 +372,7 @@
   {@const n = applied.added.length}
   <ConfirmDialog
     title={n === 1 ? 'Take the added document back out?' : `Take the ${n} added documents back out?`}
-    body="They leave the library, and the copies this review made are deleted. A file the library only referenced stays where it is."
+    body="They leave the library, and the copies this review made are deleted. A file the library only referenced, or already had, stays where it is."
     confirmLabel="Undo all"
     confirmIcon={null}
     busy={undoing}
@@ -391,7 +392,7 @@
   }
   h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: var(--text-lg);
   }
   .close {
     margin-left: auto;
@@ -420,11 +421,6 @@
     margin: 0;
     font-size: var(--text-meta);
     color: var(--fg-2);
-  }
-  .err {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--danger);
   }
   .rows {
     list-style: none;

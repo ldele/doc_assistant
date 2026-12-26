@@ -18,9 +18,11 @@
   import Dialog from '../../shell/Dialog.svelte'
   import { scanZoteroLibrary } from '../../lib/core/api'
   import { pickPaths } from '../../lib/core/tauri'
+  import type { CatalogueScan } from '../../lib/core/types'
   import { accept, closeChooser, pickDocuments, stagePaths } from '../../lib/library/accept.svelte'
   import { formatLine, limitLine } from '../../lib/library/formats'
-  import { nothingToAdd } from '../../lib/library/catalogue'
+  import { linkedQuestion, nothingToAdd } from '../../lib/library/catalogue'
+  import { linkedFolder, rememberLinkedFolder } from '../../lib/library/prefs.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
   /** Mirrors the server-side format list in words; the verdicts themselves come from AD2. */
@@ -38,18 +40,31 @@
   let zoteroError = $state<string | null>(null)
   let zoteroNote = $state<string | null>(null)
   let askedForFolder = $state(false)
+  // Files Zotero keeps outside its own folder: it stores their place relative to a setting of its
+  // own, so the folder has to be given once. Then it is remembered.
+  let dataFolder: string | null = null
+  let linked = $state<{ question: string; scan: CatalogueScan } | null>(null)
 
-  async function importFromZotero(dataDir: string | null = null): Promise<void> {
+  async function importFromZotero(
+    dataDir: string | null = null,
+    linkedDir: string | null = linkedFolder(),
+  ): Promise<void> {
     if (zoteroBusy) return
     zoteroBusy = true
     zoteroError = null
     zoteroNote = null
+    linked = null
+    dataFolder = dataDir
     try {
-      const scan = dataDir === null ? await scanZoteroLibrary() : await scanZoteroLibrary(dataDir)
+      const scan = await scanZoteroLibrary(dataDir, linkedDir)
+      if (linkedDir !== null && scan.linked_found > 0) rememberLinkedFolder(linkedDir)
+      const question = linkedQuestion(scan, linkedDir)
+      if (question !== null) {
+        linked = { question, scan }
+        return
+      }
       if (scan.paths.length > 0) {
-        // The catalogue's own storage folder, so a reference-add registers one root rather than
-        // one per attachment. The adapter reports it precisely because it knows and we do not.
-        stagePaths(scan.paths, scan.root)
+        stageScan(scan)
         return
       }
       // Found the library, staged nothing. Say what was in it rather than "0 documents", which
@@ -61,6 +76,21 @@
     } finally {
       zoteroBusy = false
     }
+  }
+
+  /** The catalogue's own folders go along, so a reference-add registers those rather than one per
+   *  attachment. The adapter reports them precisely because it knows and we do not. */
+  function stageScan(scan: CatalogueScan): void {
+    stagePaths(scan.paths, scan.roots)
+  }
+
+  async function chooseLinkedFolder(): Promise<void> {
+    const chosen = await pickPaths({
+      directory: true,
+      multiple: false,
+      title: 'Choose the folder Zotero links files from',
+    })
+    if (chosen && chosen.length > 0) await importFromZotero(dataFolder, chosen[0])
   }
 
   async function chooseZoteroFolder(): Promise<void> {
@@ -137,6 +167,21 @@
         </button>
       {/if}
     </p>
+  {:else if linked}
+    {@const scan = linked.scan}
+    <div class="zotero linked" role="status">
+      <p>{linked.question}</p>
+      <div class="answers">
+        <button class="btn" onclick={() => void chooseLinkedFolder()} type="button" use:tooltip={'Point to the folder; it is remembered for the next import'}>
+          <Icon name="folder" size={14} /> Choose the folder…
+        </button>
+        {#if scan.paths.length > 0}
+          <button class="btn btn-quiet" onclick={() => stageScan(scan)} type="button" use:tooltip={'Go on to the review with the files that were found'}>
+            Go on without {scan.linked === 1 ? 'it' : 'them'}
+          </button>
+        {/if}
+      </div>
+    </div>
   {:else if zoteroNote}
     <p class="zotero">{zoteroNote}</p>
   {/if}
@@ -152,9 +197,19 @@
 <style>
   .zotero {
     margin: 0.55rem 0 0;
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     line-height: 1.45;
     color: var(--fg-2);
+  }
+  .linked p {
+    margin: 0;
+    overflow-wrap: anywhere; /* a folder's path */
+  }
+  .answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
   }
   .zotero.err {
     color: var(--danger);
@@ -177,7 +232,7 @@
   }
   h2 {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--text-lg);
     color: var(--fg);
   }
   .x {
@@ -212,7 +267,7 @@
   }
   .zone strong {
     color: var(--fg);
-    font-size: 0.95rem;
+    font-size: var(--text-lg);
   }
   .formats {
     font-size: var(--text-meta);
@@ -246,11 +301,11 @@
     justify-content: center;
     gap: 0.4rem;
     padding: 0.5rem 0.6rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--fg);
-    font-size: 0.9rem;
+    font-size: var(--text-md);
     cursor: pointer;
   }
   .route:hover:not(:disabled) {

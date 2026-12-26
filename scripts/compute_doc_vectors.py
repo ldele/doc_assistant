@@ -32,7 +32,7 @@ from doc_assistant.ingest.doc_vectors import (
     SimilarityEdge,
     compute_doc_vectors,
     compute_similarity_edges,
-    load_chunk_embeddings_by_document,
+    load_chunk_embeddings,
 )
 from doc_assistant.library.documents import DocumentPrefixError, resolve_document_prefix
 
@@ -167,12 +167,11 @@ def main() -> int:
             return 1
 
     print("Reading chunk embeddings from Chroma...")
-    chunk_embeddings = load_chunk_embeddings_by_document()
-    if not chunk_embeddings:
+    doc_vectors = compute_doc_vectors(load_chunk_embeddings())
+    if not doc_vectors:
         print("No chunk embeddings found. Run `uv run python -m doc_assistant.ingest` first.")
         return 1
 
-    doc_vectors = compute_doc_vectors(chunk_embeddings)
     edges = compute_similarity_edges(doc_vectors, top_k=args.top_k, threshold=args.threshold)
 
     inserted = 0
@@ -184,7 +183,7 @@ def main() -> int:
 
     print(
         _format_report(
-            docs_count=len(chunk_embeddings),
+            docs_count=len(doc_vectors),
             vectors_count=len(doc_vectors),
             edges=edges,
             embedding_model=EMBEDDING_MODEL_NAME,

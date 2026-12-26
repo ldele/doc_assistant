@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from itertools import combinations
 
@@ -114,6 +115,35 @@ def parse_annotations(text: str, n_pairs: int) -> list[tuple[int, str, str]]:
     return out
 
 
+def _edge_pairs(
+    skeleton: ConceptSkeleton, require_provenance: frozenset[str]
+) -> set[tuple[str, str]]:
+    return {
+        (e.source_concept_id, e.target_concept_id)
+        for e in skeleton.edges
+        if e.provenance >= require_provenance
+    }
+
+
+def _document_pairs(
+    present: Iterable[str], edge_pairs: set[tuple[str, str]]
+) -> list[tuple[str, str]]:
+    """The edges among one document's concepts: what its one model call is asked about."""
+    return [pair for pair in combinations(sorted(set(present)), 2) if pair in edge_pairs]
+
+
+def planned_calls(
+    skeleton: ConceptSkeleton,
+    present_by_doc: Mapping[str, list[str]],
+    *,
+    require_provenance: frozenset[str] = frozenset(),
+) -> int:
+    """How many model calls :func:`annotate_relations` will make: one per document that mentions
+    both ends of an eligible edge, so it grows with the library (KI-19). Said before the first."""
+    edge_pairs = _edge_pairs(skeleton, require_provenance)
+    return sum(1 for present in present_by_doc.values() if _document_pairs(present, edge_pairs))
+
+
 def annotate_relations(
     skeleton: ConceptSkeleton,
     present_by_doc: dict[str, list[str]],
@@ -139,18 +169,14 @@ def annotate_relations(
     existing edge, the confined full pass.
     """
     label_by_id = {n.id: n.label for n in skeleton.nodes}
-    edge_pairs = {
-        (e.source_concept_id, e.target_concept_id)
-        for e in skeleton.edges
-        if e.provenance >= require_provenance
-    }
+    edge_pairs = _edge_pairs(skeleton, require_provenance)
 
     relation_by_pair: dict[tuple[str, str], str] = {}
     stances_by_pair: dict[tuple[str, str], list[tuple[str, str]]] = defaultdict(list)
     n_calls = 0
     for doc_id in sorted(present_by_doc):
         present = sorted({c for c in present_by_doc[doc_id] if c in label_by_id})
-        candidates = [(a, b) for a, b in combinations(present, 2) if (a, b) in edge_pairs]
+        candidates = _document_pairs(present, edge_pairs)
         if not candidates:
             continue
         messages = build_messages(
@@ -228,24 +254,29 @@ def load_presence_rows() -> list[ConceptPresence]:
     """Read the ``concept_presence`` sidecar into ``ConceptPresence`` values (host, not sandbox).
 
     Node B reuses Node A's already-computed presence rather than re-matching against Chunk text.
-    Requires a prior ``build_concept_skeleton --apply`` (empty list otherwise).
+    Requires a prior ``build_concept_skeleton --apply`` (empty list otherwise, on a database that
+    was never migrated too).
     """
     from sqlalchemy import select
+    from sqlalchemy.exc import OperationalError
 
     from doc_assistant.db.models import ConceptPresenceRow
     from doc_assistant.db.session import session_scope
 
     rows: list[ConceptPresence] = []
-    with session_scope() as session:
-        for r in session.execute(select(ConceptPresenceRow)).scalars():
-            rows.append(
-                ConceptPresence(
-                    concept_id=str(r.concept_id),
-                    document_id=str(r.document_id),
-                    chunk_keys=tuple(json.loads(r.chunk_keys_json or "[]")),
-                    n_mentions=int(r.n_mentions),
+    try:
+        with session_scope() as session:
+            for r in session.execute(select(ConceptPresenceRow)).scalars():
+                rows.append(
+                    ConceptPresence(
+                        concept_id=str(r.concept_id),
+                        document_id=str(r.document_id),
+                        chunk_keys=tuple(json.loads(r.chunk_keys_json or "[]")),
+                        n_mentions=int(r.n_mentions),
+                    )
                 )
-            )
+    except OperationalError:
+        return []
     rows.sort(key=lambda p: (p.concept_id, p.document_id))
     return rows
 

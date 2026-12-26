@@ -11,12 +11,25 @@ This layer is mounted inside CORS. When a route raises before anything was sent,
 500 itself (Starlette's own body, so the window's error text is unchanged), then re-raises: the
 server still logs the traceback and a test client still sees the exception. Once a response has
 started — a chat's event stream — it only re-raises, since a second response cannot be sent.
+
+:func:`refused_body` is the other error answer FastAPI writes by itself: a 422 for a body it cannot
+read. FastAPI's own repeats the value it refused, for a missing field the whole body, so the
+answer to a malformed *save this key* would hold the key and the window would show it.
 """
 
 from __future__ import annotations
 
-from starlette.responses import PlainTextResponse
+from fastapi import Request
+from fastapi.exceptions import RequestValidationError
+from starlette.responses import JSONResponse, PlainTextResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+
+async def refused_body(_: Request, error: Exception) -> JSONResponse:
+    """The 422 of a request that does not fit its model: which field and why, never the value."""
+    rows = error.errors() if isinstance(error, RequestValidationError) else []
+    detail = [{"type": r["type"], "loc": list(r["loc"]), "msg": r["msg"]} for r in rows]
+    return JSONResponse({"detail": detail}, status_code=422)
 
 
 class ServerErrorCorsMiddleware:

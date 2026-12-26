@@ -54,7 +54,9 @@ def test_a_document_with_no_running_lines_is_scored_on_its_passage_alone(
 def test_the_lines_come_from_the_reading_sidecar_beside_the_cache(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr("doc_assistant.config.CACHE_PATH", tmp_path)
     cached = tmp_path / "a.md"
+    cached.write_text("the text", encoding="utf-8")
     cache.reading_record_path(cached).write_text(
         json.dumps(
             {
@@ -75,8 +77,8 @@ def test_the_lines_come_from_the_reading_sidecar_beside_the_cache(
         def limit(self, _n: int) -> _Query:
             return self
 
-        def scalar(self) -> str:
-            return str(cached)
+        def first(self) -> tuple[str, str]:
+            return str(cached), ""
 
     class _Session:
         def query(self, *_a: object) -> _Query:

@@ -64,11 +64,11 @@
     align-items: center;
     gap: 0.35rem;
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     cursor: pointer;
     color: var(--fg-2);
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.2rem 0.6rem;
     flex: none;
@@ -94,7 +94,7 @@
     align-items: center;
     gap: 0.3rem;
     font: inherit;
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     cursor: pointer;
     color: var(--accent-fg);
@@ -115,14 +115,14 @@
     text-overflow: ellipsis;
   }
   .count {
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
     flex: none;
   }
   .clear {
     font: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     cursor: pointer;
     background: none;
     border: none;

@@ -125,11 +125,22 @@
   const formsChanged = $derived.by(() => {
     if (!graph) return ''
     const ids = new Set(graph.staleness.forms_changed_ids ?? [])
+    const changes = new Map(
+      (graph.staleness.form_changes ?? []).map((c) => [c.concept_id, c.changes]),
+    )
     return formsChangedNotice(
-      graph.nodes.filter((n) => ids.has(n.id)).map((n) => shownLabel(n)),
+      graph.nodes
+        .filter((n) => ids.has(n.id))
+        .map((n) => ({ name: shownLabel(n), changes: changes.get(n.id) ?? [] })),
       graph.staleness.forms_recorded !== false,
     )
   })
+  // The two cases where the library has not moved and a rebuild still changes something: the gap
+  // list was left behind by a build on the command line (ROADMAP 91), or the graph was built when a
+  // mention in a reference list still counted (ROADMAP 95).
+  const gapsBehind = $derived((graph?.n_gaps_from_another_graph ?? 0) > 0)
+  const listsCounted = $derived(graph?.staleness.reference_lists_apart === false)
+  const behind = $derived(staleBehind > 0 || formsChanged !== '' || gapsBehind || listsCounted)
   // Coverage, stated with the rule that produces it. Not "68 documents are missing from the
   // graph": they are not waiting for a rebuild, they mention none of the concepts on the graph,
   // and a number that sent the user to a button changing nothing would be worse than silence.
@@ -199,15 +210,18 @@
       </button>
     </div>
   {:else}
-    {#if staleBehind > 0 || formsChanged}
+    {#if behind}
       <div class="stale" role="status">
         <Icon name="triangle-alert" size={14} />
         <span>
           {#if staleBehind > 0}Graph is {staleBehind} concept{staleBehind === 1 ? '' : 's'} behind
             your vocabulary.{/if}
           {formsChanged}
+          {#if listsCounted}This graph still counts a mention in a reference list as if the document
+            itself said it.{/if}
+          {#if gapsBehind}The gap list was made from an older graph.{/if}
         </span>
-        <button class="linkish" onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph again so it matches your vocabulary'}>
+        <button class="linkish" onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph and its gap list again, so they match your library and your keywords'}>
           {rebuilding ? 'Rebuilding…' : 'Rebuild'}
         </button>
       </div>
@@ -222,7 +236,7 @@
              vocabulary moved; nothing told the graph when the *reading* of the library changed
              (a fix to what counts as a document's text), so there was a graph to rebuild and no
              control to do it with. Left out while the notice is up: that one says why. -->
-        {#if !(staleBehind > 0 || formsChanged)}
+        {#if !behind}
           <button
             class="btn"
             onclick={onRebuild}
@@ -313,14 +327,15 @@
   /* On a narrow pane the sentence takes its own line instead of a column one word wide. */
   .coverage {
     margin: 0;
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
     flex: 1 1 16rem;
   }
   /* Pushed to the far side whether or not the coverage sentence is there. */
   .graphactions {
     margin-left: auto;
-    flex: none;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: var(--space-2);
   }
   .stale {

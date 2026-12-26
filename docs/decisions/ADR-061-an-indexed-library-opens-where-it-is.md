@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-04 (accepted as proposed) · class: append-only -->
+<!-- status: active · updated: 2026-12-24 (a dated note on a copied library); 2026-11-04 (accepted as proposed) · class: append-only -->
 
 # ADR-061 — An indexed library opens where it is, and nothing is written outside it
 
@@ -98,6 +98,9 @@ The library used to check 0.7.2's indexing screen: 36 generated markdown documen
    moved. Opening it is safe, nothing outside it will be written, but re-running a document's text
    needs the library where it was made.* This is why *bring a copy in* waits for a rewrite of every
    stored path.
+   *(2026-12-24: a copy now looks for its own file first, under its own `cache`, `figures` and
+   `sources` folders, so *In context*, *Show the page* and a text re-run work in it. The rule of
+   choice 4 is unchanged: nothing outside the open library is read or written.)*
 5. **The source folder moved too.** For a file outside the library's own `sources/` folder, the
    cache file's name is a hash of the file's absolute path (`ingest/cache.py:57-65`). If
    `C:\Projects\pv-idx\docs` moves, the stored source paths are dead, the derived cache names

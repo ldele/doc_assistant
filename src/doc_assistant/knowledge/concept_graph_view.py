@@ -24,7 +24,9 @@ user's time unasked and destroy the seeded-layout determinism the view is verifi
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any, Literal
 
 import structlog
 
@@ -32,13 +34,67 @@ from doc_assistant.knowledge.concept_skeleton import (
     ConceptPresence,
     ConceptSkeleton,
     forms_fingerprints,
+    forms_record,
     load_broad_forms,
     load_concepts,
     load_skeleton,
 )
-from doc_assistant.knowledge.gaps import Gap, load_gaps
+from doc_assistant.knowledge.gaps import Gap, count_gaps_from_another_graph, load_gaps
 
 log = structlog.get_logger(__name__)
+
+
+#: What happened to one form since the build. ``renamed`` carries the concept's name now, since
+#: the graph shows the one it was built with; every other change carries the form itself.
+FormChangeKind = Literal["renamed", "added", "added_broad", "removed", "now_broad", "now_exact"]
+
+
+@dataclass(frozen=True)
+class FormChange:
+    """One change to a concept's name or forms since the graph was built (KI-68)."""
+
+    change: FormChangeKind
+    form: str
+
+
+def form_changes(built: Mapping[str, Any], live: Mapping[str, Any]) -> tuple[FormChange, ...]:
+    """What changed between two records of one concept (``concept_skeleton.forms_record``). Pure.
+
+    Forms are compared as matching reads them, case aside, and shown as curated. A name that
+    becomes a form, or a form that becomes the name, is told by the rename; the name marked broad
+    is told as well, since its documents are then no longer counted."""
+
+    def spelled(record: Mapping[str, Any], key: str) -> dict[str, str]:
+        found: dict[str, str] = {}
+        for form in record.get(key) or ():
+            folded = str(form).strip().casefold()
+            if folded:
+                found.setdefault(folded, str(form).strip())
+        return found
+
+    old_name, new_name = str(built.get("name", "")).strip(), str(live.get("name", "")).strip()
+    names = {old_name.casefold(), new_name.casefold()}
+    old_exact, new_exact = spelled(built, "exact"), spelled(live, "exact")
+    old_broad, new_broad = spelled(built, "broad"), spelled(live, "broad")
+    out: list[FormChange] = []
+    if len(names) > 1:
+        out.append(FormChange("renamed", new_name))
+        old_exact.setdefault(old_name.casefold(), old_name)
+    for form in sorted({**old_exact, **old_broad, **new_exact, **new_broad}):
+        added = form in new_exact and form not in old_exact
+        added_broad = form in new_broad and form not in old_broad
+        removed = form in old_exact and form not in new_exact
+        removed_broad = form in old_broad and form not in new_broad
+        if added_broad:
+            kind: FormChangeKind = "now_broad" if removed else "added_broad"
+            out.append(FormChange(kind, new_broad[form]))
+        elif form in names:
+            continue
+        elif added:
+            out.append(FormChange("now_exact" if removed_broad else "added", new_exact[form]))
+        elif removed or removed_broad:
+            out.append(FormChange("removed", (old_exact if removed else old_broad)[form]))
+    return tuple(out)
 
 
 @dataclass(frozen=True)
@@ -86,15 +142,27 @@ class GraphStaleness:
     #: that and offers the rebuild that starts the record — without it a form marked on such a
     #: graph would change nothing on screen and offer no way to apply it.
     forms_recorded: bool = True
+    #: For each of ``forms_changed_ids``, what changed (KI-68). A graph built before the forms
+    #: themselves were recorded has a fingerprint only: the concept is named and is absent here.
+    form_changes: tuple[tuple[str, tuple[FormChange, ...]], ...] = ()
+    #: False for a graph built when a mention in a reference list still counted as presence
+    #: (ROADMAP 95). Like ``forms_recorded``, not folded into ``stale``: the library has not moved,
+    #: the way it is read has, and the rebuild this offers is what applies it.
+    reference_lists_apart: bool = True
 
 
 @dataclass(frozen=True)
 class GraphView:
-    """The whole read model for one render of the concept-graph view."""
+    """The whole read model for one render of the concept-graph view.
+
+    ``n_gaps_from_another_graph`` is how many computed gaps were made from another graph than the
+    one shown (ROADMAP 91). Kept out of ``staleness``, which compares the graph with the library:
+    here the graph is current and the list beside it is not."""
 
     skeleton: ConceptSkeleton
     gaps: tuple[Gap, ...]
     staleness: GraphStaleness
+    n_gaps_from_another_graph: int = 0
 
 
 def _live_document_ids() -> tuple[set[str], set[str]]:
@@ -137,13 +205,22 @@ def _staleness(skeleton: ConceptSkeleton) -> GraphStaleness:
     # The forms half (ADR-054): the same concept, counted through different forms now.
     built_forms = skeleton.meta.get("forms")
     forms_changed: list[str] = []
+    changes: list[tuple[str, tuple[FormChange, ...]]] = []
     if isinstance(built_forms, dict):
-        live_forms = forms_fingerprints(concepts, aliases, load_broad_forms())
+        broad = load_broad_forms()
+        live_forms = forms_fingerprints(concepts, aliases, broad)
         forms_changed = sorted(
             cid
             for cid in db_ids & sk_ids
             if cid in built_forms and built_forms[cid] != live_forms[cid]
         )
+        built_lists = skeleton.meta.get("form_lists") or {}
+        live_lists = forms_record(concepts, aliases, broad)
+        changes = [
+            (cid, form_changes(built_lists[cid], live_lists[cid]))
+            for cid in forms_changed
+            if cid in built_lists
+        ]
 
     live_docs, shown_docs = _live_document_ids()
     cited_docs = {d for n in skeleton.nodes for d in n.doc_ids}
@@ -162,6 +239,8 @@ def _staleness(skeleton: ConceptSkeleton) -> GraphStaleness:
         n_documents_in_library=len(shown_docs),
         forms_changed_ids=tuple(forms_changed),
         forms_recorded=isinstance(built_forms, dict),
+        form_changes=tuple(changes),
+        reference_lists_apart=bool(skeleton.meta.get("reference_lists_apart")),
     )
 
 
@@ -181,6 +260,7 @@ def load_graph_view() -> GraphView | None:
     if skeleton is None:
         return None
     gaps = load_gaps()
+    n_behind = count_gaps_from_another_graph(str(skeleton.meta.get("graph_version", "")))
     staleness = _staleness(skeleton)
     log.info(
         "graph_view_loaded",
@@ -189,9 +269,15 @@ def load_graph_view() -> GraphView | None:
         communities=len(skeleton.communities),
         gaps=len(gaps),
         stale=staleness.stale,
+        gaps_from_another_graph=n_behind,
         graph_version=skeleton.meta.get("graph_version"),
     )
-    return GraphView(skeleton=skeleton, gaps=tuple(gaps), staleness=staleness)
+    return GraphView(
+        skeleton=skeleton,
+        gaps=tuple(gaps),
+        staleness=staleness,
+        n_gaps_from_another_graph=n_behind,
+    )
 
 
 def graph_staleness() -> GraphStaleness | None:

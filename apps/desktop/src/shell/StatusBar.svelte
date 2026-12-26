@@ -9,13 +9,29 @@
   //
   // The model's half is drawn once the library is open: until then the first half says what is
   // happening. App probes a local model's server again when the window comes to the front.
-  import { shell } from '../lib/shell/shell.svelte'
+  import { restartEngine } from '../lib/core/tauri'
+  import { currentTrouble, shell } from '../lib/shell/shell.svelte'
   import { openingLine } from '../lib/shell/startup'
   import { libraryLine } from '../lib/shell/statusline'
   import { tooltip } from '../lib/shell/tooltip'
+  import { changeZoom, zoom } from '../lib/shell/zoom.svelte'
   import IngestChip from './IngestChip.svelte'
   import ModelMenu from './ModelMenu.svelte'
   import PendingAddChip from './PendingAddChip.svelte'
+
+  const trouble = $derived(currentTrouble())
+  const damaged = $derived(shell.opening?.fault === 'damaged' || shell.opening?.fault === 'index_damaged')
+  const ownEngine = $derived(shell.engine !== null && shell.engine.state !== 'development')
+
+  // An engine that went silent without ending: the shell can start it again.
+  async function startAgain(): Promise<void> {
+    try {
+      await restartEngine()
+      window.location.reload()
+    } catch (e) {
+      console.error('the engine was not started', e)
+    }
+  }
 
   function openStorage(): void {
     shell.settingsSection = 'storage'
@@ -43,14 +59,21 @@
       <!-- The engine answers and the library is not open yet, or cannot be (ADR-062 choice 8). -->
       <span class="status-meta" class:err={shell.opening.status === 'repair'}>{openingLine(shell.opening)}</span>
       {#if shell.opening.status === 'repair'}
-        <button class="btn check" onclick={openStorage} type="button" use:tooltip={'See which library is open, and open another one'}>
-          Open another library…
+        <button class="btn check" onclick={openStorage} type="button" use:tooltip={damaged ? 'See what can be repaired, and what would move' : 'See which library is open, and open another one'}>
+          {damaged ? 'Repair' : 'Open another library…'}
         </button>
       {/if}
+    {:else if trouble}
+      <!-- Said in full in a window of its own, which this opens again (ADR-062). -->
+      <span class="status-meta err">{trouble.title}</span>
+      <button class="btn check" onclick={() => (shell.troubleClosed = null)} type="button" use:tooltip={'See what happened and what you can do'}>What can I do?</button>
     {:else if shell.startupPhase === 'lost'}
-      <span class="status-meta err" title="The app keeps asking on its own and carries on when the engine answers. If it does not come back, restart the app.">
-        the engine stopped answering — retrying. Restart the app if it does not come back.
+      <span class="status-meta err" title="The app keeps asking on its own and carries on when the engine answers.">
+        the engine stopped answering. Asking again…
       </span>
+      {#if ownEngine}
+        <button class="btn check" onclick={() => void startAgain()} type="button" use:tooltip={'End the engine and start it again; the window loads again'}>Start it again</button>
+      {/if}
     {:else if shell.startupPhase === 'connecting'}
       <span class="status-meta">starting the engine…</span>
     {:else if shell.startupPhase === 'slow'}
@@ -59,12 +82,17 @@
         starting the engine — a first launch can take a minute…
       </span>
     {:else}
-      <span class="status-meta err" title="The app keeps retrying on its own. If the engine never arrives, restart the app.">
-        still starting — retrying. Restart the app if it never arrives.
+      <span class="status-meta err" title="The app keeps asking on its own and carries on when the engine answers.">
+        the engine has not answered yet. Asking again…
       </span>
     {/if}
   </div>
   {#if shell.status === 'ready' && shell.health}<ModelMenu health={shell.health} />{/if}
+  {#if zoom.percent !== 100}
+    <button class="btn btn-quiet check" onclick={() => changeZoom('zoom-reset')} type="button" use:tooltip={'Go back to 100 %'}>
+      Zoom {zoom.percent} %
+    </button>
+  {/if}
 
   <!-- Right-hand end of the same bar: a run in flight, when there is one. Renders nothing at all
        when idle, so the bar keeps its quiet resting state. -->
@@ -96,7 +124,7 @@
   .status-meta.err {
     color: var(--warn-fg);
   }
-  /* The bar is one thin line, so its one button is sized to the line's text. */
+  /* The bar is one thin line, so its buttons are sized to the line's text. */
   .check {
     font-size: var(--text-meta);
     min-height: 24px;

@@ -14,6 +14,7 @@ below, is idempotent (it inspects the live schema and no-ops when already correc
 justified in an ADR. See ``_rebuild_document_meta_fk``.
 """
 
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, cast
@@ -21,9 +22,12 @@ from typing import Any, cast
 import structlog
 from sqlalchemy import MetaData, Table, inspect, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.schema import CreateIndex, CreateTable
 
+from doc_assistant import config
 from doc_assistant.config import SQLITE_PATH
+from doc_assistant.db.errors import LibraryMissingError
 from doc_assistant.db.models import Base, DocumentMeta, _utcnow
 from doc_assistant.db.session import get_engine
 
@@ -119,6 +123,14 @@ _ADDITIVE_COLUMNS: list[tuple[str, str, str, str | None]] = [
     # *Stop* — whether the person stopped the answer. NULL on every existing row and not
     # backfilled: no earlier answer could be stopped, so NULL reads as "not stopped".
     ("answer_records", "stopped", "BOOLEAN", None),
+    # ROADMAP 122 — a reference's place in its paper's list, the number the paper prints, and the
+    # version of the reader that split its text, on the (pre-existing) citations table. NULL on
+    # every existing row: NULL position falls back to rowid (the same order), and a NULL version
+    # is what makes the next index run read the row again (`library.reference_links`), which is
+    # its backfill. The version is indexed: every index run asks for the rows that lack it.
+    ("citations", "position", "INTEGER", None),
+    ("citations", "entry_number", "VARCHAR", None),
+    ("citations", "reader_version", "INTEGER", "ix_citations_reader_version"),
 ]
 
 
@@ -393,28 +405,25 @@ def _migrate_legacy_definitions(engine: Engine) -> str | None:
     return f"concept_definitions (+{len(rows)} legacy definition(s) as chosen candidates)"
 
 
-def init_db(reset: bool = False) -> list[str]:
-    """Create all tables + apply additive column migrations. Safe to run repeatedly.
+#: Two launches at once both find the schema old and both update it; the second meets a table or a
+#: column the first has just made. Every step looks at the live schema first, so asking again is
+#: enough. A schema that is really wrong fails the same way each time and is raised.
+_UPDATE_TRIES = 4
+_UPDATE_PAUSE_S = 0.25
 
-    Returns the additive columns added by this call (empty when the schema was already
-    current), so an entrypoint can log a schema change instead of silently drifting (KI-23).
 
-    Args:
-        reset: If True, drops all tables first. WARNING: destroys data.
-    """
-    db_path = Path(SQLITE_PATH)
-    db_path.parent.mkdir(parents=True, exist_ok=True)
+def _may_be_another_launch(error: DBAPIError) -> bool:
+    """SQLite's general code (1), which *already exists* and *duplicate column* give, and a broken
+    constraint (19), a first row both have just written."""
+    return getattr(error.orig, "sqlite_errorcode", 0) & 0xFF in (1, 19)
 
-    engine = get_engine()
 
-    if reset:
-        log.warning("resetting_database", path=str(db_path))
-        Base.metadata.drop_all(engine)
-
-    log.info("creating_tables", path=str(db_path))
+def _update_schema(engine: Engine, added: list[str]) -> None:
+    """Every step of the update, in order, each a no-op where it is done. Notes in ``added`` what
+    changed."""
     Base.metadata.create_all(engine)
     _seed_library_root(engine)
-    added = _apply_additive_columns(engine)
+    added += _apply_additive_columns(engine)
 
     # Rebuild migrations run last: they replace a whole table, so they must see the schema the
     # additive pass has already brought up to date (ADR-026).
@@ -430,6 +439,44 @@ def init_db(reset: bool = False) -> list[str]:
     legacy = _migrate_legacy_definitions(engine)
     if legacy is not None:
         added.append(legacy)
+
+
+def init_db(reset: bool = False, *, create: bool = False) -> list[str]:
+    """Create all tables + apply additive column migrations. Safe to run repeatedly.
+
+    Returns the additive columns added by this call (empty when the schema was already
+    current), so an entrypoint can log a schema change instead of silently drifting (KI-23).
+
+    Args:
+        reset: If True, drops all tables first. WARNING: destroys data.
+        create: Make a new library even where one was expected: a repair has just set the old
+            one aside.
+
+    Raises :class:`LibraryMissingError`, having made nothing, when the library has to exist
+    already (``config.LIBRARY_MUST_EXIST``, ADR-062 choice 7) and does not.
+    """
+    db_path = Path(SQLITE_PATH)
+    if config.LIBRARY_MUST_EXIST and not create and not db_path.is_file():
+        raise LibraryMissingError(db_path.parent)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+
+    engine = get_engine()
+
+    if reset:
+        log.warning("resetting_database", path=str(db_path))
+        Base.metadata.drop_all(engine)
+
+    log.info("creating_tables", path=str(db_path))
+    added: list[str] = []
+    for left in reversed(range(_UPDATE_TRIES)):
+        try:
+            _update_schema(engine, added)
+            break
+        except DBAPIError as e:
+            if not left or not _may_be_another_launch(e):
+                raise
+            log.info("schema_update_again", hint="another launch may be updating it too")
+            time.sleep(_UPDATE_PAUSE_S)
 
     # Verify
     inspector = inspect(engine)

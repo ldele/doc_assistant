@@ -1,47 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { byline, keywordsThatFit, noAbstractLine, notDone } from './documentpage.ts'
-
-const CURRENT = { kind: 'current' } as Parameters<typeof notDone>[1]
-
-test('nothing waits: no line', () => {
-  assert.equal(notDone('current', CURRENT), null)
-})
-
-test('an answer that has not arrived says nothing', () => {
-  assert.equal(notDone(null, null), null)
-  assert.equal(notDone(null, { kind: 'loading' }), null)
-})
-
-test('both never done: one line, and the quick parts ticked', () => {
-  const w = notDone('not_checked', { kind: 'never' })
-  assert.equal(
-    w?.text,
-    'Not done yet for this document: the check for text addressed to an AI; figures, references and tables.',
-  )
-  assert.deepEqual(w?.parts, ['checks', 'figures', 'references'])
-})
-
-test('tables need the long part: the hover text says so, and it is not ticked', () => {
-  const w = notDone('current', { kind: 'never' })
-  assert.match(w?.tip ?? '', /Tables are read with Text & chunks/)
-  assert.ok(!w?.parts.includes('text'))
-})
-
-test('out of date is not "not done yet"', () => {
-  const w = notDone('stale', { kind: 'stale', when: '27 Nov 2026' })
-  assert.equal(
-    w?.text,
-    'Done before the text or the check changed: the check for text addressed to an AI; what indexing found (27 Nov 2026).',
-  )
-  assert.deepEqual(w?.parts, ['checks', 'text'])
-})
-
-test('one of each: two sentences', () => {
-  const w = notDone('not_checked', { kind: 'stale', when: '27 Nov 2026' })
-  assert.match(w?.text ?? '', /^Not done yet.*AI\. Done before .*2026\)\.$/)
-})
+import { byline, editedLine, foundLine, keywordsThatFit, noAbstractLine } from './documentpage.ts'
 
 test('keywords: all when they fit, else whole ones with room for the button', () => {
   const words = ['assistant', 'judge', 'benchmark', 'battles', 'verdicts']
@@ -75,4 +35,51 @@ test('no abstract: "beside" only when the page is beside', () => {
   assert.match(noAbstractLine('none', false, 'pages'), /Source shows the first page\.$/)
   assert.equal(noAbstractLine('none', false, 'text-only'), 'No abstract could be read from the text.')
   assert.match(noAbstractLine('no_text', false, 'unavailable'), /not on disk/)
+})
+
+// ROADMAP 120: the page says which values the user wrote.
+test('what the user wrote is named, and nothing is said when it is all the document\'s own', () => {
+  assert.equal(editedLine([]), null)
+  assert.equal(editedLine(['title']), 'You wrote the title. A re-run keeps it.')
+  assert.equal(editedLine(['authors']), 'You wrote the authors. A re-run keeps them.')
+  assert.equal(
+    editedLine(['title', 'authors', 'year']),
+    'You wrote the title, the authors and the year. A re-run keeps them.',
+  )
+})
+
+// ROADMAP 121: what indexing found, in one line above the abstract.
+function current(over: object, warnings = 0): Parameters<typeof foundLine>[1] {
+  return {
+    kind: 'current',
+    record: {
+      states: { references: 'found', figures: 'found', tables: 'found' },
+      references: { entries: 1052 },
+      figures: { found: 1 },
+      tables: { extracted: 3 },
+      warnings: Array.from({ length: warnings }, () => ({})),
+      ...over,
+    },
+  } as unknown as Parameters<typeof foundLine>[1]
+}
+
+test('the line: the check, what was found, and how many notes Details has', () => {
+  assert.equal(foundLine('healthy', current({})), 'Healthy · 1,052 references · 1 figure · 3 tables')
+  assert.match(foundLine('marginal', current({}, 1)), /^Marginal .* · 1 note in Details$/)
+  assert.match(foundLine('healthy', current({}, 2)), / · 2 notes in Details$/)
+})
+
+test('the line: none found is not "not looked for"', () => {
+  const states = { references: 'none_found', figures: 'not_run', tables: 'found' }
+  assert.equal(
+    foundLine('healthy', current({ states })),
+    'Healthy · no references · figures not looked for · 3 tables',
+  )
+})
+
+test('the line: with no record it says so, and never counts', () => {
+  assert.equal(foundLine(null, null), 'Text not checked')
+  assert.equal(foundLine('healthy', { kind: 'loading' }), 'Healthy')
+  assert.match(foundLine('healthy', { kind: 'never' }), /not recorded yet/)
+  assert.match(foundLine('healthy', { kind: 'stale', when: 'x' }), /before the text changed/)
 })

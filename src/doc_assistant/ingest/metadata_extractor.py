@@ -11,7 +11,9 @@ tolerates NULLs gracefully.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 
 from doc_assistant.ingest.self_statements import (
     DOI,
@@ -39,8 +41,12 @@ from doc_assistant.ingest.self_statements import (
 # `©` is included because it is *the* canonical copyright mark and the word "copyright" often does
 # not accompany it — IEEE prints "0018-9294/04$20.00 © 2004 IEEE", which is why
 # `chazal_2004-ecg.pdf` was falling through to its 2003 submission date (KI-26).
+#
+# `(c)` is also how a figure's third panel is labelled, so it counts only with the year straight
+# after it, or after "copyright" or "the authors" (2026-12-24).
 _YEAR_PUBLISHED = re.compile(
-    r"(?:published|copyright|©|\(c\))[\s\S]{0,60}?(19\d{2}|20\d{2})",
+    r"(?:(?:published|copyright|©)[\s\S]{0,60}?"
+    r"|\(c\)\s*(?:copyright\s+)?(?:the\s+authors?(?:\(s\))?,?\s*)?)(19\d{2}|20\d{2})",
     re.IGNORECASE,
 )
 _YEAR_SUBMITTED = re.compile(
@@ -49,6 +55,15 @@ _YEAR_SUBMITTED = re.compile(
 )
 _YEAR_PARENS = re.compile(r"\((19\d{2}|20\d{2})\)")
 _YEAR_LOOSE = re.compile(r"\b(19\d{2}|20\d{2})\b")
+
+# Another paper's year, named with its authors in a sentence: "published by Smith et al. (1998)",
+# "first described by Hoag (1950), is the …". A cover's own "Prepared by J. Quinn (2019)" ends
+# there, so without *et al.* the sentence has to go on in a small letter.
+_CITED_BY = re.compile(
+    r"\bby\s+[^\n;:()]{1,60}?(?:\bet\s+al\.?,?\s*\((?:19|20)\d{2}[a-z]?\)"
+    r"|\((?:19|20)\d{2}[a-z]?\)(?=,?\s+(?-i:[a-z])))",
+    re.IGNORECASE,
+)
 
 # A month adjacent to a year — the shape a journal running header uses for the issue date
 # ("IEEE TRANSACTIONS ON BIOMEDICAL ENGINEERING, VOL. 51, NO. 7, JULY 2004"). Without it,
@@ -62,20 +77,23 @@ _YEAR_MONTH = re.compile(
 
 # arxiv identifier "1707.01836" -> year 2017. The edges are digits' and letters', not `\b`: an
 # underscore is a word character, so `\b` missed the id in "arxiv_2610.40685.pdf".
-_ARXIV_ID = re.compile(r"(?<![A-Za-z0-9.])(\d{2})(\d{2})\.\d{4,5}(?:v\d+)?(?![A-Za-z0-9])")
+# The second pair is a month, which a grant number's need not be ("9912.4455" is one by luck: see
+# `_arxiv_year`).
+_ARXIV_ID = re.compile(r"(?<![A-Za-z0-9.])(\d{2})(0[1-9]|1[0-2])\.\d{4,5}(?:v\d+)?(?![A-Za-z0-9])")
 
 # The stamp arXiv prints on a paper: number, version, subject ("arXiv:1706.03762v7 [cs.CL]"). A
 # citation gives the number without the version and the subject together, so the stamp dates this
 # paper and a bare number may be another's.
-_ARXIV_STAMP = re.compile(r"arXiv:\s*\d{4}\.\d{4,5}v\d+\s*\[[A-Za-z.\-]+\]", re.IGNORECASE)
+_ARXIV_STAMP = re.compile(r"arXiv:\s*(\d{4}\.\d{4,5})v\d+\s*\[[A-Za-z.\-]+\]", re.IGNORECASE)
 
 # Journal-header patterns ("J. Physiol. (1952) 117, 500-544").
 # IGNORECASE is load-bearing, not cosmetic: `_is_skippable_heading` lowercases before testing, so
 # an anchored `^[A-Z]` never matched and this rule was **dead code**. It went unnoticed because the
 # old title picker preferred H1 over H2 and the journal line is usually the H2 — remove that
 # preference (KI-26) and the dead rule surfaces immediately as a regression.
+# The year is four digits and no more: "Learning from 10000 images" is a title (2026-12-24).
 _JOURNAL_HEADER = re.compile(
-    r"^[A-Z][A-Za-z .&]+\s*\(?\d{4}\)?[,;:\s]*\d+",
+    r"^[A-Z][A-Za-z .&]+\s*\(?\d{4}(?!\d)\)?[,;:\s]*\d+",
     re.IGNORECASE,
 )
 
@@ -533,71 +551,76 @@ def _has_authoritative_year(head: str, doi: str | None, text: str = "") -> bool:
 
     The dividing line for whether a filename year may override the head (KI-26).
     """
+    head = _CITED_BY.sub(" ", head)
     return (
         record_year(head) is not None
-        or _YEAR_PUBLISHED.search(head) is not None
-        or _YEAR_SUBMITTED.search(head) is not None
+        or _first_year(_YEAR_PUBLISHED, head) is not None
+        or _first_year(_YEAR_SUBMITTED, head) is not None
         or _doi_year(doi) is not None
-        or _ARXIV_STAMP.search(_front_matter(head)) is not None
+        or _stamped_year(_front_matter(head)) is not None
         or stated_year(text) is not None
     )
+
+
+def _plausible(year: int) -> bool:
+    """Not after next year: an issue is dated ahead by months, "Towards 2050" by decades."""
+    return year <= date.today().year + 1
+
+
+def _first_year(pattern: re.Pattern[str], text: str) -> int | None:
+    """The first year ``pattern`` finds that a document can have today."""
+    for m in pattern.finditer(text):
+        year = int(next(g for g in m.groups() if g))
+        if _plausible(year):
+            return year
+    return None
+
+
+def _arxiv_year(text: str) -> int | None:
+    """The year of the first arXiv number in ``text``. Numbers of this shape began in April 2007
+    (0704.0001), so one that reads as an earlier or a future month is some other number."""
+    for m in _ARXIV_ID.finditer(text):
+        if int(m.group(1) + m.group(2)) >= 704 and int(m.group(1)) <= date.today().year % 100:
+            return 2000 + int(m.group(1))
+    return None
+
+
+def _stamped_year(text: str) -> int | None:
+    m = _ARXIV_STAMP.search(text)
+    return _arxiv_year(m.group(1)) if m is not None else None
 
 
 def _extract_year(head: str, *, doi: str | None = None, text: str = "") -> int | None:
     """Publication year, most-trustworthy signal first.
 
-    Order (KI-26): the version of record's date → an explicit publication keyword → an arXiv id →
-    a year embedded in the DOI → a copyright or publication line anywhere in ``text`` (the whole
-    document) → a parenthesised or loose year **restricted to the front matter**. Each tier is a
-    *statement about this document*; the loose tier is last and bounded because it is the only one
-    that can confuse another paper's year for this one's.
+    Order (KI-26): the version of record's date → an explicit publication keyword → arXiv's own
+    stamp, or an arXiv number above the abstract → a year embedded in the DOI → a copyright or
+    publication line anywhere in ``text`` (the whole document) → a parenthesised or loose year
+    **restricted to the front matter**. Each tier is a *statement about this document*; the loose
+    tier is last and bounded because it is the only one that can confuse another paper's year for
+    this one's.
+
+    An arXiv number in the abstract is a paper it cites, so only arXiv's stamp counts there.
     """
     recorded = record_year(head)
     if recorded is not None:
         return recorded
 
-    m = _YEAR_PUBLISHED.search(head)
-    if m is not None:
-        try:
-            return int(m.group(1))
-        except (ValueError, IndexError):
-            pass
-
-    m_ax = _ARXIV_ID.search(head)
-    if m_ax is not None:
-        yy = int(m_ax.group(1))
-        # arxiv started in 1991; assume 91-99 = 19xx, else 20xx
-        return 1900 + yy if yy >= 91 else 2000 + yy
-
-    from_doi = _doi_year(doi)
-    if from_doi is not None:
-        return from_doi
-
-    stated = stated_year(text)
-    if stated is not None:
-        return stated
-
+    head = _CITED_BY.sub(" ", head)
     front = _front_matter(head)
-    m = _YEAR_MONTH.search(front)
-    if m is not None:
-        year = m.group(1) or m.group(2)
-        if year:
-            return int(year)
-
-    m = _YEAR_SUBMITTED.search(head)
-    if m is not None:
-        try:
-            return int(m.group(1))
-        except (ValueError, IndexError):
-            pass
-
-    m = _YEAR_PARENS.search(front) or _YEAR_LOOSE.search(front)
-    if m is None:
-        return None
-    try:
-        return int(m.group(1))
-    except (ValueError, IndexError):
-        return None
+    # `is not None`, never truthiness, all the way down: a tier either has an answer or not.
+    tiers: tuple[Callable[[], int | None], ...] = (
+        lambda: _first_year(_YEAR_PUBLISHED, head),
+        lambda: _stamped_year(head),
+        lambda: _arxiv_year(front),
+        lambda: _doi_year(doi),
+        lambda: stated_year(text),
+        lambda: _first_year(_YEAR_MONTH, front),
+        lambda: _first_year(_YEAR_SUBMITTED, head),
+        lambda: _first_year(_YEAR_PARENS, front),
+        lambda: _first_year(_YEAR_LOOSE, front),
+    )
+    return next((year for tier in tiers if (year := tier()) is not None), None)
 
 
 #: A colon a sentence goes on from (``Garcia: the cafe``), and a sentence's closing stop after a
@@ -878,13 +901,7 @@ def _arxiv_year_from_filename(filename: str | None) -> int | None:
 
     arXiv IDs use YYMM.NNNNN (post-2007). The two leading digits are the year.
     """
-    if not filename:
-        return None
-    m = _ARXIV_ID.search(filename)
-    if m is None:
-        return None
-    yy = int(m.group(1))
-    return 1900 + yy if yy >= 91 else 2000 + yy
+    return _arxiv_year(filename) if filename else None
 
 
 def _year_from_filename(filename: str | None) -> int | None:

@@ -11,6 +11,15 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Added
 
+- **Search inside the paper you are reading.** With a paper open, the Library's box (*Ctrl+F*) lists the
+  pages where your words are, and the other papers whose title or authors have them. Press a page and it
+  opens beside the paper with every match marked; the arrow keys go from one to the next.
+- ***Needs a look*** in the Library's sidebar lists the papers where something may be wrong: pages without
+  text, a missing title, a re-run that failed. Each line says what it changes in an answer and has the
+  button that settles it. *It's fine* takes it off the list until something else is found.
+- **After an update, one offer to read older papers again,** for the whole library. It runs in the
+  background and never starts by itself. It replaces the line *Not done yet for this document…* that every
+  older paper showed.
 - **Three more metadata checks on the document page and in the Library summary.** When the year, the
   authors or the DOI disagree with what the document prints about itself (its citation line, its
   journal's running line, its version-of-record date), the app says so and offers to read the
@@ -21,6 +30,38 @@ The engineering record is finer-grained than this file: per-change entries live 
   far are kept and marked as stopped, in the chat, in past chats and in exports;
   their claims are not checked. The model stops working too, so a paid one stops writing. Stopped
   before its first word, a question leaves nothing in the history.
+- **A library that does not open can be repaired from the app.** Settings › *Storage* has *Repair*: rebuild
+  the search index, rebuild the library from its documents, start a new library, or reset the settings.
+  Each asks first and says what it does, and nothing is deleted: what is set aside is kept in a folder.
+- **When the engine does not start or stops, a window says why,** with its last lines, *Try again*, *Choose
+  another library…* and *Check for updates*.
+- **The engine keeps a log,** for this launch and the one before (Settings › General › *Open the log folder*).
+- ***In your library?*** in the search window says whether your documents cover what you typed, names the
+  words no document holds, and opens the nearest passages. AI programs connected through MCP can ask
+  the same (`check_library`).
+- **A line above an answer says when your library does not seem to cover the question,** with the
+  nearest papers. The answer is still written.
+- **Search finds what your chats say,** not only their titles, and opens the chat at that turn. It keeps
+  your last five searches on this computer; remove one or all of them.
+- ***By meaning*** in the search window lists the documents closest in meaning to your words.
+- ***Find on the web*** beside each reference opens its DOI or arXiv page, or a search for its title, in
+  your browser. Nothing is sent before you press it.
+- ***As printed*** shows a document's references in its own words.
+- **Text size:** *Default*, *Medium* or *Large*, in Settings › *General*. In the installed app Ctrl +,
+  Ctrl - and Ctrl 0 zoom the window, and the level is kept.
+- **The app says what *healthy*, *marginal* and *broken* mean,** and why a document is flagged, on its page and
+  in the Library's *Summary*. The check counts text; it does not read whether the text is right.
+- **A re-run's report is kept** and opens from the document's page or the indexing list, also after a restart.
+- **A document whose file is missing,** or on a drive that is not connected, says so on its tile, in the
+  list and on its page.
+- **Import from Zotero asks for the folder of linked files** (the *Linked Attachment Base Directory*) and
+  remembers it.
+- **The Graph says when its gap list was made from an older graph,** and a concept's panel says in how many
+  reference lists it is also named.
+- ***Show the page* marks the cited passage on the page** and says where it is. A passage that goes on to the
+  next page says so and leads there; when its place is not certain, nothing is marked and the page says so.
+- **Files moved, renamed or renumbered outside the app keep their folders, tags and notes** at the next
+  indexing run, also when one file takes the name another had.
 
 ### Changed
 
@@ -120,6 +161,33 @@ The engineering record is finer-grained than this file: per-change entries live 
   of the first page or a line repeated across pages, a version-of-record date gives the year, and a
   paper's own citation settles who its authors are. **On updating:** a blank is filled by
   *Re-run… > Metadata*, and so is a wrong value.
+- **References have one layout,** in the paper's order: number, authors and year, title, where it was
+  published. Up to 1,000 are listed, instead of 200.
+- **A concept named only in a document's reference list no longer counts as present in it.** **On updating:**
+  *Rebuild* the graph once; counts, links and gaps can change.
+- **A re-run no longer holds the window.** Its dialog closes, and the document's page and the status bar
+  show where it is.
+- **What indexing found is one line above the abstract,** with *Re-run…* beside it; the details stay below.
+- ***Edit metadata…* is always on the document's page,** which says which values you wrote.
+- **`/library` shows the counts and the ten documents added last,** each opening its document. The commands
+  about one document accept part of its title.
+- **Dialogs can be moved** by dragging their title.
+- **Buttons are easier to see:** their outlines are stronger, in light and dark.
+- **Letter spacing** moved into Settings › *Documents*, with an example.
+- **Indexing uses less memory:** it shares the search model that answers questions.
+- **A library that does not open says what is wrong:** missing, in use, unreadable or damaged.
+- *Open another library* starts beside the open one, and choosing a folder inside a library offers that
+  library. The Graph's notice says which form of a concept changed. *Proposed placements* stays visible at
+  zero and counts each kind.
+- Python 3.12 is the one supported version for running from source. `scripts/extract_doc_metadata.py` is
+  gone: use `scripts/enrich_metadata.py`.
+- **Rebuilding the graph and opening the keyword families are much faster in a large library,** and need far
+  less memory. The results are the same.
+- **`--rebuild` stops with a message** when the app is open or the library folder is missing, instead of
+  reporting success. The indexing command ends with an error code when it could not start, or when every
+  file failed.
+- The cost under an answer is that answer's own, at the price of the model that wrote it. A Claude model
+  whose price is not known says so.
 
 ### Fixed
 
@@ -129,12 +197,12 @@ The engineering record is finer-grained than this file: per-change entries live 
   the next *Rebuild* of the graph.
 - **A web page or text file saved in an older encoding keeps its accents.** Files not in UTF-8 lost
   every accented letter, dash and curly quote without a word, and UTF-16 files came out unreadable.
-  **On updating:** web pages and Markdown, text and RTF files are listed as *changed* once, and
+  **On updating:** web pages and Markdown, text and RTF files are listed as *to read again* once, and
   indexing them again repairs the text, and a title or author list stored with its accented letters
   missing.
 - **Two files with the same name in one folder each keep their own text** (KI-116). *paper.html* and
   *paper.txt* shared one stored copy of their text, so one could show the other's title and authors.
-  **On updating:** every file that is not a PDF is listed as *changed* once; PDFs are not re-read.
+  **On updating:** every file that is not a PDF is listed as *to read again* once; PDFs are not re-read.
 - **A sentence that names people is no longer stored as the authors** (KI-115).
 - **An editor's name is no longer stored as the author** of a paper that prints its editor first.
 - **A page saved from arXiv gets the year on arXiv's stamp**, not a year in the file's name.
@@ -144,7 +212,7 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **A DOCX, EPUB, ODT or web page stays indexed from one start of the app to the next** (KI-112).
   How such a file is read was identified by a value that could differ each time the engine
   started, so the file could be listed as *changed* and read again with nothing changed.
-  **On updating:** each such document is listed as *changed* once more.
+  **On updating:** each such document is listed as *to read again* once more.
 - **A Word or ODT document that sets its headings in bold keeps them as headings**, also when one
   of them uses a heading style. That one used to switch the others off, so the document had a
   single section. **On updating:** the re-read every file that is not a PDF gets once finds them.
@@ -152,6 +220,64 @@ The engineering record is finer-grained than this file: per-change entries live 
   formula tags with a prefix. **On updating:** the same re-read.
 - A critical advisory in a build-time dependency (Vite's development server). It never affected
   the installed app, only a machine running the development server.
+- **Many references had no title, a title ending in "In", or a number among the authors.** The document's page
+  is right at once; links follow at the next indexing.
+- **Adding a paper links the references of your other documents that name it.** Before, only documents
+  read after it could.
+- **Closing the app during a re-run of *Text & chunks* could leave a document without its text.** The old
+  text now stays until the new one is stored.
+- **A library whose folder was moved or renamed no longer comes back empty;** the app says it was not found.
+- **A document removed from the library can be added again.** Before, it was skipped without a word.
+- **Two scanned files with the same number of pages were taken for one document.**
+- **A title, authors or year you wrote could be lost** after a re-run had found the same value and you saved
+  the dialog again.
+- **A command-line indexing run no longer empties the library when its folder cannot be found,** for
+  instance on an unplugged drive.
+- A very long document (about 1.9 million characters or more) can be indexed. An RTF file with an unusual
+  character is read. Word's lock files and macOS's companion files are not taken for documents.
+- Figure images are found again after the library folder was moved.
+- A scan that becomes readable no longer leaves an empty duplicate in the library.
+- AI programs whose first message starts with a byte-order mark can connect through MCP, and accented
+  letters in their requests are read correctly on Windows.
+- An answer from a server that reports no token counts says so, instead of *0 tokens*. An answer made only
+  of citations says that it holds no text. *Provider & model* no longer says *at no cost* when it does
+  not know who bills.
+- Accepting or rejecting a proposed placement no longer reloads the whole list. Long concept names wrap
+  in the Graph's side list, and the gap list shows the new gaps after a rebuild.
+- The search window: *Enter* on a button does that button's job, the mark stays where the arrow keys put
+  it, and a result no longer opens behind Settings. On a narrow window its list is no longer cut off,
+  and the sidebar's button and *Esc* close the sidebar.
+- An error while the window is being drawn shows a message instead of a blank window.
+- **`/review` uses the model you picked.** It could send an answer written on your computer to Claude.
+- **The cost of answers by Claude Haiku 5.5 was shown ten times too high.**
+- **A library that was copied or moved** shows its passages in context and on their page again, re-runs a
+  document's text, and keeps its documents and folders in a full index run.
+- **A document you filed, tagged, noted or corrected is no longer removed** when its file is deleted, moved or on
+  a drive that is not connected.
+- **The app's log no longer holds the question, the passages or a key** when something fails.
+- Questions such as *What do recent papers say about…* are answered from the documents, not with a count of
+  them.
+- `--rebuild` no longer drops documents added from other folders, nor the passages of a document you filed whose
+  file is missing. A file replaced by one with an older date is
+  read again. A paper's year is no longer taken from a paper it cites.
+- An app closed while a very long book was being stored no longer leaves half of it in the search index.
+- `/document` and the citation commands find a document by a long title.
+- Figures on pages saved turned are cut out in the right place, and one unreadable page no longer costs a
+  document all its figures. A chart of thousands of marks no longer slows indexing.
+- *Repair* does not call a library damaged because it is on a network drive, read-only, in use, or because
+  memory is short. Two starts close together no longer end in *port taken*.
+- A program connected over MCP is no longer cut off by one badly encoded line, and its searches no longer
+  hold up the window.
+- A sentence with *vs.*, *e.g.* or *et al.* is no longer cut in two and marked *uncited*.
+- Folder questions keep working after a keyword index rebuild that failed.
+- **After an update, no file is said to have *changed* when it has not.** *Manage files* and the *Re-index*
+  window say *changed* only of a file that was edited or replaced. One whose stored text is out of date, because an
+  older version read it, reads *to read again*. *Select what needs indexing* (it was *Select new + changed*) ticks
+  the new files and both of these.
+- **A concept in *Manage keywords* shows the number of documents the Graph finds it in,** not how many carry it
+  as a keyword, which could be 0 beside the Graph's 19.
+- **A title, authors or year you corrected are used everywhere:** in the citation export (BibTeX), and to find
+  which references name the document. Both kept using what the app had read.
 
 ## [0.8.2] — 2026-12-12
 

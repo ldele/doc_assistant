@@ -3,9 +3,9 @@
   // an AI rather than a reader, found once after extraction. It informs: nothing in the document
   // was changed, and a paper about AI that quotes such text is marked too. Hidden for a document
   // with nothing found, which is nearly every one. *Not checked yet* and *out of date* are not
-  // findings: this hands them to the page's one line for them (`NotDoneYet`).
+  // findings, so they are not said here: the Library offers to read older papers again (ROADMAP 127).
   import { untrack } from 'svelte'
-  import type { DocumentTextCheck, LibraryDocument, TextCheckState } from '../../lib/core/types'
+  import type { DocumentTextCheck, LibraryDocument } from '../../lib/core/types'
   import { getDocumentTextCheck } from '../../lib/core/api'
   import Icon from '../../shell/Icon.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -14,7 +14,6 @@
     docId,
     listed,
     onShowPage,
-    check = $bindable(),
   }: {
     docId: string
     /** This document's row in the library list. A new one means the list was refetched, which a
@@ -22,8 +21,6 @@
     listed: LibraryDocument | null
     /** Open the source pane at this page. */
     onShowPage: (page: number) => void
-    /** Whether this document was checked; null until known. */
-    check: TextCheckState | null
   } = $props()
 
   let data = $state<DocumentTextCheck | null>(null)
@@ -38,10 +35,7 @@
     void listed
     untrack(() => {
       failed = false
-      if (data?.document_id !== id) {
-        data = null
-        check = null
-      }
+      if (data?.document_id !== id) data = null
     })
     if (!id) return
     const mine = ++token
@@ -50,7 +44,6 @@
         const d = await getDocumentTextCheck(id)
         if (mine !== token) return
         data = d
-        check = d?.state ?? null
       } catch {
         if (mine === token) failed = true
       }
@@ -61,7 +54,7 @@
 {#if failed}
   <p class="aicheck-quiet muted">Text check unavailable.</p>
 {:else if visible && data}
-  <section class="aicheck" aria-label="Text addressed to an AI">
+  <section class="aicheck" id="doc-textcheck" aria-label="Text addressed to an AI">
     <h3>
       <Icon name="triangle-alert" size={14} /> Text addressed to an AI
       <span class="muted aicheck-count">{data.n_marked} {data.n_marked === 1 ? 'paragraph' : 'paragraphs'}</span>
@@ -111,17 +104,17 @@
     align-items: center;
     gap: 0.35rem;
     margin: 0 0 0.25rem;
-    font-size: 0.9rem;
+    font-size: var(--text-md);
     color: var(--warn-fg);
   }
   .aicheck-count {
     font-weight: 400;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
   }
   .aicheck-lead,
   .aicheck-quiet {
     margin: 0.2rem 0 0.4rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     line-height: 1.45;
   }
   .aicheck-list {
@@ -136,7 +129,7 @@
     padding: 0.35rem 0.6rem;
     border-left: 3px solid var(--warn-border);
     background: var(--surface);
-    font-size: 0.84rem;
+    font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
   .aicheck-meta {
@@ -146,6 +139,6 @@
     justify-content: space-between;
     gap: 0.4rem;
     margin-top: 0.2rem;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
   }
 </style>

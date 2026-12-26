@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-22 · class: living -->
+<!-- status: archived · updated: 2026-12-25 · class: living -->
 
 # DEVLOG archive index
 
@@ -9,6 +9,31 @@ is off; docs_check rule 17 fails while any archived entry is missing here.
 
 ## DEVLOG-archive-013.md
 
+- **2026-12-24** (8) — *In your library?*: one rule, three uses
+- **2026-12-24** (7) — Search inside chats and by meaning; dialogs that move
+- **2026-12-24** (6) — References read the same everywhere, and link when a paper arrives
+- **2026-12-24** (5) — The app stays repairable when the engine cannot start
+- **2026-12-24** (4) — A re-run that does not hold the window, and what *healthy* means
+- **2026-12-24** (3) — `/library` as doors, and the rewrite step measured
+- **2026-12-24** (2) — The graph counts what a document says, not what it cites
+- **2026-12-24** — Going back in a long list lands where it was
+- **2026-12-23** (5) — An Ollama model is picked, not typed; a help page on the list
+- **2026-12-23** (4) — *Provider & model*: the model in use, then one list
+- **2026-12-23** (3) — Trial settings say they are on; tables use the page
+- **2026-12-23** (2) — A question sent during an answer is queued
+- **2026-12-23** (1) — The library and the model each have a state
+- **2026-12-22** (8) — Two advisories reviewed: pillow and transformers
+- **2026-12-22** (7) — A test no longer watches other runs' directories
+- **2026-12-22** (6) — Six fixes from the walk through the interface
+- **2026-12-22** (5) — Fourteen small interface gaps closed
+- **2026-12-22** (4) — The interface's rules have a file
+- **2026-12-22** (3) — The status bar says what is loaded and where text goes
+- **2026-12-22** (2) — The Graph tab opens on a graph
+- **2026-12-22** — The document page opens on what the document says
+- **2026-12-22** — Bold headings survive one styled heading; an EPUB is parsed as XML
+- **2026-12-22** — Only the reference list is cut; what follows it is read
+- **2026-12-21** (7) — A document tile leads with its title
+- **2026-12-21** (6) — The start screen shows one thing
 - **2026-12-21** (6) — arXiv's own stamp beats a year in the file's name
 - **2026-12-21** (5) — The keyboard does the common jobs
 - **2026-12-21** (5) — The extraction passes are written down

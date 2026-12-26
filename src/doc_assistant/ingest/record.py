@@ -21,7 +21,9 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -31,6 +33,7 @@ import structlog
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from doc_assistant import config
 from doc_assistant.db.models import Document, DocumentMeta, ExtractionRecord
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest.self_statements import self_statements
@@ -486,17 +489,11 @@ def summary_line(record: dict[str, Any]) -> str:
 
 
 def _cached_text(doc: Document) -> tuple[str | None, Path | None]:
-    from doc_assistant.ingest.cache import get_cache_path
+    from doc_assistant.ingest.cache import cache_candidates
 
-    for path in (
-        Path(doc.source_cache) if doc.source_cache else None,
-        get_cache_path(Path(doc.source_original)),
-    ):
-        if path is None:
-            continue
+    for path in cache_candidates(doc.source_cache, doc.source_original):
         try:
-            if path.exists():
-                return path.read_text(encoding="utf-8"), path
+            return path.read_text(encoding="utf-8"), path
         except OSError as e:
             log.warning("record_cache_unreadable", file=str(path), error=str(e))
     return None, None
@@ -617,14 +614,16 @@ def run_index_passes(
     """Run the figure and reference passes on documents this index run produced, and record them.
 
     The passes are *Re-run…*'s own functions (`reingest`). Each is caught on its own, so one
-    unreadable figure page still leaves the references and the record. ``on_found`` is told each
+    unreadable figure page still leaves the references and the record. Last, the references of the
+    other documents that name these ones are linked to them (KI-45). ``on_found`` is told each
     document's source path, its one-line summary and its first warning, for the indexing screen's
     row. Returns the records written.
     """
     from doc_assistant.library import reingest
 
     written = 0
-    for doc in reingest._load_docs(list(document_ids)):
+    indexed = list(document_ids)
+    for doc in reingest._load_docs(indexed):
         passes: dict[str, tuple[str, dict[str, Any]]] = {}
         for name, fn in (
             ("figures", reingest._rerun_figures),
@@ -649,7 +648,67 @@ def run_index_passes(
                     on_found(doc.source_original, rec["summary"], first)
         except Exception as e:
             log.warning("extraction_record_failed", document_id=doc.id, error=str(e))
+    link_references_to(indexed)
     return written
+
+
+#: The documents whose references wait for the end of :func:`references_linked_once`, if in one.
+_waiting: ContextVar[set[str] | None] = ContextVar("references_waiting", default=None)
+
+
+@contextmanager
+def references_linked_once() -> Iterator[None]:
+    """Link the references of everything indexed or read again inside, once, at the end.
+
+    Each linking reads every stored reference (4.7 s at 500,000 of them), so a list of a hundred
+    re-runs did it a hundred times. What waits is written down too, so an app closed in the middle
+    of the list links it at the next linking."""
+    waiting: set[str] = set()
+    token = _waiting.set(waiting)
+    try:
+        yield
+    finally:
+        _waiting.reset(token)
+        if waiting:
+            link_references_to(waiting)
+
+
+def _waiting_file() -> Path:
+    return Path(config.CACHE_PATH) / ".references-to-link"
+
+
+def _write_down(document_ids: Collection[str]) -> None:
+    try:
+        with _waiting_file().open("a", encoding="utf-8") as f:
+            f.writelines(f"{i}\n" for i in document_ids)
+    except OSError as e:  # only an app closed in the middle would have needed it
+        log.warning("references_to_link_not_written", error=str(e))
+
+
+def _written_down() -> set[str]:
+    try:
+        return set(_waiting_file().read_text(encoding="utf-8").split())
+    except OSError:
+        return set()
+
+
+def link_references_to(document_ids: Collection[str]) -> None:
+    """Link the stored references that name these documents, and read again the ones an older
+    reader stored (`library.reference_links`). Never fails the run that called it."""
+    waiting = _waiting.get()
+    if waiting is not None:
+        waiting.update(document_ids)
+        _write_down(document_ids)
+        return
+    left = _written_down()
+    from doc_assistant.library.reference_links import refresh_references
+
+    try:
+        refresh_references({*document_ids, *left})
+        if left:
+            _waiting_file().unlink(missing_ok=True)
+    except Exception as e:
+        log.warning("references_refresh_failed", error=str(e))
 
 
 # --- reading ---------------------------------------------------------------------------------- #

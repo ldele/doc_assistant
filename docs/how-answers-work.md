@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the flow shows questions answered from the library's records); 2026-11-20 (A8b: claims coloured in the answer; What it looked up; What the answer carried); 2026-11-20 (A8a: a chat's mode and folders are set when it starts; Continue in a new chat carries its exchanges); 2026-11-20 (A7b: asking within several folders or one concept; `/folder` and `/concept` questions); 2026-11-20 (A7: chat modes; evidence only calls no model); 2026-11-19 (A6: questions about the library itself, answered from its records); 2026-09-17 (KL1: contested?/superseded? chips labelled experimental; unsourced_claim shown as Uncited in answers) · class: living -->
+<!-- status: active · updated: 2026-12-24 (*Show the page* marks the passage); 2026-12-24 (the claim badges and colours, as the screen has them); 2026-12-24 (*When your library has little on a question*); 2026-12-24 (`/library`; an answer of citations alone); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the flow shows questions answered from the library's records); 2026-11-20 (A8b: claims coloured in the answer; What it looked up; What the answer carried); 2026-11-20 (A8a: a chat's mode and folders are set when it starts; Continue in a new chat carries its exchanges); 2026-11-20 (A7b: asking within several folders or one concept; `/folder` and `/concept` questions); 2026-11-20 (A7: chat modes; evidence only calls no model); 2026-11-19 (A6: questions about the library itself, answered from its records); 2026-09-17 (KL1: contested?/superseded? chips labelled experimental; unsourced_claim shown as Uncited in answers) · class: living -->
 
 # How answers work — evidence vs. interpretation
 
@@ -13,6 +13,9 @@ These are the passages the retriever found and the reranker ranked highest, show
 *verbatim* with their source, page, and a relevance score (e.g. `dpr.pdf, p.4 ·
 relevance 0.82`). No model rewrites this layer — it is the ground truth you can
 check.
+
+*Show the page* opens the paper itself with the passage marked on it. When its place on
+the page is not certain, nothing is marked and the page says so.
 
 **2. Interpretation — the AI's synthesis.**
 This is the model's answer, written from the evidence above and **clearly labelled
@@ -31,19 +34,25 @@ them how sure they are):
 
 - **(unmarked)** — the claim cites a source the reranker scored as relevant.
 - **⚠ weakly grounded** — the claim cites a source with a low relevance score.
-- **⚠ unsupported** — the claim cites *no* source.
+- **⚠ uncited** — the claim cites no passage at all.
+- **⚠ unresolved citation** — the claim cites a number that is none of this answer's passages.
 
 The interface stays quiet when everything is clean: review buttons appear **only**
 on the flagged claims. Markers are a heuristic signal to look closer, not a
 correctness guarantee.
 
-**In the answer text**, the same markers colour the sentences: **lilac** for a claim that cites a
-passage the reranker scored as relevant, **amber** for one that cites a passage that ranked low
-for your question (its hover text says so), and no colour for a claim that cites nothing. Click a
-coloured claim to open the passage it cites; the open one is drawn darker. The colours say only
-what the marker measures. They never mean the sentence is true, or that anything checked it
+**An answer with no text of its own.** A small local model sometimes replies with citation markers
+and nothing else, on a question the documents do not answer. The reply is kept as it came, and a
+line under it says *This answer holds no text beyond its citations.*
+
+**In the answer text**, the colour that stays on the page is the one to check: **amber**, for a
+sentence that cites a passage that ranked low for your question (its hover text says so). A
+sentence that cites a passage the reranker scored as relevant reads as plain text; it turns
+**lilac** under the pointer or on keyboard focus, and stays lilac while its passage is open. A
+sentence that cites nothing has no colour and opens nothing. Click a cited sentence to open the
+passage it cites. The colours say only what the marker measures. They never mean the sentence is true, or that anything checked it
 against its passage. A claim the screen cannot find in the text (its wording differs after the
-text was laid out) is left uncoloured rather than guessed. A reopened conversation colours its
+text was laid out) is left plain rather than guessed. A reopened conversation colours its
 answers the same way, lists the decisions you recorded on its claims, and shows the reviewer's
 verdict as it was recorded.
 
@@ -107,9 +116,28 @@ opens its document, folder or concept.
   does, the question is answered from passages as usual.
 - `/folder <name>`, `/concept <name>` and `/document <title>` do the same lookups when a rule
   misses your phrasing.
+- `/library` gives the counts and the ten documents added last, each opening its page, and *Open the
+  Library* for the rest. `/library epub` does the same for one type of file.
 - A question about content stays a content question: *which documents in the Demo corpus folder
   are about attention?* is answered from passages.
 - Gaps are not answered this way: their signals are not yet reliable enough to state as records.
+
+## When your library has little on a question
+
+Before the answer is written, the app checks whether your library covers the question at all, from
+the passages it has just found. When it does not seem to, one line stands above the answer: *Your
+library has little on this.*, with the papers that came nearest, each opening in the Library. The answer
+is still written. In a chat on folders the line speaks of *the documents searched*.
+
+The check is a rule, not a model. It speaks up only when two things agree: no passage scores as
+likely to answer, and a word that names your subject is in none of the documents. When only one of
+them says so, it stays quiet, because it cannot tell. So an answer without the line is no promise that the library
+covers the question. On a test set of 140 questions over 28 papers it never spoke up wrongly about the 100 the
+papers covered; over a library of one to five papers it did, for about 1 question in 15.
+
+**Ask it yourself.** In *Search* (Ctrl/⌘ K), type a question, a term or a name and press *In your
+library?*. It answers *Yes*, *Not sure* or *It does not seem so*, names the words no document
+holds, and lists the nearest documents and passages, each of which opens. No model is asked.
 
 ## Asking within folders or a concept
 
@@ -196,8 +224,8 @@ claim?"* Two consequences follow:
 - **A ⚠ flag is not proof of a problem.** The most common false alarm is a sentence
   that got separated from its citation. We've seen exactly this: *"…DPR outperforms
   BM25 [2]. 42.9% in Top-5 accuracy on Natural Questions."* — the `[2]` sits on the
-  first sentence, so the statistic, read alone, looks uncited and is flagged
-  `unsupported`, even though the same source backs it.
+  first sentence, so the statistic, read alone, cites nothing and is flagged *uncited*, even
+  though the same source backs it.
 
 So read the markers as **"look here,"** not as a fact-check. They're deliberately a
 cheap, *observable* signal — derived from retrieval, never from the model rating its
@@ -212,7 +240,8 @@ the breaks go by sentence, rather than asking the AI to decide what counts as a 
 The upside is that it's predictable; the downside is that it isn't always tidy — a
 single sentence can make two points, one point can run across two sentences (a claim
 and then its supporting number, as in the example above), or a heading can end up as
-its own "claim."
+its own "claim." The full stop of a usual abbreviation (*vs.*, *e.g.*, *et al.*, *Fig. 3*) is not
+taken for the end of a sentence.
 
 When a claim comes out cut awkwardly — or just needs rewording — you can **edit** it.
 Your version replaces the original and is saved with the answer, so the record shows
@@ -233,7 +262,7 @@ mental model.
 | Ensemble fusion (`BM25_WEIGHT`) | Blends the two arms above | **Yes** — pre-rerank only; can't change the final top-K |
 | **Cross-encoder reranker** | Query–passage relevance, 0–1 | **Yes — this alone sets the final ranking and top-K** |
 | Relevance score (shown per source) | The reranker score, surfaced | No — it's the reranker output, *displayed* |
-| Per-claim markers (weak / unsupported) | Derived from the cited source's rerank score | No — reader indicator |
+| Per-claim markers (weakly grounded / uncited / unresolved citation) | Derived from the cited source's rerank score | No — reader indicator |
 | Confidence signals (weak retrieval, single-source…) | Post-answer heuristics | No — reader indicator |
 | Epistemic markers (contested / superseded) | An experimental stance pass over concept pairs, computed offline — **not a corpus measurement** (KI-33) | No — reader indicator, **off by default** (ADR-005) |
 

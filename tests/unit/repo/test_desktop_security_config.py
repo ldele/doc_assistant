@@ -4,7 +4,8 @@ The desktop renders LLM output through ``marked`` into ``{@html}``
 (``apps/desktop/src/screens/chat/Markdown.svelte``). Three walls contain it: DOMPurify on that one
 sink (S-3), the webview's Content-Security-Policy in ``tauri.conf.json`` — sent by the dev server
 too, since Tauri injects it only into the built app — and a capability file that grants the page
-almost nothing (one file-open dialog; moving, minimising, maximising and closing its own window).
+almost nothing (one file-open dialog; moving, minimising, maximising, closing and zooming its own
+window).
 Each is an edit nobody would think of as a security change, and neither ``svelte-check`` nor
 ``node:test`` reads the JSON or the Vite config — so a loosened policy, an unsanitised sink or a
 broadened capability would ship silently.
@@ -80,6 +81,7 @@ def test_capabilities_are_exactly_the_documented_set() -> None:
     # capabilities do not govern, so the window never needed to run anything.
     # The four window commands are the app's own title bar on Windows (ADR-065): they move,
     # minimise, maximise/restore and close the window, and read nothing.
+    # The webview one sets the zoom (Ctrl and +, -, 0): it changes how large the page is drawn.
     assert names == {
         "core:default",
         "dialog:allow-open",
@@ -87,8 +89,53 @@ def test_capabilities_are_exactly_the_documented_set() -> None:
         "core:window:allow-minimize",
         "core:window:allow-toggle-maximize",
         "core:window:allow-close",
+        "core:webview:allow-set-webview-zoom",
     }, names
     assert sidecars == [], sidecars
+
+
+def test_the_window_has_only_the_documented_commands_of_our_own() -> None:
+    """Our own commands need no capability, so the list above does not see them. Add one here only
+    together with its words in docs/security.md."""
+    shell = (TAURI_CONF.parent / "src" / "lib.rs").read_text(encoding="utf-8")
+    handlers = re.search(r"generate_handler!\[([^\]]*)\]", shell)
+    assert handlers is not None
+    # `engine::restart_engine` is `restart_engine` to the window: the module is not in the name.
+    commands = {c.strip().split("::")[-1] for c in handlers.group(1).split(",") if c.strip()}
+    assert commands == {
+        "api_token",
+        "check_updates",
+        "end_port_holder",
+        "engine_state",
+        "library_opened",
+        "library_state",
+        "open_library",
+        "open_log_folder",
+        "open_reference_page",
+        "open_release_page",
+        "restart_engine",
+    }
+    security = (ROOT / "docs" / "security.md").read_text(encoding="utf-8")
+    assert [c for c in sorted(commands) if f"`{c}`" not in security] == []
+
+
+def test_every_reference_page_the_engine_offers_is_one_the_window_opens() -> None:
+    """The shell refuses any other address, so a page added on one side alone is a dead button."""
+    from doc_assistant.library.citations import web_link
+
+    shell = (TAURI_CONF.parent / "src" / "lib.rs").read_text(encoding="utf-8")
+    pages = re.search(r"REFERENCE_PAGES: \[&str; \d+\] = \[([^\]]*)\]", shell)
+    assert pages is not None
+    opens = re.findall(r'"([^"]+)"', pages.group(1))
+    offered = [
+        web_link(doi="10.1234/a<b>(c)", arxiv_id=None, title=None)[1],
+        web_link(doi=None, arxiv_id="1706.03762", title=None)[1],
+        web_link(doi=None, arxiv_id=None, title="Is \u201cthis\u201d a caf\u00e9? #1 & 'more'")[1],
+    ]
+    assert len(opens) == len(offered)
+    for page, url in zip(opens, offered, strict=True):
+        assert url is not None and url.startswith(page)
+        assert re.fullmatch(r"[A-Za-z0-9\-._~:/?=&%+;()]+", url), url
 
 
 def test_the_backend_ships_as_a_folder_not_a_one_file_sidecar() -> None:

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-23 (A8″: one list, and the status bar's states, approved) · class: living -->
+<!-- status: active · updated: 2026-12-24 (a re-run's row and its report; not drawn); 2026-11-23 (A8″: one list, and the status bar's states, approved) · class: living -->
 
 # Wireframe: the indexing screen
 
@@ -32,6 +32,24 @@ documents go live. At 10,000 documents the status poll cannot carry the list: it
 and the files come from a paged route.
 
 The file names and counts are examples, not a real library.
+
+## Amended 2026-12-24 (ROADMAP 121): a re-run's row, not drawn
+
+*Re-run* closes its dialog, so the list is where a re-run is followed. The canvas is unchanged; the
+row was not drawn or marked up.
+
+```text
+File                                            Status    What happened
+survey.pdf · Metadata, References               Waiting                              [Remove]
+ai_usage_cards_2023.pdf · Metadata, Figures     Done      metadata: filled title; …  [Report…]
+```
+
+- *Report…* opens what each part did, above this screen. A failed re-run has it too.
+- A second re-run of a document that still waits adds its parts to the same row and renames it. One
+  asked while the document's re-run is running waits as a row of its own.
+- *Retry the one that failed* and *Index the remaining N* take re-runs as well as files.
+- The status bar ends with *Indexing done · 1 re-run*, and stays until it is dismissed: it is the
+  way to the report.
 
 ## Wireframe
 

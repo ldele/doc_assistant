@@ -25,6 +25,7 @@
     doc,
     viewerOpen = $bindable(),
     viewerPage = $bindable(),
+    viewerPassage = $bindable(),
   }: {
     docId: string
     /** The open document's list summary: its chunk count recorded at ingest, shown until the
@@ -33,6 +34,8 @@
     /** DocumentPage's source pane, which *Show this page in the document* opens at a page. */
     viewerOpen: boolean
     viewerPage: number | null
+    /** The passage that pane marks on its page. */
+    viewerPassage: string | null
   } = $props()
 
   // The chunk payload: null until the reader opens the Chunks block.
@@ -51,6 +54,7 @@
     viewerOpen = true
     viewerPage = null
     const key = `${docId}:p${parentIndex}`
+    viewerPassage = key
     const found = await locateChunk(key)
     // Guard the late answer: the reader may have opened another block, or closed the pane.
     if (viewerOpen) viewerPage = found?.page ?? null
@@ -202,7 +206,7 @@
   /* The block's heading. It was `.block h3` in DocumentPage, whose `.block` wrapper still holds
      this block; no other rule targets this heading, so the shorter selector looks the same. */
   h3 {
-    font-size: 0.9rem;
+    font-size: var(--text-md);
     margin: 1.25rem 0 0.5rem;
     display: flex;
     align-items: baseline;
@@ -231,11 +235,11 @@
   .count {
     font-weight: 400;
     opacity: 0.65;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
   }
   .quiet {
     opacity: 0.6;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
   .quiet.err {
     color: var(--warn-fg);
@@ -248,11 +252,11 @@
   }
   .listtools button {
     background: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.05rem 0.55rem;
     font: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     cursor: pointer;
   }
@@ -277,7 +281,7 @@
     border: none;
     padding: 0.45rem 0.7rem;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     cursor: pointer;
     text-align: left;
@@ -299,7 +303,7 @@
   }
   .pcount {
     flex: none;
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 0 0.3rem;
@@ -313,7 +317,7 @@
     padding: 0 0.75rem 0.6rem;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    font-size: 0.95rem;
+    font-size: var(--text-lg);
     line-height: 1.6;
     font-family: var(--font-serif);
   }
@@ -322,12 +326,12 @@
     align-items: center;
     gap: 0.3rem;
     background: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.1rem 0.55rem;
     margin: 0 0 0.5rem;
     font: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     cursor: pointer;
   }
@@ -341,7 +345,7 @@
   }
   .children summary {
     cursor: pointer;
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     color: var(--accent);
     user-select: none;
   }
@@ -351,7 +355,7 @@
     border-left: 2px solid var(--border);
   }
   .chead {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     display: flex;
     align-items: center;
@@ -363,13 +367,13 @@
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 0 0.3rem;
-    font-size: 0.66rem;
+    font-size: var(--text-xs);
   }
   .childtext {
     margin: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    font-size: 0.86rem;
+    font-size: var(--text-md);
     line-height: 1.55;
     color: var(--fg);
     font-family: var(--font-serif);

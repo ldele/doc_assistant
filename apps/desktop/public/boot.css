@@ -33,6 +33,13 @@ html[data-theme='dark'] {
   gap: 0.75rem;
   font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
+/* The text size chosen in Settings, set by boot.js; app.css scales the app by the same step. */
+html[data-text='medium'] .boot {
+  font-size: 17px;
+}
+html[data-text='large'] .boot {
+  font-size: 19px;
+}
 
 .boot p {
   margin: 0;

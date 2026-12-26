@@ -4,14 +4,17 @@
 
 import { API_BASE, apiFetch, errorDetail } from './_base'
 import type {
+  DocumentRerun,
   ChunkContext,
   ChunkLocation,
+  CloseDocument,
+  PassagePlace,
   DocReferences,
   LibraryDocumentFigures,
   LibraryDocument,
   LibraryDocumentChunks,
+  MissingFiles,
   ReingestOptions,
-  ReingestStatus,
   SourceDocumentView,
 } from '../types'
 
@@ -20,6 +23,17 @@ export async function listLibraryDocuments(): Promise<LibraryDocument[]> {
   const r = await apiFetch(`${API_BASE}/api/library/documents`)
   if (!r.ok) throw new Error(`library documents failed: ${r.status}`)
   return (await r.json()) as LibraryDocument[]
+}
+/** The documents closest in meaning to a few words, the closest first (ROADMAP 58). */
+export async function closestDocuments(text: string, signal: AbortSignal): Promise<CloseDocument[]> {
+  const r = await apiFetch(`${API_BASE}/api/library/documents/by-meaning`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+    signal,
+  })
+  if (!r.ok) throw new Error(`search by meaning failed: ${r.status}`)
+  return (await r.json()) as CloseDocument[]
 }
 /** One document's chunks grouped into parent blocks (each expandable to its children). 404 unknown. */
 export async function getLibraryDocument(docId: string): Promise<LibraryDocumentChunks> {
@@ -47,6 +61,13 @@ export async function resetDocumentMeta(docId: string): Promise<void> {
     { method: 'POST' },
   )
   if (!r.ok) throw new Error(`reset document metadata failed: ${r.status}`)
+}
+/** The documents whose file is not where the library expects it, by id. Reads the disk, so it is
+ *  asked beside the list, not with it. */
+export async function listMissingFiles(): Promise<MissingFiles> {
+  const r = await apiFetch(`${API_BASE}/api/library/missing-files`)
+  if (!r.ok) throw new Error(`list missing files failed: ${r.status}`)
+  return (await r.json()) as MissingFiles
 }
 /** Reveal a document's source file in the OS file manager (local desktop action). 404 if the file
  *  can't be located (moved/deleted since ingest). */
@@ -122,10 +143,11 @@ export async function startReingest(documentIds: string[], parts: string[]): Pro
   if (!r.ok) throw new Error(await errorDetail(r, 'start the re-run'))
 }
 
-export async function getReingestStatus(): Promise<ReingestStatus> {
-  const r = await apiFetch(`${API_BASE}/api/library/reingest/status`)
-  if (!r.ok) throw new Error(await errorDetail(r, 'read the re-run status'))
-  return (await r.json()) as ReingestStatus
+/** Where one document's re-run stands, and the report of its last one. */
+export async function getDocumentRerun(id: string): Promise<DocumentRerun> {
+  const r = await apiFetch(`${API_BASE}/api/library/documents/${encodeURIComponent(id)}/rerun`)
+  if (!r.ok) throw new Error(await errorDetail(r, 'read the re-run'))
+  return (await r.json()) as DocumentRerun
 }
 
 /** Where a cited chunk sits in its source. `null` when it cannot be placed (a 404) — an
@@ -173,4 +195,13 @@ export async function locateChunk(chunkKey: string): Promise<ChunkLocation | nul
   const r = await apiFetch(`${API_BASE}/api/library/chunk-page?key=${encodeURIComponent(chunkKey)}`)
   if (!r.ok) return null
   return (await r.json()) as ChunkLocation
+}
+
+/** Where a cited passage is printed, page by page, to mark on the page's picture (ROADMAP 24).
+ *  `null` only for a key the chunk store does not know (a 404). */
+export async function getPassagePlace(chunkKey: string): Promise<PassagePlace | null> {
+  const r = await apiFetch(`${API_BASE}/api/library/passage-place?key=${encodeURIComponent(chunkKey)}`)
+  if (r.status === 404) return null
+  if (!r.ok) throw new Error(`passage-place: ${r.status}`)
+  return (await r.json()) as PassagePlace
 }

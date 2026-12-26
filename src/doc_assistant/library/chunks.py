@@ -237,6 +237,43 @@ def _chunk_metadata(chunk_key: str, chroma: Any) -> tuple[str, dict[str, Any]] |
     return (document_id, metas[0]) if metas else None
 
 
+def text_holding(meta: dict[str, Any], start: int, end: int | None) -> str | None:
+    """The cached text of this library in which the chunk's passage sits at ``start``, or ``None``.
+
+    A chunk keeps the full path of its text as it was when it was indexed. In a library that was
+    copied or moved that is another folder's, so the library's own copy is read instead (S-7,
+    `ingest.cache.cache_candidates`), and only when the passage is at that position in it: a text
+    read again since says nothing rather than show the wrong place."""
+    from doc_assistant.ingest.cache import cache_candidates
+
+    passage = _words(str(meta.get("parent_text") or ""))
+    original = str(meta.get("source_original") or "")
+    for path in cache_candidates(meta.get("source_cache"), original):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError as e:
+            log.warning("chunk_text_unreadable", file=path.name, error=str(e))
+            continue
+        stop = len(text) if end is None else end
+        if 0 <= start < stop <= len(text) and _same_words(passage, _words(text[start:stop])):
+            return text
+    return None
+
+
+def _same_words(passage: str, there: str) -> bool:
+    """Whether the text at a passage's place is the passage. A piece of a long table is stored with
+    its caption and heading row in front, or its closing mark behind, so it holds the text of its
+    place and a little more (`ingest.chunking`)."""
+    return bool(there) and (passage in there or there in passage)
+
+
+def _words(text: str) -> str:
+    """As a chunk's text is stored, page marks out, and with every run of white space as one."""
+    from doc_assistant.ingest.chunking import clean_chunk_text
+
+    return " ".join(clean_chunk_text(text).split())
+
+
 def get_chunk_context(chunk_key: str, chroma: Any, *, window: int = 700) -> ChunkContext | None:
     """The cached markdown around a cited chunk, or ``None`` when it cannot be placed.
 
@@ -259,21 +296,9 @@ def get_chunk_context(chunk_key: str, chroma: Any, *, window: int = 700) -> Chun
     if start is None or end is None:
         return None
 
-    from doc_assistant.checks.stored_paths import confine
-
-    # Only a cache file of this library (S-7): a copied library's chunks name the original's
-    # file, which may hold other text than the one this library indexed (A8').
-    cache = confine(meta.get("source_cache"), "cache")
-    if cache is None or not cache.exists():
-        return None
-    try:
-        text = cache.read_text(encoding="utf-8")
-    except OSError as e:
-        log.warning("chunk_context_unreadable", file=str(cache), error=str(e))
-        return None
-
     start, end = int(start), int(end)
-    if not (0 <= start < end <= len(text)):
+    text = text_holding(meta, start, end)
+    if text is None:
         return None  # a span the cache no longer supports: say nothing rather than slice wrongly
 
     # The page, when the chunk did not store one — which on the parent-child path is every chunk

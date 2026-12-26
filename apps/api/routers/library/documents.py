@@ -9,27 +9,41 @@ handle on ``ChatController.rag.db``.
 
 from __future__ import annotations
 
-import structlog
-from fastapi import APIRouter, HTTPException, Request, Response
+from typing import TYPE_CHECKING
 
+import structlog
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
+
+from apps.api.models._common import _as_utc
 from apps.api.models.connections import DocConnectionsPayload
 from apps.api.models.library import (
     ChunkContextPayload,
     ChunkLocationPayload,
+    CloseDocumentPayload,
     DeleteResultPayload,
+    DocumentRerunPayload,
     LibraryDocumentChunksPayload,
     LibraryDocumentFiguresPayload,
     LibraryDocumentMetaUpdate,
     LibraryDocumentPayload,
+    MeaningSearchRequest,
+    MissingFilesPayload,
+    PassagePlacePayload,
     ReingestOptionsPayload,
     ReingestPartPayload,
     ReingestRequest,
+    RerunLivePayload,
+    RerunReportPayload,
     SourceDocumentPayload,
 )
 from apps.api.models.references import DocReferencesPayload
+from apps.api.services import rerun_outcomes
 from doc_assistant.chat_controller import ChatController
 from doc_assistant.library.source_view import PAGE_RENDER_DPI
 from doc_assistant.providers.embeddings import get_active_model_name
+
+if TYPE_CHECKING:  # the ingest package pulls the torch chain
+    from doc_assistant.ingest.queue import IngestQueue
 
 log = structlog.get_logger(__name__)
 router = APIRouter()
@@ -51,6 +65,34 @@ def list_library_documents(
     except UnknownIssueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     return [LibraryDocumentPayload.from_summary(s) for s in summaries]
+
+
+@router.post("/api/library/documents/by-meaning")
+def documents_by_meaning(
+    request: Request, body: MeaningSearchRequest
+) -> list[CloseDocumentPayload]:
+    """The documents closest in meaning to a few words, the closest first (ROADMAP 58).
+
+    The vectors already stored and the search model already loaded; no language model."""
+    from doc_assistant.library.by_meaning import closest_documents
+
+    controller: ChatController = request.app.state.controller
+    return [
+        CloseDocumentPayload.from_document(d)
+        for d in closest_documents(controller.rag.db, body.text)
+    ]
+
+
+@router.get("/api/library/missing-files")
+def list_missing_files() -> MissingFilesPayload:
+    """The documents whose file is not where the library expects it, and why (ROADMAP 35).
+
+    Asked once when the Library is shown, beside the list rather than inside it: it reads the
+    disk, one listing per folder, and the list must not wait for a drive."""
+    from doc_assistant.library.missing_files import missing_files
+
+    missing, checked = missing_files()
+    return MissingFilesPayload(missing=missing, checked=checked)
 
 
 @router.get("/api/library/documents/{doc_id}")
@@ -131,26 +173,33 @@ def get_document_references(doc_id: str) -> DocReferencesPayload:
 
 
 @router.patch("/api/library/documents/{doc_id}")
-def patch_library_document(doc_id: str, body: LibraryDocumentMetaUpdate) -> dict[str, bool]:
+def patch_library_document(
+    doc_id: str, body: LibraryDocumentMetaUpdate, after: BackgroundTasks
+) -> dict[str, bool]:
     """Set a document's user metadata overrides (title/authors/year). ADR-013 — first
     browse-time write path. 404 if the document is unknown; effective values are
-    override ?? auto-extracted default."""
+    override ?? auto-extracted default. The references that name it are linked again after the
+    answer: it takes seconds in a large library."""
+    from doc_assistant.ingest.record import link_references_to
     from doc_assistant.library import get_document_details, set_document_meta
 
     if get_document_details(doc_id) is None:
         raise HTTPException(status_code=404, detail="document not found")
     set_document_meta(doc_id, title=body.title, authors=body.authors, year=body.year)
+    after.add_task(link_references_to, [doc_id])
     return {"ok": True}
 
 
 @router.post("/api/library/documents/{doc_id}/reset-metadata")
-def reset_library_document_metadata(doc_id: str) -> dict[str, bool]:
+def reset_library_document_metadata(doc_id: str, after: BackgroundTasks) -> dict[str, bool]:
     """Reset a document to its auto-extracted metadata (delete the override row). ADR-013."""
+    from doc_assistant.ingest.record import link_references_to
     from doc_assistant.library import clear_document_meta, get_document_details
 
     if get_document_details(doc_id) is None:
         raise HTTPException(status_code=404, detail="document not found")
     clear_document_meta(doc_id)
+    after.add_task(link_references_to, [doc_id])
     return {"ok": True}
 
 
@@ -301,6 +350,23 @@ def chunk_page(request: Request, key: str) -> ChunkLocationPayload:
     return ChunkLocationPayload(document_id=found.document_id, page=found.page)
 
 
+@router.get("/api/library/passage-place")
+def passage_place_on_pages(request: Request, key: str) -> PassagePlacePayload:
+    """Where a cited passage is printed on each of its pages, to mark on the picture (ROADMAP 24).
+
+    Worked out when asked and stored nowhere. A page where it could not be found with certainty is
+    in the list as ``not_found``: it is never marked somewhere likely. A key nothing knows is a
+    404; a passage nothing can be said about is a 200 with no pages.
+    """
+    from doc_assistant.library import passage_place
+
+    controller: ChatController = request.app.state.controller
+    place = passage_place(key, controller.rag.db)
+    if place is None:
+        raise HTTPException(status_code=404, detail="no such passage")
+    return PassagePlacePayload.from_place(place)
+
+
 # --- per-part re-ingest (ADR-048, ROADMAP 20/21) ---------------------------------------------- #
 
 
@@ -349,7 +415,6 @@ def reingest_start(request: Request, body: ReingestRequest) -> dict[str, object]
         raise HTTPException(status_code=400, detail={"error": "unknown parts", "parts": unknown})
 
     parts = [p.id for p in PARTS if p.id in set(body.parts)]  # the registry's order: text last
-    what = ", ".join(p.label for p in PARTS if p.id in set(parts))
     with session_scope() as session:
         names = {
             str(d.id): d.filename
@@ -357,10 +422,9 @@ def reingest_start(request: Request, body: ReingestRequest) -> dict[str, object]
                 select(Document).where(Document.id.in_(body.document_ids))
             ).scalars()
         }
-    documents = [(d, f"{names.get(d, d)} · {what}") for d in body.document_ids]
+    documents = [(d, names.get(d, d)) for d in body.document_ids]
     queue = ingest_queue(request.app)
     ids = queue.add_rerun(documents, parts)
-    request.app.state.reingest_ticket = ids
     return {
         "started": True,
         "total": len(ids),
@@ -368,9 +432,46 @@ def reingest_start(request: Request, body: ReingestRequest) -> dict[str, object]
     }
 
 
-@router.get("/api/library/reingest/status")
-def reingest_status(request: Request) -> dict[str, object]:
-    """Poll the re-run. Same position/outcome split as the ingest status."""
-    from apps.api.services import _reingest_status_dict
+@router.get("/api/library/documents/{doc_id}/rerun")
+def document_rerun(request: Request, doc_id: str) -> DocumentRerunPayload:
+    """Where this document's re-run stands in the list, and the report of its last one.
 
-    return _reingest_status_dict(request.app)
+    The list is the engine's memory; the report is kept with the document, so it is still here
+    after the list is gone or the app was closed. Reads only: no list is made to answer.
+    """
+    from doc_assistant.db.models import Document
+    from doc_assistant.db.session import session_scope
+    from doc_assistant.library.rerun_reports import last_report
+
+    with session_scope() as session:
+        if session.get(Document, doc_id) is None:
+            raise HTTPException(status_code=404, detail="document not found")
+
+    # The list first, the report second: a re-run that ends in between has written its report
+    # before its row changed, so it is never read as neither running nor finished.
+    live: RerunLivePayload | None = None
+    queue: IngestQueue | None = getattr(request.app.state, "ingest_queue", None)
+    run = queue.run if queue is not None else None
+    row = run.rerun_of(doc_id) if run is not None else None
+    if queue is not None and run is not None and row is not None:
+        if row.state == "reading":
+            live = RerunLivePayload(state="running", ahead=0, detail=None)
+        elif row.state == "waiting":
+            live = RerunLivePayload(state="waiting", ahead=run.ahead_of(row.id), detail=None)
+        elif row.state == "not_started":
+            live = RerunLivePayload(state="not_started", ahead=0, detail=None)
+        elif row.state == "failed" and not queue.outcomes.get(row.id):
+            live = RerunLivePayload(state="failed", ahead=0, detail=row.detail)
+    report = last_report(doc_id)
+    return DocumentRerunPayload(
+        document_id=doc_id,
+        live=live,
+        report=RerunReportPayload(
+            started_at=_as_utc(report.started_at),
+            finished_at=_as_utc(report.finished_at) if report.finished_at is not None else None,
+            parts=list(report.parts),
+            outcomes=rerun_outcomes(report.outcomes),
+        )
+        if report is not None
+        else None,
+    )

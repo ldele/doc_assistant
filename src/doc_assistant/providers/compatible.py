@@ -58,8 +58,8 @@ _WINDOW_FIELDS = ("context_length", "context_window", "max_context_length")
 
 
 class CompatibleError(RuntimeError):
-    """A compatible server answered with an error. ``reason`` is ours, safe to show: it never
-    carries the request, the key or a page of HTML."""
+    """A compatible server answered with an error. ``reason`` is ours, safe to show and to log: it
+    never carries the request, the key or a page of HTML."""
 
     def __init__(self, reason: str, status: int | None = None) -> None:
         super().__init__(reason)
@@ -108,9 +108,32 @@ def _join(address: str, path: str) -> str:
     return address.strip().rstrip("/") + path
 
 
-def _error_reason(status: int, text: str) -> str:
+#: How long a run of the request in a server's message counts as quoting it: longer than the names
+#: and set phrases a message shares with any prompt ("maximum context length").
+_QUOTED_CHARS = 32
+
+
+def _quotes(message: str, sent: Iterable[str]) -> bool:
+    """Whether ``message`` repeats what was sent: a whole short text (a key, a brief question), or
+    a run of a long one. Some servers answer a refused request by printing it back."""
+    said = " ".join(message.split())
+    for text in sent:
+        whole = " ".join(text.split())
+        if not whole:
+            continue
+        if len(whole) <= _QUOTED_CHARS:
+            if len(whole) >= 8 and whole in said:
+                return True
+            continue
+        if any(said[i : i + _QUOTED_CHARS] in whole for i in range(len(said) - _QUOTED_CHARS + 1)):
+            return True
+    return False
+
+
+def _error_reason(status: int, text: str, sent: Iterable[str] = ()) -> str:
     """One sentence for an error response: the server's own message when it is JSON, else the
-    status. An HTML page is never echoed."""
+    status. An HTML page is never echoed, nor a message that quotes ``sent``: this sentence is
+    shown under the question and written to the log."""
     try:
         payload = json.loads(text)
     except ValueError:
@@ -123,7 +146,7 @@ def _error_reason(status: int, text: str) -> str:
         elif isinstance(error, str):
             message = error
         message = message or payload.get("message") or payload.get("detail")
-    if isinstance(message, str) and message.strip():
+    if isinstance(message, str) and message.strip() and not _quotes(message, sent):
         return f"the server answered {status}: {message.strip()[:300]}"
     return f"the server answered {status}"
 
@@ -142,7 +165,7 @@ class Usage:
 StreamEvent = str | Usage
 
 
-def read_stream(lines: Iterable[str]) -> Iterator[StreamEvent]:
+def read_stream(lines: Iterable[str], sent: Iterable[str] = ()) -> Iterator[StreamEvent]:
     """The text, and any usage, in a server-sent event stream of chat-completion chunks.
 
     Yields each ``choices[0].delta.content`` string that is not empty, then a :class:`Usage`
@@ -165,7 +188,7 @@ def read_stream(lines: Iterable[str]) -> Iterator[StreamEvent]:
         if not isinstance(chunk, dict):
             continue
         if "error" in chunk:
-            reason = _error_reason(200, data)
+            reason = _error_reason(200, data, sent)
             raise CompatibleError(reason.replace("the server answered 200", "the server stopped"))
         choices = chunk.get("choices")
         if isinstance(choices, list) and choices and isinstance(choices[0], dict):
@@ -194,6 +217,7 @@ def stream_chat(
     """
     owned = client is None
     http = client or http_client(ANSWER_TIMEOUT)
+    sent = [endpoint.key or "", *(str(m.get("content", "")) for m in messages)]
     try:
         with http.stream(
             "POST",
@@ -204,9 +228,10 @@ def stream_chat(
             if response.status_code >= 400:
                 response.read()
                 raise CompatibleError(
-                    _error_reason(response.status_code, response.text), response.status_code
+                    _error_reason(response.status_code, response.text, sent),
+                    response.status_code,
                 )
-            yield from read_stream(response.iter_lines())
+            yield from read_stream(response.iter_lines(), sent)
     except (httpx.ReadError, httpx.RemoteProtocolError, httpx.ReadTimeout) as e:
         raise CompatibleError("the connection dropped before the answer ended") from e
     finally:

@@ -1,6 +1,7 @@
 <script lang="ts">
   // Settings > Documents: the folder documents are kept in, *Index* / *Re-index* with the run's
-  // line, and *Manage files*. What the library holds and where it is sit on the Storage page.
+  // line, *Manage files*, and the letter-spacing ignore list. What the library holds and where it is
+  // sit on the Storage page.
   //
   // The window holds what this page shows between visits, since leaving unmounts it: the folder
   // typed, the last run's result and its error line. It also starts the run, because the question
@@ -10,6 +11,7 @@
   import { ingestRun, openIndexing } from '../../lib/core/ingest.svelte'
   import Icon from '../../shell/Icon.svelte'
   import ManageFiles from './ManageFiles.svelte'
+  import SpacingIgnoreList from './SpacingIgnoreList.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
@@ -182,6 +184,8 @@
     <ManageFiles />
   </div>
 </div>
+
+<SpacingIgnoreList />
 
 <style>
   .srcrow {

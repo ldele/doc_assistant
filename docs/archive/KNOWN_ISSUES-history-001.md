@@ -826,3 +826,19 @@ reversible, nothing deleted:
   experiment.**
 - **Pointer:** REVIEW findings CS-3/4/7/8, KW-4/5/6/9, GP-1/2/5, WE-5/6; the inventory table in
   `docs/archive/local/REVIEW_2026-07-19_scale-robustness.md`.
+
+## KI-79, as it stood until 2026-12-24 — what the 0.7.0 walkthrough left for after the tag — OPEN (2026-10-30)
+
+Each was driven on the installed `d8a6b3c` build. None loses data, so they go to *Known limits*. The re-add sentence is the closest to rule 4's "mislabels": the file is in the folder and the document is not in the library.
+
+- **Backend gone, window open.** The status bar stays green with the old count, and panels and chat show "TypeError: Failed to fetch". Not the zero-state, so the row's blocker did not return, but nothing polls `/api/health` after start-up. **Fixed 2026-12-20** (DEVLOG 2026-12-20 (11)): the window asks `/api/health` every 15 s while it is in view, when it comes to the front and after a failed turn. A lost engine reads *the engine stopped answering — retrying* in red, a question sent meanwhile waits in the box, and the window goes back to ready by itself when the engine returns. Driven on a development engine, not yet on the installed build.
+- **Port 8001 taken at launch.** The backend exits and the window stays on "starting the engine…" with no word of a conflict. `docs/release-ux-checklist.md` §6 expects a report.
+- **Re-adding a removed file** reads "Already in your library": *Remove from library* keeps the file and its `SourceFile` row (KI-52's reasoning), and `inspect` compares against the registry rather than the documents. Reachable through Settings → *Manage files*.
+- **Absolute figure paths.** `figures.image_path` stores the full path, so a moved data folder loses every image until *Figure images* is re-run. The app says so.
+- **A scan already in the library** says only "· broken" on its page and "0 chunks" on its card. Two different scans with the same page count extract to the same page markers, so by `doc_hash` the second may read as unchanged: not tried.
+- **A `text` re-run that changes a document's hash** leaves its old chunks in the keyword index until a relaunch. By reading; not driven.
+- **Polish.** Raw "[WinError 2]" in a stopped add; "1 figure lost their"; "1 chunks"; "1 setup steps left"; `[Table VI(a)]` counted as a malformed citation; the sanitised `<img>` left as a broken-image icon; the file picker opening in the install folder; "1 file ready: docs" for a folder; "about 25 min" for 60 small notes; "would be added" still shown after adding; the folder rename field has no accessible name.
+
+- **Keyboard reach.** A document's ⋯ and a chat's rename and pin are `display: none` until `:hover`, so neither the keyboard nor UI Automation reaches them, and Delete has no other door. Found 2026-10-30 with the host locked. **Fixed 2026-12-21** (DEVLOG 2026-12-21 (5)): both show while a key has put the focus on their row, hidden meanwhile in a way Tab still reaches, and Shift+F10 opens a document's ⋯ from its tile. Driven by keys on a development engine, not yet through UI Automation on the installed build.
+- **A deleted concept in the gap list** shows its id (`ce733efc-…`) until a rebuild, while the rail still shows its name.
+- **The "still starting" hint** says to restart the app, which does nothing when another program holds port 8001 (the row above).

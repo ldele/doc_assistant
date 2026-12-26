@@ -1,4 +1,4 @@
-"""The read surface's seven tools (ADR-066, A3): honest on an empty library, every item sourced,
+"""The read surface's tools (ADR-066, A3): honest on an empty library, every item sourced,
 passages fenced and checked, pages bounded, terms never offered as concepts.
 
 Offline: a temp SQLite library and a fake retrieval; no model, no vector store.
@@ -145,6 +145,11 @@ def test_every_tool_is_honest_on_an_empty_library(temp_db: Path) -> None:
     assert found.note == "The library holds no documents yet."
     assert retrieve.calls == [], "an empty library must not reach retrieval"
 
+    checked = rs.check_library(retrieve, lambda *_a, **_k: False, "anything")
+    assert (checked.outcome, checked.count) == ("not_found", 0)
+    assert checked.meaning == "The library holds no documents yet."
+    assert retrieve.calls == []
+
     assert rs.list_folders().total == 0
     page = rs.list_documents()
     assert page.documents == [] and page.total == 0
@@ -157,7 +162,7 @@ def test_every_tool_is_honest_on_an_empty_library(temp_db: Path) -> None:
     assert rs.get_passage(_Store([]), "nope:p1") is None
 
 
-def test_the_tools_are_the_adrs_seven_and_the_two_added(temp_db: Path) -> None:
+def test_the_tools_are_the_adrs_seven_and_the_three_added(temp_db: Path) -> None:
     assert rs.TOOLS == (
         "search_library",
         "list_folders",
@@ -168,6 +173,7 @@ def test_the_tools_are_the_adrs_seven_and_the_two_added(temp_db: Path) -> None:
         "get_concept",
         "get_passage",
         "list_concepts",
+        "check_library",
     )
     assert all(callable(getattr(rs, name)) for name in rs.TOOLS)
 

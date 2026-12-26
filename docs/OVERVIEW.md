@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-27 (§5: 0.8.0 published, the next moves); 2026-11-24 (§4: the 0.8.0 chat benchmark row, the judge's check, rank scoring, H6); 2026-11-09 (§4: the knowledge-layer row cites docs/limitations.md; 2026-11-01: §5: 0.7.1 published, the next moves; 2026-10-20: first version, read off the repository at dc8a60e) · class: living -->
+<!-- status: active · updated: 2026-12-24 (the uncited badge); 2026-11-27 (§5: 0.8.0 published, the next moves); 2026-11-24 (§4: the 0.8.0 chat benchmark row, the judge's check, rank scoring, H6); 2026-11-09 (§4: the knowledge-layer row cites docs/limitations.md; 2026-11-01: §5: 0.7.1 published, the next moves; 2026-10-20: first version, read off the repository at dc8a60e) · class: living -->
 
 # Provenote — project overview
 
@@ -28,7 +28,7 @@ the same version number.
    the evidence (the retrieved passages, shown verbatim with source, page and relevance score) and
    the interpretation (the model's synthesis, labelled as such, with inline citations). Each claim
    gets a marker from the reranker's score for the passage it cites: unmarked, *weakly grounded*
-   or *unsupported* (cites nothing). The user can accept, reject or edit a flagged claim, and the
+   or *uncited* (cites nothing). The user can accept, reject or edit a flagged claim, and the
    decision is logged with the answer's provenance record. A separate reviewer model can grade a
    flagged answer against the retrieved text, or any answer on demand (`/review`).
    The markers measure relevance, not truth: an unmarked claim is not verified.

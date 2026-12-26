@@ -83,7 +83,7 @@
     gap: var(--space-3);
     min-height: 2.9rem;
     border-top: 1px solid var(--border);
-    font-size: 0.86rem;
+    font-size: var(--text-md);
   }
   .set-head {
     margin-top: var(--space-5);

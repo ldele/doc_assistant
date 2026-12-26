@@ -29,11 +29,11 @@
 <style>
   .citation :global(.md) {
     color: var(--warn-fg);
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
   }
   .prov {
     margin-top: 0.6rem;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
   }
   summary {

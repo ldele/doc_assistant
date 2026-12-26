@@ -84,6 +84,16 @@ test('search finds a setting by its name, by another word for it, and by its pag
   assert.deepEqual(new Set(findSettings('updates').map((e) => e.page)), new Set(['updates']))
 })
 
+test('letter spacing is a part of Documents, and its old doors lead there', () => {
+  // It was a page of its own, empty for most people (walk of 2026-12-22).
+  assert.deepEqual(
+    findSettings('letter spacing').map((e) => [e.page, e.anchor]),
+    [['documents', 'spacing']],
+  )
+  const page = readFileSync(new URL('../../screens/document-page/DocumentPage.svelte', import.meta.url), 'utf-8')
+  assert.match(page, /settingsSection = 'documents'\s+shell\.settingsAnchor = 'spacing'/)
+})
+
 test('search: a name match comes first, every word must match, and nothing typed finds nothing', () => {
   assert.equal(findSettings('disk')[0].anchor, 'disk')
   assert.deepEqual(findSettings('dark zebra'), [])

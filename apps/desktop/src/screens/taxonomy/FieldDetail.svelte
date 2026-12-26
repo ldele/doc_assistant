@@ -9,9 +9,15 @@
     FieldDetail,
     LabelledOption,
     LibraryDocument,
-    ProposedEdge,
+    ProposalRef,
   } from '../../lib/core/types'
   import { docLabel } from '../../lib/library/library'
+  import {
+    type ProposalList,
+    proposalKey,
+    proposalKinds,
+    proposalTotal,
+  } from '../../lib/library/taxonomy'
   // A concept is shown under the name the library writes it by (ADR-054) — the same helper the
   // graph uses, so `Cre` here is `Cre` there. Fields and documents carry no written form.
   import { shownLabel, shownName } from '../../lib/graph/labels'
@@ -21,6 +27,9 @@
   let {
     pane,
     proposals,
+    proposalsLoading,
+    proposalsFailed,
+    reviewing,
     selectedId,
     fieldDetail,
     documents,
@@ -29,10 +38,14 @@
     onAddEdge,
     onRemoveEdge,
     onAttachDocument,
-    onDetachDocument,
+    onReviewProposal,
+    onMoreProposals,
   }: {
     pane: 'field' | 'proposals'
-    proposals: ProposedEdge[] // auto-proposed edges awaiting accept-or-delete (ADR-028 D8)
+    proposals: ProposalList | null // the review list as far as it was read (ADR-028 D8)
+    proposalsLoading: boolean
+    proposalsFailed: boolean
+    reviewing: string[] // the proposals whose answer is on its way, by `proposalKey`
     selectedId: string | null // the row last clicked in the forest
     fieldDetail: FieldDetail | null
     documents: LibraryDocument[]
@@ -41,20 +54,22 @@
     onAddEdge: (body: { source_id: string; target_id: string; type: 'is_a' | 'in_field' }) => void
     onRemoveEdge: (body: { source_id: string; target_id: string; type: 'is_a' | 'in_field' }) => void
     onAttachDocument: (docId: string, fieldId: string) => void
-    onDetachDocument: (docId: string, fieldId: string) => void
+    /** Accept = keep the link as the user's own; reject = delete it (ADR-028 D8). */
+    onReviewProposal: (p: ProposalRef, accept: boolean) => void
+    onMoreProposals: () => void
   } = $props()
 
-  // Accept = write the same link as curated; the backend promotes the proposed row in place
-  // rather than duplicating it (ADR-028 D8). Reject = delete it. Both re-read from the server.
-  // A document proposal is the same review unit through the other pair of routes — `source_kind`
-  // is what tells them apart, since a document is not a node in the hierarchy table.
-  function acceptProposal(p: ProposedEdge): void {
-    if (p.source_kind === 'document') onAttachDocument(p.source_id, p.target_id)
-    else onAddEdge({ source_id: p.source_id, target_id: p.target_id, type: p.type })
-  }
-  function rejectProposal(p: ProposedEdge): void {
-    if (p.source_kind === 'document') onDetachDocument(p.source_id, p.target_id)
-    else onRemoveEdge({ source_id: p.source_id, target_id: p.target_id, type: p.type })
+  // The review pane. A proposed member of the open field is the same proposal, so it is answered
+  // the same way and its buttons wait for the same answer.
+  const total = $derived(proposals ? proposalTotal(proposals.counts) : 0)
+  const busy = $derived(new Set(reviewing))
+  function member(sourceId: string, kind: 'concept' | 'document'): ProposalRef {
+    return {
+      source_id: sourceId,
+      source_kind: kind,
+      target_id: detail?.id ?? '',
+      type: 'in_field',
+    }
   }
   // The detail is authoritative only when it matches the row the user last clicked.
   const detail = $derived(fieldDetail && fieldDetail.id === selectedId ? fieldDetail : null)
@@ -89,10 +104,6 @@
     if (!selectedId) return
     onRemoveEdge({ source_id: conceptId, target_id: selectedId, type: 'in_field' })
   }
-  function acceptConcept(conceptId: string): void {
-    if (!selectedId) return
-    onAddEdge({ source_id: conceptId, target_id: selectedId, type: 'in_field' })
-  }
 
   const docLabelById = $derived.by(() => {
     const m = new Map<string, string>()
@@ -105,14 +116,20 @@
   {#if pane === 'proposals'}
     <div class="dhead">
       <h3>Proposed placements</h3>
-      <span class="totals">{proposals.length} awaiting review</span>
+      {#if proposals}
+        <span class="totals">{total.toLocaleString('en-US')} awaiting review</span>
+        <span class="totals">{proposalKinds(proposals.counts)}</span>
+      {/if}
     </div>
-    <p class="hint">
-      Suggested by a pass over the corpus, never written as fact. Accept one to make it
-      yours, or reject it — nothing else changes until you do.
-    </p>
+    {#if total > 0}
+      <p class="small-hint">
+        Suggested from your library, never written as fact. Accept one to make it yours, or
+        reject it. Nothing else changes until you do.
+      </p>
+    {/if}
     <div class="plist">
-      {#each proposals as p (p.source_id + ':' + p.target_id + ':' + p.type)}
+      {#each proposals?.rows ?? [] as p (proposalKey(p))}
+        {@const waiting = busy.has(proposalKey(p))}
         <div class="prow">
           <span class="ptext">
             <strong>{shownName(p.source_label, p.source_written ?? null)}</strong>
@@ -123,7 +140,8 @@
           <span class="pactions">
             <button
               class="okbtn"
-              onclick={() => acceptProposal(p)}
+              onclick={() => onReviewProposal(p, true)}
+              disabled={waiting}
               type="button"
               use:tooltip={'Accept — keep this as your own placement'}
             >
@@ -131,7 +149,8 @@
             </button>
             <button
               class="nobtn"
-              onclick={() => rejectProposal(p)}
+              onclick={() => onReviewProposal(p, false)}
+              disabled={waiting}
               type="button"
               use:tooltip={'Reject — remove this proposal'}
             >
@@ -140,15 +159,33 @@
           </span>
         </div>
       {:else}
-        <span class="nomembers">
-          Nothing left to review. Every proposal has been accepted or rejected.
-        </span>
+        {#if proposals && total === 0}
+          <span class="nomembers">
+            Nothing to review. A suggested placement waits here until you accept or reject it.
+          </span>
+        {:else if proposalsLoading}
+          <span class="nomembers">Loading the proposals…</span>
+        {/if}
       {/each}
+      {#if proposalsFailed}
+        <span class="nomembers">The list could not be read, so it may be behind.</span>
+      {/if}
+      {#if proposalsFailed || proposals?.cursor}
+        <button
+          class="btn more"
+          onclick={onMoreProposals}
+          disabled={proposalsLoading}
+          type="button"
+          use:tooltip={'Read the next proposals from the library'}
+        >
+          {proposalsLoading ? 'Loading…' : proposalsFailed ? 'Try again' : 'Show more'}
+        </button>
+      {/if}
     </div>
   {:else if !selectedId}
-    <p class="hint pad">Select a field to see or edit what is placed under it.</p>
+    <p class="small-hint pad">Select a field to see or edit what is placed under it.</p>
   {:else if !detail}
-    <p class="hint pad">Loading field…</p>
+    <p class="small-hint pad">Loading field…</p>
   {:else}
     <div class="dhead">
       <h3>{detail.label}</h3>
@@ -168,7 +205,8 @@
               <span>{shownLabel(c)}</span>
               <button
                 class="chipbtn"
-                onclick={() => acceptConcept(c.id)}
+                onclick={() => onReviewProposal(member(c.id, 'concept'), true)}
+                disabled={busy.has(proposalKey(member(c.id, 'concept')))}
                 type="button"
                 aria-label="Accept “{shownLabel(c)}” on this field"
                 use:tooltip={'Keep this as your own placement'}
@@ -177,7 +215,8 @@
               </button>
               <button
                 class="chipbtn"
-                onclick={() => removeConcept(c.id)}
+                onclick={() => onReviewProposal(member(c.id, 'concept'), false)}
+                disabled={busy.has(proposalKey(member(c.id, 'concept')))}
                 type="button"
                 aria-label="Reject “{shownLabel(c)}” on this field"
                 use:tooltip={'Remove this proposal'}
@@ -225,7 +264,8 @@
               <span class="dlabel">{d.label}</span>
               <button
                 class="chipbtn"
-                onclick={() => onAttachDocument(d.id, detail.id)}
+                onclick={() => onReviewProposal(member(d.id, 'document'), true)}
+                disabled={busy.has(proposalKey(member(d.id, 'document')))}
                 type="button"
                 aria-label="Accept “{d.label}” on this field"
                 use:tooltip={'Keep this as your own placement'}
@@ -234,7 +274,8 @@
               </button>
               <button
                 class="chipbtn"
-                onclick={() => onDetachDocument(d.id, detail.id)}
+                onclick={() => onReviewProposal(member(d.id, 'document'), false)}
+                disabled={busy.has(proposalKey(member(d.id, 'document')))}
                 type="button"
                 aria-label="Reject “{d.label}” on this field"
                 use:tooltip={'Remove this proposal'}
@@ -269,20 +310,12 @@
 
 <style>
   .totals {
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
   }
   .rollnote {
     opacity: 0.7;
-  }
-  .hint {
-    font-size: 0.78rem;
-    color: var(--fg-2);
-    margin: 0;
-  }
-  .hint.pad {
-    padding: 0.6rem 0.2rem;
   }
   /* The field forest's frame, except that this side scrolls. */
   .detail {
@@ -305,7 +338,7 @@
   }
   .dhead h3 {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: var(--text-lg);
     font-family: var(--font-serif);
     color: var(--fg);
   }
@@ -316,7 +349,7 @@
   }
   .block h4 {
     margin: 0;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -332,11 +365,11 @@
     align-items: center;
     gap: 0.3rem;
     font: inherit;
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
     cursor: pointer;
     color: var(--fg);
     background: var(--surface-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.14rem 0.5rem;
   }
@@ -381,8 +414,13 @@
     gap: 0.3rem;
     overflow-y: auto;
   }
+  .more {
+    align-self: center;
+    flex: none;
+  }
   .prow {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 0.5rem;
     border: 1px solid var(--border);
@@ -390,18 +428,18 @@
     padding: 0.35rem 0.5rem;
   }
   .ptext {
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .ptype {
     color: var(--fg-2);
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
     margin: 0 0.25rem;
   }
   .ptag {
     margin-left: 0.35rem;
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -419,13 +457,19 @@
     align-items: center;
     gap: 0.25rem;
     font: inherit;
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
     color: var(--fg);
     background: var(--surface-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 6px;
     padding: 0.16rem 0.44rem;
     cursor: pointer;
+  }
+  .okbtn:disabled,
+  .nobtn:disabled,
+  .chipbtn:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
   .okbtn:hover {
     border-color: var(--accent);
@@ -436,7 +480,7 @@
     color: var(--danger);
   }
   .nomembers {
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     font-style: italic;
   }
@@ -446,7 +490,7 @@
     gap: 0.2rem;
   }
   .docrow {
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -460,20 +504,20 @@
     flex: 1;
     min-width: 0;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     padding: 0.3rem 0.4rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
     background: var(--bg);
     color: var(--fg);
   }
   .addbtn {
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     cursor: pointer;
     color: var(--fg-2);
     background: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 6px;
     padding: 0.25rem 0.6rem;
     flex: none;

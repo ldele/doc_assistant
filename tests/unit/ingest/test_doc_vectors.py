@@ -18,62 +18,50 @@ from doc_assistant.ingest.doc_vectors import (
     SimilarityEdge,
     compute_doc_vectors,
     compute_similarity_edges,
-    mean_pool,
 )
-
-# ============================================================
-# mean_pool
-# ============================================================
-
-
-def test_mean_pool_basic_normalized():
-    vecs = [np.array([1.0, 0.0, 0.0]), np.array([1.0, 0.0, 0.0])]
-    out = mean_pool(vecs)
-    assert out.shape == (3,)
-    assert math.isclose(float(np.linalg.norm(out)), 1.0, abs_tol=1e-6)
-    assert math.isclose(float(out[0]), 1.0, abs_tol=1e-6)
-
-
-def test_mean_pool_renormalises_after_mean():
-    vecs = [np.array([1.0, 0.0]), np.array([0.0, 1.0])]
-    out = mean_pool(vecs)
-    assert math.isclose(float(np.linalg.norm(out)), 1.0, abs_tol=1e-6)
-    inv_sqrt2 = 1.0 / math.sqrt(2.0)
-    assert math.isclose(float(out[0]), inv_sqrt2, abs_tol=1e-6)
-    assert math.isclose(float(out[1]), inv_sqrt2, abs_tol=1e-6)
-
-
-def test_mean_pool_empty_raises():
-    with pytest.raises(ValueError, match="empty"):
-        mean_pool([])
-
-
-def test_mean_pool_rejects_1d_input():
-    with pytest.raises(ValueError, match="2-D"):
-        mean_pool(np.array([1.0, 0.0, 0.0]))
-
-
-def test_mean_pool_handles_degenerate_zero_mean():
-    vecs = [np.array([1.0, 0.0]), np.array([-1.0, 0.0])]
-    out = mean_pool(vecs)
-    assert math.isclose(float(np.linalg.norm(out)), 0.0, abs_tol=1e-6)
-
 
 # ============================================================
 # compute_doc_vectors
 # ============================================================
 
 
-def test_compute_doc_vectors_skips_empty_entries():
-    chunks = {
-        "doc-a": [np.array([1.0, 0.0])],
-        "doc-b": [],
-        "doc-c": [np.array([0.0, 1.0]), np.array([0.0, 1.0])],
-    }
-    out = compute_doc_vectors(chunks)
-    assert set(out.keys()) == {"doc-a", "doc-c"}
-    assert math.isclose(float(np.linalg.norm(out["doc-a"])), 1.0, abs_tol=1e-6)
-    assert math.isclose(float(np.linalg.norm(out["doc-c"])), 1.0, abs_tol=1e-6)
+def _pool(*vectors: np.ndarray) -> np.ndarray:
+    return compute_doc_vectors(("d", v) for v in vectors)["d"]
+
+
+def test_the_mean_is_renormalised():
+    same = _pool(np.array([1.0, 0.0, 0.0]), np.array([1.0, 0.0, 0.0]))
+    assert same.tolist() == [1.0, 0.0, 0.0]
+    out = _pool(np.array([1.0, 0.0]), np.array([0.0, 1.0]))
+    assert math.isclose(float(np.linalg.norm(out)), 1.0, abs_tol=1e-6)
+    assert math.isclose(float(out[0]), 1.0 / math.sqrt(2.0), abs_tol=1e-6)
+
+
+def test_a_zero_mean_stays_zero():
+    assert _pool(np.array([1.0, 0.0]), np.array([-1.0, 0.0])).tolist() == [0.0, 0.0]
+
+
+def test_no_chunks_give_no_vectors():
+    assert compute_doc_vectors([]) == {}
+
+
+def test_a_chunk_that_is_not_one_vector_is_refused():
+    with pytest.raises(ValueError, match="one vector per chunk"):
+        compute_doc_vectors([("d", np.zeros((2, 3)))])
+
+
+def test_adding_one_vector_at_a_time_is_the_mean_of_all_to_the_last_bit():
+    """The stored scores must not move because the vectors are no longer held together (KI-18)."""
+    rng = np.random.default_rng(3)
+    documents = {f"d{n}": rng.normal(size=(n, 768)).astype(np.float32) for n in (1, 2, 7, 95, 400)}
+    # Interleaved, as a store hands them out after a document is indexed again.
+    pairs = [(d, m[i]) for i in range(400) for d, m in documents.items() if i < len(m)]
+    pooled = compute_doc_vectors(pairs)
+    assert list(pooled) == list(documents)
+    for doc_id, matrix in documents.items():
+        mean = matrix.mean(axis=0)
+        expected = np.asarray(mean / float(np.linalg.norm(mean)), dtype=np.float32)
+        assert pooled[doc_id].tobytes() == expected.tobytes()
 
 
 # ============================================================

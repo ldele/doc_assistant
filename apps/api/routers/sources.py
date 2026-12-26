@@ -26,12 +26,17 @@ from apps.api.models.sources import (
     SourcePatch,
     UndoAddRequest,
 )
-from apps.api.services import _ingest_status_dict, _IngestStatus, ingest_queue
+from apps.api.services import (
+    _ingest_status_dict,
+    _IngestStatus,
+    ingest_queue,
+    rerun_outcomes,
+)
 from doc_assistant import app_settings
 from doc_assistant.db.session import session_scope
 
 if TYPE_CHECKING:  # the ingest package pulls the torch chain; imported where a run starts
-    from doc_assistant.ingest.run import IngestRun
+    from doc_assistant.ingest.run import FileOutcome, IngestRun
 
 #: The indexing screen's filters and the follow-up runs, spelled as `doc_assistant.ingest.run`
 #: spells them, so the route signatures need no import of the ingest package at module load.
@@ -55,10 +60,11 @@ def ingest_start(request: Request, body: IngestRequest | None = None) -> dict[st
     # so a bad path is a 400 *before* anything starts running (nothing partial). No body (or
     # null paths) keeps today's behavior — the whole source dir, now minus standing exclusions.
     selection: list[Path] | None = None
+    reruns: list[FileOutcome] = []
     if body is not None and body.only_new:
         selection = _new_files_selection(source, body)
     elif body is not None and body.rerun is not None:
-        selection = _rerun_selection(app_, body.rerun, body.paths)
+        selection, reruns = _rerun_selection(app_, body.rerun, body.paths)
     elif body is not None and body.paths is not None:
         from doc_assistant.ingest import registry
 
@@ -79,7 +85,10 @@ def ingest_start(request: Request, body: IngestRequest | None = None) -> dict[st
     if selection is not None:
         joining = queue.state == "running"
         detail = f"Added at {datetime.now():%H:%M}" if joining else None
-        queue.add_files(selection, detail)
+        if selection:
+            queue.add_files(selection, detail)
+        for row in reruns:
+            queue.add_rerun([(row.document_id or "", row.document_name)], list(row.parts))
     else:
         queue.add_folder(source, "Library folder · new and changed files")
     return _ingest_status_dict(app_)
@@ -121,6 +130,8 @@ def ingest_plan() -> IngestPlanPayload:
         new_bytes=plan.new_bytes,
         changed=plan.changed,
         changed_bytes=plan.changed_bytes,
+        outdated=plan.outdated,
+        outdated_bytes=plan.outdated_bytes,
         unchanged=plan.unchanged,
         excluded=plan.excluded,
         seconds_all=plan.seconds(only_new=False),
@@ -130,17 +141,20 @@ def ingest_plan() -> IngestPlanPayload:
     )
 
 
-def _rerun_selection(app_: Any, rerun: RerunScope, paths: list[str] | None) -> list[Path]:
-    """The files ``rerun`` names from the last run, or a 400 saying why there are none."""
+def _rerun_selection(
+    app_: Any, rerun: RerunScope, paths: list[str] | None
+) -> tuple[list[Path], list[FileOutcome]]:
+    """The files and the documents' re-runs ``rerun`` names from the last run, or a 400 saying why
+    there are none."""
     if paths is not None:
         raise HTTPException(status_code=400, detail="send paths or rerun, not both")
     last = ingest_queue(app_).run
     if last is None:
         raise HTTPException(status_code=400, detail="there is no earlier run to take files from")
-    selection = last.paths(rerun)
-    if not selection:
+    selection, reruns = last.paths(rerun), last.reruns(rerun)
+    if not selection and not reruns:
         raise HTTPException(status_code=400, detail=f"the last run has no {rerun} files")
-    return selection
+    return selection, reruns
 
 
 def _live_run(request: Request) -> IngestRun:
@@ -183,7 +197,8 @@ def ingest_files(
 
     Empty, not 404, before any run: a screen opened on a fresh app has nothing to list.
     """
-    run = ingest_queue(request.app).run
+    queue = ingest_queue(request.app)
+    run = queue.run
     if run is None:
         return IngestFilesPayload(total=0, offset=offset, files=[])
     rows, total = run.page(offset, limit, group)
@@ -199,6 +214,10 @@ def ingest_files(
                 id=f.id,
                 kind=f.kind,
                 warning=f.warning,
+                document_id=f.document_id if f.kind == "rerun" else None,
+                outcomes=rerun_outcomes(
+                    (o.part, o.status, o.detail) for o in queue.outcomes.get(f.id, [])
+                ),
             )
             for f in rows
             # `page` never lists a removed item; the check says so to the type checker.
@@ -220,8 +239,8 @@ def ingest_remove_item(request: Request, item_id: str) -> dict[str, Any]:
 @router.get("/api/sources")
 def list_sources(request: Request) -> list[SourceFilePayload]:
     """Selective ingestion (S1): each registered file as the last scan left it, with its derived
-    ingest status (new / changed / ingested / missing) and its ``excluded`` flag. Walks nothing
-    and writes nothing (S-17); ``POST /api/sources/scan`` finds what is new."""
+    ingest status (new / changed / outdated / ingested / missing) and its ``excluded`` flag. Walks
+    nothing and writes nothing (S-17); ``POST /api/sources/scan`` finds what is new."""
     from doc_assistant.ingest import registry
 
     with session_scope() as session:
@@ -300,6 +319,9 @@ def scan_zotero(body: CatalogueScanRequest) -> CatalogueScanResponse:
         found=len(scan.documents),
         skipped=dict(scan.skipped),
         with_metadata=sum(1 for d in scan.documents if d.title),
+        roots=[str(root) for root in scan.roots],
+        linked=scan.linked,
+        linked_found=scan.linked_found,
     )
 
 
@@ -386,14 +408,20 @@ def add_documents(request: Request, body: AddRequest) -> AddResultPayload:
         result = apply_add(
             [Path(p) for p in body.paths],
             mode=body.mode,
-            reference_root=Path(body.reference_root) if body.reference_root else None,
+            reference_roots=[Path(root) for root in body.reference_roots],
         )
     except AddBatchTooLargeError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
     def out(o: AddOutcome) -> AddOutcomePayload:
         return AddOutcomePayload(
-            path=o.path, name=o.name, ok=o.ok, rel_path=o.rel_path, key=o.key, error=o.error
+            path=o.path,
+            name=o.name,
+            ok=o.ok,
+            rel_path=o.rel_path,
+            key=o.key,
+            error=o.error,
+            already_there=o.already_there,
         )
 
     return AddResultPayload(
@@ -417,9 +445,12 @@ def undo_add_documents(request: Request, body: UndoAddRequest) -> dict[str, int]
     """
     from doc_assistant.library.add import undo_add
 
-    _take_back_from_list(request, body.rel_paths)
+    _take_back_from_list(request, [*body.rel_paths, *body.already_there])
     controller = request.app.state.controller
     undone = undo_add(
-        body.rel_paths, chroma_db=controller.rag.db, forget=controller.forget_document
+        body.rel_paths,
+        already_there=body.already_there,
+        chroma_db=controller.rag.db,
+        forget=controller.forget_document,
     )
     return {"undone": undone}

@@ -22,6 +22,8 @@ class LibraryInspectionPayload(BaseModel):
     sources_found: int
     #: The library folder its stored cache paths name, when it is not this one (a copy or a move).
     cache_named_folder: str | None
+    #: The library this folder is inside of, when it is not one itself (its documents folder, say).
+    library_above: str | None
     is_current: bool
     #: Sentences that stop *Open*; empty means it may open.
     problems: list[str]

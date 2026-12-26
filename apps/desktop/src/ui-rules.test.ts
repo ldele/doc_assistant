@@ -6,6 +6,8 @@
 //   4. a component draws a modal dialog of its own (the frame is shell/Dialog.svelte);
 //   5. a style rule is written word for word in more than one component (shared.css takes it).
 // Plus a sixth, for the press: app.css draws every button held down, so no component draws its own.
+// A seventh: what can be pressed or filled in is not drawn with the hairline (WCAG 2.2 SC 1.4.11).
+// An eighth: a font size comes from the scale in app.css.
 // Plus three with no allow-list: a `<button>` never carries the native `title` (the tooltip replaces
 // it, WCAG 2.2 SC 1.4.13), an icon-only one has an `aria-label`, and every one is styled, so none
 // shows the browser's own grey box (interface review item 9). Last, four from the conventions pass of
@@ -22,9 +24,11 @@ import {
   type Allowed,
   BUTTONS_WITHOUT_HOVER_TEXT,
   COPIED_RULES,
+  HAIRLINE_CONTROLS,
   LITERAL_COLOURS,
   LOCAL_BUTTON_CLASSES,
   MODAL_FRAMES,
+  TEXT_SIZES,
 } from './ui-rules.allow.ts'
 
 const SRC = dirname(fileURLToPath(import.meta.url))
@@ -324,7 +328,37 @@ function copiedRules(): Map<string, string[]> {
   return new Map([...by].filter(([, fs]) => fs.length > 1))
 }
 
+const PRESSED_OR_FILLED = ['button', 'select', 'input', 'textarea']
+
+/** Rules that draw a button or a field with the hairline, `--border`: the rule's last compound names
+ *  the element, or a class one of them carries. */
+export function hairlineControls(text: string): number {
+  const markup = markupOf(text)
+  const classes = new Set<string>()
+  for (const m of markup.matchAll(/<(button|select|input|textarea)(?=[\s>/])/g)) {
+    const end = tagEnd(markup, m.index + 1)
+    if (end >= 0) for (const c of staticClasses(markup.slice(m.index, end + 1)) ?? []) classes.add(c)
+  }
+  let n = 0
+  for (const m of styleOf(text).matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) {
+    if (!/(?:^|;)\s*border[a-z-]*\s*:[^;]*var\(--border\)/.test(m[2])) continue
+    const lasts = m[1].split(',').map((s) => s.trim().split(/[\s>+~]+/).pop() ?? '')
+    const names = (last: string): string[] => [...last.matchAll(/\.([\w-]+)/g)].map((c) => c[1])
+    if (lasts.some((l) => PRESSED_OR_FILLED.includes(l.split(/[.:[]/)[0]) || names(l).some((c) => classes.has(c)))) n++
+  }
+  return n
+}
+
+/** Font sizes written as a number, in `font-size` or in a `font` shorthand. */
+export function writtenSizes(text: string): number {
+  return [...styleOf(text).matchAll(/(?:^|[;{\s])font(?:-size)?\s*:\s*([^;{}]*)/g)].filter((m) =>
+    /(?<![\w-])\d*\.?\d+(?:rem|em|px|pt|vw|vh|%)/.test(m[1]),
+  ).length
+}
+
 const measure = {
+  writtenSizes,
+  hairlineControls,
   localButtonClasses: (text: string): number =>
     new Set([...styleOf(text).matchAll(LOCAL_CLASS)].map((m) => m[1])).size,
   buttonsWithoutHoverText: (text: string): number =>
@@ -418,6 +452,32 @@ test('6. a button held down looks pressed, and app.css alone draws it (every but
       .map((m) => `${f}: ${m[0]}`),
   )
   assert.deepEqual(own, OWN_PRESS)
+})
+
+test('7. a button or a field has an outline of 3:1, not the hairline (beyond its allow-list)', () => {
+  wellFormed(HAIRLINE_CONTROLS)
+  holds('controls drawn with --border', counts(measure.hairlineControls), HAIRLINE_CONTROLS)
+  const sample = [
+    '<button class="a">x</button><div class="b"><select></select></div><span class="c"></span>',
+    '<style>.a:hover { border-color: var(--border) } .b select { border: 1px solid var(--border) }',
+    '.c, .b { border: 1px solid var(--border) } .a { border: 1px solid var(--control-border) }</style>',
+  ].join('\n')
+  assert.equal(hairlineControls(sample), 2)
+  // The shared styles: one, the line between two choices of `.set-choice`.
+  assert.equal(hairlineControls(`<style>${appCss}${sharedCss}</style><button class="btn set-choice"></button>`), 1)
+})
+
+test('8. a font size comes from the scale in app.css (beyond its allow-list)', () => {
+  wellFormed(TEXT_SIZES)
+  holds('font sizes written by hand', counts(measure.writtenSizes), TEXT_SIZES)
+  assert.equal(measure.writtenSizes(`<style>${sharedCss}</style>`), 0, 'shared.css writes a size')
+  const scale = [...appCss.matchAll(/^\s*--text-[a-z]+: ([\d.]+)rem;/gm)].map((m) => Number(m[1]))
+  assert.equal(scale.length, 7, 'seven sizes: use one, do not add one')
+  assert.deepEqual(scale, [...scale].sort((a, b) => a - b), 'the scale is listed from small to large')
+  assert.equal(
+    measure.writtenSizes('<style>a { font: inherit; font-size: 0.8rem } b { font-size: var(--text-sm) } c { font: 600 12px/1.2 x }</style>'),
+    2,
+  )
 })
 
 test('a <button> never carries the native title (the tooltip replaces it)', () => {

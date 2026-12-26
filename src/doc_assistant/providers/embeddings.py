@@ -31,6 +31,7 @@ Locked design choices
 from __future__ import annotations
 
 import os
+import threading
 from dataclasses import dataclass
 from typing import Any
 
@@ -129,16 +130,53 @@ def get_collection_name(name: str | None = None) -> str:
 # ============================================================
 
 
+#: One loaded model per registry name, shared by everything in this process (KI-84): the chat
+#: pipeline, an index run, the engine's reload after it. Each used to load its own, about 1.8 GB.
+_loaded: dict[str, Any] = {}
+_loading = threading.Lock()
+
+
 def get_embeddings(name: str | None = None) -> Any:
-    """Construct the langchain ``Embeddings`` instance for ``name``.
+    """The langchain ``Embeddings`` instance for ``name``, loaded once per process.
 
     Loads the HuggingFace model lazily — calling this triggers a download
     on first use. Returns ``HuggingFaceEmbeddings`` configured per the
     registry entry's ``normalize`` flag and a sensible batch size.
+
+    Safe to use from several threads at once: a question asked while documents are being indexed
+    embeds between, or beside, the run's batches.
     """
+    config = get_model_config(name)
+    with _loading:
+        if config.name not in _loaded:
+            _loaded[config.name] = _one_reader_at_a_time(_load(config))
+        return _loaded[config.name]
+
+
+def _one_reader_at_a_time(embeddings: Any) -> Any:
+    """Let one thread at a time turn text into tokens; the model itself runs side by side.
+
+    The tokenizer is one Rust object whose padding is set on each call, and two threads in it at
+    once fail with *Already borrowed*. Tokenizing a batch takes milliseconds, so a question waits
+    for that and never for the run's whole document. The batches, and so the vectors, are the
+    ones an unshared model computes."""
+    model = getattr(embeddings, "_client", None)
+    read = getattr(model, "preprocess", None)
+    if model is None or read is None:
+        return embeddings
+    turn = threading.Lock()
+
+    def preprocess(*args: Any, **kwargs: Any) -> Any:
+        with turn:
+            return read(*args, **kwargs)
+
+    model.preprocess = preprocess
+    return embeddings
+
+
+def _load(config: EmbeddingModelConfig) -> Any:
     from langchain_huggingface import HuggingFaceEmbeddings
 
-    config = get_model_config(name)
     return HuggingFaceEmbeddings(
         model_name=config.hf_id,
         model_kwargs={"revision": config.revision},

@@ -9,6 +9,7 @@ Read-only: nothing here writes to the registry, the chunk store, or the filesyst
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -96,19 +97,19 @@ def page_for_offset(text: str, offset: int) -> int | None:
     return last
 
 
-def _chunk_span(meta: dict[str, Any]) -> tuple[str | None, int | None]:
-    """``(cache_path, char_start)`` for a chunk — the parent's span when it has one.
+def _chunk_span(meta: dict[str, Any]) -> tuple[int | None, int | None]:
+    """``(char_start, char_end)`` for a chunk — the parent's span when it has one.
 
     Mirrors `library.chunks.get_chunk_context`: a parent-child citation *is* a parent, so its
     span is the parent's. Values arrive from Chroma as strings.
     """
-    raw = meta.get("parent_char_start") if "parent_char_start" in meta else meta.get("char_start")
-    if raw is None:
-        return (meta.get("source_cache"), None)
+    of = "parent_char" if "parent_char_start" in meta else "char"
+    raw_start, raw_end = meta.get(f"{of}_start"), meta.get(f"{of}_end")
     try:
-        return (meta.get("source_cache"), int(raw))
+        start = None if raw_start is None else int(raw_start)
+        return start, (None if raw_end is None else int(raw_end))
     except (TypeError, ValueError):
-        return (meta.get("source_cache"), None)
+        return None, None
 
 
 @dataclass(frozen=True)
@@ -167,20 +168,13 @@ def _page_from_meta(meta: dict[str, Any]) -> int | None:
         except (TypeError, ValueError):
             pass  # fall through to derivation rather than trust an unparseable value
 
-    cache, start = _chunk_span(meta)
-    if not cache or start is None:
+    start, end = _chunk_span(meta)
+    if start is None:
         return None
-    from doc_assistant.checks.stored_paths import confine
+    from doc_assistant.library.chunks import text_holding
 
-    path = confine(cache, "cache")  # S-7: only this library's own cache files (A8')
-    if path is None or not path.exists():
-        return None
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError as e:
-        log.warning("source_view_cache_unreadable", file=str(path), error=str(e))
-        return None
-    return page_for_offset(text, start)
+    text = text_holding(meta, start, end)
+    return page_for_offset(text, start) if text is not None else None
 
 
 def _unavailable_reason(source_original: str) -> str:
@@ -207,7 +201,13 @@ def _unavailable_reason(source_original: str) -> str:
                 return f"The drive holding this document is not connected ({root.path})."
     except Exception as e:  # a registry that will not answer must not break the pane
         log.warning("source_view_root_lookup_failed", path=source_original, error=str(e))
-    return f"The file is not where the library expects it ({source_original})."
+    from doc_assistant.config import DOCS_PATH
+
+    # The way back is real, not advice: `resolve_source_path` looks in both places.
+    gone = f"The file is not where the library expects it ({source_original}). Put it back there"
+    if os.path.normcase(path.parent) == os.path.normcase(DOCS_PATH):
+        return f"{gone}."
+    return f"{gone}, or put a copy with the same name in {DOCS_PATH}."
 
 
 def get_source_view(document_id: str) -> SourceDocumentView | None:

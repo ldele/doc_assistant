@@ -105,6 +105,11 @@ def _neighbour_labels(skeleton: ConceptSkeleton, concept_id: str) -> list[str]:
     return sorted(label_by_id[n] for n in neighbour_ids if n in label_by_id)
 
 
+def thin_concepts(gaps: list[Gap]) -> list[str]:
+    """The concepts :func:`suggest_for_thin` asks about, one model call each (KI-19)."""
+    return sorted({g.concept_id for g in gaps if g.kind == "under_connected"})
+
+
 def suggest_for_thin(
     gaps: list[Gap],
     skeleton: ConceptSkeleton,
@@ -126,7 +131,7 @@ def suggest_for_thin(
     ``skeleton`` and never touches the curated vocabulary or the skeleton sidecar.
     """
     label_by_id = {n.id: n.label for n in skeleton.nodes}
-    thin = sorted({g.concept_id for g in gaps if g.kind == "under_connected"})
+    thin = thin_concepts(gaps)
     if not thin:
         return []  # zero under-connected concepts -> zero LLM calls, checked before any call
 

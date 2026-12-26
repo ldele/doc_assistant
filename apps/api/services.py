@@ -13,7 +13,7 @@ or ingest logic.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 import structlog
 from fastapi import FastAPI
 
+from apps.api.models.library import ReingestOutcomePayload
 from doc_assistant import app_settings
 from doc_assistant.config import DATA_PATH
 from doc_assistant.providers.embeddings import get_active_model_name
@@ -192,37 +193,6 @@ class _IngestStatus:
 
 
 @dataclass
-class _ReingestStatus:
-    """Background per-part re-ingest progress (ADR-048), read by the re-ingest status route.
-
-    Mirrors ``_IngestStatus`` for the same reason ``_GraphRebuildStatus`` does — this repo's shape
-    for app-triggered background work is 202 + poll. It carries the same position/outcome split:
-    ``total``/``done``/``current`` are *where the run is* and are written per (document, part),
-    while ``ok``/``skipped``/``errors`` are end-of-run totals. Reporting a partial outcome as a
-    final one is the failure that pair exists to prevent.
-
-    ``outcomes`` is the per-(document, part) report the panel renders when the run finishes — a
-    part that could not run says so, with its reason. It is capped because a row-21 selection can
-    be large and this dict is serialized on every poll.
-    """
-
-    state: str = "idle"  # idle | running | done | error
-    total: int = 0
-    done: int = 0
-    current: str | None = None
-    ok: int = 0
-    skipped: int = 0
-    errors: int = 0
-    message: str | None = None
-    outcomes: list[dict[str, str]] | None = None
-
-
-#: How many per-(document, part) outcomes the status route will carry. A row-21 run over the whole
-#: library would otherwise put thousands of rows on every poll; the counts above stay exact.
-REINGEST_OUTCOME_CAP = 200
-
-
-@dataclass
 class _GraphRebuildStatus:
     """Background concept-skeleton rebuild progress, read by the rebuild status route.
 
@@ -308,6 +278,8 @@ def _ingest_status_dict(app: FastAPI) -> dict[str, Any]:
             f"indexed {counts['added']} new, {counts['unchanged']} unchanged, "
             f"{counts['failed']} failed"
         )
+        if counts["done"]:
+            message = f"{counts['done']} re-run, " + message
     return {
         "state": queue.state,
         "source_dir": st.source_dir,
@@ -326,68 +298,15 @@ def _ingest_status_dict(app: FastAPI) -> dict[str, Any]:
     }
 
 
-def _reingest_status_dict(app: FastAPI) -> dict[str, Any]:
-    """The latest re-run request's status, read from its rows in the one list (A8″).
+def rerun_outcomes(outcomes: Iterable[tuple[str, str, str]]) -> list[ReingestOutcomePayload]:
+    """Per-part outcomes as the report shows them, each named as the dialog names its part."""
+    from doc_assistant.library.reingest import PARTS
 
-    The same fields the re-run dialog reads, plus ``waiting_behind``: how many rows wait or run
-    ahead of it, so a re-run asked during a long index says what it is waiting for."""
-    ticket: list[str] = list(getattr(app.state, "reingest_ticket", []) or [])
-    queue: IngestQueue | None = getattr(app.state, "ingest_queue", None)
-    run = queue.run if queue is not None else None
-    if not ticket or queue is None or run is None:
-        return {
-            "state": "idle",
-            "total": 0,
-            "done": 0,
-            "current": None,
-            "ok": 0,
-            "skipped": 0,
-            "errors": 0,
-            "message": None,
-            "outcomes": [],
-            "waiting_behind": 0,
-        }
-    rows = []
-    for item_id in ticket:
-        try:
-            rows.append(run.item(item_id))
-        except KeyError:
-            continue
-    live = [r for r in rows if r.state in ("waiting", "reading")]
-    outcomes = [o for r in rows for o in queue.outcomes.get(r.id, [])]
-    ok = sum(1 for o in outcomes if o.status == "ok")
-    skipped = sum(1 for o in outcomes if o.status == "skipped")
-    errors = sum(1 for o in outcomes if o.status == "error")
-    state = "running" if live else "done"
-    message = None
-    crashed = [r for r in rows if r.state == "failed" and not queue.outcomes.get(r.id)]
-    if state == "done" and crashed and len(crashed) == len(rows):
-        state, message = "error", crashed[0].detail  # the re-run raised: say why, as before
-    elif state == "done":
-        bits = [f"{ok} re-run"] + ([f"{skipped} skipped"] if skipped else [])
-        message = " · ".join(bits + ([f"{errors} failed"] if errors else []))
-    waiting = [r for r in rows if r.state == "waiting"]
-    return {
-        "state": state,
-        "total": len(rows),
-        "done": len(rows) - len(live),
-        "current": next((r.name for r in rows if r.state == "reading"), None),
-        "ok": ok,
-        "skipped": skipped,
-        "errors": errors,
-        "message": message,
-        "outcomes": [
-            {
-                "document_id": o.document_id,
-                "filename": o.filename,
-                "part": o.part,
-                "status": o.status,
-                "detail": o.detail,
-            }
-            for o in outcomes[:REINGEST_OUTCOME_CAP]
-        ],
-        "waiting_behind": run.ahead_of(waiting[0].id) if waiting else 0,
-    }
+    labels = {p.id: p.label for p in PARTS}
+    return [
+        ReingestOutcomePayload(part=part, label=labels.get(part, part), status=status, detail=why)
+        for part, status, why in outcomes
+    ]
 
 
 def _graph_rebuild_status_dict(app: FastAPI) -> dict[str, Any]:

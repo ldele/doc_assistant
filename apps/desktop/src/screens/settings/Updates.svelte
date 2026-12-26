@@ -8,10 +8,10 @@
   // way to find out whether they are current.
   import type { UpdateStatus } from '../../lib/core/types'
   import { checkForUpdate, setAutoUpdateCheck } from '../../lib/core/api'
-  import { describeUpdate, noStatusYet, unreachableStatus } from '../../lib/settings/updates'
+  import { RELEASES_PAGE, describeUpdate, noStatusYet, unreachableStatus } from '../../lib/settings/updates'
   import { shell } from '../../lib/shell/shell.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
-  import { appVersion, openReleasePage } from '../../lib/core/tauri'
+  import { appVersion, isTauri, openReleasePage, shellUpdateCheck } from '../../lib/core/tauri'
 
   let {
     update = $bindable(),
@@ -26,10 +26,11 @@
   } = $props()
 
   // KI-106: while nothing answers yet, what waits says so instead of drawing a state it does not
-  // know. The check needs the engine and not the library. Only while it *starts*: an engine that
+  // know. The check needs the engine or the shell, which makes it when no engine answers (ADR-062
+  // choice 2), and not the library. In a browser it waits only while the engine *starts*: one that
   // went down after starting keeps *Check now* pressable, so a press replaces the last verdict
   // with *Couldn't check* (KI-100).
-  const engineStarting = $derived(shell.status === 'connecting' && !shell.opening)
+  const engineStarting = $derived(shell.status === 'connecting' && !shell.opening && !isTauri())
   let version = $state<string | null>(null)
   void appVersion().then((v) => (version = v))
 
@@ -45,10 +46,21 @@
     try {
       update = await checkForUpdate()
     } catch {
-      update = unreachableStatus(update)
+      update = await checkWithoutEngine()
     } finally {
       updateBusy = false
     }
+  }
+
+  async function checkWithoutEngine(): Promise<UpdateStatus> {
+    const auto_check_enabled = update?.auto_check_enabled ?? false
+    try {
+      const found = await shellUpdateCheck()
+      if (found) return { ...found, auto_check_enabled }
+    } catch {
+      // The shell could not either: said below, never as "up to date".
+    }
+    return unreachableStatus(update)
   }
 
   // KI-105: a link opens nothing in the window, so the shell opens the page. A failure says so
@@ -97,6 +109,10 @@
           use:tooltip={'Open the release page in your browser'}
         >
           Open the release page
+        </button>
+      {:else}
+        <button class="btn" type="button" onclick={() => void openRelease(RELEASES_PAGE)} use:tooltip={'Open the page with every version in your browser'}>
+          Releases page
         </button>
       {/if}
       <button

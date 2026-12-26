@@ -13,10 +13,12 @@
 //   · the chat-scope guard — reads folders, writes chat state.
 // Those are orchestration. Moving them would trade coupling you can see for coupling you cannot.
 
+import type { EngineState } from '../core/tauri'
 import type { Health, LibraryOpening, SetupState } from '../core/types'
 import type { SettingsSectionId } from '../settings/sections'
+import { engineTrouble, type EngineTrouble } from './engine'
 import type { LastAnswer } from './modelstate'
-import type { StartupPhase } from './startup'
+import { waitingLine, type StartupPhase } from './startup'
 
 export type Mode = 'chat' | 'library' | 'graph'
 export type ConnectionStatus = 'connecting' | 'ready' | 'down'
@@ -36,9 +38,13 @@ export const shell = $state({
 
   /** The Settings window. Reachable from the app menu, its own gear and Ctrl/Cmd+,. */
   showSettings: false,
+  /** Settings opens with the Re-index question asked: a rebuilt library is empty until then. */
+  reindexAsked: false,
   /** Which Settings page to open on, when something opens Settings for a reason (the
    *  letter-spacing block's "All entries in Settings"). Read once by Settings, then cleared. */
   settingsSection: null as SettingsSectionId | null,
+  /** The row of that page to land on (its `data-set`), or null for the page's top. */
+  settingsAnchor: null as string | null,
 
   // Global-search overlay (Cmd/Ctrl-K). App owns the query and derives the results via the pure,
   // tested `search.ts`; GlobalSearch just renders.
@@ -55,6 +61,11 @@ export const shell = $state({
    *  update check work while this is set; everything else waits for `status` to be `'ready'`. */
   opening: null as LibraryOpening | null,
 
+  /** What the shell knows of the engine it started; null in a browser (ADR-062). */
+  engine: null as EngineState | null,
+  /** The trouble whose window was closed, by its title: the status bar opens it again. */
+  troubleClosed: null as string | null,
+
   /** How long the backend has been silent, in words (KI-39). `'down'` above is now a *display*
    *  state, never a terminal one: the gate keeps polling through `'stalled'`, so a backend that
    *  arrives late still lands the app in `'ready'` without a relaunch. Timing + thresholds live in
@@ -69,6 +80,17 @@ export const shell = $state({
   /** How the last question to a model ended: the status bar's evidence for a cloud model. */
   lastAnswer: null as LastAnswer | null,
 })
+
+/** Why no engine answers and what can be done, or null while there is nothing to say. */
+export function currentTrouble(): EngineTrouble | null {
+  if (shell.status === 'ready' || shell.opening !== null) return null
+  return engineTrouble(shell.engine, shell.startupPhase)
+}
+
+/** What a page that reads from the library says until it is open. */
+export function libraryWait(): string {
+  return waitingLine(shell.opening, currentTrouble()?.title ?? null)
+}
 
 /** Whether the engine answers at all, its library open or not: what provider setup needs. */
 export function engineAnswers(): boolean {

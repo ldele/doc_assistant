@@ -36,6 +36,7 @@ import argparse
 import sys
 
 from doc_assistant import config
+from doc_assistant.knowledge.gap_suggest import thin_concepts
 from doc_assistant.knowledge.gaps import GapsResult, build_gaps
 from doc_assistant.providers.llm import assert_provider_intent, make_client
 
@@ -109,12 +110,19 @@ def main() -> int:
     model = args.model or config.GAP_SUGGEST_LLM_MODEL
     client = None
     if args.suggest:
+        # Counted on a dry run first, which is free: the number belongs before the first call.
+        try:
+            planned = len(thin_concepts(build_gaps(apply=False, min_degree=args.min_degree).gaps))
+        except FileNotFoundError as e:
+            print(e)
+            return 1
+        print(f"Model calls for --suggest:  {planned}  (one per under-connected concept)")
         assert_provider_intent(
             provider,
             operation="gap-detection Tier-2a ceiling (--suggest)",
             apply=args.apply,
             model=model,
-            scope="gaps sidecar (under_connected concepts)",
+            scope=f"{planned} model call(s), one per under-connected concept",
         )
         if args.apply:
             client = make_client(provider, model)

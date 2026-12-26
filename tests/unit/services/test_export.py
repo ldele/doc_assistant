@@ -6,6 +6,7 @@ the thin file-I/O boundary against a tmp dir. No DB / Chroma / LLM / network.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from pathlib import Path
 
@@ -182,3 +183,10 @@ def test_append_log_event_jsonl_appends_and_stamps(tmp_path: Path):
     assert len(lines) == 2  # appended, not overwritten
     first = json.loads(lines[0])
     assert first["a"] == 1 and "ts" in first  # event preserved + timestamped
+
+
+def test_a_server_that_reported_no_counts_is_not_zero_tokens() -> None:
+    """KI-85, in the debug export: nothing was counted, which is not a count of zero."""
+    turn = dataclasses.replace(_turn(), token_input=0, token_output=0)
+    md = render_turn_markdown(turn, dev=True)
+    assert "tokens not reported" in md and "0 in + 0 out" not in md

@@ -12,15 +12,16 @@
   // the parts are separate — and a copy of those numbers in the client would drift from
   // `docs/performance.md` silently. `/api/library/reingest/options` is the one source.
   //
-  // It stays open through the run rather than handing off to the status bar: the useful output is
-  // the per-part report ("no reference list found", "the source file is not reachable"), and that
-  // has nowhere else to be read.
+  // It closes when the re-run is asked for (ROADMAP 121): the work is a row of the engine's one
+  // indexing list, shown in the status bar like an add. What each part did ("no reference list
+  // found") is the *Re-run report*, opened from that row or from the document page.
   import { untrack } from 'svelte'
-  import type { ReingestOptions, ReingestStatus } from '../../lib/core/types'
-  import { getReingestOptions, getReingestStatus, startReingest } from '../../lib/core/api'
+  import type { ReingestOptions } from '../../lib/core/types'
+  import { getReingestOptions, startReingest } from '../../lib/core/api'
+  import { noteIngestStarted } from '../../lib/core/ingest.svelte'
   import Icon from '../../shell/Icon.svelte'
   import Dialog from '../../shell/Dialog.svelte'
-  import { costSummary, fraction, needsConfirmation, orderedParts, outcomesByDocument } from '../../lib/library/reingest'
+  import { costSummary, needsConfirmation, orderedParts } from '../../lib/library/reingest'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
@@ -28,7 +29,6 @@
     label,
     preselected = [],
     onClose,
-    onFinished,
   }: {
     documentIds: string[]
     /** What is being re-run, in the user's terms: a filename, or "12 documents". */
@@ -37,8 +37,6 @@
      *  takes effect through Text & chunks). Still the user's to start. */
     preselected?: string[]
     onClose: () => void
-    /** Fired once, after a run finishes, so the caller can refetch what changed. */
-    onFinished: () => void
   } = $props()
 
   let options = $state<ReingestOptions | null>(null)
@@ -46,21 +44,12 @@
   // Read once: the dialog is mounted per opening.
   let selected = $state(new Set<string>(untrack(() => preselected)))
   let confirmed = $state(false)
-  let status = $state<ReingestStatus | null>(null)
   let startError = $state<string | null>(null)
-  let polling = $state(false)
+  let asking = $state(false)
 
   const chosen = $derived(orderedParts(options, selected))
   const needsConfirm = $derived(needsConfirmation(chosen))
   const summary = $derived(costSummary(chosen, documentIds.length))
-  const progress = $derived(fraction(status))
-  const grouped = $derived(outcomesByDocument(status?.outcomes ?? []))
-  const running = $derived(status?.state === 'running' || polling)
-  // A8″: a re-run asked while the list runs waits its turn there. Waiting, nothing is lost by
-  // closing this dialog, so it is not locked; it locks only while its own rows run.
-  const waitingBehind = $derived(status?.state === 'running' && !status.current ? (status.waiting_behind ?? 0) : 0)
-  const locked = $derived(running && waitingBehind === 0)
-  const finished = $derived(status?.state === 'done' || status?.state === 'error')
 
   void load()
 
@@ -83,37 +72,24 @@
   }
 
   async function start(): Promise<void> {
-    if (chosen.length === 0 || running) return
+    if (chosen.length === 0 || asking) return
     startError = null
-    polling = true
+    asking = true
     try {
       await startReingest(documentIds, chosen.map((p) => p.id))
     } catch (e) {
-      polling = false
+      asking = false
       startError = e instanceof Error ? e.message : String(e)
       return
     }
-    void poll()
-  }
-
-  async function poll(): Promise<void> {
-    // Poll rather than stream: this is the same 202 + poll shape every background job here uses,
-    // and the run is short enough that a socket would be ceremony.
-    for (;;) {
-      try {
-        status = await getReingestStatus()
-      } catch {
-        // A blip must not end the run's reporting — try again on the next tick.
-      }
-      if (status && status.state !== 'running') break
-      await new Promise((r) => setTimeout(r, 400))
-    }
-    polling = false
-    onFinished()
+    // The list has it now: the status bar and the indexing screen follow it, the document page says
+    // when it is done, and both open its report.
+    noteIngestStarted()
+    onClose()
   }
 </script>
 
-<Dialog labelledby="reingest-title" width="36rem" height="86vh" {locked} {onClose}>
+<Dialog labelledby="reingest-title" width="36rem" height="86vh" {onClose}>
   <h2 class="dialog-title" id="reingest-title">Re-run ingestion</h2>
   <p class="target" title={label}>{label}</p>
 
@@ -121,43 +97,9 @@
     <p class="err" role="alert">Couldn’t load the options: {loadError}</p>
   {:else if !options}
     <p class="muted">Loading…</p>
-  {:else if finished}
-    <!-- The report is the point of keeping the dialog open: a skip has a reason, and this is the
-         only place it is ever said. -->
-    <p class="summary" role="status">{status?.message ?? 'Done.'}</p>
-    <div class="report">
-      {#each grouped as g (g.documentId)}
-        <div class="repdoc">
-          <p class="repname" title={g.filename}>{g.filename}</p>
-          {#each g.parts as p (p.part)}
-            <p class="repline" class:warn={p.status === 'skipped'} class:err={p.status === 'error'}>
-              <span class="reppart">{p.part}</span>
-              <span>{p.detail}</span>
-            </p>
-          {/each}
-        </div>
-      {:else}
-        <p class="muted">Nothing ran.</p>
-      {/each}
-    </div>
-    <div class="actions">
-      <button class="btn btn-primary" onclick={onClose} type="button" use:tooltip={'Close this report'}>Close</button>
-    </div>
-  {:else if running}
-    <p class="summary" role="status">
-      {#if status?.current}Re-running {status.current}{:else if waitingBehind > 0}Waiting in the indexing list: {waitingBehind} {waitingBehind === 1 ? 'item runs' : 'items run'} first. You can close this; it runs on its own.{:else}Starting…{/if}
-    </p>
-    <!-- `null` draws no bar at all. A bar pinned at zero claims "no progress"; not knowing the
-         denominator yet is a different statement, and the ingest bar makes the same distinction. -->
-    {#if progress !== null}
-      <div class="bar" role="progressbar" aria-valuemin={0} aria-valuemax={status?.total ?? 0} aria-valuenow={status?.done ?? 0}>
-        <div class="fill" style="width: {Math.round(progress * 100)}%"></div>
-      </div>
-      <p class="hint">{status?.done ?? 0} of {status?.total ?? 0}</p>
-    {/if}
   {:else}
     <fieldset>
-      <legend class="hint">What should be re-derived?</legend>
+      <legend class="small-hint">What should be re-derived?</legend>
       {#each options.parts as p (p.id)}
         <label class="part">
           <input type="checkbox" checked={selected.has(p.id)} onchange={() => toggle(p.id)} />
@@ -179,7 +121,7 @@
          this used to send the user to Settings, whose re-index rebuilds the search index and
          none of these (5c). No command in this text: an installed app has no Python and no
          checkout to run one in (0.7.0 release check). -->
-    <p class="hint">
+    <p class="small-hint">
       {options.corpus_wide.join(', ')} are computed across your whole library, so they can’t be
       re-run for one document. Rebuild on the Graph tab redoes gaps. The app does not run the
       others yet, keywords among them: they are redone from a source checkout, as the usage guide
@@ -202,10 +144,10 @@
       <button class="btn" onclick={onClose} type="button" use:tooltip={'Close without re-running anything'}>Cancel</button>
       <button
         class="btn btn-primary"
-        disabled={chosen.length === 0 || (needsConfirm && !confirmed)}
+        disabled={chosen.length === 0 || asking || (needsConfirm && !confirmed)}
         onclick={start}
         type="button"
-        use:tooltip={chosen.length === 0 ? 'Choose at least one part first' : needsConfirm && !confirmed ? 'Tick the box above first: re-extracting replaces the indexed text' : 'Start re-running the chosen parts'}
+        use:tooltip={chosen.length === 0 ? 'Choose at least one part first' : needsConfirm && !confirmed ? 'Tick the box above first: re-extracting replaces the indexed text' : 'Add this to the indexing list; the status bar shows it, and you can go on working'}
       >
         <Icon name="rotate-ccw" size={14} /> Re-run
       </button>
@@ -255,92 +197,39 @@
     align-items: baseline;
     gap: 0.5rem;
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
   .pcost {
     font-weight: 400;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
   }
   .pblurb {
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .confirm {
     display: flex;
     gap: 0.5rem;
     align-items: flex-start;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     padding: 0.5rem;
     border: 1px solid var(--warn-fg, var(--border));
     border-radius: 8px;
   }
   .summary {
     margin: 0.2rem 0 0;
-    font-size: 0.8rem;
-  }
-  .hint {
-    margin: 0;
-    font-size: 0.74rem;
-    color: var(--fg-2);
+    font-size: var(--text-sm);
   }
   .muted {
     color: var(--fg-2);
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     margin: 0;
   }
   .err {
     color: var(--danger);
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     margin: 0.2rem 0 0;
-  }
-  .bar {
-    height: 6px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    overflow: hidden;
-  }
-  .fill {
-    height: 100%;
-    background: var(--accent);
-    transition: width 120ms linear;
-  }
-  .report {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    max-height: 40vh;
-    overflow-y: auto;
-  }
-  .repdoc {
-    border-top: 1px solid var(--border);
-    padding-top: 0.4rem;
-  }
-  .repname {
-    margin: 0 0 0.2rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .repline {
-    margin: 0;
-    font-size: 0.76rem;
-    color: var(--fg-2);
-    display: flex;
-    gap: 0.4rem;
-  }
-  .repline.warn {
-    color: var(--warn-fg, var(--fg));
-  }
-  .repline.err {
-    color: var(--danger);
-  }
-  .reppart {
-    flex: none;
-    min-width: 5.5rem;
-    font-variant: small-caps;
   }
   .actions {
     /* Pinned to the sheet's bottom edge: a tall sheet cut the primary button in half, and a click

@@ -15,7 +15,14 @@
   import { shownLabel } from '../../lib/graph/labels'
   import { tooltip } from '../../lib/shell/tooltip'
 
-  let { onSelectConcept }: { onSelectConcept?: (conceptId: string) => void } = $props()
+  let {
+    onSelectConcept,
+    builtFrom,
+  }: {
+    onSelectConcept?: (conceptId: string) => void
+    /** The graph on show, by identity: another one means a rebuild made the list again. */
+    builtFrom: unknown
+  } = $props()
 
   let items = $state<GapListItem[]>([])
   let loading = $state(true)
@@ -31,7 +38,6 @@
   const key = (it: { concept_id: string; kind: GapKind }): string => `${it.concept_id}\0${it.kind}`
 
   async function load(): Promise<void> {
-    loading = true
     error = null
     try {
       items = await getGapList()
@@ -41,7 +47,12 @@
       loading = false
     }
   }
-  void load()
+  // At mount, and again with each graph: a list read before a rebuild is of the graph before it.
+  // The rows on show stay until the new ones are there.
+  $effect(() => {
+    void builtFrom
+    void load()
+  })
 
   // RG-014 presentation: strong list-shaped kinds first; `under_connected` opt-in; dismissed hidden
   // unless the user asks (so a dismissal actually clears the worklist, but stays recoverable).
@@ -222,7 +233,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     padding: 0.3rem 0.5rem;
     color: var(--fg-2);
@@ -238,7 +249,7 @@
     border: none;
     background: none;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg);
     outline: none;
   }
@@ -257,7 +268,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 2px var(--space-3);
     background: var(--surface);

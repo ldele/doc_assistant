@@ -20,6 +20,21 @@ tell, so the classifier does not guess — it withholds the penalty rather than 
 from dataclasses import dataclass
 from typing import Any
 
+#: What the check is, in the words the screens show (the document page and the Library's Summary).
+#: Written here so the sentence stays beside the rules it describes.
+ABOUT = (
+    "An automatic check of amounts: how much text each page gave, how long the passages are, and "
+    "whether pages and headings were found. It does not read whether the text is right: garbled "
+    "text of a normal length passes."
+)
+
+#: What each verdict means, for the same two screens.
+MEANINGS: dict[str, str] = {
+    "healthy": "The amounts look normal.",
+    "marginal": "Something is low or missing. The document can probably still be used.",
+    "broken": "Most of the text is probably missing. Compare it with the original.",
+}
+
 #: Below this a lone chunk is a fragment (a header, a caption, an error page) rather than a
 #: document. Sized against the baseline chunk (``config.BASELINE_CHUNK_SIZE``, 1,000 chars): a
 #: fifth of one chunk is not prose that merely stopped early.
@@ -44,7 +59,7 @@ class HealthReport:
     status: str  # "healthy" | "marginal" | "broken"
     score: int  # 0-100, higher is healthier
     signals: dict[str, Any]  # raw measurements
-    reasons: list[str]  # human-readable explanations of penalties
+    reasons: list[str]  # why points were lost, as sentences a person reads on the screen
 
     def __str__(self) -> str:
         return f"{self.status} (score={self.score}): {', '.join(self.reasons) or 'no issues'}"
@@ -80,7 +95,7 @@ def classify_document_health(
     # Nothing came out. The one size signal that needs no container to interpret.
     if chunk_count == 0:
         score -= 100
-        reasons.append("no text extracted")
+        reasons.append("No text came out of the file.")
         return _finalize(
             score,
             chunk_count,
@@ -107,9 +122,9 @@ def classify_document_health(
         if collapsed or scrap:
             score -= 100
             reasons.append(
-                f"{pages} pages produced a single chunk"
+                f"{pages} pages gave a single passage of text."
                 if collapsed
-                else f"a single {avg_chunk_length:.0f}-character fragment"
+                else f"Only {avg_chunk_length:.0f} characters of text came out."
             )
             return _finalize(
                 score,
@@ -138,37 +153,48 @@ def classify_document_health(
         if chars_per_page < SCRAP_CHARS:
             score -= 70
             reasons.append(
-                f"only {chars_per_page:.0f} characters per page — the text layer failed"
+                f"Only about {chars_per_page:.0f} characters of text per page: "
+                "most of the pages' text was not read."
             )
         elif chars_per_page < SPARSE_PAGE_CHARS:
             score -= 30
-            reasons.append(f"only {chars_per_page:.0f} characters per page")
+            reasons.append(
+                f"Only about {chars_per_page:.0f} characters of text per page, "
+                "less than a page usually holds."
+            )
         if chunk_count / pages > 15:
             score -= 30
-            reasons.append(f"unusual chunks-per-page ratio: {chunk_count / pages:.1f}")
+            reasons.append(
+                f"The text is in many small pieces: {chunk_count / pages:.0f} passages per page."
+            )
 
     # Average chunk length
     if avg_chunk_length < 100:
         score -= 40
-        reasons.append(f"chunks suspiciously short (avg {avg_chunk_length:.0f} chars)")
+        reasons.append(
+            f"The passages are very short: {avg_chunk_length:.0f} characters on average."
+        )
     elif avg_chunk_length < 300:
         score -= 25
-        reasons.append(f"chunks shorter than expected (avg {avg_chunk_length:.0f} chars)")
+        reasons.append(f"The passages are short: {avg_chunk_length:.0f} characters on average.")
 
     # PDF-specific: page markers should be present
     if format == "pdf" and (page_count is None or page_count == 0):
         score -= 25
-        reasons.append("no pages detected for PDF")
+        reasons.append("No pages were found in this PDF.")
 
     # Section detection rate
     if section_detection_rate < 0.05:
         score -= 15
-        reasons.append(f"very few sections detected ({section_detection_rate:.0%})")
+        reasons.append(
+            "Almost no headings were found: "
+            f"{section_detection_rate:.0%} of the passages sit under one."
+        )
 
     # Reference section dominance
     if reference_flagged_ratio > 0.4:
         score -= 30
-        reasons.append(f"references make up {reference_flagged_ratio:.0%} of chunks")
+        reasons.append(f"References make up {reference_flagged_ratio:.0%} of the passages.")
 
     return _finalize(
         score,
@@ -214,3 +240,20 @@ def _finalize(
         },
         reasons=reasons,
     )
+
+
+def measured_lines(signals: dict[str, Any]) -> list[str]:
+    """What the check counted, one short line each, from a report's ``signals``. Says nothing of
+    references: the share the rule needs is always given as 0 (`docs/extraction-passes.md`)."""
+    count, average = int(signals["chunk_count"]), float(signals["avg_chunk_length"])
+    if count == 0:
+        return []
+    lines: list[str] = []
+    pages = signals["page_count"]
+    if pages:
+        lines.append(f"about {count * average / pages:,.0f} characters of text per page")
+    lines.append(
+        f"{count:,} {'passage' if count == 1 else 'passages'} of about {average:,.0f} characters"
+    )
+    lines.append(f"{signals['section_detection_rate']:.0%} of the passages under a heading")
+    return lines

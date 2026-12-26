@@ -33,7 +33,7 @@
     border-radius: 8px;
     background: color-mix(in srgb, var(--accent) 10%, transparent);
     color: var(--fg);
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     line-height: 1.35;
   }
 </style>

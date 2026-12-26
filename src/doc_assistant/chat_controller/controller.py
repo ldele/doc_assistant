@@ -6,11 +6,11 @@ claim segmentation + persistence, citation audit, usage accounting and export st
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import threading
 import time
 from collections.abc import Iterator
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -20,7 +20,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from doc_assistant import app_settings, library
 from doc_assistant.answer import chat_modes, compare, context
-from doc_assistant.answer.commands import execute_command, parse_command
+from doc_assistant.answer.commands import execute_command, library_command, parse_command
 from doc_assistant.answer.pipeline import (
     RAGPipeline,
     fence_passage,
@@ -87,8 +87,17 @@ from doc_assistant.integrity.provenance import (
     record_answer,
     template_hash,
 )
-from doc_assistant.integrity.reviewer import ReviewResult, persist_review, review_answer
-from doc_assistant.integrity.synthesis import audit_citations, render_evidence_markdown
+from doc_assistant.integrity.reviewer import (
+    ReviewResult,
+    persist_review,
+    review_answer,
+    reviewer_kind,
+)
+from doc_assistant.integrity.synthesis import (
+    audit_citations,
+    only_citations,
+    render_evidence_markdown,
+)
 from doc_assistant.knowledge.epistemics import (
     ChunkEval,
     current_graph_version,
@@ -99,6 +108,7 @@ from doc_assistant.library import document_years
 from doc_assistant.providers import providers
 from doc_assistant.providers.embeddings import get_active_model_name
 from doc_assistant.providers.tracking import TokenCounter
+from doc_assistant.read_surface import in_library
 from doc_assistant.services import chat_setup, conversations, corpus_stats, export
 from doc_assistant.services.turn_details import TurnClaim, describe_records
 
@@ -178,6 +188,10 @@ class ChatController:
 
     def chunk_count(self) -> int:
         return self.rag.chunk_count()
+
+    def search_once(self) -> None:
+        """Raise when the search index cannot be searched (ADR-062)."""
+        self.rag.search_once()
 
     def corpus_stats(self) -> corpus_stats.CorpusStats:
         """What this corpus costs on this machine (ADR-037) — the Settings "Corpus" panel's facts.
@@ -455,8 +469,20 @@ class ChatController:
                             session, text, looked_up, via="command", started=started
                         )
                     )
+                elif cmd == "library":
+                    text_out, listing = library_command(arg)
+                    result = self._command_result(text_out, route="command")
+                    result.library = listing
+                    yield Result(result)
                 else:
-                    yield Result(self._command_result(execute_command(cmd, arg), route="command"))
+                    yield Result(
+                        self._command_result(
+                            execute_command(
+                                cmd, arg, provider=self.rag.provider, model=self.rag.model
+                            ),
+                            route="command",
+                        )
+                    )
             except Exception as e:
                 # A failing command (empty/missing DB, no API key, …) must not break the
                 # turn or the SSE stream — surface it as a normal result.
@@ -748,21 +774,14 @@ class ChatController:
                         review = review_answer(
                             prov, get_reviewer_client(pin.turn_provider, pin.turn_model)
                         )
-                        # ADR-011: the recorded kind must match the instrument that actually ran.
-                        # A followed switch to Ollama is no longer the Haiku reviewer — labeling it
-                        # "llm_haiku" beside an ollama model_name would be a provenance lie.
-                        reviewer_kind = (
-                            "llm_haiku"
-                            if reviewer_provider == "anthropic"
-                            else f"llm_{reviewer_provider}"
-                        )
                         persist_review(
                             record_id,
                             review,
-                            reviewer_kind=reviewer_kind,
+                            reviewer_kind=reviewer_kind(reviewer_provider),
                             model_name=reviewer_model,
                         )
                     except Exception as e:
+                        log.warning("reviewer_failed", error=str(e))
                         review = ReviewResult(error=f"reviewer setup failed: {e}")
             provenance_block = _format_provenance_card(
                 prov,
@@ -832,6 +851,8 @@ class ChatController:
         scope, scope_view = _resolve_scope(scope_folder_ids, concept_id)
 
         pre_in, pre_out = counter.input_tokens, counter.output_tokens
+        counter.claude_model = turn_model if turn_provider == "anthropic" else None
+        pre_cost, pre_unpriced = counter.cost_usd, counter.unpriced_calls
         turn_start = time.monotonic()
 
         # --- A5 (docs/specs/context-handling.md): every call is fitted to the turn's window. ---
@@ -876,6 +897,7 @@ class ChatController:
             yield Result(self._stopped_before_answer(session, standalone, scope_view))
             return
         docs = [doc for doc, _ in scored]
+        little = self._library_has_little(standalone, scored, scope)
 
         # A5: the answer call carries the best-ranked passages that fit; a passage it cannot carry
         # leaves the sources too, so the answer never cites what its model did not see.
@@ -894,12 +916,15 @@ class ChatController:
                 scored = [(d, scored[i][1]) for i, d in enumerate(answer_fit.docs)]
                 docs = list(answer_fit.docs)
         # After the fit: the documents named here are the ones the answer is written from.
+        found_documents = _found_documents(scored)
         yield Step(
             "Searching documents",
             f"Found {len(scored)} relevant passages",
             phase="found",
+            scope_documents=scope_view.doc_count if scope_view is not None else None,
             passages=len(scored),
-            documents=_found_documents(scored),
+            documents=found_documents,
+            little=little,
         )
         # A8a: how many carried exchanges the rewrite call held, recorded beside A5's counts.
         carried = chat_setup.carried_held(
@@ -908,7 +933,13 @@ class ChatController:
             rewrite_fit.history_used if rewrite_fit is not None and not rewrite_fit.skipped else 0,
         )
         context_record = (
-            context.ContextRecord.of(window, rewrite_fit, answer_fit, carried)
+            context.ContextRecord.of(
+                window,
+                rewrite_fit,
+                answer_fit,
+                carried,
+                [asdict(d) for d in found_documents] if little else None,
+            )
             if rewrite_fit is not None or answer_fit is not None
             else None
         )
@@ -1004,6 +1035,14 @@ class ChatController:
 
         turn_in = counter.input_tokens - pre_in
         turn_out = counter.output_tokens - pre_out
+        # Priced only on Claude: every other provider bills at rates Provenote does not know
+        # (ADR-060), and so does a Claude model newer than its price list. The line then says who
+        # bills instead of a guess.
+        turn_cost = (
+            counter.cost_usd - pre_cost
+            if turn_provider == "anthropic" and counter.unpriced_calls == pre_unpriced
+            else None
+        )
         latency_ms = (time.monotonic() - turn_start) * 1000.0
 
         # --- Provenance capture + reviewer (sidecar; never blocks the answer — E1.2) ---
@@ -1049,7 +1088,13 @@ class ChatController:
             ""
             if stopped
             else self._usage_block(
-                full_answer, turn_in, turn_out, counter, provider=turn_provider, model=turn_model
+                full_answer,
+                turn_in,
+                turn_out,
+                counter,
+                provider=turn_provider,
+                model=turn_model,
+                turn_cost=turn_cost,
             )
         )
 
@@ -1113,11 +1158,9 @@ class ChatController:
                     turn_input=turn_in,
                     turn_output=turn_out,
                     session_total=counter.total(),
-                    # Priced only on Claude: every other provider bills at rates Provenote does
-                    # not know (ADR-060), so its line says who bills instead of a guess.
-                    cost_usd=counter.cost_usd() if turn_provider == "anthropic" else None,
+                    cost_usd=turn_cost,
                     is_local=_is_local(turn_provider, turn_model),
-                    billing=_billing_chip(turn_provider, turn_model),
+                    billing=_billing_chip(turn_provider, turn_model, priced=turn_cost is not None),
                 ),
                 standalone_query=standalone,
                 record_id=record_id,
@@ -1137,8 +1180,28 @@ class ChatController:
                 chat_mode=mode.name,
                 prompt_version=prov_out.prompt_version,
                 stopped=stopped,
+                only_citations=only_citations(full_answer),
             )
         )
+
+    def _library_has_little(
+        self,
+        question: str,
+        scored: list[tuple[Document, float]],
+        scope: frozenset[str] | None,
+    ) -> bool:
+        """Whether the documents searched do not seem to cover ``question``, from the passages this
+        turn already found (no second search). Only the firm outcome counts: *little* means the
+        check cannot tell, and it is common on questions the library does answer. A check that
+        fails costs its line, never the answer."""
+        if not scored:
+            return False  # the answer says so itself (`_no_sources_result`)
+        try:
+            verdict = in_library.judge(question, scored, self.rag.library_holds, scope=scope)
+        except Exception as e:
+            log.warning("in_library_check_failed", error=str(e))
+            return False
+        return verdict.outcome == "not_found"
 
     def _stopped_before_answer(
         self, session: Session, standalone: str, scope: ScopeView | None
@@ -1187,7 +1250,7 @@ class ChatController:
         ``had_history``: the turn followed earlier ones, so the answer says it searched the
         question as typed."""
         human_answer = "(human synthesis mode — evidence only; no AI interpretation)"
-        with contextlib.suppress(Exception):  # provenance is a sidecar, never blocks
+        try:
             record_answer(
                 query=standalone,
                 original_query=_original_query(user_question, standalone, typed),
@@ -1201,6 +1264,8 @@ class ChatController:
                 retrieval_scope=_scope_dict(scope),
                 epistemics_markers_enabled=markers_enabled,
             )
+        except Exception as e:  # provenance is a sidecar, never blocks, but never silently
+            log.warning("evidence_record_failed", error=str(e))
         self._append_export_turn(
             session,
             export.ExportTurn(
@@ -1261,7 +1326,7 @@ class ChatController:
         answer = _no_sources_answer(
             scope, corpus_empty=scope is None and self.rag.chunk_count() == 0
         )
-        with contextlib.suppress(Exception):  # provenance is a sidecar, never blocks
+        try:
             record_answer(
                 query=standalone,
                 original_query=_original_query(user_question, standalone, typed),
@@ -1275,6 +1340,8 @@ class ChatController:
                 retrieval_scope=_scope_dict(scope),
                 epistemics_markers_enabled=markers_enabled,
             )
+        except Exception as e:  # provenance is a sidecar, never blocks, but never silently
+            log.warning("no_sources_record_failed", error=str(e))
         self._append_export_turn(
             session,
             export.ExportTurn(
@@ -1312,6 +1379,7 @@ class ChatController:
         *,
         provider: str,
         model: str,
+        turn_cost: float | None,
     ) -> str:
         reported = turn_in + turn_out
         if _is_local(provider, model):
@@ -1342,18 +1410,24 @@ class ChatController:
                 f"**{facts.route.short}.** {facts.billing.chip} (`{provider}/{model}`; "
                 f"{counts}.)"
             )
-        turn_total = turn_in + turn_out
+        this_turn = (
+            f"~${turn_cost:.4f}"
+            if turn_cost is not None
+            else f"Provenote does not know the price of {model}"
+        )
+        left_out = "; calls it has no price for are left out" if counter.unpriced_calls else ""
         return (
             f"\n\n---\n"
             f"**This turn:** {turn_in:,} in + {turn_out:,} out "
-            f"= {turn_total:,} tokens "
-            f"(~${(turn_in * 1.0 + turn_out * 5.0) / 1_000_000:.4f})  \n"
+            f"= {reported:,} tokens ({this_turn})  \n"
             f"**Session total:** {counter.total():,} tokens "
-            f"(~${counter.cost_usd():.4f})"
+            f"(~${counter.cost_usd:.4f} on Claude{left_out})"
         )
 
     def _append_export_turn(self, session: Session, turn: export.ExportTurn) -> None:
         """Stash a turn in the session transcript and append its event to the session log."""
         session.export_turns.append(turn)
-        with contextlib.suppress(Exception):  # the log is a sidecar — never break a turn
+        try:
             export.append_log_event(session.session_id, export.log_event(turn))
+        except Exception as e:  # the log is a sidecar, never breaks a turn, but never silently
+            log.warning("session_log_not_written", error=str(e))

@@ -12,7 +12,10 @@
   import ScopeChip from './ScopeChip.svelte'
   import RecordsCard from './RecordsCard.svelte'
   import CarriedCard from './CarriedCard.svelte'
+  import AnswerNote from './AnswerNote.svelte'
+  import NearestPapers from './NearestPapers.svelte'
   import StoppedNote from './StoppedNote.svelte'
+  import { ONLY_CITATIONS_NOTE } from '../../lib/chat/turn'
   import { CITED_TOOLTIP, WEAK_TOOLTIP, claimKind } from '../../lib/chat/claims'
   import { decisionLines, reviewLine } from '../../lib/chat/turnDetails'
 
@@ -57,12 +60,15 @@
   }
 </script>
 
-<div class="turn" data-exchange>
+<div class="turn" data-exchange data-record={turn?.record_id}>
   <div class="you">
     <span class="who">You</span>
     <p>{question}</p>
   </div>
   <div class="assistant">
+    {#if turn?.context?.nearest}
+      <NearestPapers documents={turn.context.nearest} scoped={scope !== null} {onOpenRecord} />
+    {/if}
     {#if scope}
       <ScopeChip {scope} />
     {/if}
@@ -75,7 +81,8 @@
       activeClaimKey={activeClaimN === null ? null : String(activeClaimN)}
       onClaimClick={clickClaim}
     />
-    {#if turn?.stopped}<StoppedNote {answer} />{/if}
+    {#if turn?.stopped}<StoppedNote {answer} />
+    {:else if turn?.only_citations}<AnswerNote text={ONLY_CITATIONS_NOTE} />{/if}
     {#if turn?.records}
       <RecordsCard records={turn.records} {onOpenRecord} />
     {/if}
@@ -115,7 +122,7 @@
     padding: 0.55rem 0.85rem;
   }
   .who {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--fg-2);
@@ -130,7 +137,7 @@
     border-radius: 10px;
     background: var(--surface);
     padding: 0.45rem 0.75rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     max-width: 40rem;
   }
   .recorded p {
@@ -138,7 +145,7 @@
   }
   .made {
     margin-top: 0.5rem;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
   }
   .made summary {

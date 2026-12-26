@@ -7,6 +7,9 @@
 
 import type { UpdateStatus } from '../core/types/updates'
 
+/** Every version, with its notes: for a person whose check could not run. */
+export const RELEASES_PAGE = 'https://github.com/ldele/doc_assistant/releases'
+
 export interface UpdateSentence {
   /** The headline the section (or banner) shows. */
   headline: string
@@ -84,8 +87,9 @@ export function shouldNotify(status: UpdateStatus): boolean {
   return status.state === 'update_available' && Boolean(status.latest_version)
 }
 
-/** The reason shown when *Check now* never reached the engine (KI-100). */
-export const ENGINE_UNREACHABLE = 'The engine did not answer, so no check ran. Restart Provenote and try again.'
+/** The reason shown when *Check now* never reached the engine (KI-100) and there is no shell to
+ *  make the check instead (a browser). */
+export const ENGINE_UNREACHABLE = 'The engine did not answer, so no check ran. Try again once it has started.'
 
 /** The status to show after a check whose request failed before the engine answered.
  *

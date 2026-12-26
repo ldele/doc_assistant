@@ -3,13 +3,12 @@
   // centered card + Esc-to-close shell matches ConfirmDialog / the other hand-rolled modals.
   import Icon from './Icon.svelte'
   import Dialog from './Dialog.svelte'
+  import { MOD_KEY } from '../lib/shell/keys'
   import { tooltip } from '../lib/shell/tooltip'
 
   let { onClose }: { onClose: () => void } = $props()
 
-  // The modifier label reads ⌘ on macOS, Ctrl elsewhere — cosmetic only (both bindings are live).
-  const mod =
-    typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
+  const mod = MOD_KEY
 
   const rows: { keys: string[]; label: string }[] = [
     { keys: [mod, 'K'], label: 'Open search (chats + documents)' },
@@ -20,7 +19,11 @@
     { keys: [mod, 'N'], label: 'Start a new chat' },
     { keys: ['Alt', '←'], label: 'Go back to the screen before' },
     { keys: ['Alt', '→'], label: 'Go forward again' },
+    { keys: [mod, 'F'], label: 'Search the open paper and the Library' },
     { keys: ['Esc'], label: 'Leave a document, back to the list' },
+    { keys: [mod, '+'], label: 'Zoom in' },
+    { keys: [mod, '-'], label: 'Zoom out' },
+    { keys: [mod, '0'], label: 'Zoom back to 100 %' },
     { keys: ['←', '→', '↑', '↓'], label: 'Move between documents in the Library' },
     { keys: ['Enter'], label: 'Send message (in the chat composer)' },
     { keys: ['Shift', 'Enter'], label: 'New line in the composer' },
@@ -92,7 +95,7 @@
   }
   kbd {
     font: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     line-height: 1;
     padding: 0.2rem 0.4rem;
     border: 1px solid var(--border);
@@ -102,7 +105,7 @@
     color: var(--fg);
   }
   .label {
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     color: var(--fg-2);
   }
 </style>

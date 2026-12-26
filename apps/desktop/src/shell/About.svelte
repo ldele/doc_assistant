@@ -5,6 +5,7 @@
   import appMark from '../assets/brand/app-mark.png'
   import Icon from './Icon.svelte'
   import Dialog from './Dialog.svelte'
+  import { plural } from '../lib/library/summary'
   import { tooltip } from '../lib/shell/tooltip'
 
   let {
@@ -41,7 +42,7 @@
   {#if chunks !== null}
     <dl class="stats">
       {#if version}<div><dt>Version</dt><dd>{version}</dd></div>{/if}
-      <div><dt>Corpus</dt><dd>{chunks.toLocaleString('en-US')} chunks</dd></div>
+      <div><dt>Corpus</dt><dd>{plural(chunks, 'chunk', 'chunks')}</dd></div>
       {#if model}<div><dt>Answer model</dt><dd>{model}</dd></div>{/if}
       {#if embedding}<div><dt>Search model</dt><dd>{embedding}</dd></div>{/if}
     </dl>
@@ -97,7 +98,7 @@
   }
   .blurb {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     color: var(--fg-2);
     line-height: 1.6;
   }
@@ -117,12 +118,12 @@
     gap: var(--space-3);
   }
   .stats dt {
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .stats dd {
     margin: 0;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg);
     text-align: right;
     overflow: hidden;
@@ -134,7 +135,7 @@
     margin: 0;
     padding-top: var(--space-3);
     border-top: 1px solid var(--border);
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     line-height: 1.5;
   }

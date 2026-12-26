@@ -81,7 +81,7 @@
   }
   p {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     line-height: 1.5;
     overflow-wrap: anywhere;
   }

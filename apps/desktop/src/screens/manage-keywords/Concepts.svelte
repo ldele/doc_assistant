@@ -75,7 +75,7 @@
     gap: 0.35rem;
     flex: 1;
     min-width: 0;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: var(--radius-sm);
     padding: 0.2rem 0.45rem;
     color: var(--fg-2);
@@ -87,12 +87,12 @@
     background: none;
     color: var(--fg);
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     outline: none;
   }
   .block h3 {
     margin: 0 0 0.3rem;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -100,7 +100,7 @@
   }
   .hint {
     margin: 0 0 0.5rem;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .famlist {

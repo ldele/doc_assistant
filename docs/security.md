@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 (S26 closed: a chat's id names a file only if it is a plain token; the reporting policy moves to `.github/SECURITY.md`); 2026-12-20 (module paths, ADR-067); 2026-12-12 (0.8.2 refresh: §2 re-read against the diff since v0.8.1, one new window command, `open_release_page`, limited to the release pages; no new route, window sink or capability); 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
+<!-- status: active · updated: 2026-12-24 (what an error can write to the log, a copied library's own files); 2026-12-24 (§2: a fifth window command, the zoom level); 2026-12-24 (the tenth MCP tool, `check_library`); 2026-12-24 (one new window command, `open_reference_page`, limited to three kinds of page); 2026-12-24 (the engine's log file, the shell's update check and its new commands, the repairs, ADR-062); 2026-12-21 (S26 closed: a chat's id names a file only if it is a plain token; the reporting policy moves to `.github/SECURITY.md`); 2026-12-20 (module paths, ADR-067); 2026-12-12 (0.8.2 refresh: §2 re-read against the diff since v0.8.1, one new window command, `open_release_page`, limited to the release pages; no new route, window sink or capability); 2026-12-10 (0.8.1 refresh: §2 re-read against the diff since v0.8.0, one new read-only route, no new window sink, capability or runtime dependency); 2026-11-27 (S-15 done: CI's uv pinned to 0.11.14, the workflow token reads only; S17 closed); 2026-11-24 (0.8.0 refresh: §2 re-read against the diff since v0.7.3, a line for chat modes, A7) · class: living -->
 
 # Security
 
@@ -39,7 +39,7 @@ never reused: `T` for an attacker, `S` for a finding, `S-` for a step.
 | T3 | **Another program run by the same user** | the data home: `credentials.json`, `library.db`, the extraction cache | any program the user runs |
 | T4 | **A stolen laptop without disk encryption** | everything on disk | the research history and the API key, in plaintext |
 | T5 | **The supply chain** | whatever a dependency or a build tool does | a compromised `marked`, a floating CI action tag |
-| T6 | **An AI program connected through MCP** (ADR-066; off until turned on) | the nine read tools (`read_surface/`): passages, records, and conversations if their switch is on; no writes | its model may hold tools this app never gives (the web, files, messages), so text planted in a document can make *it* act |
+| T6 | **An AI program connected through MCP** (ADR-066; off until turned on) | the ten read tools (`read_surface/`): passages, records, and conversations if their switch is on; no writes | its model may hold tools this app never gives (the web, files, messages), so text planted in a document can make *it* act |
 
 Out of scope on purpose: a hostile LLM provider (document text goes to it by design, and the key
 is its to bill), a network attacker on the Anthropic or Ollama link (HTTPS; `truststore` behind a
@@ -70,7 +70,9 @@ Each line is a control as it stands, with the test that pins it where one exists
   from the engine's own record, never from the request. The model-list call is a POST because it
   sends a stored key, and a key goes only to the address it was saved with (ADR-060).
 - **An unhandled error is a fixed sentence.** The 500 is answered inside CORS
-  (`apps/api/server_errors.py`) with Starlette's fixed text, never a traceback.
+  (`apps/api/server_errors.py`) with Starlette's fixed text, never a traceback. A refused request
+  (422) names the field and the rule, and never repeats what was sent.
+  `test_api_server_errors.py`.
 
 **The window (T1)**
 
@@ -84,14 +86,30 @@ Each line is a control as it stands, with the test that pins it where one exists
 - **A link in an answer is clickable only when a passage vouches for it.** A web link stays a link
   only when an unmarked passage the answer was given carries its address; any other shows as text
   (A2, `links.test.ts`). A record answer (A6) carries no such passage, so its links show as text.
-- **The window can do little natively.** Its capabilities are `core:default`, `dialog:allow-open`
-  and four title-bar commands (drag, minimise, maximise, close; ADR-065): no file system, network,
+- **The window can do little natively.** Its capabilities are `core:default`, `dialog:allow-open`,
+  four title-bar commands (drag, minimise, maximise, close; ADR-065) and
+  `core:webview:allow-set-webview-zoom` (Ctrl +, - and 0; it sets how large the page is drawn,
+  reads nothing, and at worst leaves the page at an odd size): no file system, network,
   shell, remote IPC or updater (ADR-044). The engine is started from Rust by path, so the window
   runs nothing (KI-73). The app's own commands are `api_token` (the launch token, which the window
   needs), `library_state` (reads its setting), `open_library` (only a folder holding
   `library.db`, ADR-061) and `open_release_page` (0.8.2, KI-105: opens this repository's release
   pages in the browser and nothing else, whatever address the window sends; the `open` crate it
-  calls was already in the build). Pinned by `test_desktop_security_config.py`.
+  calls was already in the build). Since ADR-062 also `engine_state`, `restart_engine` (with one of
+  four named repairs, or a plain or a safe start), `library_opened`, `open_log_folder` (the app's
+  own log folder and no other), `check_updates` (below) and `end_port_holder`: none of these takes a
+  path or an address. One command does take an address, `open_reference_page` (*Find on the web*
+  beside a reference): a DOI, an arXiv page or a title search on scholar.google.com, nothing else.
+  The address comes from a document's text, so one with any unusual character in it is refused, not
+  repaired. The app sends nothing itself; the person's browser opens the page, and only when they
+  press. Pinned by `test_desktop_security_config.py`.
+- **The shell can end one kind of program, on a press.** `end_port_holder` takes no process id from
+  the window: it reads again who holds port 8001 and ends it only when it is this app's engine by
+  name (`doc-assistant-api.exe`) and no other window of the app is open. Any other program is
+  named and left alone.
+- **The shell asks for the latest release itself when no engine can** (ADR-044's rules): one GET to
+  one fixed address, on a press, with the app's name and version and nothing else. The window's
+  `connect-src` still lists only the engine.
 
 **Documents and stored paths (T1, T3)**
 
@@ -103,10 +121,16 @@ Each line is a control as it stands, with the test that pins it where one exists
 - **A stored path is used only where its kind of file belongs** (S-7, S21). A cache file under the
   cache folder, a figure under the figures folder, a source under the sources folder, its source
   folder or a registered root. Anything else is refused, logged as `security_path_refused`, and
-  left alone (`stored_paths.py`). `test_stored_paths_confined.py`, `test_stored_paths.py`,
+  left alone (`stored_paths.py`). A copied library's rows name the folder it came from: the library's
+  own copy of the file is looked for, inside those same folders, and the text is checked against the
+  passage before it is shown. `test_stored_paths_confined.py`, `test_stored_paths.py`,
   `test_chunk_context.py`.
 - **The selective-ingest route validates its keys.** `ingest/registry.py` rejects absolute paths,
   `..`, unknown suffixes and unknown keys by name, after normalising backslashes.
+- **A repair renames and never deletes** (ADR-062). It moves only the library's own parts, by fixed
+  names, inside the library or beside it, and refuses while another program uses the library.
+  `test_library_repair.py` compares every file by content before and after. The repair is asked for
+  in the engine's environment, by the shell; no route starts one.
 - **A chat's id names a file only if it is a plain token** (S26). The id comes from the client, and
   the export and the session log put it in a file name: `services/export.py` takes letters, digits,
   `-` and `_` (1 to 128), and writes only a plain name that resolves inside the exports folder. The
@@ -170,8 +194,18 @@ Each line is a control as it stands, with the test that pins it where one exists
 
 **Logs and the installer**
 
-- **Logs go to stderr, never to a file.** No query, answer or document text is logged (read
-  2026-09-10); absolute paths are (§7). Each control above logs a `security_*` event with its name
+- **The installed app keeps the engine's log in two files** (ADR-062, KI-90): `engine.log` and
+  `engine.previous.log`, 5 MB each at most, in the app's log folder. The engine itself writes to
+  stderr only; the shell writes the file. No line logs a question, an
+  answer, a passage or a key, and the errors known to quote one are stopped (2026-12-24): a
+  traceback carries no variables, a refused value is named by its field, a failed database
+  statement leaves out what was being saved, a model server's reason that repeats the request is
+  replaced by its status, and the web server's own lines drop the words of a search. An error's
+  own sentence is still written, so a new one must not hold the text it failed on.
+  `test_logging_config.py`, `test_compatible.py`, `test_migrations.py`. What is still logged: file
+  and folder names, a library folder's name when it is made, and absolute paths (§7). The
+  window that says why no engine answers shows the last 40 lines, and *Copy details* copies what
+  it shows. Nothing sends them. Each control above logs a `security_*` event with its name
   and never the content (S-11).
 - **The installer reaches outside its folder twice.** It ends `doc-assistant-api.exe`, and in
   `%TEMP%` it deletes a `_MEI*` folder only if it holds our reranker model (KI-80).
@@ -254,7 +288,9 @@ answer down even when it is "clean":
 - **J · Supply chain.** `pip-audit`; `npm audit`; `uses:` pinned; Docker base tags; model commits
   pinned; `HF_HUB_OFFLINE` in the frozen build.
 - **K · Logging and personal data.** `rg -n "log\.(info|warning|error)\(" src`, looking for
-  `path=`, `query=` and `text=`; the `security_*` events are present.
+  `path=`, `query=` and `text=`; the `security_*` events are present. Then the other way in: an
+  error that carries text. `pytest tests/unit/test_logging_config.py`, and any new `exc_info=`,
+  `str(e)` or `error=` near a prompt, a passage or a model server's answer.
 - **L · What an outside program gets (T6).** Read `mcp_server.TOOL_SPECS` and each tool's result
   shape; `pytest tests/integration/api/test_api_mcp.py tests/integration/read_surface/test_read_surface_evidence.py`.
 
@@ -294,7 +330,7 @@ is not a check.
   to ignore the fence and the marks (T6).
 - **S9.** A folder registered by a reference add becomes a root, so its files pass the stored-path
   rule; the launch token is what stops a page from adding one.
-- **S11.** Absolute paths are logged at INFO; `docs/setup.md` § Reporting a problem asks a person to
+- **S11.** Absolute paths, and so file names, are logged at INFO; `docs/setup.md` § Reporting a problem asks a person to
   replace them before posting a log.
 - **S19.** An id without a version (the chat's own keys, a definition's `passage_id`) still resolves
   by position.

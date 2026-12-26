@@ -33,6 +33,10 @@
   // and asks first (ADR-063 choice 4).
   let confirmingReset = $state(false)
 
+  function yours(field: 'title' | 'authors' | 'year'): string {
+    return doc.edited_fields.includes(field) ? ' (written by you)' : ''
+  }
+
   function save(): void {
     const t = yearStr.trim()
     const year = t === '' ? null : Number.parseInt(t, 10)
@@ -54,20 +58,21 @@
   <p class="fname" title={doc.filename}>{doc.filename}</p>
 
   <label class="field">
-    <span>Title</span>
+    <span>Title{yours('title')}</span>
     <input use:autofocus bind:value={title} placeholder="Document title" />
   </label>
   <label class="field">
-    <span>Authors</span>
+    <span>Authors{yours('authors')}</span>
     <input bind:value={authors} placeholder="e.g. Jane Doe, John Smith" />
   </label>
   <label class="field">
-    <span>Year</span>
+    <span>Year{yours('year')}</span>
     <input bind:value={yearStr} inputmode="numeric" placeholder="e.g. 2024" />
   </label>
 
   <p class="hint">
-    Auto-detected values are the default. Your edits take precedence; Reset restores them.
+    What you write here is kept: a re-run never replaces it. Empty a field, or use Reset, to go
+    back to the value read from the document.
   </p>
 
   <div class="mactions">
@@ -112,7 +117,7 @@
   }
   .fname {
     margin: 0;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     white-space: nowrap;
     overflow: hidden;
@@ -124,15 +129,15 @@
     gap: 0.2rem;
   }
   .field span {
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     color: var(--fg-2);
   }
   .field input {
     font: inherit;
-    font-size: 0.9rem;
+    font-size: var(--text-md);
     padding: 0.45rem 0.55rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     background: var(--bg);
     color: var(--fg);
@@ -143,7 +148,7 @@
   }
   .hint {
     margin: 0.1rem 0 0;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     line-height: 1.5;
   }

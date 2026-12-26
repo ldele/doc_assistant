@@ -5,7 +5,7 @@
 // extension is the marker, and only the type is imported from a sibling so node's type-stripping
 // leaves nothing behind at runtime.
 
-import type { IngestFileState, IngestGroup, IngestStatus } from './types/sources'
+import type { IngestFile, IngestFileState, IngestGroup, IngestStatus } from './types/sources'
 
 /** Poll cadence. Fast enough to feel live, slow enough not to hammer a local API for nothing. */
 export const RUNNING_MS = 1000
@@ -52,10 +52,12 @@ export function failedCount(s: IngestStatus | null): number {
  * Whether an ended run's chip stays on the status bar until dismissed, instead of going quiet
  * after `RESULT_LINGER_MS`. An error and a run with failed files stay: a failure that vanishes on a
  * timer is a failure nobody reads. A stopped run stays too: it still offers *Index the remaining*.
+ * So does a run that held re-runs: their dialog closed when they started, and the chip is the way
+ * to their report.
  */
 export function staysUntilDismissed(s: IngestStatus): boolean {
   if (s.state === 'error' || s.state === 'stopped') return true
-  return s.state === 'done' && failedCount(s) > 0
+  return s.state === 'done' && (failedCount(s) > 0 || (s.counts?.done ?? 0) > 0)
 }
 
 /**
@@ -78,6 +80,11 @@ export function ingestLabel(s: IngestStatus | null): string {
   switch (s.state) {
     case 'running':
       if (s.total <= 0) return 'Indexing… preparing'
+      // Papers already in the library, read again: "indexing" would sound like new ones.
+      if (s.counts && s.counts.reruns > 1 && s.counts.reruns === s.counts.total) {
+        const of = `${s.done.toLocaleString('en-US')} of ${s.total.toLocaleString('en-US')}`
+        return s.control === 'paused' ? `Reading again paused · ${of} papers` : `Reading papers again… ${of}`
+      }
       return s.control === 'paused' ? `Indexing paused · ${doneOf}` : `Indexing… ${doneOf}`
     case 'stopped':
       return `Indexing stopped · ${doneOf}${failedTail}`
@@ -88,12 +95,10 @@ export function ingestLabel(s: IngestStatus | null): string {
       // saying "0 new" is true but reads as a failure, so name the outcome instead. When files did
       // fail, the failures are the outcome, and "nothing new" would hide them.
       const added = addedCount(s)
-      if (failed > 0) {
-        return added === 0
-          ? `Indexing done · ${failed} failed`
-          : `Indexing done · ${added} new${failedTail}`
-      }
-      return added === 0 ? 'Indexing done · nothing new' : `Indexing done · ${added} new`
+      const reruns = s.counts?.done ?? 0
+      const did = [added > 0 && `${added} new`, reruns > 0 && `${reruns} re-run`].filter(Boolean)
+      if (did.length === 0 && failed === 0) return 'Indexing done · nothing new'
+      return `Indexing done${did.map((d) => ` · ${d}`).join('')}${failedTail}`
     default:
       return 'Idle'
   }
@@ -228,6 +233,11 @@ export const FILE_STATE_LABEL: Record<IngestFileState, string> = {
   not_started: 'Not started',
 }
 
+/** Whether a row has a report to open: a re-run whose parts said what they did. */
+export function hasReport(f: Pick<IngestFile, 'kind' | 'outcomes'>): boolean {
+  return f.kind === 'rerun' && f.outcomes.length > 0
+}
+
 /** What a row in progress says, since the backend has no detail for it yet. */
 export const READING_DETAIL = 'Reading the text. Its passages are stored next.'
 
@@ -253,7 +263,7 @@ export function runBanner(s: IngestStatus | null): string | null {
     }
   }
   if (s.state === 'stopped' && c) {
-    const inLibrary = c.added + c.unchanged
+    const inLibrary = c.added + c.unchanged + (c.done ?? 0)
     const docs = inLibrary === 1 ? '1 document is' : `${inLibrary} documents are`
     const left = c.not_started === 1 ? '1 was' : `${c.not_started} were`
     return `${docs} in your library. ${left} not started.`

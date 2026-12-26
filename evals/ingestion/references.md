@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (created: the reference parser measured at ac1715f with the scorer and truth moved into the repository) · class: living -->
+<!-- status: active · updated: 2026-12-24 (the fields, checked once); 2026-12-07 (created: the reference parser measured at ac1715f with the scorer and truth moved into the repository) · class: living -->
 
 # References
 
@@ -22,7 +22,7 @@ The reference parser (`ingest/citations.py`) works on the markdown indexing cach
 - **What is stored.** Each entry is parsed for authors, year, title and DOI, matched against the
   library's documents, and stored as a citation row. The extraction record keeps the count, the
   newest years cited and whether the text cites numbers beyond the list (`[52]` with 40 entries).
-  Parsing the fields and matching them are not measured here.
+  Matching them is not measured here; the fields were checked once, below.
 
 ## How it is measured
 
@@ -129,3 +129,21 @@ uv run python -m evals.ingestion.measure references local/homes/eval-<commit> <l
 home's cached markdown in under a second, so `--citations FILE` (a `git show HEAD:` copy of
 `citations.py`) gives a before and after on identical text without indexing again.
 `index-home --quick` indexes 12 papers in about 4 minutes. Results go to `<corpus>/outputs/references-<label>.json`.
+
+## The fields, checked once
+
+**2026-12-24**, when the reader of one entry was written again (`ingest/reference_entry.py`): 1,001
+entries of 18 papers, each lined up with the list its publisher deposited with Crossref. The papers
+are not among the 28 the reader was written on, but general faults seen there were then repaired, so
+this is not a fully unseen test. It was a one-off check, and its scorer is not kept.
+
+| Field | Entries with a truth | Right before | Right after |
+|---|---|---|---|
+| title | 605 | 410 | 586 |
+| year | 997 | 982 | 989 |
+| first author | 1,001 | 993 | 993 |
+| DOI | 918 | 465 | 493 |
+| where published | 949 | not read | 930 |
+
+Most entries print no DOI, though the publisher deposited one: that is most of the DOI gap. Nineteen
+were read wrong, mostly a hyphen the text layer lost at a line's end.

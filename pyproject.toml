@@ -5,7 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "doc-assistant"
 version = "0.8.2"
-requires-python = ">=3.10"
+# The one Python that is installed, tested and shipped (.python-version, CI, the Dockerfile, the
+# installer). 3.13 and later: native dependencies are not ready (KI-2). 3.10 and 3.11 were claimed
+# until 2026-12-24 and never tested; scripts/ already needed 3.11 (tomllib).
+requires-python = ">=3.12,<3.13"
 readme = "README.md"
 license = {text = "Apache-2.0"}
 authors = [
@@ -17,8 +20,6 @@ classifiers = [
     "Intended Audience :: End Users/Desktop",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: Apache Software License",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Text Processing :: Indexing",
 ]
@@ -133,6 +134,7 @@ filterwarnings = [
 
 # --- Ruff ---
 [tool.ruff]
+# Below requires-python on purpose: py312 asks for 41 rewrites (`datetime.UTC`, type aliases).
 target-version = "py310"
 src = ["src", "tests"]
 line-length = 99
@@ -152,17 +154,12 @@ select = [
     "RUF",  # ruff-specific
 ]
 
-[tool.ruff.lint.per-file-ignores]
-# audit_metadata prints a "starting" line before its slow langchain imports on
-# purpose (feedback before the multi-second import cost). Allow the early import.
-"scripts/audit_metadata.py" = ["E402"]
-
 [tool.ruff.lint.isort]
 known-first-party = ["doc_assistant"]
 
 # --- mypy ---
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.12"
 strict = true
 warn_return_any = true
 warn_unused_configs = true

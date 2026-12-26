@@ -16,6 +16,7 @@ import os
 import secrets
 
 import structlog
+from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -35,6 +36,19 @@ def configured_token() -> str | None:
     """The token from ``DOC_API_TOKEN``; ``None`` when unset or blank (then nothing is checked)."""
     token = os.environ.get(TOKEN_ENV, "").strip()
     return token or None
+
+
+def from_this_launch(request: Request) -> bool | None:
+    """Whether ``request`` carries this engine's launch token; ``None`` when the engine has none.
+
+    ``/api/health`` answers it, so a window can tell the engine it was started with from another
+    one that happens to hold the port (ADR-062, choice 6): a read needs no token, so any engine
+    would read as ready. It says nothing a caller did not send."""
+    token = configured_token()
+    if token is None:
+        return None
+    sent = request.headers.get(TOKEN_HEADER, "")
+    return secrets.compare_digest(sent.encode("utf-8"), token.encode("utf-8"))
 
 
 class LaunchTokenMiddleware:

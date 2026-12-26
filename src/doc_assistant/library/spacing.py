@@ -103,7 +103,7 @@ def document_spacing(document_id: str) -> DocumentSpacing | None:
     Rows come from the record its last extraction wrote, one per spaced form (a running head
     repeated on 16 pages is one row, with 16 pages), and only for runs that reached the text.
     Entries in the ignore list that name no recorded run are shown too, without pages."""
-    from doc_assistant.ingest.cache import get_cache_path, read_spacing_record, rejoin_overrides
+    from doc_assistant.ingest.cache import own_cache, read_spacing_record, rejoin_overrides
     from doc_assistant.library.documents import resolve_source_path
 
     found = _document(document_id)
@@ -113,12 +113,12 @@ def document_spacing(document_id: str) -> DocumentSpacing | None:
     if fmt.lower() != "pdf":
         return DocumentSpacing(document_id, filename, pageable=False, keep_all=False)
     path = resolve_source_path(source_original, filename)
-    cached = Path(source_cache) if source_cache else get_cache_path(Path(source_original))
+    cached = own_cache(source_cache, source_original)
     keep, spacing = rejoin_overrides(path) if path is not None else (frozenset(), {})
     keep_all = KEEP_ALL_SPACED in keep
 
     grouped: dict[str, dict[str, Any]] = {}
-    for run in read_spacing_record(cached):
+    for run in read_spacing_record(cached) if cached is not None else []:
         if not run.get("in_text"):
             continue
         row = grouped.setdefault(str(run["spaced"]), {**run, "pages": []})

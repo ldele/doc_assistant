@@ -4,8 +4,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { searchEverything } from './search.ts'
-import type { ConversationSummary, LibraryDocument } from '../core/types/index.ts'
+import { closeRows, insideOnly, markedRow, nextRow, searchEverything, searchLine, searchRows } from './search.ts'
+import type { ChatHit, ConversationSummary, LibraryDocument } from '../core/types/index.ts'
 
 const chat = (
   session_id: string,
@@ -141,4 +141,78 @@ test('a query matching nothing returns empty groups, not a throw', () => {
 test('zero chats and zero docs never throw (0-document robustness)', () => {
   assert.doesNotThrow(() => searchEverything('anything', [], []))
   assert.doesNotThrow(() => searchEverything('', [], []))
+})
+
+// --- inside the chats, and the marked line (ROADMAP 59, 74) ------------------------------------- //
+
+const hit = (id: string, title: string, where: 'question' | 'answer', matches = 1): ChatHit =>
+  ({
+    session_id: id,
+    title,
+    last_at: '2026-07-20T10:00:00Z',
+    turn_count: 3,
+    matches,
+    excerpts: [{ record_id: `${id}-t1`, where, before: '…', match: 'Attention', after: ' …' }],
+  }) as ChatHit
+
+test('a chat listed by its title is not listed again for that same question', () => {
+  const byTitle = [CHATS[0]]
+  const again = hit('s1', 'Transformers and attention', 'question')
+  assert.deepEqual(insideOnly([again, hit('s9', 'Other', 'question')], byTitle).map((h) => h.session_id), ['s9'])
+  // Its answer says it, or more turns do: that is news.
+  assert.equal(insideOnly([hit('s1', 'Transformers and attention', 'answer')], byTitle).length, 1)
+  assert.equal(insideOnly([hit('s1', 'Transformers and attention', 'question', 2)], byTitle).length, 1)
+  // Renamed by the reader: the title found it, the question is elsewhere.
+  assert.equal(insideOnly([hit('s1', 'My notes', 'question')], byTitle).length, 1)
+})
+
+test('the arrow keys walk every group in the order drawn, and round the ends', () => {
+  const rows = searchRows(['bm25'], { chats: [CHATS[0]], docs: [DOCS[0]] }, [hit('s9', 'Other', 'answer')])
+  const keys = rows.map((r) => r.key)
+  assert.deepEqual(keys, ['again:bm25', 'chat:s1', 'doc:a', 'said:s9-t1'])
+  let at: string | null = null
+  const walked = keys.map(() => (at = nextRow(rows, at, 1)))
+  assert.deepEqual(walked, ['chat:s1', 'doc:a', 'said:s9-t1', 'again:bm25'])
+  assert.equal(nextRow(rows, 'again:bm25', -1), 'said:s9-t1')
+  assert.equal(nextRow([], null, 1), null)
+})
+
+test('the mark stays on its line when lines arrive above it, and goes to the first when it is gone', () => {
+  const before = searchRows([], { chats: [CHATS[0]], docs: [DOCS[0]] }, [])
+  assert.equal(markedRow(before, 'doc:a'), 1)
+  const after = searchRows([], { chats: [CHATS[1], CHATS[0]], docs: [DOCS[0]] }, [])
+  assert.equal(after[markedRow(after, 'doc:a')].key, 'doc:a')
+  assert.equal(markedRow(after, 'doc:gone'), 0)
+})
+
+test('the line says what was found and whether the chats were looked into', () => {
+  const r = searchEverything('retrieval', CHATS, DOCS)
+  const found = { state: 'found', found: { chats: [], more: true } } as const
+  assert.equal(searchLine(r, { state: 'looking' }, 0, true, null), '1 chat by title · 1 document · looking inside your chats…')
+  assert.equal(searchLine(r, found, 8, true, null), '1 chat by title · 1 document · more than 8 chats by what was said')
+  assert.match(searchLine(r, { state: 'failed' }, 0, true, null), /could not be searched/)
+  assert.match(searchLine(r, { state: 'idle' }, 0, false, null), /wait/)
+  assert.equal(searchLine(searchEverything('', CHATS, DOCS), { state: 'idle' }, 0, true, null), '')
+})
+
+test('documents by meaning keep the engine\'s order and are named from the list the window holds', () => {
+  const found = [
+    { document_id: 'c', passage: 'nearest' },
+    { document_id: 'new', passage: 'not listed yet' },
+    { document_id: 'a', passage: 'next' },
+  ]
+  assert.deepEqual(closeRows(found, DOCS).map((r) => [r.doc.id, r.passage]), [['c', 'nearest'], ['a', 'next']])
+})
+
+test('the line says a search by meaning is closest, never found, and says when it cannot run', () => {
+  const r = searchEverything('retrieval', CHATS, DOCS)
+  const inside = { state: 'found', found: { chats: [], more: false } } as const
+  const line = (state: 'looking' | 'failed' | 'found', shown: number, ready = true): string =>
+    searchLine(r, inside, 0, ready, { asked: state === 'found' ? { state, found: [] } : { state }, shown })
+  assert.equal(line('found', 8), '1 chat by title · 8 documents closest in meaning · 0 chats by what was said')
+  assert.match(line('found', 0), /no indexed documents to compare/)
+  assert.match(line('looking', 0), /looking for documents by meaning/)
+  assert.match(line('failed', 0), /could not be searched by meaning/)
+  // The engine is not ready: the literal documents stay, and the line says what waits.
+  assert.match(line('looking', 0, false), /1 document\. Search by meaning .* wait for the library to open/)
 })

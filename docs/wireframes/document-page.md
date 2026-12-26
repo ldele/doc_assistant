@@ -1,10 +1,11 @@
-<!-- status: active · updated: 2026-12-22 (revision 1, accepted by the user in chat, no markup; built) · class: living -->
+<!-- status: active · updated: 2026-12-25 (the line for work not done is gone, not redrawn); 2026-12-24 (a missing file said at the top, not drawn); 2026-12-24 (*References*: one layout, a text sketch); 2026-12-24 (one line above the abstract, *Edit metadata…* always, the health check explained; not drawn); 2026-12-22 (revision 1, accepted by the user in chat, no markup; built) · class: living -->
 
 # Wireframe: the top of the document page (interface review item 13)
 
 The scene is `document-page.excalidraw` beside this file. Open it on the canvas with
 `excalidraw-canvas import docs/wireframes/document-page.excalidraw`, edit it, and export it back
-over the same file. It covers the page down to *Connections*; the blocks below are unchanged.
+over the same file. It covers the page down to *Connections*. *References* has a text sketch below,
+not drawn; the other blocks are unchanged.
 
 **Revision 1, 2026-12-22.** Three screens. The user chose to build them as drawn, without markup or
 ticks, so the reading below says `not approved yet`.
@@ -20,7 +21,8 @@ ticks, so the reading below says `not approved yet`.
 - **The first page is beside it when there is room** (`[s1-page]`); pressing it opens *Source*.
   With no abstract it is large enough to read (`[s2-page]`).
 - **No abstract is said, never guessed** (`[s2-noabs]`).
-- **Work not done is one line with one button** (`[s1-todo]`). A finding or a warning needs the
+- **Work not done is one line with one button** (`[s1-todo]`; gone since ROADMAP 127, not redrawn:
+  `needs-a-look.md` says why). A finding or a warning needs the
   reader, so it keeps its own box, and so does a current record (`[s2-found]`).
 - **In the default window *Source* shows the page**, as before (`[s3]`).
 
@@ -30,6 +32,78 @@ ticks, so the reading below says `not approved yet`.
 - *Run them…* ticks the text checks, figures and references. Tables are read with *Text & chunks*,
   which takes minutes and replaces the indexed text: the button's hover text says so.
 - Authors are cut at 160 characters, never the year; the hover text has them whole.
+
+## Amended 2026-12-24 (ROADMAP 120, 121): a text sketch, not drawn
+
+The canvas and the reading below are revision 1. Three things changed since; this sketch is what is
+built, and it was not drawn or marked up.
+
+```text
+[About][What indexing found][Connections][Chunks][Figures][References]                  [Source]
+
+AI Usage Cards: Responsibly Reporting AI-generated Content
+Jan Philip Wahle, Saif M. Mohammad, ... · 2023  [Edit metadata…]
+You wrote the title and the year. A re-run keeps them.          (only when the user wrote some)
+Healthy · 23 references · 9 figures · no tables  (!) 1 thing to look at
+                                                          [Details] [Report…] [Re-run…]
+Abstract
+Given AI systems like ChatGPT can generate content ...
+keywords · on · one · line  [7 more]
+ai_usage_cards_2023.pdf · pdf · 11 pages
+
++- What indexing found -------------------------------------------------------+
+| This document is healthy. The amounts look normal.                          |
+| Measured: about 4,248 characters of text per page; 72 passages of about ... |
+| An automatic check of amounts: ... It does not read whether the text is     |
+| right: garbled text of a normal length passes.                              |
+| (then the record, as before: when, the warnings, one line per part)         |
++-----------------------------------------------------------------------------+
+```
+
+- ***Edit metadata…* is always there**, not only when a detail is missing.
+- **What indexing found is one line above the abstract**; its block stays below, and *Details* goes
+  to it. *Re-run…* moved here from the index strip, which keeps *Source*. The health word left the
+  file line: this line starts with it, in the warning colour when it is *marginal* or *broken*.
+- **The line follows this document's re-run.** Waiting: *Re-run waiting in the indexing list: 2
+  items run first.* Running: *Re-running now. You can leave this page.* Both offer *Show the list*
+  in place of *Details*. A part that failed, a re-run the list never reached and one the app was
+  closed during are each said in the warning colour. *Report…* opens the last one's report.
+- **A missing file is said under that line**, in the warning colour (ROADMAP 35): where the library
+  expects it, how to bring it back, and that the document can still be read and searched. It goes
+  away by itself once the file is back and the window comes to the front.
+- **The health check is explained for every document**, before the record: what the word means, the
+  reasons for this document, what was measured, and what the check does not read.
+## References (2026-12-24, a text sketch, not drawn)
+
+Every entry has the same places, whatever the paper's own style: number, authors and year, title,
+where it was published, and the button that looks for it on the web.
+
+```text
+References 47 · 5 in your library                                       [As printed]
+------------------------------------------------------------------------------------
+ 4   Alex Graves, Greg Wayne, and Ivo Danihelka · 2014                       arXiv ↗
+     Neural Turing Machines · arXiv  [In your library]
+------------------------------------------------------------------------------------
+ 5   Franco Scarselli, Marco Gori, and others · 2009                        Search ↗
+     The graph neural network model · IEEE Transactions on Neural Networks
+------------------------------------------------------------------------------------
+ 6   of The 32nd International Conference on Machine Learning, pp. 1530
+     Not split into its parts
+------------------------------------------------------------------------------------
+Read from the document's own list, in its order. 1 entry could not be split …
+```
+
+- **The paper's order, and its own number.** A list that prints no numbers shows none, and the
+  column goes.
+- **A missing part is left out**, with its separator. An entry that could not be split shows its own
+  text, and says so.
+- **A title in your library is the link** that opens the document, as before.
+- **The button says where it goes:** *DOI*, *arXiv*, or *Search* for the title. Nothing leaves the
+  computer until it is pressed, and then the browser opens. An entry with nothing to look for has
+  no button.
+- ***As printed*** shows every entry in the paper's own words, to check the split.
+- Authors are cut at 160 characters, never the year; the hover text has them whole. Up to 1,000
+  entries are listed, those in the library always among them; only the rows in view are drawn.
 
 ## Wireframe
 

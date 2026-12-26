@@ -7,8 +7,7 @@
   import type { McpSetup, McpStatus } from '../../lib/core/types'
   import { getMcpSetup, getMcpStatus, replaceMcpToken, setMcpSettings } from '../../lib/core/api'
   import { callLine, toolsLine } from '../../lib/settings/mcp'
-  import { shell } from '../../lib/shell/shell.svelte'
-  import { waitingLine } from '../../lib/shell/startup'
+  import { libraryWait, shell } from '../../lib/shell/shell.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
   import ConfirmDialog from '../../shell/ConfirmDialog.svelte'
 
@@ -86,7 +85,7 @@
         it.
       </p>
       {#if !status && !error}
-        <p class="set-hint" role="status">{shell.status === 'ready' ? 'Loading…' : waitingLine(shell.opening)}</p>
+        <p class="set-hint" role="status">{shell.status === 'ready' ? 'Loading…' : libraryWait()}</p>
       {/if}
       {#if error}<p class="set-err" role="alert">{error}</p>{/if}
     </div>
@@ -194,7 +193,7 @@
     padding: 0.65rem 0.85rem;
   }
   .mcp-hint {
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     margin: 0.4rem 0 0.5rem;
     line-height: 1.45;
@@ -206,7 +205,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     color: var(--fg);
     cursor: pointer;
     margin: 0.2rem 0;
@@ -216,7 +215,7 @@
   }
   .mcp-block h4 {
     margin: 0.6rem 0 0.3rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
   }
   .mcp-copy {
@@ -230,14 +229,14 @@
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
   }
   .mcp-config {
     margin: 0 0 0.4rem;
     padding: 0.5rem 0.6rem;
     max-height: 14rem;
     overflow: auto;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -247,7 +246,7 @@
   .mcp-calls {
     margin: 0 0 0.5rem;
     padding-left: 1.1rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     font-family: var(--font-mono);
   }
 </style>

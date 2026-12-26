@@ -47,7 +47,7 @@
     align-items: center;
     gap: var(--space-2) var(--space-3);
     margin-bottom: var(--space-2);
-    font-size: 0.86rem;
+    font-size: var(--text-md);
   }
   .now + .set-hint {
     margin-bottom: var(--space-2);

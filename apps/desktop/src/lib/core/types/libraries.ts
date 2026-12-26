@@ -11,6 +11,8 @@ export interface LibraryInspection {
   sources_found: number
   /** The library folder its stored cache paths name, when it is not this one (a copy or a move). */
   cache_named_folder: string | null
+  /** The library this folder is inside of, when it is not one itself (its documents folder, say). */
+  library_above: string | null
   is_current: boolean
   /** Sentences that stop *Open*; empty means it may open. */
   problems: string[]

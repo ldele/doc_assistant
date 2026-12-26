@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from doc_assistant.integrity.provenance import ConfidenceSignals, RetrievedChunk
 from doc_assistant.integrity.synthesis import (
     MARKER_OK,
@@ -14,6 +16,7 @@ from doc_assistant.integrity.synthesis import (
     cited_source_numbers,
     claim_marker,
     format_banner,
+    only_citations,
     render_evidence_markdown,
     render_interpretation_markdown,
     segment_claims,
@@ -131,6 +134,50 @@ def test_segment_source_label_claim_is_supported() -> None:
 def test_split_sentences_keeps_citations_attached() -> None:
     out = split_sentences("DPR beats BM25 [1]. It uses dual encoders [2]!")
     assert out == ["DPR beats BM25 [1].", "It uses dual encoders [2]!"]
+
+
+@pytest.mark.parametrize(
+    "one",
+    [
+        "They compare an LSTM vs. a Transformer [2].",
+        "BERT-base vs. BERT-large differ by 2.1 points [1].",
+        "Some encoders, e.g. BERT, are bidirectional [1].",
+        "The latent code, i.e. The bottleneck, is discrete [3].",
+        "Lee et al. (2019) mask spans [4].",
+        "Karpukhin et al. [26] use the 2018 dump.",
+        "Shalizi et al. 2004 define causal states [2].",
+        "Dor et al. finetuned a BiLSTM [2].",
+        "The curves in Fig. 4 cross once [1].",
+        "It minimises Eq. (2) and Eqs. (3)-(7) [1].",
+        "See Sec. 3.2 and Fig. S1 of Ref. [3].",
+        "Dr. Smith and Prof. Lee agree [1].",
+        "It holds for text, audio, etc. in both sets [1].",
+        "Grant No. 12 paid for it [1].",
+    ],
+)
+def test_an_abbreviation_does_not_end_a_sentence(one: str) -> None:
+    """Cut in two, the first half cites nothing and is flagged as uncited."""
+    assert split_sentences(one) == [one]
+    assert len(segment_claims(one, [])) == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "DPR is by Karpukhin et al. The model has two encoders [1].",
+        "It covers text, audio, etc. The rest is left out.",
+        "The answer is no. The authors tried twice.",
+        "It took 5 sec. 3 runs were made.",
+        "Patients with CF. The controls had none.",
+        "The scan was an MR. The next was a CT.",
+        "See the fig. The axes are swapped.",
+        "It beats BM25 [1]. 42.9% of the answers are exact.",
+        "The heading ends in vs.\n\nA new paragraph.",
+        "They used the devs. A second team checked.",
+    ],
+)
+def test_a_sentence_that_ends_is_still_cut(text: str) -> None:
+    assert len(split_sentences(text)) == 2
 
 
 def test_split_sentences_ignores_blank() -> None:
@@ -268,3 +315,18 @@ def test_the_filter_does_not_touch_segmentation():
         "2.",
         "Generation.",
     ]
+
+
+# --- only_citations (KI-96) --------------------------------------------------
+
+
+@pytest.mark.parametrize("answer", ["[8][7]", " [1], [2]. ", "[Source 2]", "**[1, 3]**"])
+def test_an_answer_of_markers_alone_is_seen(answer: str) -> None:
+    assert only_citations(answer)
+
+
+@pytest.mark.parametrize(
+    "answer", ["", "...", "Yes [1].", "It is 42 [1].", "[Smith2020]", "\u4f60\u597d [1]"]
+)
+def test_an_answer_with_any_word_or_none_at_all_is_not(answer: str) -> None:
+    assert not only_citations(answer)

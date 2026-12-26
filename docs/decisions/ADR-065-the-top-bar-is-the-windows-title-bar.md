@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-06 (choice 7 built: the settings cog beside the menu; written after the build: `f35cabe`, hover text with ROADMAP 110's merge `5ed8bf5`) · class: append-only -->
+<!-- status: active · updated: 2026-12-24 (Amended: a seventh permission, the zoom level); 2026-11-06 (choice 7 built: the settings cog beside the menu; written after the build: `f35cabe`, hover text with ROADMAP 110's merge `5ed8bf5`) · class: append-only -->
 
 # ADR-065 — The top bar is the window's title bar on Windows
 
@@ -186,6 +186,13 @@ cog moves beside the menu, in a change of its own, built the same day (choice 7'
 - `apps/desktop/src/lib/core/tauri.test.ts`: no controls without a Tauri window or with a framed
   one; the three commands reach the window; refusals are swallowed; events unsubscribe.
 - `apps/desktop/src/ui-rules.test.ts` check 2: the three buttons have hover text.
+
+## Amended 2026-12-24 — a seventh permission, for zoom
+
+The capability set of choice 4 grows by `core:webview:allow-set-webview-zoom`, for Ctrl +, - and 0.
+It sets how large the window's page is drawn and reads nothing. The toolkit's own
+switch, `zoomHotkeysEnabled`, needs no permission on Windows but cannot be read back or remembered,
+so the app could neither show the level nor restore it. The test above now pins seven.
 
 ## Confidence
 

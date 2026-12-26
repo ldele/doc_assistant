@@ -25,6 +25,7 @@ from pathlib import Path
 import structlog
 
 from doc_assistant import config
+from doc_assistant.db.address import sqlite_uri
 from doc_assistant.providers.embeddings import get_active_model_name, get_collection_name
 
 log = structlog.get_logger(__name__)
@@ -46,6 +47,8 @@ class LibraryInspection:
     sources_found: int = 0
     #: The library folder the stored cache paths name, when it is not this one (a copy or a move).
     cache_named_folder: str | None = None
+    #: The library this folder is inside of, when it is not one itself: its documents folder, say.
+    library_above: str | None = None
     is_current: bool = False
     #: Sentences that stop *Open*; empty means it may open.
     problems: list[str] = field(default_factory=list)
@@ -59,7 +62,7 @@ class LibraryInspection:
 
 def _ro(path: Path) -> sqlite3.Connection:
     """A read-only connection: the URI's ``mode=ro`` refuses every write, and creates no file."""
-    return sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+    return sqlite3.connect(sqlite_uri(path.resolve()), uri=True)
 
 
 def _same(a: Path, b: Path) -> bool:
@@ -109,6 +112,14 @@ def inspect_library(folder: Path) -> LibraryInspection:
         return LibraryInspection(path, False, problems=["This folder does not exist."])
     db_path = folder / LIBRARY_DB
     if not db_path.is_file():
+        above = next((p for p in folder.resolve().parents if (p / LIBRARY_DB).is_file()), None)
+        if above is not None:
+            return LibraryInspection(
+                path,
+                False,
+                library_above=str(above),
+                problems=[f"This folder is inside a library. The library itself is {above}."],
+            )
         return LibraryInspection(
             path, False, problems=["This folder is not a library: it holds no library.db."]
         )
@@ -170,8 +181,7 @@ def inspect_library(folder: Path) -> LibraryInspection:
     if elsewhere is not None:
         notes.append(
             f"Its cached text names another folder ({elsewhere}): it was copied or moved. "
-            "Opening it is safe, nothing outside it will be written, but re-running a document's "
-            "text needs the library where it was made."
+            "Opening it is safe: it uses its own copies, and leaves that other folder alone."
         )
     if not rows:
         notes.append("It holds no documents yet.")

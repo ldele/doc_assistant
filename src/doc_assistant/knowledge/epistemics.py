@@ -30,19 +30,21 @@ markers at parent boundaries.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
+from itertools import chain
 from pathlib import Path
 
 import structlog
 
-from doc_assistant.chroma_read import get_all
+from doc_assistant.chroma_read import iter_pages
 from doc_assistant.knowledge.concept_skeleton import (
     ConceptSkeleton,
     NodeWeight,
     form_matcher,
     node_weights_for_epistemics,
 )
+from doc_assistant.knowledge.form_index import FormIndex
 
 log = structlog.get_logger(__name__)
 
@@ -128,20 +130,28 @@ def concepts_in_text(
     Labels shorter than ``_MIN_CONCEPT_LEN`` are skipped (too short to attribute reliably — "ir"
     would match far too much). Deterministic order (``labels_by_id`` iteration order,
     de-duplicated)."""
-    low = text.casefold()
-    spellings = written or {}
-    present: list[str] = []
-    seen: set[str] = set()
-    for nid, label in labels_by_id.items():
-        if nid in seen:
-            continue
-        form = label.strip().casefold()
-        if len(form) < _MIN_CONCEPT_LEN:
-            continue
-        if form_matcher(form, spellings.get(nid)).search(text, low):
-            seen.add(nid)
-            present.append(nid)
-    return present
+    return _Attribution(labels_by_id, written).concepts_in(text)
+
+
+class _Attribution:
+    """:func:`concepts_in_text` with its matchers built once for the vocabulary, not per chunk."""
+
+    def __init__(
+        self, labels_by_id: Mapping[str, str], written: Mapping[str, str] | None = None
+    ) -> None:
+        spellings = written or {}
+        forms = [
+            (nid, form)
+            for nid, label in labels_by_id.items()
+            if len(form := label.strip().casefold()) >= _MIN_CONCEPT_LEN
+        ]
+        self._matchers = [(nid, form_matcher(form, spellings.get(nid))) for nid, form in forms]
+        self._index = FormIndex([form for _, form in forms])
+
+    def concepts_in(self, text: str) -> list[str]:
+        low = text.casefold()
+        possible = (self._matchers[i] for i in self._index.candidates(text, low))
+        return [nid for nid, matcher in possible if matcher.search(text, low)]
 
 
 def project_chunk(
@@ -180,7 +190,7 @@ def project_chunk(
 def project_chunk_weights(
     skeleton: ConceptSkeleton,
     weights: dict[str, NodeWeight],
-    doc_chunks: list[tuple[str, str, int, str]],
+    doc_chunks: Iterable[tuple[str, str, int, str]],
 ) -> list[ChunkEpistemics]:
     """Project node weights onto chunks (pure). ``doc_chunks`` = (chunk_key, document_id,
     chunk_index, text) — the ``chunk_key`` carries the segmentation (``{doc}:{idx}`` baseline
@@ -189,9 +199,10 @@ def project_chunk_weights(
     epistemic signal and is omitted."""
     labels_by_id = {n.id: n.label for n in skeleton.nodes}
     written = {n.id: n.written for n in skeleton.nodes if n.written}
+    attribution = _Attribution(labels_by_id, written)
     rows: list[ChunkEpistemics] = []
     for chunk_key, document_id, chunk_index, text in doc_chunks:
-        present = concepts_in_text(text, labels_by_id, written)
+        present = attribution.concepts_in(text)
         if not present:
             continue
         rows.append(project_chunk(chunk_key, document_id, chunk_index, present, weights))
@@ -230,54 +241,51 @@ def graph_version(skeleton: ConceptSkeleton) -> str:
 # ============================================================
 
 
-def load_doc_chunks() -> list[tuple[str, str, int, str]]:
-    """Load (chunk_key, document_id, chunk_index, text) for every baseline chunk from Chroma.
+def load_doc_chunks() -> Iterator[tuple[str, str, int, str]]:
+    """Read (chunk_key, document_id, chunk_index, text) for every baseline chunk from Chroma.
 
     Keyed off the baseline collection (which carries ``chunk_index`` in metadata); the
     ``chunk_key`` is the composite ``{doc}:{chunk_index}`` the flat-mode marker join uses.
-    Chunks lacking a ``document_id``/``chunk_index`` (e.g. figure chunks) are skipped. Returns
-    ``[]`` if Chroma is absent. See :func:`load_pc_parent_chunks` for the PC-parent segment."""
+    Chunks lacking a ``document_id``/``chunk_index`` (e.g. figure chunks) are skipped. Nothing
+    if Chroma is absent. One page of the store in memory at a time (KI-18). See
+    :func:`load_pc_parent_chunks` for the PC-parent segment."""
     from doc_assistant.config import CHROMA_PATH
     from doc_assistant.providers.embeddings import get_collection_name
 
     try:
         import chromadb
     except ImportError:  # pragma: no cover - dep present in dev env
-        return []
+        return
 
     client = chromadb.PersistentClient(path=CHROMA_PATH)
     try:
         coll = client.get_collection(get_collection_name())
     except Exception:
         log.warning("no_baseline_collection", hint="run ingest first; epistemics will be empty")
-        return []
+        return
 
-    data = get_all(coll, include=["documents", "metadatas"])
-    documents = data.get("documents") or []
-    metadatas = data.get("metadatas") or []
-    out: list[tuple[str, str, int, str]] = []
-    for text, meta in zip(documents, metadatas, strict=False):
-        if not text or not isinstance(meta, dict):
-            continue
-        document_id = meta.get("document_id")
-        chunk_index = meta.get("chunk_index")
-        if document_id is None or chunk_index is None:
-            continue
-        out.append(
-            (f"{document_id}:{int(chunk_index)}", str(document_id), int(chunk_index), str(text))
-        )
-    return out
+    for page in iter_pages(coll, include=["documents", "metadatas"]):
+        texts, metadatas = page.get("documents") or [], page.get("metadatas") or []
+        for text, meta in zip(texts, metadatas, strict=False):
+            if not text or not isinstance(meta, dict):
+                continue
+            document_id = meta.get("document_id")
+            chunk_index = meta.get("chunk_index")
+            if document_id is None or chunk_index is None:
+                continue
+            index = int(chunk_index)
+            yield f"{document_id}:{index}", str(document_id), index, str(text)
 
 
-def load_pc_parent_chunks() -> list[tuple[str, str, int, str]]:
-    """Load (chunk_key, document_id, parent_index, parent_text) for every PC parent (E1.1 / KI-8).
+def load_pc_parent_chunks() -> Iterator[tuple[str, str, int, str]]:
+    """Read (chunk_key, document_id, parent_index, parent_text) for every PC parent (E1.1 / KI-8).
 
     The parent-child segmentation the default retrieval mode actually returns. Reads the PC store
     (``PC_CHROMA_PATH``), de-duplicates child rows to one entry per parent via ``parent_index``
     (the parent text is denormalised onto every child), and builds the ADR-4 composite key
     ``{doc}:p{parent_index}`` — so the live marker join for a retrieved parent is a direct key
-    lookup, not the coarse text-containment that lost ~40% of markers at parent boundaries. Returns
-    ``[]`` if the PC collection is absent.
+    lookup, not the coarse text-containment that lost ~40% of markers at parent boundaries. Nothing
+    if the PC collection is absent.
 
     **Every parent, a described figure's included.** ``concept_skeleton.load_presence_inputs``
     reads the same store and leaves figure parents out, because it reads for what the document
@@ -289,7 +297,7 @@ def load_pc_parent_chunks() -> list[tuple[str, str, int, str]]:
     try:
         import chromadb
     except ImportError:  # pragma: no cover - dep present in dev env
-        return []
+        return
 
     client = chromadb.PersistentClient(path=PC_CHROMA_PATH)
     try:
@@ -298,33 +306,23 @@ def load_pc_parent_chunks() -> list[tuple[str, str, int, str]]:
         log.warning(
             "no_pc_collection", hint="run ingest first; PC-parent epistemics will be empty"
         )
-        return []
+        return
 
-    data = get_all(coll, include=["metadatas"])
-    metadatas = data.get("metadatas") or []
     seen: set[tuple[str, int]] = set()
-    out: list[tuple[str, str, int, str]] = []
-    for meta in metadatas:
-        if not isinstance(meta, dict):
-            continue
-        document_id = meta.get("document_id")
-        parent_index = meta.get("parent_index")
-        parent_text = meta.get("parent_text")
-        if document_id is None or parent_index is None or not parent_text:
-            continue
-        key_tuple = (str(document_id), int(parent_index))
-        if key_tuple in seen:
-            continue
-        seen.add(key_tuple)
-        out.append(
-            (
-                f"{document_id}:p{int(parent_index)}",
-                str(document_id),
-                int(parent_index),
-                str(parent_text),
-            )
-        )
-    return out
+    for page in iter_pages(coll, include=["metadatas"]):
+        for meta in page.get("metadatas") or []:
+            if not isinstance(meta, dict):
+                continue
+            document_id = meta.get("document_id")
+            parent_index = meta.get("parent_index")
+            parent_text = meta.get("parent_text")
+            if document_id is None or parent_index is None or not parent_text:
+                continue
+            key = (str(document_id), int(parent_index))
+            if key in seen:
+                continue
+            seen.add(key)
+            yield f"{document_id}:p{key[1]}", key[0], key[1], str(parent_text)
 
 
 def load_epistemics_index() -> dict[str, list[str]]:
@@ -471,7 +469,7 @@ def build_epistemics(*, apply: bool, skeleton_dir: Path | None = None) -> Episte
     # parents (the default retrieval mode's join). Same weights, same structural attribution;
     # the chunk_key carried on each row distinguishes them, so the live join is a direct key
     # lookup for either mode rather than the text-containment that lost ~40% of parent markers.
-    doc_chunks = load_doc_chunks() + load_pc_parent_chunks()
+    doc_chunks = chain(load_doc_chunks(), load_pc_parent_chunks())
     rows = project_chunk_weights(skeleton, weights, doc_chunks)
 
     applied = apply

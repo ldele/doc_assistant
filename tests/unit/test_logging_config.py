@@ -103,3 +103,99 @@ def test_module_imports_no_app_code() -> None:
     )
     offending = [line.strip() for line in text.splitlines() if line.strip().startswith(forbidden)]
     assert offending == [], f"logging_config must not import app code, found: {offending}"
+
+
+# --- what a line may not hold (docs/security.md, Logs) ------------------------------------------
+
+_TYPED = "ZEBRAQUESTION what does it say about my diagnosis?"
+_KEY = "made-up-key"
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+def test_a_traceback_shows_the_code_and_no_local_variable(as_json: bool) -> None:
+    """`rich` comes with chromadb, and structlog's console renderer then prints every local
+    variable of every frame: the question, the passages, whatever a failing function holds."""
+    pytest.importorskip("rich")
+
+    def fails(question: str, api_key: str) -> None:
+        raise ValueError(f"boom {len(question + api_key)}")
+
+    buf = _capture(json=as_json)
+    try:
+        fails(_TYPED, _KEY)
+    except ValueError:
+        structlog.get_logger("test.locals").exception("turn_failed")
+    out = buf.getvalue()
+    assert "ValueError: boom" in out and "in fails" in out  # still a traceback worth reading
+    assert "ZEBRAQUESTION" not in out
+    assert "made-up-key" not in out
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+def test_a_validation_error_names_the_field_and_not_the_value(as_json: bool) -> None:
+    from pydantic import BaseModel
+
+    class Answer(BaseModel):
+        pages: int
+
+    buf = _capture(json=as_json)
+    try:
+        try:
+            Answer.model_validate({"pages": _TYPED})
+        except ValueError as e:
+            raise RuntimeError("the turn failed") from e
+    except RuntimeError:
+        structlog.get_logger("test.validation").exception("turn_failed")
+    out = buf.getvalue()
+    assert "the turn failed" in out and "pages: int_parsing" in out
+    assert "ZEBRAQUESTION" not in out
+
+
+def _uvicorn_line(name: str, record: logging.LogRecord) -> str:
+    """What uvicorn's own handler would write for ``record``, set up as the engine sets it up."""
+    import uvicorn
+
+    configure_logging(json=False)
+    uvicorn.Config("nowhere:app", log_level="info")  # its logging setup runs here, after ours
+    logger = logging.getLogger(name)
+    owner = logger if logger.handlers else logging.getLogger("uvicorn")
+    assert logger.filter(record)
+    formatter = owner.handlers[0].formatter
+    assert formatter is not None
+    return formatter.format(record)
+
+
+def test_the_line_of_a_request_leaves_out_the_words_searched_for() -> None:
+    args = ("127.0.0.1:5000", "GET", "/api/concepts/search?q=ZEBRAQUESTION&limit=20", "1.1", 200)
+    record = logging.LogRecord(
+        "uvicorn.access", logging.INFO, "x", 1, '%s - "%s %s HTTP/%s" %d', args, None
+    )
+    line = _uvicorn_line("uvicorn.access", record)
+    assert "GET /api/concepts/search HTTP/1.1" in line and "200" in line
+    assert "ZEBRAQUESTION" not in line
+
+
+def test_an_unhandled_error_in_a_request_does_not_quote_a_refused_answer() -> None:
+    from fastapi.exceptions import ResponseValidationError
+
+    row = {"type": "int_type", "loc": ("response", "pages"), "msg": "", "input": _TYPED}
+    try:
+        raise ResponseValidationError([row], body={"answer": _TYPED})
+    except ResponseValidationError as e:
+        info = (type(e), e, e.__traceback__)
+    record = logging.LogRecord(
+        "uvicorn.error", logging.ERROR, "x", 1, "Exception in ASGI application\n", (), info
+    )
+    line = _uvicorn_line("uvicorn.error", record)
+    assert "response.pages: int_type" in line
+    assert "ZEBRAQUESTION" not in line
+
+
+def test_a_refused_spacing_entry_is_logged_without_the_documents_words() -> None:
+    buf = _capture(json=False)
+    structlog.get_logger("test.spacing").warning(
+        "letter_spacing_entry_rejected", run="Z E B R A", spacing="ZE BRA"
+    )
+    out = buf.getvalue()
+    assert "letter_spacing_entry_rejected" in out
+    assert "Z E B R A" not in out and "ZE BRA" not in out

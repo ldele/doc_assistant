@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (the known issues are public, ADR-074); 2026-11-26 (trap 7: the sandbox registry names a replaced WebView2; the harness repairs it); 2026-11-24 (Notes: the NSIS template is CLI 2.12.6's, re-taken with S-16); 2026-11-04 (trap 6: never open the run's log from the host while it runs; bind Ollama to the switch address, not 0.0.0.0; 2026-10-27: the backend ships as a folder, KI-73: 6–7 s to health against 38–72 s; 2026-10-26: trap 5: the gate asks as the installed window does, KI-67; 2026-09-16: RG-012 harness tracked at scripts/rg012/, three turns, two preflight checks; trap 1 now cites the general encoding rule) · class: runbook -->
+<!-- status: active · updated: 2026-12-24 (§5: Ollama for the sandbox run, with nothing left to revert); 2026-12-20 (the known issues are public, ADR-074); 2026-11-26 (trap 7: the sandbox registry names a replaced WebView2; the harness repairs it); 2026-11-24 (Notes: the NSIS template is CLI 2.12.6's, re-taken with S-16); 2026-11-04 (trap 6: never open the run's log from the host while it runs; bind Ollama to the switch address, not 0.0.0.0; 2026-10-27: the backend ships as a folder, KI-73: 6–7 s to health against 38–72 s; 2026-10-26: trap 5: the gate asks as the installed window does, KI-67; 2026-09-16: RG-012 harness tracked at scripts/rg012/, three turns, two preflight checks; trap 1 now cites the general encoding rule) · class: runbook -->
 
 # Desktop packaging runbook (PR-M4)
 
@@ -227,9 +227,37 @@ Switch address (`172.29.224.1` once, `172.27.48.1` on 2026-11-04: read it from
 `Get-NetIPAddress -InterfaceAlias 'vEthernet (Default Switch)'`), which requires Ollama bound
 beyond loopback for the duration of the run — **revert afterwards**. Bind it to that address, not
 `0.0.0.0`: Ollama's firewall rule allows public networks, so `0.0.0.0` also opens it to the Wi-Fi.
-Quit Ollama from the tray, then in one PowerShell window set `$env:OLLAMA_HOST = '<address>:11434'`
-and start `ollama app.exe` from that window; quitting it and starting it from the Start menu
-reverts. A variable set anywhere else does not reach the running server.
+
+Set the variable **in one PowerShell window only**, never with `setx` or in the system settings: a
+variable of the window dies with it, so nothing is left to revert. Quit Ollama from the tray first,
+then, in that window:
+
+```powershell
+$env:OLLAMA_HOST = '<address>:11434'
+```
+
+```powershell
+ollama serve
+```
+
+The window stays busy while the server runs. A server started this way does not read the Ollama
+app's own settings: if you moved the models folder there, set `$env:OLLAMA_MODELS` in the same window
+too, or it lists no models. (Starting `ollama app.exe` from the window instead also works, and keeps
+those settings.) After the run, press Ctrl+C, close the window and start Ollama from the Start menu.
+Then check from a new window that it answers this computer alone:
+
+```powershell
+Get-NetTCPConnection -State Listen -LocalPort 11434 | Select-Object LocalAddress
+```
+
+must show `127.0.0.1` and no other address, and
+
+```powershell
+'User','Machine' | ForEach-Object { [Environment]::GetEnvironmentVariable('OLLAMA_HOST', $_) }
+```
+
+must print nothing. The 0.6.0 run (2026-09-02) was the first done this way.
+
 The data-home gap this section used to describe is closed: the app has a first-run ingest flow, so
 the sandbox seeds its own corpus and reaches `chunk_count > 0` unaided.
 

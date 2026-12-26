@@ -27,6 +27,9 @@ after the L4 library redesign confirmed a **flat, all-PDF source** (user, 2026-0
 >   existing Settings drawer** as a "Manage files" section (not a 3rd sidebar mode). Simplest V1,
 >   ingestion stays in one place; a dedicated mode stays a clean future upgrade if the flat file list
 >   outgrows the drawer. **S2 built + live-verified 2026-07-15.**
+> - **Fifth status, 2026-12-25:** `outdated`, shown as *to read again*: the file is the one that was indexed, but its
+>   stored text is not what this version would write. `changed` now means the file itself. A run reads both;
+>   *Only index new files* reads neither. `GET /api/ingest/plan` counts them apart. Decision 3 has the table.
 > - **Unchanged and kept as drafted:** `dry-run` (Decision 6), explicit-selection-overrides-`excluded`
 >   (Decision 5), the `new/changed/ingested/missing` status truth table (Decision 3), the
 >   `SourceFile`-rides-`create_all` migration, vendor-neutral registry (ADR-3), rename→per-path-metadata
@@ -111,7 +114,7 @@ feature is **fully functional with no external tool installed**.
 |---|---|
 | 1 | **Register ≠ ingest.** `scan_sources()` walks the source dir with `stat` only and upserts `SourceFile` rows (`last_seen` refreshed; vanished files kept, they derive `missing`). Runs inside `GET /api/sources` and CLI `--dry-run`; no background watcher. |
 | 2 | **Key = unique `rel_path`** under the current `app_settings` source dir. POSIX-style separators stored (portable across the KI-11 ASCII-relocation machinery — registry lives in SQLite, which is non-ASCII-safe). |
-| 3 | **Derived status (pure fn):** `missing` (row, no file) · `new` (no cache entry and no `Document` row) · `changed` (source mtime newer than cache — the exact `is_cache_fresh` test from `ingest/cache.py:28`) · `ingested` (otherwise). `Document` linkage is derived by joining `Document.source_original` to the absolute path at read time — **no persisted FK** (nothing to drift). |
+| 3 | **Derived status (pure fn):** `missing` (row, no file) · `new` (no cache entry and no `Document` row) · `changed` (the cached text is not fresh and the file is another one: `cache.source_differs`) · `outdated` (not fresh, same file: an older extractor, other letter-spacing entries, or no cached text left; since 2026-12-25) · `ingested` (otherwise). `Document` linkage is derived by joining `Document.source_original` to the absolute path at read time — **no persisted FK** (nothing to drift). |
 | 4 | **`doc_type ∈ {paper, book, web, note}`, nullable, on `SourceFile` only** (v1). Scan seeds a suffix default (`epub→book`, `html/htm→web`, `md/txt→note`, `pdf/docx/odt/rtf→None` — user decides); PATCH/CLI can override. It is a *selection* facet and the substrate for future routing — **not** a chunking/embedding lever (those are locked settings; per-type routing only after a measured eval win). |
 | 5 | **`excluded` flag** (default false): an excluded file is skipped by *every implicit* ingest walk — full-dir runs from CLI or API — with an `excluded_skipped` count logged (inform-don't-block). An **explicit** selection (`--files` / `paths` naming the file) **overrides** exclusion, with a log line: a direct user action outranks a standing preference. |
 | 6 | **`--dry-run` (CLI):** scan + print the per-file plan — `would_add` / `would_reembed` (changed) / `skip_unchanged` / `excluded` — and exit **without loading the embedding model or opening Chroma**. This is the "know before you burn an hour" affordance (the 2026-07-02 R1 re-ingest re-embedded 57/62 docs; a dry run would have said so up front). |
@@ -138,7 +141,7 @@ feature is **fully functional with no external tool installed**.
 
 Pure core + thin impure boundary (house split):
 
-- `derive_status(file_exists: bool, cache_fresh: bool, has_document: bool) -> str` — **pure**, the
+- `derive_status(file_exists: bool, cache_fresh: bool, has_document: bool, *, file_differs: bool) -> str` — **pure**, the
   truth table above; exhaustively unit-tested.
 - `default_doc_type(suffix: str) -> str | None` — **pure** (Decision 4 mapping).
 - `validate_selection(requested: list[str], known: set[str]) -> list[str]` — **pure**; rejects

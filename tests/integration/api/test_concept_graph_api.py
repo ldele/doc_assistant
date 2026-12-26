@@ -31,7 +31,11 @@ from doc_assistant.db.models import (
     GapRow,
 )
 from doc_assistant.db.session import session_scope
-from doc_assistant.knowledge.concept_graph_view import load_concept_presence, load_graph_view
+from doc_assistant.knowledge.concept_graph_view import (
+    form_changes,
+    load_concept_presence,
+    load_graph_view,
+)
 from doc_assistant.knowledge.concept_skeleton import (
     Community,
     ConceptNode,
@@ -353,6 +357,8 @@ def test_staleness_fires_when_a_form_was_marked_broad_since_the_build(env: Path)
     assert view.staleness.added_labels == () and view.staleness.removed_ids == ()
     body = _client().get("/api/concepts/graph").json()
     assert body["staleness"]["forms_changed_ids"] == [_A]
+    # This graph recorded a fingerprint and not the forms: the concept is named, the form is not.
+    assert body["staleness"]["form_changes"] == []
 
     # Marking it exact is the reading an unmarked form already had: nothing changed.
     with session_scope() as s:
@@ -372,6 +378,69 @@ def test_staleness_sees_a_form_added_and_a_rename(env: Path) -> None:
     view = load_graph_view()
     assert view is not None
     assert view.staleness.forms_changed_ids == (_A, _B)
+
+
+@pytest.mark.parametrize(
+    ("built", "live", "expected"),
+    [
+        ({}, {"exact": ["cre line"]}, [("added", "cre line")]),
+        ({}, {"broad": ["Cre line"]}, [("added_broad", "Cre line")]),
+        ({"exact": ["cre line"]}, {}, [("removed", "cre line")]),
+        ({"broad": ["cre line"]}, {}, [("removed", "cre line")]),
+        ({"exact": ["cre line"]}, {"broad": ["cre line"]}, [("now_broad", "cre line")]),
+        ({"broad": ["cre line"]}, {"exact": ["cre line"]}, [("now_exact", "cre line")]),
+        ({}, {"name": "Cre recombinase"}, [("renamed", "Cre recombinase")]),
+        # The old name kept as a form, or a form taken as the name: the rename tells it.
+        (
+            {},
+            {"name": "Cre recombinase", "exact": ["cre"]},
+            [("renamed", "Cre recombinase")],
+        ),
+        ({"exact": ["recombinase"]}, {"name": "recombinase"}, [("renamed", "recombinase")]),
+        # The old name marked broad: its documents no longer count, which a rename does not say.
+        (
+            {},
+            {"name": "recombinase", "broad": ["cre"]},
+            [("renamed", "recombinase"), ("now_broad", "cre")],
+        ),
+        ({"exact": ["KD"]}, {"exact": ["kd ", "KD"]}, []),
+    ],
+)
+def test_what_changed_about_a_concepts_forms(
+    built: dict[str, object], live: dict[str, object], expected: list[tuple[str, str]]
+) -> None:
+    """KI-68: the notice names the form and what happened to it."""
+    changes = form_changes({"name": "Cre", **built}, {"name": "Cre", **live})
+    assert [(c.change, c.form) for c in changes] == expected
+
+
+def test_the_view_says_when_the_gap_list_was_made_from_another_graph(env: Path) -> None:
+    """ROADMAP 91: only the computed rows are compared. A suggestion keeps its old version across
+    a rebuild by design, so it never makes the list look behind."""
+    _write_skeleton_json(env, _skeleton())  # graph_version cafef00d
+    _seed_concepts((_A, "Embeddings"), (_B, "BM25"))
+    _seed_documents("d1", "d2")
+
+    def add(determinism: str, version: str) -> None:
+        with session_scope() as s:
+            s.add(
+                GapRow(
+                    concept_id=_B,
+                    tier="t1",
+                    determinism=determinism,
+                    kind="single_source",
+                    graph_version=version,
+                )
+            )
+
+    add("stochastic", "older")
+    add("deterministic", "cafef00d")
+    body = _client().get("/api/concepts/graph").json()
+    assert body["n_gaps_from_another_graph"] == 0
+    add("deterministic", "older")
+    body = _client().get("/api/concepts/graph").json()
+    assert body["n_gaps_from_another_graph"] == 1
+    assert body["staleness"]["stale"] is False  # the graph itself is current
 
 
 def test_a_graph_built_before_forms_were_recorded_claims_no_change(env: Path) -> None:

@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
+from apps.api.models.library import ReingestOutcomePayload
+
 if TYPE_CHECKING:
     from doc_assistant.ingest.registry import SourceView as RegistrySourceView
     from doc_assistant.library.add import FileVerdict
@@ -27,7 +29,7 @@ class IngestRequest(BaseModel):
     paths: list[str] | None = None
     rerun: Literal["failed", "remaining"] | None = None
     #: The Re-index confirmation's *Only index new files*: the library folder's files never
-    #: indexed, leaving changed ones at their current version. Exclusive with the two above.
+    #: indexed, leaving every other one at its current version. Exclusive with the two above.
     only_new: bool = False
 
 
@@ -42,6 +44,9 @@ class IngestPlanPayload(BaseModel):
     new_bytes: int
     changed: int
     changed_bytes: int
+    #: The same file as was indexed, read again because its stored text is out of date.
+    outdated: int
+    outdated_bytes: int
     unchanged: int
     excluded: int
     seconds_all: float | None
@@ -64,6 +69,11 @@ class IngestFilePayload(BaseModel):
     kind: Literal["file", "folder", "rerun"] = "file"
     #: The first warning of the document's extraction record (0.9.0); tints the row.
     warning: str | None = None
+    #: The document a re-run row is about; null for a file.
+    document_id: str | None = None
+    #: A finished re-run's report, one entry per part; empty for anything else. Six parts at most,
+    #: and a page of rows at most, so the list carries it.
+    outcomes: list[ReingestOutcomePayload] = []
 
 
 class IngestFilesPayload(BaseModel):
@@ -202,10 +212,10 @@ class AddRequest(BaseModel):
 
     paths: list[str]
     mode: Literal["copy", "reference"] = "copy"
-    #: The folder the whole batch belongs under, when the caller knows — an import from a
-    #: catalogue that told it where its files live (ADR-049). Absent for a drop or a picker, where
-    #: the per-parent rule applies. Ignored for `copy`.
-    reference_root: str | None = None
+    #: The folders the batch belongs under, when the caller knows — an import from a catalogue
+    #: that told it where its files live (ADR-049). Empty for a drop or a picker, where the
+    #: per-parent rule applies. Ignored for `copy`.
+    reference_roots: list[str] = []
 
 
 class AddOutcomePayload(BaseModel):
@@ -220,6 +230,8 @@ class AddOutcomePayload(BaseModel):
     #: longer identifies a row, because two roots may hold the same relative path).
     key: str | None = None
     error: str | None
+    #: The library already held this file, without a document: it was used as it was, not copied.
+    already_there: bool = False
 
 
 class AddResultPayload(BaseModel):
@@ -243,6 +255,9 @@ class UndoAddRequest(BaseModel):
     """
 
     rel_paths: list[str]
+    #: The keys among the added whose outcome said ``already_there``: their document is taken back,
+    #: their file and row stay.
+    already_there: list[str] = []
 
 
 class CatalogueScanRequest(BaseModel):
@@ -276,3 +291,9 @@ class CatalogueScanResponse(BaseModel):
     skipped: dict[str, int]
     #: How many of `paths` the catalogue could describe. The reason to import from Zotero at all.
     with_metadata: int
+    #: The folders the files live under, to pass back with the add (`reference_roots`).
+    roots: list[str]
+    #: Files the catalogue knows only relative to a folder it does not record, and how many of
+    #: them are under the `base_dir` that was given. None found means: ask for that folder.
+    linked: int
+    linked_found: int

@@ -9,17 +9,25 @@
 /** One extracted reference.
  *
  * `document_id` set ⇒ the reference resolved to a document in the library, and the panel
- * renders it as a link. `title`/`authors`/`year`/`doi` are regex-extraction output parsed
+ * renders it as a link. The parts (`number` to `arxiv_id`) are regex-extraction output parsed
  * from `raw_text` — `library_title` is the owned document's own title and is the label to
- * trust when the two disagree. Every field can be null: an unparseable reference still
- * belongs in the list (dropping it would misrepresent the bibliography), rendered from
- * `raw_text`. */
+ * trust when the two disagree. Every part can be null: an unparseable reference still
+ * belongs in the list (dropping it would misrepresent the bibliography). `split: false` says
+ * the parts cannot stand for the entry, so it is rendered from `raw_text`. `web_url` is where
+ * *Find on the web* goes; nothing is fetched until it is pressed. */
 export interface DocumentReference {
   raw_text: string | null
+  /** The number or key the paper prints (`12`, `AS17`); null in a list it does not number. */
+  number: string | null
   title: string | null
   authors: string | null
   year: number | null
+  venue: string | null
   doi: string | null
+  arxiv_id: string | null
+  split: boolean
+  web_kind: 'doi' | 'arxiv' | 'search' | null
+  web_url: string | null
   document_id: string | null
   filename: string | null
   library_title: string | null

@@ -217,3 +217,40 @@ def test_list_documents_carries_year_and_customized(temp_db: None) -> None:
     assert s.year == 2020 and s.customized is False
     set_document_meta(doc_id, title="Edited")
     assert _summary(doc_id).customized is True
+
+
+def _find_in_text(doc_id: str, **found: object) -> None:
+    """What a *Metadata* re-run writes: the extracted values, on ``Document`` alone."""
+    with session_scope() as session:
+        doc = session.get(Document, doc_id)
+        assert doc is not None
+        for key, value in found.items():
+            setattr(doc, key, value)
+
+
+def test_the_page_can_say_which_values_the_user_wrote(temp_db: None) -> None:
+    from doc_assistant.library import set_document_meta
+
+    doc_id = _seed_doc("p.pdf", title="Auto", authors="Auto A.", year=1999)
+    assert _summary(doc_id).edited_fields == []
+    # The dialog sends all three; only what differs is the user's.
+    set_document_meta(doc_id, title="Mine", authors="Auto A.", year=2001)
+    assert _summary(doc_id).edited_fields == ["title", "year"]
+
+
+def test_a_value_the_user_wrote_outlives_a_re_run_that_agreed_with_it(temp_db: None) -> None:
+    """The user writes a year; a re-run then finds the same; the user saves the dialog again for
+    another reason; the next re-run finds something else. The year stays what the user wrote."""
+    from doc_assistant.library import set_document_meta
+
+    doc_id = _seed_doc("p.pdf", title="Auto", authors="Auto A.", year=1999)
+    set_document_meta(doc_id, title="Mine", authors="By Hand", year=2001)
+    _find_in_text(doc_id, title="Mine", authors="By Hand", year=2001)
+    set_document_meta(doc_id, title="Mine", authors="By Hand", year=2001)
+    _find_in_text(doc_id, title="Page 1 of 9", authors="Publisher Ltd", year=1870)
+    s = _summary(doc_id)
+    assert (s.title, s.authors, s.year) == ("Mine", "By Hand", 2001)
+    assert s.edited_fields == ["title", "authors", "year"]
+    # Clearing a field still gives the document's own value back.
+    set_document_meta(doc_id, title="", authors="By Hand", year=2001)
+    assert _summary(doc_id).title == "Page 1 of 9"

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-17 (As built — A4: the endpoint and its bridge, appended); 2026-11-17 (Amendment: nine tools after a stand-in client trial, appended); 2026-11-16 (As built — A3: the read surface, appended); 2026-11-13 (accepted as proposed: all nine choices, the seven tools as written); 2026-11-12 (proposed; every choice decided by the user in a grill the same day; not built) · class: append-only -->
+<!-- status: active · updated: 2026-12-24 (Amendment: a tenth tool, `check_library`, appended); 2026-11-17 (As built — A4: the endpoint and its bridge, appended); 2026-11-17 (Amendment: nine tools after a stand-in client trial, appended); 2026-11-16 (As built — A3: the read surface, appended); 2026-11-13 (accepted as proposed: all nine choices, the seven tools as written); 2026-11-12 (proposed; every choice decided by the user in a grill the same day; not built) · class: append-only -->
 
 # ADR-066 — The library is offered to a model as records and passages: an MCP endpoint in the engine, lookups by rule in the chat, and modes that only change the framing
 
@@ -302,3 +302,22 @@ Appended, not edited in. Session A4 serves the read surface from the running eng
   endpoint's "Enforced by" tests.
 - **Not verified:** the bridge started from an installed Windows build (it was driven from a
   checkout), and any client but that one.
+
+## Amendment — a tenth tool, `check_library` (2026-12-24)
+
+Appended, not edited in: choice 3 is widened by one tool, the other choices stand. The owner asked for a
+fast way to know whether something is in the library at all. The stand-in client trial had left the same
+thing open, a *nothing relevant* signal.
+
+- **What it answers:** for a question, a term or a name, `found`, `little` (no telling) or
+  `not_found`, with the nearest documents and their passages, and the question's words that no document
+  holds. It may be asked of one folder.
+- **How:** by rule, from one search and a look-up of each subject word in the keyword index
+  (`read_surface/in_library.py`). No model is called. The window's search and the chat use the same
+  function.
+- **What the client's model is told:** that the outcome is a rule's and not a reading, that an absence is never
+  to be stated as certain, and that `little` asks it to read the passages first. Measured in
+  `tests/eval/baselines/in_library_2026-12-24.md`.
+- **Within the ADR's terms:** read-only, passages fenced and checked as `search_library`'s are, nothing
+  returned that a search does not already return, one more shape under version 1 (choice 8). It needs no
+  conversations, so a client sees eight tools with that switch off and ten with it on.

@@ -5,6 +5,8 @@
 // Selective ingestion — files on disk, NOT the citation sources of an answer
 // (those are SourceView in ./chat). Mirrors apps/api/models/sources.py.
 
+import type { ReingestOutcome } from './library'
+
 // GET /api/ingest/status and the POST /api/ingest 202 body. Mirrors _IngestStatus.
 export interface IngestStatus {
   /** `stopped` ends a run like `done` does (what finished is live); it says the person stopped it. */
@@ -60,6 +62,8 @@ export interface IngestCounts {
   failed: number
   not_started: number
   total: number
+  /** How many of `total` are re-runs of papers already in the library. */
+  reruns: number
 }
 
 /** The indexing screen's filters. `finished` is a file now in the library, added or unchanged. */
@@ -77,6 +81,10 @@ export interface IngestFile {
   kind: 'file' | 'folder' | 'rerun'
   /** The first warning of the document's extraction record (0.9.0); tints the row. */
   warning: string | null
+  /** The document a re-run row is about; null for a file. */
+  document_id: string | null
+  /** A finished re-run's report, one entry per part; empty for anything else. */
+  outcomes: ReingestOutcome[]
 }
 
 /**
@@ -89,6 +97,9 @@ export interface IngestPlan {
   new_bytes: number
   changed: number
   changed_bytes: number
+  /** The same file as was indexed, read again because its stored text is out of date. */
+  outdated: number
+  outdated_bytes: number
   unchanged: number
   excluded: number
   seconds_all: number | null
@@ -113,7 +124,8 @@ export interface SourceFile {
   format: string
   size: number
   mtime: number
-  status: 'new' | 'changed' | 'ingested' | 'missing'
+  /** `outdated`: the same file, but its stored text is not what this version would write. */
+  status: 'new' | 'changed' | 'outdated' | 'ingested' | 'missing'
   excluded: boolean
   doc_type: string | null
 }

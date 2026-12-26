@@ -22,6 +22,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
+from doc_assistant import config
 from doc_assistant.checks.source_checks import CHECKS_VERSION
 from doc_assistant.db.models import (
     LIBRARY_ROOT_ID,
@@ -49,7 +50,7 @@ from doc_assistant.library.summary import (
 
 
 @pytest.fixture
-def lib(tmp_path: Path) -> Iterator[Path]:
+def lib(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """An empty temp library; yields its folder."""
     engine = create_engine(f"sqlite:///{tmp_path / 'library.db'}", future=True)
     Base.metadata.create_all(engine)
@@ -60,6 +61,7 @@ def lib(tmp_path: Path) -> Iterator[Path]:
     )
     (tmp_path / "sources").mkdir()
     (tmp_path / "cache").mkdir()
+    monkeypatch.setattr(config, "CACHE_PATH", tmp_path / "cache")
     try:
         yield tmp_path
     finally:
@@ -148,6 +150,7 @@ def _folder(name: str, doc_ids: list[str]) -> str:
 
 def _spacing_record(home: Path, name: str, runs: list[dict[str, Any]]) -> None:
     cached = home / "cache" / (Path(name).stem + ".md")
+    cached.write_text("the text the record is about", encoding="utf-8")
     cached.with_name(cached.name + ".spacing.json").write_text(
         json.dumps({"version": 1, "runs": runs}), encoding="utf-8"
     )
@@ -189,7 +192,7 @@ def test_empty_library_reads_zero(lib: Path) -> None:
     assert s.years.by_decade == []
     assert s.years.oldest is None and s.years.newest is None
     assert s.added.first is None and s.added.last is None
-    assert s.need_attention == 0
+    assert s.needs_a_look == 0
 
 
 def test_empty_library_still_counts_files_not_in_it(lib: Path) -> None:
@@ -200,7 +203,7 @@ def test_empty_library_still_counts_files_not_in_it(lib: Path) -> None:
     assert s.documents == 0
     assert s.indexing.files_not_in_library == 2
     assert s.indexing.files_excluded == 1
-    assert s.need_attention == 2
+    assert s.needs_a_look == 0  # a file is not a document: it has its own row
 
 
 # ---- one definition per count ------------------------------------------------------------------
@@ -329,7 +332,9 @@ def test_the_mixed_library_counts(mixed: Path) -> None:
     assert s.documents == 8
     assert s.indexing.no_text == 1
     assert (s.indexing.flagged_marginal, s.indexing.flagged_broken) == (1, 1)
-    assert s.need_attention == 3  # no files registered, so the three document issues
+    # The scan, the two hard to read, the untitled one, the one that addresses an AI, and the one
+    # dated before its own references.
+    assert s.needs_a_look == 6
     assert s.found.references.on_record == 1 and s.found.references.rows == 3
     assert s.found.figures.rows == 2 and s.found.figures.described == 1
     assert s.found.figures.pdfs == 7
@@ -386,7 +391,7 @@ def test_no_text_is_not_also_flagged(lib: Path) -> None:
     assert s is not None
     assert s.indexing.no_text == 1
     assert s.indexing.flagged_broken == 0
-    assert s.need_attention == 1
+    assert s.needs_a_look == 1
 
 
 def test_unclassified_health_is_apart(lib: Path) -> None:

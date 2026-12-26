@@ -6,6 +6,7 @@ import {
   failedCount,
   fraction,
   groupChips,
+  hasReport,
   indexLocked,
   ingestLabel,
   isCompletion,
@@ -44,6 +45,7 @@ function counts(over: Partial<IngestCounts> = {}): IngestCounts {
     failed: 0,
     not_started: 0,
     total: 0,
+    reruns: 0,
     ...over,
   }
 }
@@ -75,6 +77,12 @@ test('a running run reports position, never an outcome', () => {
 
 test('an uncounted run says so instead of showing 0 of 0', () => {
   assert.equal(ingestLabel(status({ total: 0, done: 0 })), 'Indexing… preparing')
+  // Papers read again are not new ones; one re-run, or a run with new files in it, keeps the word.
+  const again = (reruns: number, control: 'none' | 'paused' = 'none') =>
+    ingestLabel(status({ total: 28, done: 12, control, counts: counts({ total: 28, reruns }) }))
+  assert.equal(again(28), 'Reading papers again… 12 of 28')
+  assert.equal(again(28, 'paused'), 'Reading again paused · 12 of 28 papers')
+  assert.equal(again(27), 'Indexing… 12/28 done')
   assert.equal(runTitle(status({ total: 0, done: 0 })), 'Preparing to index…')
 })
 
@@ -326,4 +334,23 @@ test('after the loop and before the run reports, the screen says what it is doin
     chips.map((g) => g.group),
     ['all', 'in_progress', 'waiting', 'not_started', 'finished', 'failed'],
   )
+})
+
+// ROADMAP 121: a re-run's dialog closes when it starts, so the chip is what says it is over.
+test('a finished re-run is not "nothing new", and its chip stays until dismissed', () => {
+  const one = status({ state: 'done', total: 1, done: 1, counts: counts({ done: 1, total: 1 }) })
+  assert.equal(ingestLabel(one), 'Indexing done · 1 re-run')
+  assert.equal(staysUntilDismissed(one), true)
+  const mixed = counts({ added: 2, done: 3, failed: 1, total: 6 })
+  assert.equal(
+    ingestLabel(status({ state: 'done', total: 6, done: 6, counts: mixed })),
+    'Indexing done · 2 new · 3 re-run · 1 failed',
+  )
+})
+
+test('only a re-run that said what its parts did has a report to open', () => {
+  const said = [{ part: 'metadata', label: 'Metadata', status: 'ok', detail: 'x' }]
+  assert.equal(hasReport({ kind: 'rerun', outcomes: said }), true)
+  assert.equal(hasReport({ kind: 'rerun', outcomes: [] }), false)
+  assert.equal(hasReport({ kind: 'file', outcomes: [] }), false)
 })

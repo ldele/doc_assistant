@@ -9,7 +9,13 @@ import asyncio
 
 import pytest
 from apps.api.server_errors import ServerErrorCorsMiddleware
+from pydantic import BaseModel
 from starlette.types import Message, Receive, Scope, Send
+
+
+class _Key(BaseModel):
+    key: str
+    verify: bool
 
 
 async def _raises_before_sending(scope: Scope, receive: Receive, send: Send) -> None:
@@ -48,3 +54,23 @@ def test_an_error_mid_stream_sends_no_second_response() -> None:
     sent = asyncio.run(_run(_raises_mid_stream))
     starts = [m for m in sent if m["type"] == "http.response.start"]
     assert [m["status"] for m in starts] == [200]
+
+
+def test_a_body_that_does_not_fit_is_refused_without_repeating_it() -> None:
+    """The window shows this answer, and a malformed *save this key* holds the key."""
+    from apps.api.guards import add_guards
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    app = FastAPI()
+    add_guards(app)
+
+    @app.post("/key")
+    def save(body: _Key) -> None: ...
+
+    client = TestClient(app, headers={"host": "127.0.0.1"})
+    for sent in ({"key": "made-up-key-1"}, {"key": ["made-up-key-1"], "verify": "no"}):
+        answer = client.post("/key", json=sent)
+        assert answer.status_code == 422
+        assert answer.json()["detail"][0]["loc"][0] == "body"
+        assert "made-up-key-1" not in answer.text

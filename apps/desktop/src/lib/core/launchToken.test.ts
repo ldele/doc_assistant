@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { TOKEN_HEADER, needsToken, withToken } from './launchToken.ts'
+import { TOKEN_HEADER, needsToken, withToken, withTokenAlways } from './launchToken.ts'
 
 test('a method that can change something needs the token; a read does not', () => {
   for (const m of ['POST', 'PUT', 'PATCH', 'DELETE', 'post', 'delete']) assert.equal(needsToken(m), true, m)
@@ -31,4 +31,10 @@ test('a read, or no token, leaves the request as it was', () => {
   const write: RequestInit = { method: 'POST' }
   assert.equal(withToken(write, null), write)
   assert.equal(withToken(write, ''), write)
+})
+
+test('health is asked with the token although it is a read; without one it stays as it was', () => {
+  assert.equal(new Headers(withTokenAlways({}, 'tok').headers).get(TOKEN_HEADER), 'tok')
+  const bare: RequestInit = {}
+  assert.equal(withTokenAlways(bare, null), bare)
 })

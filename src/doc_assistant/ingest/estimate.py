@@ -4,10 +4,12 @@ The Re-index confirmation (the user, 2026-11-04) asks two things before a run st
 files it will read, and how long that takes. Both come from here.
 
 **The counts** are the registry's stat-only scan (`registry.scan_sources`), no extraction and no
-model: a file is *new* (never indexed), *changed* (indexed, but its source is newer than its cache,
-so it is read again) or *unchanged* (skipped at ~0.4 ms each, `docs/performance.md`). Only the
-library folder counts, because that is what a Re-index walks; files referenced from elsewhere are
-indexed when they are added. Excluded files are skipped by a Re-index and counted apart.
+model: a file is *new* (never indexed), *changed* (indexed, and the file is another one since, so
+it is read again), *outdated* (the same file, but its stored text is not what this version would
+write, so it is read again too) or *unchanged* (skipped at ~0.4 ms each, `docs/performance.md`).
+Only the library folder counts, because that is what a Re-index walks; files referenced from
+elsewhere are indexed when they are added. Excluded files are skipped by a Re-index and counted
+apart.
 
 **The time** is measured, never assumed. Every run that indexes at least one document records its
 seconds per document on this computer (:func:`record_speed`), and the estimate is that figure times
@@ -45,6 +47,8 @@ class IngestPlan:
     new_bytes: int
     changed: int
     changed_bytes: int
+    outdated: int
+    outdated_bytes: int
     unchanged: int
     excluded: int
     #: Seconds per document indexed on this computer's last run, or ``None`` before any run.
@@ -53,8 +57,9 @@ class IngestPlan:
     measured_documents: int
 
     def to_read(self, only_new: bool) -> int:
-        """How many files the run reads: new ones, plus changed ones unless ``only_new``."""
-        return self.new if only_new else self.new + self.changed
+        """How many files the run reads: new ones, plus changed and outdated ones unless
+        ``only_new``."""
+        return self.new if only_new else self.new + self.changed + self.outdated
 
     def seconds(self, only_new: bool) -> float | None:
         """The rough duration, or ``None`` when nothing has been measured yet."""
@@ -70,8 +75,8 @@ def plan_library(session: Session, source_dir: Path, *, scan: bool = True) -> In
     ``GET /api/ingest/plan`` answers (S-17); the window scans first."""
     from doc_assistant.ingest import registry
 
-    counts = {"new": 0, "changed": 0, "unchanged": 0, "excluded": 0}
-    sizes = {"new": 0, "changed": 0}
+    counts = {"new": 0, "changed": 0, "outdated": 0, "unchanged": 0, "excluded": 0}
+    sizes = {"new": 0, "changed": 0, "outdated": 0}
     views = (
         registry.scan_sources(session, source_dir) if scan else registry.stored_sources(session)
     )
@@ -86,6 +91,9 @@ def plan_library(session: Session, source_dir: Path, *, scan: bool = True) -> In
         elif view.status == registry.STATUS_CHANGED:
             counts["changed"] += 1
             sizes["changed"] += view.size
+        elif view.status == registry.STATUS_OUTDATED:
+            counts["outdated"] += 1
+            sizes["outdated"] += view.size
         else:
             counts["unchanged"] += 1
     per_doc, measured = measured_speed()
@@ -94,6 +102,8 @@ def plan_library(session: Session, source_dir: Path, *, scan: bool = True) -> In
         new_bytes=sizes["new"],
         changed=counts["changed"],
         changed_bytes=sizes["changed"],
+        outdated=counts["outdated"],
+        outdated_bytes=sizes["outdated"],
         unchanged=counts["unchanged"],
         excluded=counts["excluded"],
         seconds_per_document=per_doc,
@@ -104,9 +114,9 @@ def plan_library(session: Session, source_dir: Path, *, scan: bool = True) -> In
 def new_file_keys(session: Session, source_dir: Path) -> list[str]:
     """The library folder's never-indexed files, as keys for `registry.resolve_selection`.
 
-    What *Only index new files* runs: changed files keep their current version, excluded files stay
-    skipped. A file that failed every time is still *new* (it is not in the library), so it is
-    tried again, which is what the person asked for.
+    What *Only index new files* runs: changed and outdated files keep their current version,
+    excluded files stay skipped. A file that failed every time is still *new* (it is not in the
+    library), so it is tried again, which is what the person asked for.
     """
     from doc_assistant.ingest import registry
 

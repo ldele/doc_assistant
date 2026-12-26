@@ -164,7 +164,7 @@
     gap: 0.35rem;
     flex: 1;
     min-width: 0;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: var(--radius-sm);
     padding: 0.2rem 0.45rem;
     color: var(--fg-2);
@@ -176,7 +176,7 @@
     background: none;
     color: var(--fg);
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     outline: none;
   }
   .linkbtn {
@@ -186,7 +186,7 @@
     background: none;
     padding: 0;
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     cursor: pointer;
   }
@@ -208,12 +208,12 @@
     margin-bottom: 0.4rem;
   }
   .suggestbtn {
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     background: none;
     color: var(--fg);
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     padding: 0.1rem 0.5rem;
     cursor: pointer;
   }
@@ -222,7 +222,7 @@
   }
   .block h3 {
     margin: 0 0 0.3rem;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -230,7 +230,7 @@
   }
   .hint {
     margin: 0 0 0.5rem;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .createrow {
@@ -241,9 +241,9 @@
     flex: 1;
     min-width: 0;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     padding: 0.4rem 0.55rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     background: var(--bg);
     color: var(--fg);
@@ -263,11 +263,11 @@
     align-items: center;
     gap: 0.25rem;
     font: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     cursor: pointer;
     color: var(--fg-2);
     background: var(--bg);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.14rem 0.5rem;
   }

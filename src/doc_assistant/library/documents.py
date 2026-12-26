@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import structlog
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 
 from doc_assistant.db.models import (
     Document,
@@ -27,7 +27,7 @@ from doc_assistant.db.models import (
     document_tags,
 )
 from doc_assistant.db.session import session_scope
-from doc_assistant.library.models import DocumentDetails, DocumentSummary
+from doc_assistant.library.models import DocumentDetails, DocumentSummary, ListedDocument
 
 log = structlog.get_logger(__name__)
 
@@ -64,6 +64,18 @@ def _merged(
     ) or authors
     year = (meta.year_override if meta and meta.year_override is not None else None) or year
     return title, authors, year
+
+
+def edited_fields(meta: DocumentMeta | None) -> list[str]:
+    """The fields whose shown value is the user's own, in the editor's order."""
+    if meta is None:
+        return []
+    values = {
+        "title": meta.title_override,
+        "authors": meta.authors_override,
+        "year": meta.year_override,
+    }
+    return [name for name, value in values.items() if value]
 
 
 def is_customized(meta: DocumentMeta | None) -> bool:
@@ -202,6 +214,7 @@ def list_documents(
                     authors=authors,
                     year=year,
                     customized=is_customized(m),
+                    edited_fields=edited_fields(m),
                     folders=[f[1] for f in filed_in],
                     folder_ids=[f[0] for f in filed_in],
                     tags=[r[0] for r in tags.get(d.id, [])],
@@ -211,6 +224,42 @@ def list_documents(
                 )
             )
         return summaries
+
+
+def newest_documents(
+    limit: int, *, health: str | None = None, format: str | None = None
+) -> tuple[list[ListedDocument], int]:
+    """The ``limit`` documents added last that match, and how many match in all.
+
+    For a short list: one page of rows, however large the library is (`list_documents` builds
+    every row with its folders, tags and keywords)."""
+    where: list[ColumnElement[bool]] = [Document.is_archived.is_(False)]
+    if health:
+        where.append(Document.extraction_health == health)
+    if format:
+        where.append(Document.format == format)
+    with session_scope() as session:
+        matching = int(session.execute(select(func.count(Document.id)).where(*where)).scalar_one())
+        rows = session.execute(
+            select(Document, DocumentMeta)
+            .outerjoin(DocumentMeta, DocumentMeta.document_id == Document.id)
+            .where(*where)
+            # The id last: documents added in one run can share a time, and a list must not move.
+            .order_by(Document.added_at.desc(), Document.filename, Document.id)
+            .limit(limit)
+        ).all()
+        found = []
+        for doc, meta in rows:
+            title, authors, year = effective_metadata(doc, meta)
+            found.append(
+                ListedDocument(
+                    id=str(doc.id),
+                    title=(title or "").strip() or str(doc.filename),
+                    authors=(authors or "").strip() or None,
+                    year=year,
+                )
+            )
+    return found, matching
 
 
 def _grouped(rows: Sequence[Any]) -> dict[str, list[tuple[Any, ...]]]:
@@ -404,6 +453,11 @@ def set_document_meta(
     each field's override is stored only when it is non-blank **and** differs from the
     auto-extracted default (so re-saving an untouched field creates no override). When nothing
     differs from the defaults the sidecar row is dropped (the document is no longer "customized").
+
+    A value the user wrote earlier and sends again stays theirs even when a re-run has since found
+    the same one: dropped, the next re-run could replace it with something else. Blank removes it.
+
+    The references that name the document follow its title: ``record.link_references_to``.
     """
     with session_scope() as session:
         doc = session.get(Document, document_id)
@@ -414,6 +468,13 @@ def set_document_meta(
         y_over = year if (year is not None and year != doc.year) else None
 
         meta = session.get(DocumentMeta, document_id)
+        if meta is not None:
+            if meta.title_override and (title or "").strip() == meta.title_override:
+                t_over = meta.title_override
+            if meta.authors_override and (authors or "").strip() == meta.authors_override:
+                a_over = meta.authors_override
+            if meta.year_override and year == meta.year_override:
+                y_over = meta.year_override
         if t_over is None and a_over is None and y_over is None:
             if meta is not None:
                 session.delete(meta)
@@ -437,24 +498,17 @@ def clear_document_meta(document_id: str) -> None:
 def resolve_source_path(source_original: str, filename: str) -> Path | None:
     """The on-disk source file, or None if it can't be located or may not be opened.
 
-    ``source_original`` may be stored resolved or not; fall back to ``DOCS_PATH / filename``
-    (mirrors the extract-* scripts' resolver). Returns None when the file has moved/been deleted.
+    ``source_original`` may be stored resolved or not; then the library's own copy of that file,
+    then ``DOCS_PATH / filename`` (the scripts that read a PDF use it too). Returns None when the
+    file has moved/been deleted.
 
     **Confined (ADR-061 choice 4, S-7):** a stored path outside the library's folders and roots is
-    never returned, so the viewer, *reveal* and *delete* cannot act on it. The fallback still runs,
-    which is what a copied library needs: its stored paths name the original, its files sit in its
-    own ``sources/``.
+    never returned, so the viewer, *reveal* and *delete* cannot act on it. A copied library's
+    stored paths name the original, and its files sit in its own ``sources/``, subfolders and all.
     """
-    from doc_assistant.checks.stored_paths import confine
-    from doc_assistant.config import DOCS_PATH
+    from doc_assistant.checks.stored_paths import SourceFiles
 
-    p = Path(source_original)
-    if p.exists():
-        kept = confine(p, "source")
-        if kept is not None:
-            return kept
-    alt = Path(DOCS_PATH) / filename
-    return confine(alt, "source") if alt.exists() else None
+    return SourceFiles().find(source_original, filename)
 
 
 def reveal_document_source(document_id: str) -> bool:
@@ -549,24 +603,15 @@ def purge_document_record(
         forget(doc_hash)
 
     cleanup_orphan_figures([doc_hash])
-    from doc_assistant.checks.stored_paths import confine
-
     # Only a cache file inside this library's cache folder is deleted (ADR-061 choice 4): a copied
-    # library's stored path names the original's file.
-    cache_path = confine(source_cache, "cache")
-    if cache_path is not None:
-        from doc_assistant.ingest.cache import (
-            reading_record_path,
-            spacing_record_path,
-            tables_record_path,
-        )
+    # library's stored path names the original's file, and its own copy is the one that goes.
+    from doc_assistant.ingest.cache import own_cache
 
-        for path in (
-            cache_path,
-            spacing_record_path(cache_path),
-            tables_record_path(cache_path),
-            reading_record_path(cache_path),
-        ):
+    cache_path = own_cache(source_cache, "")
+    if cache_path is not None:
+        from doc_assistant.ingest.cache import entry_paths
+
+        for path in entry_paths(cache_path):
             if path.exists():
                 try:
                     path.unlink()
@@ -671,7 +716,7 @@ def delete_document(
     # The registry row is only false once the file is gone; while the file is on disk the row
     # correctly says "here, and not indexed" (KI-52).
     if delete_file:
-        _forget_source_row(source_original)
+        _forget_source_row(str(path) if path is not None else source_original)
 
     log.info(
         "document_deleted",

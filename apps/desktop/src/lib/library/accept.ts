@@ -43,8 +43,9 @@ export function dedupePaths(paths: readonly NativePath[]): NativePath[] {
 export function summarise(paths: readonly NativePath[]): string {
   const n = paths.length
   if (n === 0) return 'Nothing to add'
-  if (n === 1) return `1 file ready: ${basename(paths[0])}`
-  return `${n} files ready`
+  // "item", not "file": a dropped folder is one path here, and only the server opens it.
+  if (n === 1) return `1 item ready: ${basename(paths[0])}`
+  return `${n.toLocaleString('en-US')} items ready`
 }
 
 /**

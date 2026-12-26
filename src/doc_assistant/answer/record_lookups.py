@@ -567,7 +567,7 @@ def _document_command(arg: str) -> RecordAnswer | None:
     if found is not None:
         return found
     return _answer(
-        f"No document is recorded under that name (“{arg}”). `/library` lists them all.",
+        f"No document is recorded under that name (“{arg}”). The Library lists them all.",
         "list_documents",
         args={"name": arg, "field": None},
     )

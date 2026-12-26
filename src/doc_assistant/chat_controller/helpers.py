@@ -68,10 +68,11 @@ def _is_local(provider: str, model: str | None = None) -> bool:
     return facts.billing.kind == "nobody" and facts.route.reach == "this_computer"
 
 
-def _billing_chip(provider: str, model: str) -> str | None:
-    """The cost line for a turn Provenote cannot price: every provider but Claude, unless it runs
-    here and nobody bills it (ADR-060's amendment). ``None`` keeps the priced or local line."""
-    if provider.strip().lower() == "anthropic" or _is_local(provider, model):
+def _billing_chip(provider: str, model: str, *, priced: bool) -> str | None:
+    """The cost line for a turn Provenote cannot price (``priced`` is false): any provider but
+    Claude, or a Claude model with no known price, unless it runs here and nobody bills it
+    (ADR-060's amendment). ``None`` keeps the priced or local line."""
+    if priced or _is_local(provider, model):
         return None
     return providers.describe(provider, model).billing.chip
 
@@ -404,12 +405,13 @@ def _format_review_block(review: ReviewResult | None) -> str:
 
 
 def _token_suffix(prov: AnswerProvenance, *, is_local: bool) -> str:
-    """Header token tag — provider-aware. Local models report no usage, so a
-    `0 tokens` figure would be misleading; show `local` instead."""
+    """Header token tag — provider-aware. A local model shows ``local``. A server that reported
+    no counts leaves zeros behind, and no answer costs zero tokens, so the header says what the
+    usage line says (KI-85)."""
     if is_local:
         return " · local"
     total = (prov.token_input or 0) + (prov.token_output or 0)
-    return f" · {total:,} tokens"
+    return f" · {total:,} tokens" if total else " · tokens not reported"
 
 
 def _mode_suffix(prov: AnswerProvenance) -> str:
@@ -740,6 +742,7 @@ def _build_claims_block(
         ]
         return block, flagged, every
     except Exception as e:
+        log.warning("claims_not_recorded", error=str(e))
         return f"\n\n_⚠ Claim adjudication unavailable: {e}_", [], []
 
 

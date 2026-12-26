@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default capability for the main window - opening the file/folder picker for Add documents (AD1), and the app's own title bar on Windows (ADR-065): drag, minimise, maximise/restore and close the window, nothing else about it. The backend is started from Rust (lib.rs), which capabilities do not govern, so the window has no shell permission at all (KI-73). `dialog:allow-open` only: the plugin's `dialog:default` would also grant message/save, which nothing uses. Asking whether the window is maximised or framed, and the double-click on the drag region, are already in `core:default`.",
+  "description": "Default capability for the main window - opening the file/folder picker for Add documents (AD1), and the app's own title bar on Windows (ADR-065): drag, minimise, maximise/restore and close the window, nothing else about it; and setting how large the window draws its content (Ctrl and +, -, 0). The backend is started from Rust (lib.rs), which capabilities do not govern, so the window has no shell permission at all (KI-73). `dialog:allow-open` only: the plugin's `dialog:default` would also grant message/save, which nothing uses. Asking whether the window is maximised or framed, and the double-click on the drag region, are already in `core:default`.",
   "windows": [
     "main"
   ],
@@ -11,6 +11,7 @@
     "core:window:allow-start-dragging",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",
-    "core:window:allow-close"
+    "core:window:allow-close",
+    "core:webview:allow-set-webview-zoom"
   ]
 }

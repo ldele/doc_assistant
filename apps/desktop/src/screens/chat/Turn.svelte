@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ComponentProps } from 'svelte'
-  import type { TurnResult, TurnStep } from '../../lib/core/types'
+  import type { FoundDocument, TurnResult, TurnStep } from '../../lib/core/types'
   import Markdown from './Markdown.svelte'
   import ClaimReview from './ClaimReview.svelte'
   import Provenance from './Provenance.svelte'
@@ -9,9 +9,14 @@
   import ScopeChip from './ScopeChip.svelte'
   import RecordsCard from './RecordsCard.svelte'
   import TurnProgress from './TurnProgress.svelte'
+  import AnswerNote from './AnswerNote.svelte'
+  import NearestPapers from './NearestPapers.svelte'
+  import LibraryCard from './LibraryCard.svelte'
   import StoppedNote from './StoppedNote.svelte'
   import TurnActions from './TurnActions.svelte'
   import { showsStep } from '../../lib/chat/steps'
+  import { ONLY_CITATIONS_NOTE } from '../../lib/chat/turn'
+  import type { LibraryCollection } from '../../lib/library/library'
   import { usageLabel } from '../../lib/chat/usage'
   import { CITED_TOOLTIP, WEAK_TOOLTIP, claimKind } from '../../lib/chat/claims'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -21,6 +26,7 @@
     answer,
     result,
     step = null,
+    nearest = null,
     streaming = false,
     stopped = false,
     error = null,
@@ -30,12 +36,15 @@
     onClaimClick,
     activeClaimN = null,
     onOpenRecord,
+    onOpenLibrary,
   }: {
     question: string
     answer: string
     result: TurnResult | null
     /** What the turn is doing now, until its result is in. */
     step?: TurnStep | null
+    /** What came nearest, when the documents searched do not seem to cover the question. */
+    nearest?: { documents: FoundDocument[]; scoped: boolean } | null
     streaming?: boolean
     /** The reader stopped it: the answer is the part written by then. */
     stopped?: boolean
@@ -48,6 +57,8 @@
     onClaimClick?: (claimN: number, sourceNs: number[]) => void
     activeClaimN?: number | null
     onOpenRecord?: (kind: 'document' | 'folder' | 'concept', id: string) => void
+    /** *Open the Library*, under `/library`'s short list. */
+    onOpenLibrary?: (c: LibraryCollection) => void
   } = $props()
 
   // A8b, G4: the claims coloured by their marker only; an uncited one stays plain.
@@ -68,13 +79,14 @@
   const usageText = $derived(usageLabel(usage))
 </script>
 
-<div class="turn">
+<div class="turn" data-record={result?.record_id}>
   <div class="you">
     <span class="who">You</span>
     <p>{question}</p>
   </div>
 
   <div class="assistant">
+    {#if nearest && !error}<NearestPapers {...nearest} {onOpenRecord} />{/if}
     {#if error}
       <p class="error"><Icon name="triangle-alert" size={15} /> {error}</p>
     {:else if result}
@@ -90,11 +102,15 @@
         activeClaimKey={activeClaimN === null ? null : String(activeClaimN)}
         onClaimClick={clickClaim}
       />
-      {#if stopped}<StoppedNote answer={result.answer} billed={!result.usage.is_local} />{/if}
+      {#if stopped}<StoppedNote answer={result.answer} billed={!result.usage.is_local} />
+      {:else if result.only_citations}<AnswerNote text={ONLY_CITATIONS_NOTE} />{/if}
       {#if result.records}
         <RecordsCard records={result.records} {onOpenRecord} />
       {/if}
-      {#if !stopped}
+      {#if result.library}
+        <LibraryCard listing={result.library} onOpenDocument={(id) => onOpenRecord?.('document', id)} {onOpenLibrary} />
+      {/if}
+      {#if !stopped && !result.library}
         <!-- These describe a whole answer. A stopped one keeps its words, whose [n] still open their
              passages, and its note. -->
         {#if result.sources.length}
@@ -131,7 +147,7 @@
         {/if}
         <ClaimReview claims={result.flagged_claims} />
         <Provenance {result} />
-        {#if usage}
+        {#if usage && usageText && !result.records}
           <div
             class="usage"
             title={`in ${usage.turn_input.toLocaleString('en-US')} · out ${usage.turn_output.toLocaleString('en-US')} · session ${usage.session_total.toLocaleString('en-US')} tokens`}
@@ -169,7 +185,7 @@
     padding: 0.55rem 0.85rem;
   }
   .who {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--fg-2);
@@ -187,7 +203,7 @@
   .sources > summary {
     cursor: pointer;
     color: var(--fg-2);
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     padding: 0.15rem 0;
@@ -211,7 +227,7 @@
   }
   .citelink {
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     text-align: left;
     background: none;
     border: none;
@@ -240,7 +256,7 @@
   }
   .usage {
     margin-top: 0.6rem;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
     text-align: right;

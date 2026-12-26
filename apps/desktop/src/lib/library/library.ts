@@ -3,7 +3,6 @@
 // (Decision 5: Phase A filters client-side) — no backend involvement; Phase B wires
 // server-side folders + the folder-tree endpoint.
 import type {
-  DocumentReference,
   KeywordFamily,
   KeywordFamilyDeletion,
   LibraryDocument,
@@ -29,6 +28,8 @@ export type LibraryCollection =
   // in the library or one folder. `ids` is what the server's `issue` filter returned when it was
   // opened, so the grid shows exactly the N the count said; it is not re-read until reopened.
   | { kind: 'issue'; value: SummaryIssue; folder: string | null; ids: string[] }
+  // *Needs a look* (ROADMAP 127), in the library or one folder: its own list, not tiles.
+  | { kind: 'looks'; folder: string | null }
 
 /** The crumb's label for a collection opened from the summary. */
 export const ISSUE_LABELS: Record<SummaryIssue, string> = {
@@ -103,6 +104,8 @@ export function docsFor(
       return documents.filter((d) => dateBucket(d.added_at, now) === c.value)
     case 'folder':
       return documents.filter((d) => d.folder_ids.includes(c.value))
+    case 'looks':
+      return c.folder === null ? documents : documents.filter((d) => d.folder_ids.includes(c.folder as string))
     case 'issue': {
       const ids = new Set(c.ids)
       return documents.filter((d) => ids.has(d.id))
@@ -122,6 +125,8 @@ export function collectionLabel(c: LibraryCollection, folderNames?: Map<string, 
       return DATE_BUCKET_LABELS[c.value]
     case 'folder':
       return folderNames?.get(c.value) ?? 'Folder'
+    case 'looks':
+      return c.folder === null ? 'Needs a look' : `Needs a look in ${folderNames?.get(c.folder) ?? 'a folder'}`
     case 'issue': {
       const label = ISSUE_LABELS[c.value]
       if (c.folder === null) return label
@@ -152,7 +157,7 @@ export function docLabel(d: LibraryDocument): string {
 // own byline (the breadcrumb/search still use docLabel). Space-only author strings that don't
 // split cleanly stay as one name and are ellipsis-truncated by the tile CSS (user can fix in
 // the edit modal). Splits on ; , & and the word "and".
-export function authorLabel(d: LibraryDocument): string {
+export function authorLabel(d: Pick<LibraryDocument, 'authors'>): string {
   if (!d.authors) return ''
   const names = d.authors
     .split(/\s*(?:;|,|&|\band\b)\s*/)
@@ -446,6 +451,35 @@ export function graphVocabulary(families: KeywordFamily[]): KeywordFamily[] {
   return families.filter((f) => f.graph_include)
 }
 
+/** What a row of *Manage keywords* says about its documents, and the hover text that explains it.
+ *
+ *  Two counts exist: the documents whose **keywords** carry a form (what the Library's filter finds)
+ *  and, for a concept, the documents whose **text** names it (what the Graph shows). A concept leads
+ *  with the Graph's: "keyword in 0 docs" beside a concept the Graph finds in 19 read as a fault, even
+ *  with its label (the walk, 2026-12-22). `graphDocs` is documents per concept in the last built
+ *  graph, null when there is none; that graph holds every concept taken on when it was built, so one
+ *  it lacks was taken on since. */
+export function familyCount(
+  f: KeywordFamily,
+  graphDocs: ReadonlyMap<string, number> | null,
+): { text: string; hint: string } {
+  const docs = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'doc' : 'docs'}`
+  const carry = f.doc_count === 1 ? 'carries' : 'carry'
+  const asKeyword = `${docs(f.doc_count)} ${carry} it as a keyword, which is what the Library’s filter finds.`
+  if (!f.graph_include || graphDocs === null)
+    return {
+      text: `keyword in ${docs(f.doc_count)}`,
+      hint: 'Documents whose keywords carry this name or one of its forms, as the Library’s filter counts them.',
+    }
+  const found = graphDocs.get(f.id)
+  if (found === undefined)
+    return { text: 'not in the graph yet', hint: `The Graph counts it at its next Rebuild. ${asKeyword}` }
+  return {
+    text: `in ${docs(found)}`,
+    hint: `Documents whose text names it, counted when the Graph was last built. ${asKeyword}`,
+  }
+}
+
 // Concepts and terms (ADR-054). A row is a *concept* once the user has taken it on — the same
 // flag as the graph vocabulary above — and every other row is a *term*: a word the library uses.
 // The Manage-keywords view lists the two apart, because only a concept's forms count as presence.
@@ -543,27 +577,6 @@ export function blockPreview(text: string | null, max: number = 90): string {
   const cut = flat.slice(0, max)
   const lastSpace = cut.lastIndexOf(' ')
   return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`
-}
-
-// How one extracted reference is labelled in the References block.
-//
-// Every field of a reference can be null — the extractor is a regex over a bibliography, and
-// 243 of this corpus's 4,374 rows parsed no title at all. Dropping those would misrepresent the
-// paper's reference list, so each one still renders, from the best label it has: the owned
-// document's own title (the only one the library vouches for) → the parsed title → the raw
-// citation line → the DOI. `null` means the row carried nothing at all and the caller should
-// say so rather than render an empty bullet.
-export function referenceLabel(ref: DocumentReference): string | null {
-  const pick = (s: string | null): string | null => {
-    const t = (s ?? '').trim()
-    return t === '' ? null : t
-  }
-  return (
-    pick(ref.library_title) ??
-    pick(ref.title) ??
-    pick(ref.raw_text) ??
-    (pick(ref.doi) === null ? null : `doi:${pick(ref.doi)}`)
-  )
 }
 
 // Case-insensitive substring filter used by the pickers that got too long to scan (PR-2.7 F3).

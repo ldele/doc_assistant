@@ -13,6 +13,7 @@ from pathlib import Path
 
 import structlog
 from langchain_chroma import Chroma
+from langchain_core.documents import Document
 from sqlalchemy import select
 
 from doc_assistant.chroma_read import get_all
@@ -23,6 +24,28 @@ from doc_assistant.db.session import session_scope
 from .figures import figure_chunk_text
 
 log = structlog.get_logger(__name__)
+
+#: Passages per write. Chroma refuses a write of more than its own maximum (5,461 with the pinned
+#: version, a limit of its SQLite), and LangChain's wrapper passes a document's passages on in one
+#: write, so a book over about 1.9 million characters could not be indexed at all. Structural, not
+#: tuned: any value under that maximum stores the same rows.
+ADD_BATCH = 5000
+
+
+def add_in_batches(store: Chroma, documents: list[Document]) -> None:
+    """Add one document's passages, however many. Nothing for an empty list.
+
+    All or nothing: if a later write fails, what the earlier ones added is taken out again, since
+    the dedup gate reads *any* passage of a hash as the whole document being there.
+    """
+    added: list[str] = []
+    try:
+        for start in range(0, len(documents), ADD_BATCH):
+            added += store.add_documents(documents[start : start + ADD_BATCH])
+    except Exception:
+        if added:
+            store.delete(ids=added)
+        raise
 
 
 def get_indexed_hashes(db: Chroma) -> set[str]:
@@ -57,11 +80,16 @@ def build_path_index() -> dict[str, str]:
     deliberately **not** module-level state — a stale map in a long-lived API process, or shared
     between tests, would resolve a document to an id the database no longer holds.
     """
+    from doc_assistant.checks.stored_paths import SourceFiles
     from doc_assistant.ingest.registry import pathkey
 
+    files = SourceFiles()
     with session_scope() as session:
         rows = session.execute(select(DBDocument.id, DBDocument.source_original)).all()
-    return {pathkey(source): str(row_id) for row_id, source in rows if source}
+    # Where each file is now first, then as stored, which wins: a copied or moved library's rows
+    # name the folder it came from, and its files, read again, would each become a new document.
+    index = {pathkey(files.now(source)): str(row_id) for row_id, source in rows if source}
+    return index | {pathkey(source): str(row_id) for row_id, source in rows if source}
 
 
 def _existing_document_id(
@@ -99,7 +127,7 @@ def _existing_document_id(
     with session_scope() as session:
         by_hash = session.execute(
             select(DBDocument.id).where(DBDocument.doc_hash == doc_hash)
-        ).scalar_one_or_none()
+        ).scalar()
         if by_hash is not None:
             return str(by_hash)
         if source_original is None:
@@ -107,7 +135,7 @@ def _existing_document_id(
 
         exact = session.execute(
             select(DBDocument.id).where(DBDocument.source_original == str(source_original))
-        ).scalar_one_or_none()
+        ).scalar()
         if exact is not None:
             log.info("document_id_reused_by_path", source=str(source_original), match="exact")
             return str(exact)
@@ -117,21 +145,10 @@ def _existing_document_id(
         wanted = pathkey(source_original)
         # `path_index` is the run-scoped map `build_path_index` prepared; without it this falls
         # back to reading the table, which is correct but O(documents) *per document*.
-        if path_index is not None:
-            found = path_index.get(wanted)
-            if found is not None:
-                log.info(
-                    "document_id_reused_by_path", source=str(source_original), match="normalised"
-                )
-            return found
-        rows = session.execute(select(DBDocument.id, DBDocument.source_original)).all()
-        for row_id, row_source in rows:
-            if row_source and pathkey(row_source) == wanted:
-                log.info(
-                    "document_id_reused_by_path", source=str(source_original), match="normalised"
-                )
-                return str(row_id)
-        return None
+        found = (path_index if path_index is not None else build_path_index()).get(wanted)
+        if found is not None:
+            log.info("document_id_reused_by_path", source=str(source_original), match="normalised")
+        return found
 
 
 def repoint_figures(document_id: str, new_hash: str) -> int:
@@ -202,6 +219,31 @@ def repoint_figures(document_id: str, new_hash: str) -> int:
         return moved
 
 
+def settle_figures(document_id: str, *, kept: str, dropped: str) -> None:
+    """Put a document's figures under ``kept``, the hash its row holds, after a re-run that was
+    cut short somewhere in :func:`repoint_figures` (`ingest.reread`).
+
+    That function renames the folder and then commits the rows, so an interruption between the two
+    leaves rows that say one hash and images under the other. Here the folder follows the rows
+    first; then the rows still on ``dropped``, if any, are moved the ordinary way."""
+    from doc_assistant.ingest.figures import figure_dir
+
+    with session_scope() as session:
+        owners = session.execute(
+            select(Figure.document_id, Figure.doc_hash).where(
+                (Figure.document_id == document_id) | (Figure.doc_hash == dropped)
+            )
+        ).all()
+    if not any(str(owner) == document_id for owner, _ in owners):
+        return
+    # Two documents with the same text share one folder; another's images are not moved.
+    shared = any(str(owner) != document_id for owner, _ in owners)
+    src_dir, dest_dir = figure_dir(dropped), figure_dir(kept)
+    if not shared and src_dir.exists() and not dest_dir.exists():
+        src_dir.rename(dest_dir)
+    repoint_figures(document_id, kept)
+
+
 def upsert_document_in_sqlite(
     document_id: str,
     filename: str,
@@ -245,6 +287,7 @@ def upsert_document_in_sqlite(
             # the row has to record what it actually holds now.
             existing.doc_hash = doc_hash
             existing.source_original = source_original
+            existing.filename = filename  # a file renamed on disk, found again by its text
             existing.source_cache = source_cache
             existing.extraction_health = extraction_health
             if page_count is not None:

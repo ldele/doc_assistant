@@ -8,15 +8,16 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  changedBlocks,
   costSummary,
-  fraction,
   needsConfirmation,
   orderedParts,
-  outcomesByDocument,
+  outcomeWord,
   rerunLabel,
+  rerunLine,
   selectionLabel,
 } from './reingest.ts'
-import type { ReingestOptions, ReingestOutcome, ReingestPart, ReingestStatus } from '../core/types/library.ts'
+import type { DocumentRerun, ReingestOptions, ReingestPart } from '../core/types/library.ts'
 
 const part = (id: string, cost: string, moves = false): ReingestPart => ({
   id,
@@ -85,47 +86,6 @@ test('an empty selection says so rather than quoting a cost', () => {
   assert.equal(costSummary(orderedParts(OPTIONS, new Set(['text'])), 0), 'No documents selected.')
 })
 
-test('outcomes group by document, keeping the order they ran in', () => {
-  const outcomes: ReingestOutcome[] = [
-    { document_id: 'b', filename: 'b.pdf', part: 'metadata', status: 'ok', detail: '' },
-    { document_id: 'a', filename: 'a.pdf', part: 'metadata', status: 'ok', detail: '' },
-    { document_id: 'b', filename: 'b.pdf', part: 'text', status: 'skipped', detail: 'why' },
-  ]
-  const grouped = outcomesByDocument(outcomes)
-  assert.deepEqual(
-    grouped.map((g) => g.documentId),
-    ['b', 'a'],
-  )
-  assert.equal(grouped[0].parts.length, 2)
-  assert.equal(grouped[0].filename, 'b.pdf')
-})
-
-const status = (over: Partial<ReingestStatus> = {}): ReingestStatus => ({
-  state: 'running',
-  total: 4,
-  done: 1,
-  current: null,
-  ok: 0,
-  skipped: 0,
-  errors: 0,
-  message: null,
-  outcomes: [],
-  ...over,
-})
-
-test('an uncounted run has NO fraction — null, never zero', () => {
-  // Zero draws a bar that says "no progress"; null draws none. The difference is between a
-  // measurement and an absence of one, and it is the same rule the ingest bar follows.
-  assert.equal(fraction(status({ total: 0 })), null)
-  assert.equal(fraction(null), null)
-  assert.equal(fraction(status({ state: 'done', total: 4, done: 4 })), null)
-})
-
-test('a running count is a real fraction, clamped', () => {
-  assert.equal(fraction(status({ done: 1, total: 4 })), 0.25)
-  assert.equal(fraction(status({ done: 9, total: 4 })), 1)
-})
-
 test('one document is named by its title, else its file name', () => {
   assert.equal(rerunLabel({ title: 'On Growth', filename: 'growth.pdf' }), 'On Growth')
   assert.equal(rerunLabel({ title: null, filename: 'growth.pdf' }), 'growth.pdf')
@@ -136,4 +96,49 @@ test('one document is named by its title, else its file name', () => {
 test('a selection is named by its count', () => {
   assert.equal(selectionLabel(1), '1 document')
   assert.equal(selectionLabel(12), '12 documents')
+})
+
+// ROADMAP 121: the dialog closes when a re-run starts, so the document page is what says where it is.
+
+function doc(over: Partial<DocumentRerun>): DocumentRerun {
+  return { document_id: 'd', live: null, report: null, ...over }
+}
+
+test('a document says its re-run waits, runs, or never started', () => {
+  assert.equal(rerunLine(null), null)
+  assert.equal(rerunLine(doc({})), null)
+  const at = (state: 'waiting' | 'running' | 'not_started' | 'failed', ahead = 0, detail: string | null = null) =>
+    rerunLine(doc({ live: { state, ahead, detail } }))
+  assert.deepEqual(at('waiting', 1), {
+    text: 'Re-run waiting in the indexing list: 1 item runs first.',
+    warn: false,
+    busy: true,
+  })
+  assert.match(at('waiting', 1200)!.text, /1,200 items run first/)
+  assert.equal(at('running')!.busy, true)
+  assert.match(at('not_started')!.text, /did not start/)
+  assert.equal(at('failed', 0, 'disk full')!.text, 'The re-run failed: disk full')
+})
+
+test('a report says what went wrong, and says nothing when all went well', () => {
+  const part = (label: string, status: string) => ({ part: label.toLowerCase(), label, status, detail: 'x' })
+  const report = (finished_at: string | null, outcomes: ReturnType<typeof part>[]) =>
+    rerunLine(doc({ report: { started_at: '2026-12-24T10:00:00Z', finished_at, parts: [], outcomes } }))
+  assert.equal(report('2026-12-24T10:01:00Z', [part('Metadata', 'ok'), part('Figures', 'skipped')]), null)
+  assert.equal(
+    report('2026-12-24T10:01:00Z', [part('Metadata', 'error'), part('References', 'error')])!.text,
+    'The last re-run failed for Metadata, References.',
+  )
+  // The engine stopped in the middle: the row it left has no end, and nothing is running.
+  assert.match(report(null, [])!.text, /did not finish/)
+})
+
+test('a report line is never told by its colour alone', () => {
+  assert.deepEqual(['ok', 'skipped', 'error'].map(outcomeWord), ['Done', 'Skipped', 'Failed'])
+})
+
+test('only the blocks a re-run changed are read again', () => {
+  assert.deepEqual(changedBlocks(['metadata', 'checks']), { figures: false, references: false, chunks: false })
+  assert.deepEqual(changedBlocks(['references']), { figures: false, references: true, chunks: false })
+  assert.deepEqual(changedBlocks(['text']), { figures: true, references: true, chunks: true })
 })

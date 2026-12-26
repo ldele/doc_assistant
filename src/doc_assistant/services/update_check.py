@@ -29,7 +29,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
-# `timezone.utc`, not `datetime.UTC`: the latter is 3.11+ and this package declares >=3.10.
+# `timezone.utc`, as everywhere in this package: ruff's target is still 3.10 (pyproject.toml).
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 

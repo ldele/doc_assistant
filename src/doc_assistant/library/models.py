@@ -32,6 +32,9 @@ class DocumentSummary:
     authors: str | None = None
     year: int | None = None
     customized: bool = False
+    #: Which of ``title``, ``authors`` and ``year`` the user wrote; the rest came from the document
+    #: or a catalogue.
+    edited_fields: list[str] = field(default_factory=list)
     folders: list[str] = field(default_factory=list)
     folder_ids: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
@@ -45,6 +48,28 @@ class DocumentSummary:
     #: document's path is inside the Provenote folder, which is equally worth seeing before a
     #: destructive click, and it means the UI needs no join to ``SourceFile.origin``.
     source_path: str | None = None
+
+
+@dataclass(frozen=True)
+class ListedDocument:
+    """A document as a short list names it: ``title`` falls back to the file name, never empty."""
+
+    id: str
+    title: str
+    authors: str | None = None
+    year: int | None = None
+
+
+@dataclass(frozen=True)
+class LibraryListing:
+    """What ``/library`` shows: ``documents`` are the ``matching`` ones added last, a few of them;
+    ``total`` counts the whole library. ``format`` and ``health`` are the filter asked for."""
+
+    total: int
+    matching: int
+    documents: list[ListedDocument] = field(default_factory=list)
+    format: str | None = None
+    health: str | None = None
 
 
 @dataclass

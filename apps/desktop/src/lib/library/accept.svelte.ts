@@ -19,12 +19,12 @@ export const accept = $state({
   pending: [] as NativePath[],
 
   /**
-   * The folder the pending paths all belong under, when they came from somewhere that *knows* —
-   * a catalogue import (ADR-049). `null` for a drop or a picker, where the per-parent rule is
+   * The folders the pending paths belong under, when they came from somewhere that *knows* —
+   * a catalogue import (ADR-049). Empty for a drop or a picker, where the per-parent rule is
    * right. It exists because Zotero keeps every attachment in its own `storage/<key>/` folder, so
-   * without it a reference-add of one library would register one source root per document.
+   * without them a reference-add of one library would register one source root per document.
    */
-  referenceRoot: null as string | null,
+  referenceRoots: [] as string[],
 
   /** True while a native drag is over the window — drives the drop overlay. */
   dragging: false,
@@ -87,13 +87,13 @@ export function unavailableReason(): string | null {
 /**
  * Stage paths for review. Merges with anything already pending and de-duplicates the result.
  *
- * `root` is the folder the batch belongs under, for a caller that knows one (a catalogue import).
- * Mixing a rooted batch with an unrooted one drops the root rather than applying it to files it
- * does not describe — a wrong root would register documents under a folder they are not in.
+ * `roots` are the folders the batch belongs under, for a caller that knows (a catalogue import).
+ * Mixing a rooted batch with an unrooted one drops them rather than applying them to files they
+ * do not describe — a wrong root would register documents under a folder they are not in.
  */
-export function stagePaths(paths: readonly NativePath[], root: string | null = null): void {
+export function stagePaths(paths: readonly NativePath[], roots: string[] = []): void {
   if (paths.length === 0) return
-  accept.referenceRoot = accept.pending.length === 0 ? root : null
+  accept.referenceRoots = accept.pending.length === 0 ? roots : []
   accept.pending = dedupePaths([...accept.pending, ...paths])
   // The chooser's whole job was to get paths; once there are some, the review sheet is the next
   // step and two stacked dialogs would just be in the way. Closing here rather than in each
@@ -103,7 +103,7 @@ export function stagePaths(paths: readonly NativePath[], root: string | null = n
 
 export function clearPending(): void {
   accept.pending = []
-  accept.referenceRoot = null
+  accept.referenceRoots = []
 }
 
 /** Open the OS picker. No-op outside Tauri; `pickPaths` already resolves to `null` there. */

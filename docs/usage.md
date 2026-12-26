@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 (the letter-spacing listing, ADR-056; 2026-09-17: ingest limits: 1 GB per file, 50,000 files per add) · class: living -->
+<!-- status: active · updated: 2026-12-24 (what a rebuild needs, and files that moved); 2026-12-24 (the `just` commands; `enrich_metadata` is the one runner for missing metadata); 2026-12-24 (`/library` names the ten added last; the commands take a title); 2026-12-19 (the letter-spacing listing, ADR-056; 2026-09-17: ingest limits: 1 GB per file, 50,000 files per add) · class: living -->
 
 # Usage
 
@@ -34,6 +34,63 @@ To rebuild from scratch (after changing chunking strategy, for example):
 uv run python -m doc_assistant.ingest --rebuild
 ```
 
+Close the app first: a rebuild empties the search index, and one that is open cannot be emptied. The
+command then stops before it changes anything and says so. It stops as well when the library folder
+cannot be found, as on an unplugged drive. Documents you added from other folders are rebuilt with
+the rest; one whose folder cannot be reached keeps its entry.
+
+A file you moved or renamed keeps its folders, tags and notes: a run over the whole library finds it
+by what it holds. The command ends with an error code when it could not start, or when every file
+failed.
+
+## Commands with `just`
+
+[`just`](https://github.com/casey/just) is optional: each recipe is a short name for a command you can
+run yourself, written in the [`justfile`](../justfile). `just --list` prints them. Arguments go after
+the name: `just ingest --rebuild`. On an NVIDIA machine set `DOC_TORCH=cu130` once, so that they pick
+the GPU build ([`setup.md`](setup.md)).
+
+| Set up and run | What it does |
+|---|---|
+| `just` | the torch build this machine uses |
+| `just sync` | install or refresh the environment, with the developer tools |
+| `just sync-app` | the same without the developer tools |
+| `just torch-check` | the torch version, and whether it sees a GPU |
+| `just app` | start the backend and the UI, then open the browser |
+| `just api` | the backend alone, on `127.0.0.1:8001` |
+| `just desktop` | the UI alone; pair it with `just api` |
+| `just cli` | the command-line chat |
+| `just ingest` | index the documents folder; `just ingest --rebuild` starts over |
+
+| Tests and checks | What it does |
+|---|---|
+| `just test` | unit and integration tests, one process |
+| `just test-parallel` | the same tests on several processes (`DOC_TEST_WORKERS`, default 6) |
+| `just typecheck` | mypy, as CI runs it |
+| `just typecheck-strict` | mypy with `--strict` on `src`, in its own cache |
+| `just audit` | known advisories in the Python dependencies |
+| `just audit-rust` | the same for the desktop shell (needs `cargo install cargo-audit --locked`) |
+| `just secret-scan` | secrets in the tracked files |
+
+| Measure | What it does |
+|---|---|
+| `just eval` | run the eval harness |
+| `just compare` | compare two eval runs, and say first whether they can be compared |
+| `just emit-baseline` | write a baseline document from a run's record |
+| `just sweep-bm25` | sweep the keyword/vector weight; retrieval only, free |
+| `just sweep-chunking` | sweep the chunk sizes; indexes again for each size, so slow |
+| `just profile` | time each stage: startup, question, indexing |
+
+| Build and release | What it does |
+|---|---|
+| `just sidecar-check` | check what the frozen backend build needs, without building |
+| `just sidecar` | build the frozen backend the installer ships |
+| `just preflight` | the automatic half of the release checks |
+| `just clean` | free Rust build space, keeping the installers (`-DryRun` shows it first) |
+
+`just check`, `just lint` and `just keypoint` run the maintainer's own document checks, which are not
+in this repository; they fail on a fresh clone.
+
 ## No corpus of your own yet?
 
 ```bash
@@ -54,7 +111,7 @@ Derived data ships as idempotent sidecar runners that never mutate the chunk sto
 
 ```bash
 # Citation graph + similarity edges
-uv run python -m scripts.extract_doc_metadata --apply   # title / authors / year / DOI per document
+uv run python -m scripts.enrich_metadata --apply         # fill missing title / authors / year / DOI
 uv run python -m scripts.extract_citations --apply      # parse References, match to library docs
 uv run python -m scripts.compute_doc_vectors --apply    # doc vectors -> top-K cosine similarity edges
 
@@ -77,14 +134,18 @@ uv run python -m scripts.propose_taxonomy --apply
 From the chat UI or CLI:
 
 ```
-/library                  show all documents (use first 8 chars of ID below)
-/document <doc-id>        full details for one document
-/cites <doc-id>           papers this document cites (internal + external)
-/cited-by <doc-id>        library documents that cite this one
-/graph <doc-id>           Mermaid subgraph of internal citation edges
-/similar <doc-id>         top-N semantically-similar documents
+/library [filter]         how many documents, and the ten added last (filter: pdf, epub, broken, ...)
+/document <title>         one document's record
+/cites <title>            papers this document cites (internal + external)
+/cited-by <title>         library documents that cite this one
+/graph <title>            Mermaid subgraph of internal citation edges
+/similar <title>          top-N semantically-similar documents
 /bibtex                   render the whole library as BibTeX
 ```
+
+A title may be part of one, a file name, or the first characters of a document's id; when several
+documents match, they are listed. In the window, each title under `/library` opens its document and
+*Open the Library* shows the rest.
 
 Also available as CLI utilities:
 

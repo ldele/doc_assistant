@@ -97,7 +97,7 @@
   }
   h3 {
     margin: 0 0 0.5rem;
-    font-size: 0.95rem;
+    font-size: var(--text-lg);
     display: flex;
     align-items: center;
     gap: 0.35rem;
@@ -120,11 +120,11 @@
     display: flex;
     gap: 0.5rem;
     align-items: baseline;
-    font-size: 0.88rem;
+    font-size: var(--text-md);
   }
   .badge {
     flex: none;
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.03em;
     padding: 0.05rem 0.4rem;
@@ -148,16 +148,16 @@
     font: inherit;
     padding: 0.3rem;
     border-radius: 6px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     background: var(--surface-2);
     color: var(--fg);
   }
   button {
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     padding: 0.2rem 0.6rem;
     border-radius: 6px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     background: var(--surface-2);
     color: var(--fg);
     cursor: pointer;
@@ -174,14 +174,14 @@
     color: var(--warn-fg);
   }
   .done {
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
   }
   .err {
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--warn-fg);
     display: inline-flex;
     align-items: center;

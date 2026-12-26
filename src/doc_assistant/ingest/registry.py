@@ -23,12 +23,12 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from doc_assistant.db.models import LIBRARY_ROOT_ID, SourceFile, SourceRoot, _utcnow
 from doc_assistant.db.models import Document as DBDocument
-from doc_assistant.ingest.cache import get_cache_path, is_cache_fresh
+from doc_assistant.ingest.cache import get_cache_path, is_cache_fresh, source_differs
 from doc_assistant.ingest.extractors import SUPPORTED_EXTENSIONS, is_supported
 
 log = structlog.get_logger(__name__)
@@ -36,29 +36,37 @@ log = structlog.get_logger(__name__)
 # Derived ingestion status (Decision 3). Persisted nowhere — computed at read time.
 STATUS_NEW = "new"
 STATUS_CHANGED = "changed"
+STATUS_OUTDATED = "outdated"
 STATUS_INGESTED = "ingested"
 STATUS_MISSING = "missing"
 
 _DRIVE_RE = re.compile(r"^[A-Za-z]:")
 
 
-def derive_status(file_exists: bool, cache_fresh: bool, has_document: bool) -> str:
-    """The pure status truth table (Decision 3) — 8 input combos → 4 statuses.
+def derive_status(
+    file_exists: bool, cache_fresh: bool, has_document: bool, *, file_differs: bool
+) -> str:
+    """The pure status truth table (Decision 3) — 16 input combos → 5 statuses.
 
     - not ``file_exists``                      → ``missing``  (a row with no file on disk)
     - file, no ``Document`` row                → ``new``      (never successfully ingested)
     - file, ``Document`` row, cache fresh      → ``ingested``
-    - file, ``Document`` row, cache stale      → ``changed``  (source newer than cache → re-embed)
+    - file, ``Document`` row, cache stale      → ``changed`` when the file itself is another one
+      than was read (``file_differs``), else ``outdated``
 
-    ``cache_fresh`` collapses "no cache entry" and "stale cache entry" into one ``False``: both
-    mean the markdown cache does not reflect the current source bytes. A file with no ``Document``
-    row is ``new`` regardless of an incidental cache (it has no retrievable chunks yet).
+    Both of the last two are read again by a run. They are told apart because they say different
+    things to a person: after an upgrade every PDF can be stale with not one file changed.
+    ``outdated`` covers a text an older extractor wrote, one read under other letter-spacing
+    entries, and one that is gone from the cache. A file with no ``Document`` row is ``new``
+    regardless of an incidental cache (it has no retrievable chunks yet).
     """
     if not file_exists:
         return STATUS_MISSING
     if not has_document:
         return STATUS_NEW
-    return STATUS_INGESTED if cache_fresh else STATUS_CHANGED
+    if cache_fresh:
+        return STATUS_INGESTED
+    return STATUS_CHANGED if file_differs else STATUS_OUTDATED
 
 
 class InvalidSelection(ValueError):
@@ -191,9 +199,34 @@ def _pathkey(p: Path | str) -> str:
     return os.path.normcase(os.path.abspath(str(p)))
 
 
-def _document_source_keys(session: Session) -> set[str]:
-    """The normalized absolute paths of every ingested `Document`, for the `has_document` join."""
-    return {_pathkey(s) for s in session.execute(select(DBDocument.source_original)).scalars()}
+def document_source_keys(session: Session) -> set[str]:
+    """The normalized absolute paths of every ingested `Document`, for the `has_document` join.
+
+    Where each file is now: a copied or moved library's documents name the folder it came from,
+    and every one of its files would read as new."""
+    from doc_assistant.checks.stored_paths import SourceFiles
+
+    files = SourceFiles()
+    stored = session.execute(select(DBDocument.source_original)).scalars()
+    return {_pathkey(files.now(s)) for s in stored}
+
+
+def _file_status(file: Path, doc_keys: set[str]) -> str:
+    """The status of a file that is on disk. Whether the file itself differs is asked only of an
+    indexed file whose text is stale, so a scan of an up-to-date library costs what it did."""
+    fresh, has_document = _cache_is_fresh(file), _pathkey(file) in doc_keys
+    differs = has_document and not fresh and _file_differs(file)
+    return derive_status(True, fresh, has_document, file_differs=differs)
+
+
+def _file_differs(file: Path) -> bool:
+    """`source_differs`, or False when there is no kept text to compare the file with: nothing
+    shows that it changed."""
+    try:
+        cached = get_cache_path(file)
+    except ValueError:
+        return False
+    return cached.exists() and source_differs(file, cached)
 
 
 def _cache_is_fresh(file: Path) -> bool:
@@ -202,7 +235,7 @@ def _cache_is_fresh(file: Path) -> bool:
     Since AD3b `get_cache_path` resolves for a file anywhere on disk — a referenced file gets a
     digest-keyed entry — so this no longer papers over "outside the library folder", which used to
     make every referenced file read as `new` forever. The guard stays because the scan runs over
-    whatever is on disk and one pathological path should degrade to `new`/`changed`, not take the
+    whatever is on disk and one pathological path should degrade to `new`/`outdated`, not take the
     listing down with it.
     """
     try:
@@ -318,6 +351,51 @@ def _root_available(root: SourceRoot) -> bool:
         return False
 
 
+def follow_move(session: Session, old: Path, new: Path) -> None:
+    """Give the row of ``old`` the path of ``new``, a file moved outside the app.
+
+    Within one folder the row is kept, with whether the app owns the file and whether it is
+    excluded. A file moved to another folder gets its row from that folder's next scan, which knows
+    who owns what is there. A row the scan already made for ``new`` stays, and takes the
+    exclusion."""
+    old_key, new_key = _pathkey(old), _pathkey(new)
+    for root in session.execute(select(SourceRoot)).scalars().all():
+        prefix = os.path.join(_pathkey(root.path), "")
+        if not old_key.startswith(prefix):
+            continue
+        row = _row_at(session, root, old)
+        if row is None:
+            continue
+        inside = new_key.startswith(prefix)
+        there = _row_at(session, root, new) if inside else None
+        if there is not None:
+            there.excluded = there.excluded or row.excluded
+        if there is not None or not inside:
+            session.delete(row)
+        else:
+            row.rel_path = _relative(new, root)
+        session.flush()
+
+
+def _relative(path: Path, root: SourceRoot) -> str:
+    return os.path.relpath(os.path.abspath(path), os.path.abspath(root.path)).replace(os.sep, "/")
+
+
+def _row_at(session: Session, root: SourceRoot, path: Path) -> SourceFile | None:
+    """The row of ``path``, a file under ``root``, by its indexed name first and then whatever the
+    case of its letters, so that a thousand moved files do not read the whole list each."""
+    relative = _relative(path, root)
+    rows = session.execute(
+        select(SourceFile).where(
+            SourceFile.root_id == root.id,
+            (SourceFile.rel_path == relative)
+            | (func.lower(SourceFile.rel_path) == relative.lower()),
+        )
+    ).scalars()
+    wanted = _pathkey(path)
+    return next((r for r in rows if _pathkey(Path(root.path) / r.rel_path) == wanted), None)
+
+
 def list_roots(session: Session, source_dir: Path) -> list[RootView]:
     """Every registered root, library first, each with its live availability."""
     ensure_library_root(session, source_dir)
@@ -382,6 +460,8 @@ def scan_root(
                 rows[rel] = row
             else:
                 row.format = fmt
+                if (row.size, row.mtime) != (stat.st_size, stat.st_mtime):
+                    row.source_sha256 = None  # the hash was of the file that was here
                 row.size = stat.st_size
                 row.mtime = stat.st_mtime
                 row.last_seen = now
@@ -398,16 +478,11 @@ def scan_root(
                     row.origin = "referenced"
         session.flush()
 
-    doc_keys = _document_source_keys(session)
+    doc_keys = document_source_keys(session)
     views: list[SourceView] = []
     for rel, row in sorted(rows.items()):
         disk_path = on_disk.get(rel)
-        if disk_path is None:
-            status = derive_status(False, False, False)
-        else:
-            status = derive_status(
-                True, _cache_is_fresh(disk_path), _pathkey(disk_path) in doc_keys
-            )
+        status = STATUS_MISSING if disk_path is None else _file_status(disk_path, doc_keys)
         views.append(
             SourceView(
                 rel_path=rel,
@@ -452,7 +527,7 @@ def stored_sources(session: Session) -> list[SourceView]:
     roots = sorted(
         session.execute(select(SourceRoot)).scalars(), key=lambda r: (r.kind != "library", r.path)
     )
-    doc_keys = _document_source_keys(session)
+    doc_keys = document_source_keys(session)
     views: list[SourceView] = []
     for root in roots:
         reachable = _root_available(root)
@@ -461,9 +536,9 @@ def stored_sources(session: Session) -> list[SourceView]:
         for row in sorted(rows, key=lambda r: r.rel_path):
             path = base / row.rel_path
             if reachable and path.is_file():
-                status = derive_status(True, _cache_is_fresh(path), _pathkey(path) in doc_keys)
+                status = _file_status(path, doc_keys)
             else:
-                status = derive_status(False, False, False)
+                status = STATUS_MISSING
             views.append(
                 SourceView(
                     rel_path=row.rel_path,
@@ -526,9 +601,7 @@ def view_for(
     available = _root_available(root)
     disk_path = Path(root.path).resolve() / rel_path
     if available and disk_path.is_file():
-        status = derive_status(
-            True, _cache_is_fresh(disk_path), _pathkey(disk_path) in _document_source_keys(session)
-        )
+        status = _file_status(disk_path, document_source_keys(session))
     else:
         status = STATUS_MISSING
     return SourceView(
@@ -560,19 +633,20 @@ def excluded_paths(session: Session) -> set[str]:
     return {_pathkey(Path(root_path) / rel) for rel, root_path in rows}
 
 
-def plan_files(session: Session, files: list[Path]) -> dict[str, int]:
+def plan_files(session: Session, files: list[Path], *, rebuild: bool = False) -> dict[str, int]:
     """Stat-only ingest plan for a list of on-disk files (Decision 6, dry-run).
 
     Returns ``{would_add, would_reembed, skip_unchanged}`` using the same status signals as
     `scan_sources` (Document rows + cache freshness) — never loads embeddings or opens Chroma.
+    A ``rebuild`` skips nothing: every indexed file is embedded again.
     """
-    doc_keys = _document_source_keys(session)
+    doc_keys = document_source_keys(session)
     plan = {"would_add": 0, "would_reembed": 0, "skip_unchanged": 0}
     for f in files:
-        status = derive_status(True, _cache_is_fresh(f), _pathkey(f) in doc_keys)
+        status = _file_status(f, doc_keys)
         if status == STATUS_NEW:
             plan["would_add"] += 1
-        elif status == STATUS_CHANGED:
+        elif status in (STATUS_CHANGED, STATUS_OUTDATED) or rebuild:
             plan["would_reembed"] += 1
         else:  # ingested
             plan["skip_unchanged"] += 1

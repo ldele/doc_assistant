@@ -1,0 +1,1130 @@
+# Is it in my library? 140 questions and terms on the 28 public papers of `download_corpus --demo`.
+#
+# What each entry says: `group` and `kind`; `truth`, what the library holds (`present`, `partly`,
+# `absent`); `half`, `choose` or `test`; `evidence`, the paper that holds it, or the count of
+# passages that hold its words. Written by an agent on 2026-12-24, and the owner has not reviewed it.
+#
+# The halves were written before any relevance score was read: in each kind, the first, third,
+# fifth... entry is `choose`, the others are `test`. The counts of words WERE read while writing,
+# to check that a subject is or is not there. A rule is chosen on `choose` alone; `test` is
+# read once, for the rule that was chosen.
+
+- id: a01
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: choose
+  query: 'How does a Neural Turing Machine decide where to read and write in its memory?'
+  evidence: 'ntm_graves_2014'
+
+- id: a02
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: test
+  query: 'What is the MaxSim operator in late interaction?'
+  evidence: 'colbert_khattab_2020'
+
+- id: a03
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: choose
+  query: 'Why do very deep plain networks have higher training error than shallower ones?'
+  evidence: 'resnet_he_2015'
+
+- id: a04
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: test
+  query: 'Where do the hard negative passages used to train the retriever come from?'
+  evidence: 'dpr_karpukhin_2020'
+
+- id: a05
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: choose
+  query: 'Why are the dot products divided by the square root of the key dimension?'
+  evidence: 'transformer_vaswani_2017'
+
+- id: a06
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: test
+  query: 'How does splitting a mini-batch into micro-batches keep the stages busy?'
+  evidence: 'gpipe_huang_2018'
+
+- id: a07
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: choose
+  query: 'What is the critical batch size?'
+  evidence: 'scaling_laws_kaplan_2020'
+
+- id: a08
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: test
+  query: 'What is SortaGrad?'
+  evidence: 'deep_speech2_amodei_2015'
+
+- id: a09
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: choose
+  query: 'What is position bias when a model grades two answers?'
+  evidence: 'llm_judge_zheng_2023'
+
+- id: a10
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: test
+  query: 'What are the message function and the update function?'
+  evidence: 'mpnn_gilmer_2017'
+
+- id: a11
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: choose
+  query: 'What is the relational memory core?'
+  evidence: 'relational_rnn_santoro_2018'
+
+- id: a12
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: test
+  query: 'What accuracy did the relation network reach on CLEVR?'
+  evidence: 'relation_networks_santoro_2017'
+
+- id: a13
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: choose
+  query: 'What is the minimum description length principle?'
+  evidence: 'mdl_tutorial_grunwald_2004'
+
+- id: a14
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: test
+  query: 'What is the difference between RAG-Sequence and RAG-Token?'
+  evidence: 'rag_lewis_2020'
+
+- id: a15
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: choose
+  query: 'What is C-MTEB?'
+  evidence: 'bge_cpack_xiao_2023'
+
+- id: a16
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: test
+  query: 'How is BERT fine-tuned to reorder passages?'
+  evidence: 'reranking_bert_nogueira_2019'
+
+- id: a17
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: choose
+  query: 'How does Chatbot Arena collect votes?'
+  evidence: 'llm_judge_zheng_2023'
+
+- id: a18
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: test
+  query: 'Why should the skip path be a pure identity?'
+  evidence: 'identity_mappings_he_2016'
+
+- id: a19
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: choose
+  query: 'Why do powerful decoders ignore the latent code?'
+  evidence: 'vlae_chen_2016'
+
+- id: a20
+  group: answered
+  kind: 'direct'
+  truth: present
+  half: test
+  query: 'How did the authors serve the speech system with Batch Dispatch?'
+  evidence: 'deep_speech2_amodei_2015'
+
+- id: a21
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: choose
+  query: 'Which simple programs can a network with a controller and a memory learn?'
+  evidence: 'ntm_graves_2014'
+
+- id: a22
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: test
+  query: 'How much disk space does keeping one vector per token take?'
+  evidence: 'colbert_khattab_2020'
+
+- id: a23
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: choose
+  query: 'What happens to a shortcut when the number of channels changes?'
+  evidence: 'resnet_he_2015'
+
+- id: a24
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: test
+  query: 'Is dense retrieval better than keyword search for answering questions?'
+  evidence: 'dpr_karpukhin_2020'
+
+- id: a25
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: choose
+  query: 'How does a model without recurrence know the order of the words?'
+  evidence: 'transformer_vaswani_2017'
+
+- id: a26
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: test
+  query: 'How can a network point at items of its own input?'
+  evidence: 'pointer_networks_vinyals_2015'
+
+- id: a27
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: choose
+  query: 'Can a neural network approximate the travelling salesman problem?'
+  evidence: 'pointer_networks_vinyals_2015'
+
+- id: a28
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: test
+  query: 'How can the receptive field grow without losing resolution?'
+  evidence: 'dilated_conv_yu_2015'
+
+- id: a29
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: choose
+  query: 'How can a model too big for one accelerator be trained?'
+  evidence: 'gpipe_huang_2018'
+
+- id: a30
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: test
+  query: 'Does a bigger language model need more data to reach the same loss?'
+  evidence: 'scaling_laws_kaplan_2020'
+
+- id: a31
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: choose
+  query: 'Why is one fixed-length vector a problem for translating long sentences?'
+  evidence: 'nmt_attention_bahdanau_2014'
+
+- id: a32
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: test
+  query: 'How well can networks predict the properties of molecules?'
+  evidence: 'mpnn_gilmer_2017'
+
+- id: a33
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: choose
+  query: 'Where should units be dropped in an LSTM so that it still remembers?'
+  evidence: 'rnn_regularization_zaremba_2014'
+
+- id: a34
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: test
+  query: 'Does it matter in which order a set is fed to a sequence model?'
+  evidence: 'order_matters_vinyals_2015'
+
+- id: a35
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: choose
+  query: 'How does the complexity of cream mixing into coffee change over time?'
+  evidence: 'coffee_automaton_aaronson_2014'
+
+- id: a36
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: test
+  query: 'How are code lengths related to probabilities?'
+  evidence: 'mdl_tutorial_grunwald_2004'
+
+- id: a37
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: choose
+  query: 'Can what a model knows be updated by swapping its documents?'
+  evidence: 'rag_lewis_2020'
+
+- id: a38
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: test
+  query: 'Why write a made-up document before searching?'
+  evidence: 'hyde_gao_2022'
+
+- id: a39
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: choose
+  query: 'How long does it take to find the most similar pair among 10,000 sentences?'
+  evidence: 'sbert_reimers_2019'
+
+- id: a40
+  group: answered
+  kind: 'plain words'
+  truth: present
+  half: test
+  query: 'What should an author say about using AI to write a text?'
+  evidence: 'ai_usage_cards_2023'
+
+- id: p01
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: choose
+  query: 'Could you talk to me about different RAG pipelines ?'
+  evidence: 'rag_lewis_2020 (its score was already known: 0.02, PLAN_2026-12-22)'
+
+- id: p02
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: test
+  query: 'What are the main approaches to question answering?'
+  evidence: 'dpr, rag, colbert'
+
+- id: p03
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: choose
+  query: 'How are language models evaluated?'
+  evidence: 'llm_judge, scaling_laws'
+
+- id: p04
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: test
+  query: 'Which optimizers are used to train neural networks?'
+  evidence: 'named in 6 papers'
+
+- id: p05
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: choose
+  query: 'What ways are there to regularize a network?'
+  evidence: 'rnn_regularization, mdl, resnet'
+
+- id: p06
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: test
+  query: 'Compare the ways of giving a network an external memory'
+  evidence: 'ntm, relational_rnn'
+
+- id: p07
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: choose
+  query: 'How do people reduce the memory needed for training?'
+  evidence: 'gpipe'
+
+- id: p08
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: test
+  query: 'Give me an overview of attention mechanisms'
+  evidence: 'transformer, nmt_attention, pointer_networks'
+
+- id: p09
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: choose
+  query: 'What are the trade-offs between speed and quality in search?'
+  evidence: 'colbert, reranking_bert'
+
+- id: p10
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: test
+  query: 'How has image recognition improved over time?'
+  evidence: 'resnet, identity_mappings'
+
+- id: p11
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: choose
+  query: 'What are common benchmarks for embeddings?'
+  evidence: 'bge_cpack, sbert, specter2'
+
+- id: p12
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: test
+  query: 'How can models reason about relations between things?'
+  evidence: 'relation_networks, relational_rnn'
+
+- id: p13
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: choose
+  query: 'What is the role of negative examples in training?'
+  evidence: 'dpr, bge_cpack'
+
+- id: p14
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: test
+  query: 'How are graphs processed by neural networks?'
+  evidence: 'mpnn'
+
+- id: p15
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: choose
+  query: 'What tricks speed up training on several GPUs?'
+  evidence: 'gpipe, deep_speech2'
+
+- id: p16
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: test
+  query: 'What causes overfitting?'
+  evidence: 'mdl, rnn_regularization'
+
+- id: p17
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: choose
+  query: 'How do search engines rank pages?'
+  evidence: 'colbert, reranking_bert'
+
+- id: p18
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: test
+  query: 'What is zero-shot learning?'
+  evidence: 'hyde, bge_cpack'
+
+- id: p19
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: choose
+  query: 'How can two sentences be compared?'
+  evidence: 'sbert'
+
+- id: p20
+  group: partly
+  kind: 'broad'
+  truth: partly
+  half: test
+  query: 'What are the limits of scaling up models?'
+  evidence: 'scaling_laws'
+
+- id: p21
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: choose
+  query: 'What is known about hallucination in language models?'
+  evidence: '4 passages, hyde and rag'
+
+- id: p22
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: test
+  query: 'What are the risks of text written by AI?'
+  evidence: 'ai_usage_cards'
+
+- id: p23
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: choose
+  query: 'How do neural networks handle very long sequences?'
+  evidence: 'in passing in 4 papers'
+
+- id: p24
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: test
+  query: 'Which languages besides English are studied?'
+  evidence: 'mandarin, chinese, french, german, across papers'
+
+- id: p25
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: choose
+  query: 'How much does it cost to train a large model?'
+  evidence: 'in passing'
+
+- id: p26
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: test
+  query: 'How do voice assistants work?'
+  evidence: 'deep_speech2 holds the recogniser only'
+
+- id: p27
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: choose
+  query: 'How does reinforcement learning from human feedback work?'
+  evidence: 'named in 5 passages of 2 papers'
+
+- id: p28
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: test
+  query: 'How are knowledge graphs used?'
+  evidence: 'named in 2 passages'
+
+- id: p29
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: choose
+  query: 'What is quantization and how much does it compress an index?'
+  evidence: 'named in 7 passages of 4 papers'
+
+- id: p30
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: test
+  query: 'How do autoregressive models generate images?'
+  evidence: 'vlae'
+
+- id: p31
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: choose
+  query: 'What is information theory used for in machine learning?'
+  evidence: 'mdl, vlae'
+
+- id: p32
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: test
+  query: 'How should I choose between two models for my data?'
+  evidence: 'mdl'
+
+- id: p33
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: choose
+  query: 'How are scientific papers recommended to readers?'
+  evidence: 'specter2'
+
+- id: p34
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: test
+  query: 'What do we know about fairness and bias in AI?'
+  evidence: 'ai_usage_cards, llm_judge'
+
+- id: p35
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: choose
+  query: 'How do people label data for training?'
+  evidence: 'in passing in 14 papers'
+
+- id: p36
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: test
+  query: 'Tell me the history of recurrent networks'
+  evidence: 'in passing'
+
+- id: p37
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: choose
+  query: 'How does machine learning help chemistry?'
+  evidence: 'mpnn'
+
+- id: p38
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: test
+  query: 'What makes a problem hard for a neural network?'
+  evidence: 'in passing'
+
+- id: p39
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: choose
+  query: 'Which tasks do neural networks still fail at?'
+  evidence: 'in passing'
+
+- id: p40
+  group: partly
+  kind: 'partly covered'
+  truth: partly
+  half: test
+  query: 'How do decision trees compare with neural networks?'
+  evidence: 'decision tree in 1 passage'
+
+- id: n01
+  group: absent
+  kind: 'near the subject'
+  truth: absent
+  half: choose
+  query: 'How does a diffusion model generate an image from noise?'
+  evidence: 'diffusion model: 0 passages'
+
+- id: n02
+  group: absent
+  kind: 'near the subject'
+  truth: absent
+  half: test
+  query: 'How does federated learning keep each phone''s data private?'
+  evidence: 'federated: 0'
+
+- id: n03
+  group: absent
+  kind: 'near the subject'
+  truth: absent
+  half: choose
+  query: 'How does Mamba use a selective state space?'
+  evidence: 'mamba, state space: 0'
+
+- id: n04
+  group: absent
+  kind: 'near the subject'
+  truth: absent
+  half: test
+  query: 'How does the router in a mixture of experts pick an expert?'
+  evidence: 'mixture of experts: 0'
+
+- id: n05
+  group: absent
+  kind: 'near the subject'
+  truth: absent
+  half: choose
+  query: 'How does a vision transformer cut an image into patches?'
+  evidence: 'vision transformer: 0'
+
+- id: n06
+  group: absent
+  kind: 'near the subject'
+  truth: absent
+  half: test
+  query: 'How did AlphaGo combine a policy network with tree search?'
+  evidence: 'alphago, tree search: 0'
+
+- id: n07
+  group: absent
+  kind: 'near the subject'
+  truth: absent
+  half: choose
+  query: 'What is the skip-gram objective of word2vec?'
+  evidence: 'skip-gram, word2vec: 0'
+
+- id: n08
+  group: absent
+  kind: 'near the subject'
+  truth: absent
+  half: test
+  query: 'How does speculative decoding speed up generation?'
+  evidence: 'speculative decoding: 0'
+
+- id: n09
+  group: absent
+  kind: 'near the subject'
+  truth: absent
+  half: choose
+  query: 'How does YOLO detect objects in a single pass?'
+  evidence: 'yolo: 0'
+
+- id: n10
+  group: absent
+  kind: 'near the subject'
+  truth: absent
+  half: test
+  query: 'What does differential privacy add to the gradients?'
+  evidence: 'differential privacy: 0'
+
+- id: n11
+  group: absent
+  kind: 'far from the subject'
+  truth: absent
+  half: choose
+  query: 'How often should I water an orchid?'
+  evidence: 'orchid: 0'
+
+- id: n12
+  group: absent
+  kind: 'far from the subject'
+  truth: absent
+  half: test
+  query: 'What are the first symptoms of measles?'
+  evidence: 'measles: 0'
+
+- id: n13
+  group: absent
+  kind: 'far from the subject'
+  truth: absent
+  half: choose
+  query: 'Who painted the ceiling of the Sistine Chapel?'
+  evidence: 'sistine: 0'
+
+- id: n14
+  group: absent
+  kind: 'far from the subject'
+  truth: absent
+  half: test
+  query: 'Why are there two tides a day?'
+  evidence: 'tides: 0'
+
+- id: n15
+  group: absent
+  kind: 'far from the subject'
+  truth: absent
+  half: choose
+  query: 'How do bees make honey?'
+  evidence: 'bees, honey: 0'
+
+- id: n16
+  group: absent
+  kind: 'far from the subject'
+  truth: absent
+  half: test
+  query: 'How many players are in a cricket team?'
+  evidence: 'cricket: 0'
+
+- id: n17
+  group: absent
+  kind: 'far from the subject'
+  truth: absent
+  half: choose
+  query: 'When was the Suez Canal opened?'
+  evidence: 'suez: 0'
+
+- id: n18
+  group: absent
+  kind: 'far from the subject'
+  truth: absent
+  half: test
+  query: 'How do glaciers carve a valley?'
+  evidence: 'glacier: 0'
+
+- id: n19
+  group: absent
+  kind: 'far from the subject'
+  truth: absent
+  half: choose
+  query: 'What is the best season to visit Kyoto?'
+  evidence: 'kyoto: 0'
+
+- id: n20
+  group: absent
+  kind: 'far from the subject'
+  truth: absent
+  half: test
+  query: 'How do antibiotics kill bacteria?'
+  evidence: 'antibiotic: 0'
+
+- id: n21
+  group: absent
+  kind: 'its words occur, its subject does not'
+  truth: absent
+  half: choose
+  query: 'How does a transformer step down the mains voltage?'
+  evidence: 'transformer: the network only'
+
+- id: n22
+  group: absent
+  kind: 'its words occur, its subject does not'
+  truth: absent
+  half: test
+  query: 'At what age can children pay attention for an hour?'
+  evidence: 'attention, children: other senses'
+
+- id: n23
+  group: absent
+  kind: 'its words occur, its subject does not'
+  truth: absent
+  half: choose
+  query: 'How do I brew a good cup of coffee at home?'
+  evidence: 'coffee: cream mixing as a physics model'
+
+- id: n24
+  group: absent
+  kind: 'its words occur, its subject does not'
+  truth: absent
+  half: test
+  query: 'How do I free a pointer in the C language?'
+  evidence: 'pointer: pointer networks'
+
+- id: n25
+  group: absent
+  kind: 'its words occur, its subject does not'
+  truth: absent
+  half: choose
+  query: 'Why does human memory get worse with age?'
+  evidence: 'memory: a network''s memory'
+
+- id: n26
+  group: absent
+  kind: 'its words occur, its subject does not'
+  truth: absent
+  half: test
+  query: 'What is the residual value of a car after three years?'
+  evidence: 'residual: residual learning'
+
+- id: n27
+  group: absent
+  kind: 'its words occur, its subject does not'
+  truth: absent
+  half: choose
+  query: 'How does a bank decide on my credit score?'
+  evidence: 'bank, credit, score: other senses'
+
+- id: n28
+  group: absent
+  kind: 'its words occur, its subject does not'
+  truth: absent
+  half: test
+  query: 'How much does it cost to translate a book into French?'
+  evidence: 'translate, French, cost: other senses'
+
+- id: n29
+  group: absent
+  kind: 'its words occur, its subject does not'
+  truth: absent
+  half: choose
+  query: 'How deep can a person dive without a tank?'
+  evidence: 'deep: deep networks'
+
+- id: n30
+  group: absent
+  kind: 'its words occur, its subject does not'
+  truth: absent
+  half: test
+  query: 'How do I train my dog to sit?'
+  evidence: 'train: training a network'
+
+- id: o01
+  group: other words
+  kind: 'the subject is there under other words'
+  truth: present
+  half: choose
+  query: 'What are skip connections good for?'
+  evidence: 'resnet_he_2015, identity_mappings_he_2016'
+
+- id: o02
+  group: other words
+  kind: 'the subject is there under other words'
+  truth: present
+  half: test
+  query: 'What are atrous convolutions?'
+  evidence: 'dilated_conv_yu_2015 (atrous: 0)'
+
+- id: o03
+  group: other words
+  kind: 'the subject is there under other words'
+  truth: present
+  half: choose
+  query: 'How does a two-tower retrieval model work?'
+  evidence: 'dpr_karpukhin_2020, sbert_reimers_2019 (two-tower: 0)'
+
+- id: o04
+  group: other words
+  kind: 'the subject is there under other words'
+  truth: present
+  half: test
+  query: 'What is posterior collapse?'
+  evidence: 'vlae_chen_2016 (posterior collapse: 0)'
+
+- id: o05
+  group: other words
+  kind: 'the subject is there under other words'
+  truth: present
+  half: choose
+  query: 'How can Occam''s razor be made precise?'
+  evidence: 'mdl_tutorial_grunwald_2004'
+
+- id: o06
+  group: other words
+  kind: 'the subject is there under other words'
+  truth: present
+  half: test
+  query: 'How can a chatbot be grounded in documents?'
+  evidence: 'rag_lewis_2020'
+
+- id: o07
+  group: other words
+  kind: 'the subject is there under other words'
+  truth: present
+  half: choose
+  query: 'How does automatic transcription cope with spoken Chinese?'
+  evidence: 'deep_speech2_amodei_2015 (Mandarin)'
+
+- id: o08
+  group: other words
+  kind: 'the subject is there under other words'
+  truth: present
+  half: test
+  query: 'Can one AI mark the homework of another?'
+  evidence: 'llm_judge_zheng_2023'
+
+- id: o09
+  group: other words
+  kind: 'the subject is there under other words'
+  truth: present
+  half: choose
+  query: 'How can drug discovery use graph convolutions?'
+  evidence: 'mpnn_gilmer_2017'
+
+- id: o10
+  group: other words
+  kind: 'the subject is there under other words'
+  truth: present
+  half: test
+  query: 'Can deep learning solve combinatorial optimisation?'
+  evidence: 'pointer_networks_vinyals_2015, order_matters_vinyals_2015'
+
+- id: t01
+  group: term
+  kind: 'in the library'
+  truth: present
+  half: choose
+  query: 'MaxSim'
+  evidence: 'colbert_khattab_2020'
+
+- id: t02
+  group: term
+  kind: 'in the library'
+  truth: present
+  half: test
+  query: 'Kraft inequality'
+  evidence: 'mdl_tutorial_grunwald_2004'
+
+- id: t03
+  group: term
+  kind: 'in the library'
+  truth: present
+  half: choose
+  query: 'CLEVR'
+  evidence: 'relation_networks_santoro_2017'
+
+- id: t04
+  group: term
+  kind: 'in the library'
+  truth: present
+  half: test
+  query: 'LibriSpeech'
+  evidence: 'deep_speech2_amodei_2015'
+
+- id: t05
+  group: term
+  kind: 'in the library'
+  truth: present
+  half: choose
+  query: 'pre-activation'
+  evidence: 'identity_mappings_he_2016'
+
+- id: t06
+  group: term
+  kind: 'in the library'
+  truth: present
+  half: test
+  query: 'Natural Questions'
+  evidence: 'dpr_karpukhin_2020, rag_lewis_2020'
+
+- id: t07
+  group: term
+  kind: 'in the library'
+  truth: present
+  half: choose
+  query: 'Delaunay triangulation'
+  evidence: 'pointer_networks_vinyals_2015'
+
+- id: t08
+  group: term
+  kind: 'in the library'
+  truth: present
+  half: test
+  query: 'label smoothing'
+  evidence: 'transformer_vaswani_2017 (1 passage)'
+
+- id: t09
+  group: term
+  kind: 'in the library'
+  truth: present
+  half: choose
+  query: 'QM9'
+  evidence: 'mpnn_gilmer_2017'
+
+- id: t10
+  group: term
+  kind: 'in the library'
+  truth: present
+  half: test
+  query: 'Kolmogorov complexity'
+  evidence: 'mdl_tutorial_grunwald_2004, coffee_automaton_aaronson_2014'
+
+- id: t11
+  group: term
+  kind: 'not in the library'
+  truth: absent
+  half: choose
+  query: 'CRISPR'
+  evidence: '0'
+
+- id: t12
+  group: term
+  kind: 'not in the library'
+  truth: absent
+  half: test
+  query: 'Mamba'
+  evidence: '0'
+
+- id: t13
+  group: term
+  kind: 'not in the library'
+  truth: absent
+  half: choose
+  query: 'photosynthesis'
+  evidence: '0'
+
+- id: t14
+  group: term
+  kind: 'not in the library'
+  truth: absent
+  half: test
+  query: 'Kubernetes'
+  evidence: '0'
+
+- id: t15
+  group: term
+  kind: 'not in the library'
+  truth: absent
+  half: choose
+  query: 'Marie Curie'
+  evidence: '0'
+
+- id: t16
+  group: term
+  kind: 'not in the library'
+  truth: absent
+  half: test
+  query: 'AlphaFold'
+  evidence: '0'
+
+- id: t17
+  group: term
+  kind: 'not in the library'
+  truth: absent
+  half: choose
+  query: 'word2vec'
+  evidence: '0'
+
+- id: t18
+  group: term
+  kind: 'not in the library'
+  truth: absent
+  half: test
+  query: 'Bitcoin'
+  evidence: '0'
+
+- id: t19
+  group: term
+  kind: 'not in the library'
+  truth: absent
+  half: choose
+  query: 'diffusion model'
+  evidence: '0 as a phrase (both words occur)'
+
+- id: t20
+  group: term
+  kind: 'not in the library'
+  truth: absent
+  half: test
+  query: 'federated learning'
+  evidence: 'federated: 0'

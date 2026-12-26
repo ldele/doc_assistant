@@ -26,6 +26,7 @@
   import { canStop, leftNothing, type TurnState } from '../../lib/chat/turn'
   import { waitingNote } from '../../lib/chat/waiting'
   import { shell } from '../../lib/shell/shell.svelte'
+  import type { LibraryCollection } from '../../lib/library/library'
   import { outstandingSteps } from '../../lib/settings/setup'
   import type {
     ChatMode,
@@ -77,13 +78,15 @@
     onOpenChat: (sessionId: string) => void
     /** A8b: a records answer's row: open its document, folder or concept. */
     onOpenRecord: (kind: 'document' | 'folder' | 'concept', id: string) => void
+    /** *Open the Library*, under `/library`'s short list. */
+    onOpenLibrary: (c: LibraryCollection) => void
   }
   let {
     viewing, viewedConvo, resumedHistory, openingChat, onRetryOpening, onDismissOpening, folders, libraryCount, modes,
     startModeId = $bindable(), startFolders = $bindable(), startNotice, savedNote,
     liveSetup, carried,
     onSend, onStop, onResend, onEditTurn, onEditQueued, onRemoveQueued, onSendQueued, onKey, onCompare, onResetTrial, onUseSample, onResume, onBackToCurrent, onMakeDefault,
-    onContinueNew, onOpenChat, onOpenRecord,
+    onContinueNew, onOpenChat, onOpenRecord, onOpenLibrary,
   }: Props = $props()
 
   // The live chat's line: its stored setup, else (a reopened chat continued, before its first
@@ -236,6 +239,7 @@
         answer={t.answer}
         result={t.result}
         step={t.step}
+        nearest={t.nearest}
         streaming={t.streaming}
         stopped={t.stopped}
         error={t.error}
@@ -245,6 +249,7 @@
         onClaimClick={(cn, ns) => claimOpened(String(t.id), cn, ns)}
         activeClaimN={chat.activeClaim?.turnKey === String(t.id) ? chat.activeClaim.n : null}
         {onOpenRecord}
+        {onOpenLibrary}
       />
     {/each}
     {#if chat.compareResult}
@@ -372,7 +377,7 @@
     color: var(--fg);
   }
   .readonly-note {
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     background: var(--surface);
     border: 1px solid var(--border);
@@ -432,7 +437,7 @@
     gap: 0.6rem;
     margin: 0.4rem 0 0.8rem;
     color: var(--fg-2);
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
@@ -475,7 +480,7 @@
     font: inherit;
     padding: 0.5rem 0.6rem;
     border-radius: 8px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     background: var(--surface);
     color: var(--fg);
     min-height: 3.4rem;
@@ -484,6 +489,7 @@
   }
   .viewing-bar {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     width: 100%;
   }

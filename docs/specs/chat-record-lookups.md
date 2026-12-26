@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-19 (built; the gate recorded under As built); 2026-11-19 (accepted by the user as written, open question 1 as recommended; written after the user's five answers in A6's scoped grill) · class: living -->
+<!-- status: active · updated: 2026-12-24 (questions about what papers say are not counts); 2026-12-24 (`/library` as doors); 2026-11-19 (built; the gate recorded under As built); 2026-11-19 (accepted by the user as written, open question 1 as recommended; written after the user's five answers in A6's scoped grill) · class: living -->
 
 # Spec — The chat answers record questions from the records, by rule and command (ROADMAP 102, session A6)
 
@@ -26,6 +26,8 @@ with no model call, the same on every model, and the answer and its provenance s
   written**, so the turn is missing from `/records`, from the conversation's history and from
   `get_conversation`.
 - **The commands** (`commands.py`) include `/library [filter]` and `/document <id prefix>`.
+  *Since 2026-12-24* `/library` gives the counts and the ten documents added last as data
+  (`LibraryListing`), drawn by the window as doors, and the document commands take a title.
 - **The read surface** (`read_surface/records.py`, A3) already holds the lookups:
   `list_folders`, `list_documents(folder_id=…)`, `get_document(id)`, `get_concept(name or form)`
   (curated concepts only; a term returns `None`), `list_concepts`.
@@ -147,7 +149,9 @@ and the note. `answer_record_question(text)` returns a `RecordAnswer` (the text,
 name, its arguments, the ids the answer names, the row count) or `None`, which sends the question
 to retrieval. The rules run in a fixed order: a folder's count, a folder's list, the folders,
 documents missing a field, the concepts, one concept, one document's field, then today's seven
-patterns (`query_router.is_library_query`). Folders come first, so a folder count is never the
+patterns (`query_router.is_library_query`), when every word is one such a question uses:
+*What do recent papers say about dropout?* fits a pattern and asks what papers say, so it goes to
+retrieval (2026-12-24). Folders come first, so a folder count is never the
 library's (KI-95). `query_router.library_lookup` still answers count, health, latest and the
 overview, and now also says what it read. The controller (`_records_result`) writes the answer
 record with `records_json` = `{lookup, args, ids, rows, via}` (`via`: `rule` or `command`;

@@ -6,7 +6,8 @@ joins the end of its list. One thread takes the rows in order: consecutive waiti
 batch through ``ingest_fn(files=…)``, the folder through ``ingest_fn(scope=…)`` (its row becomes
 its files when it starts), and a re-run one document at a time through ``rerun_fn``.
 
-What a run does once happens once, when the list is empty: ``on_drained`` is told the hashes the
+What a run does once happens once, when the list is empty: the references that name its documents
+are linked (`record.references_linked_once`), and ``on_drained`` is told the hashes the
 re-runs replaced and whether any text changed, so the engine can forget them and reload (the API's
 part, since the engine is the API's). Pause and stop act on the whole list, between documents.
 
@@ -23,6 +24,7 @@ from typing import Any
 
 import structlog
 
+from doc_assistant.ingest.record import references_linked_once
 from doc_assistant.ingest.run import Batch, IngestRun, short_reason
 
 log = structlog.get_logger(__name__)
@@ -58,7 +60,8 @@ class IngestQueue:
         self.state = "idle"
         self.error: str | None = None
         self.tally = {"added": 0, "skipped": 0, "error": 0}
-        #: Each re-run row's per-part outcomes (`reingest.PartOutcome`), for the re-run dialog.
+        #: Each re-run row's per-part outcomes (`reingest.PartOutcome`), for its *Report…*. The
+        #: current run's only: row ids start again with each run.
         self.outcomes: dict[str, list[Any]] = {}
 
     # --- reads ------------------------------------------------------------------------------
@@ -84,6 +87,7 @@ class IngestQueue:
             self.state = "running"
             self.error = None
             self.tally = {"added": 0, "skipped": 0, "error": 0}
+            self.outcomes = {}
         return self._run
 
     def add_files(self, paths: list[Path], detail: str | None = None) -> list[str]:
@@ -105,7 +109,7 @@ class IngestQueue:
         return item_id
 
     def add_rerun(self, documents: list[tuple[str, str]], parts: list[str]) -> list[str]:
-        """One re-run row per ``(document_id, name)``, at the end of the list."""
+        """One re-run row per ``(document_id, file name)``, at the end of the list."""
         ids: list[str] = []
         with self._lock:
             run = self._open_run()
@@ -150,21 +154,22 @@ class IngestQueue:
         changed = False
         failed: str | None = None
         try:
-            while not run.stop_requested():
-                with self._lock:
-                    batch = run.next_batch()
-                    if batch is None and run.close_if_drained():
-                        break
-                if batch is None:
-                    continue
-                if batch.kind == "rerun":
-                    if run.checkpoint():
-                        break
-                    hashes, text = self._rerun(run, batch)
-                    superseded += hashes
-                    changed = changed or text
-                else:
-                    changed = self._index(run, batch) or changed
+            with references_linked_once():
+                while not run.stop_requested():
+                    with self._lock:
+                        batch = run.next_batch()
+                        if batch is None and run.close_if_drained():
+                            break
+                    if batch is None:
+                        continue
+                    if batch.kind == "rerun":
+                        if run.checkpoint():
+                            break
+                        hashes, text = self._rerun(run, batch)
+                        superseded += hashes
+                        changed = changed or text
+                    else:
+                        changed = self._index(run, batch) or changed
         except Exception as e:  # a crashed item must still leave a readable list and status
             log.exception("ingest_queue_failed")
             failed = short_reason(e)
@@ -219,6 +224,13 @@ class IngestQueue:
             run.mark(row.id, "failed", short_reason(e))
             return [], False
         outcomes = list(getattr(result, "outcomes", ()))
+        if not outcomes:  # the document was deleted while its re-run waited
+            run.mark(
+                row.id,
+                "failed",
+                "Nothing was re-run: this document is not in the library any more.",
+            )
+            return [], False
         self.outcomes[row.id] = outcomes
         # The row's name already says which parts; one part's outcome needs no prefix.
         if len(outcomes) == 1:

@@ -25,7 +25,7 @@ from sqlalchemy import select
 from doc_assistant.config import DATA_PATH
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
-from scripts.extract_tables import _resolve_pdf_path
+from doc_assistant.library.documents import resolve_source_path
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -100,7 +100,7 @@ def main() -> int:
         return 1
 
     filename, source_original = row
-    pdf_path = _resolve_pdf_path(source_original, filename)
+    pdf_path = resolve_source_path(source_original, filename)
     if pdf_path is None:
         print(f"Source PDF not found for {filename}.")
         return 1

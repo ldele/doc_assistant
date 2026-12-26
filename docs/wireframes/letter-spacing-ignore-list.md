@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-01 · class: living -->
+<!-- status: active · updated: 2026-12-24 (the list is again a part of *Documents*, as drawn); 2026-11-01 · class: living -->
 
 # Wireframe: the letter-spacing ignore list (ADR-056 point 5)
 

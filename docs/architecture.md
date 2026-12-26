@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-23 (*Provider & model*); 2026-12-23 (the queued questions, *Resend*); 2026-12-23 (the model menu in the frame row); 2026-12-22 (the abstract route; the document page's top, item 13); 2026-12-21 (the start screen's options line, StartOptions, interface review item 11); 2026-12-21 (the extraction passes have their own page; the stored record and the health signals as they are); 2026-12-20 (the extraction cache names a file other than a PDF by its full name, KI-116); 2026-12-19 (the backend's modules in packages, ADR-067); 2026-12-19 (the Settings window and its nine pages; opening the library); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (High-level flow: what the SQLite store holds; chunks live only in Chroma); 2026-12-07 (High-level flow: the eight formats the reader takes); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
+<!-- status: active · updated: 2026-12-25 (what needs a look, the open paper searched); 2026-12-24 (the cited passage marked on its page); 2026-12-24 (how the graph build reads a large library); 2026-12-24 (a cached text knows which file it was read from; moved files, rebuilds); 2026-12-24 (text size, zoom, the letter-spacing list under *Documents*); 2026-12-24 (`ingest.reread`, `library.missing_files`); 2026-12-24 (CI on Windows, the coverage floor); 2026-12-24 (*In your library?*, `read_surface/in_library.py`); 2026-12-24 (search inside chats and by meaning, movable dialogs); 2026-12-24 (references read again and linked after the run); 2026-12-24 (an engine that cannot open the library, and none at all, ADR-062); 2026-12-24 (the indexing line, the re-run report, the health reasons); 2026-12-24 (reference lists apart from presence, the paged review list); 2026-12-23 (*Provider & model*); 2026-12-23 (the queued questions, *Resend*); 2026-12-23 (the model menu in the frame row); 2026-12-22 (the abstract route; the document page's top, item 13); 2026-12-21 (the start screen's options line, StartOptions, interface review item 11); 2026-12-21 (the extraction passes have their own page; the stored record and the health signals as they are); 2026-12-20 (the extraction cache names a file other than a PDF by its full name, KI-116); 2026-12-19 (the backend's modules in packages, ADR-067); 2026-12-19 (the Settings window and its nine pages; opening the library); 2026-12-08 (mermaid charts: short lines and column layouts, so GitHub's renderer neither re-wraps nor shrinks them); 2026-12-07 (High-level flow: what the SQLite store holds; chunks live only in Chroma); 2026-12-07 (High-level flow: the eight formats the reader takes); 2026-12-07 (the mermaid charts redrawn against the code and restyled: the reading, table, figure and reference passes, the extraction record, row groups; tables are no longer called atomic); 2026-11-23 (A8″a: indexing and re-runs as one list); 2026-11-20 (A8b: the claim colours and the two cards); 2026-11-20 (A8a: the start screen, the chat line, two dialogs); 2026-11-20 (the background work section; A7b: ScopeChip); 2026-11-17 (A4: the MCP route and the AI programs section); 2026-11-16 (A2b: the text-check route and block); 2026-11-10 (the frame: WindowControls, the top bar as the window's title bar, ADR-065; the screens table lists each screen's parts, ADR-064 pass 2a; 2026-11-05: the screens: components move to screen folders, ADR-064; 2026-11-01: Getting started and Provider & model; the letter-spacing domain, ADR-056; 2026-10-17: the concept panel's term signals route; 2026-10-01: CI's secret scan blocks — security S-13) · class: living -->
 
 # Architecture
 
@@ -43,6 +43,7 @@ flowchart LR
         MET["metadata_enrich.py<br/>catalogue, then<br/>fill blanks"] --> CHK["document_checks.py<br/>text aimed at AI"]
         CHK --> FR["reingest.py<br/>figures and<br/>references"]
         FR --> REC["ingest/record.py<br/>record and<br/>warnings"]
+        REC --> RL["reference_links.py<br/>references that name<br/>the new papers"]
     end
 
     subgraph ST["Stores · data/"]
@@ -98,11 +99,11 @@ flowchart LR
 |---|---|---|
 | `doc_assistant.config` | Paths, env vars, feature flags | Read-only after init; no side effects |
 | `doc_assistant.ingest.extractors` | Convert any supported format → markdown | Returns `str`; raises `ExtractionError` on failure |
-| `doc_assistant.ingest` (package — pipeline: `cache` · `chunking` · `store` · `cleanup` · `registry` (S1 `SourceFile` source registry + selection-scoped ingest) + `__init__` orchestration / `__main__` CLI; document-feature extraction: `citations` · `tables` · `tables_marker` · `figures` · `regions`) | Extract, chunk, embed, store; orphan cleanup + partial-write self-heal; source scan/select (`--files`/`--dry-run`, exclude flags); table/figure/citation extraction (sidecar) | Idempotent per content hash; per-document failures isolated; selection never bypasses the locked six-stage ingest |
+| `doc_assistant.ingest` (package — pipeline: `cache` · `chunking` · `store` · `cleanup` · `reread` (a text re-run keeps the old text until the new one is stored) · `registry` (S1 `SourceFile` source registry + selection-scoped ingest) + `__init__` orchestration / `__main__` CLI; document-feature extraction: `citations` · `reference_entry` · `tables` · `tables_marker` · `figures` · `regions`) | Extract, chunk, embed, store; orphan cleanup + partial-write self-heal; source scan/select (`--files`/`--dry-run`, exclude flags); table/figure/citation extraction (sidecar) | Idempotent per content hash; per-document failures isolated; selection never bypasses the locked six-stage ingest |
 | `doc_assistant.answer.pipeline` | RAG runtime: retrieve, rerank, generate | Returns `Answer` with citations; raises `PipelineError` |
 | `doc_assistant.chat_controller` (package — `session` · `views` · `events` · `helpers` · `controller`; direction is strictly session/views → events/helpers → controller) | UI-agnostic turn orchestration | Yields `TurnEvent`s → `TurnResult`; no UI-framework import (PR-M0) |
 | `doc_assistant.ingest.health` | Document health scoring and classification | Pure function; no I/O; returns `HealthResult` |
-| `doc_assistant.library` (package — `models` · `documents` · `pins` · `folders` · `keywords` · `chunks` · `citations` · `similarity` · `source_view` · `spacing` · `abstract`; sub-domain names match `apps/api/routers/library/`) | Document store queries (browse, filter, tag) + the Library's write paths: `DocumentMeta` overrides (ADR-013) and `delete_document` (ADR-014 — trash-first source-file recycle, then row/meta/chunks/figures/cache) | Queries + two explicit, ADR-recorded write paths; UI-framework-agnostic |
+| `doc_assistant.library` (package — `models` · `documents` · `pins` · `folders` · `keywords` · `chunks` · `citations` · `reference_links` · `similarity` · `source_view` · `page_marks` · `missing_files` · `spacing` · `abstract`; sub-domain names match `apps/api/routers/library/`) | Document store queries (browse, filter, tag) + the Library's write paths: `DocumentMeta` overrides (ADR-013) and `delete_document` (ADR-014 — trash-first source-file recycle, then row/meta/chunks/figures/cache) | Queries + two explicit, ADR-recorded write paths; UI-framework-agnostic |
 | `doc_assistant.knowledge` (package — `keywords` · `keyword_families` · `concept_skeleton` (Node A) · `concept_skeleton_enrich` (Node B) · `concept_curation` · `concept_semantics` · `concept_graph_view` · `wiki` · `gaps` · `gap_suggest` · `epistemics`) | The Phase-7 knowledge layer: mined vocabulary, curated concept skeleton, wiki notes, gap detection, chunk epistemics — all derived *from* the corpus (ADR-023) | Enrichment-Layer Pattern throughout: additive sidecars, idempotent `scripts/` runners, never writes the chunk store; the answer path reads it but never depends on it |
 | `doc_assistant.answer.prompts` | Prompt templates | Pure string interpolation; no I/O |
 | `doc_assistant.providers.tracking` | Token usage tracking and cost estimation | Append-only; never raises |
@@ -145,10 +146,10 @@ src/doc_assistant/    # core library — its top holds only config, logging, set
   chat_controller/    #   one chat turn, start to end
   integrity/          #   provenance, synthesis mode and the reviewer
   providers/          #   the models the app calls, their keys, token counts
-  services/           #   chats, exports, readiness, updates
+  services/           #   chats, exports, readiness, updates, a library's faults and repairs
   checks/             #   the checks docs/security.md names
   library/            #   documents, folders, citations and what acts on them
-  read_surface/       #   what another program may read (MCP)
+  read_surface/       #   what another program may read (MCP); `in_library.py`: is it in the library?
   adapters/           #   what reads another program's library
   db/                 #   SQLAlchemy models + additive migrations
   ingest/             #   extract → markdown → chunk → embed → store (+ tables/figures/citations)
@@ -177,11 +178,13 @@ the screens (next section, ADR-064), and the last column says where a domain is 
 | conversations | `models/conversations.py` | `routers/conversations.py` | `screens/chat/ChatHistory.svelte` |
 | library | `models/library.py` | `routers/library/documents.py` | `screens/library/`, `screens/document-page/` |
 | summary | `models/summary.py` | `routers/library/summary.py` | `screens/library/Summary.svelte` |
+| what needs a look, older papers, find in a paper | `models/needs_a_look.py` | `routers/library/needs_a_look.py` | `screens/library/NeedsALook.svelte` · `ReadAgain.svelte` · `SearchResults.svelte` |
 | connections | `models/connections.py` | `routers/library/documents.py` | `screens/document-page/Connections.svelte` |
 | folders | `models/folders.py` | `routers/library/folders.py` | `screens/library/ManageFolders.svelte` |
 | keywords | `models/keywords.py` | `routers/library/keywords.py` | `screens/manage-keywords/ManageKeywords.svelte` |
 | spacing | `models/spacing.py` | `routers/library/spacing.py` | `screens/document-page/LetterSpacing.svelte`, `screens/settings/SpacingIgnoreList.svelte` |
 | abstract | `models/abstract.py` | `routers/library/abstract.py` | `screens/document-page/DocumentHeader.svelte` |
+| what *healthy* means, and why | `models/document_health.py` | `routers/library/document_health.py` | `screens/document-page/HealthCheck.svelte`, `screens/library/HealthWords.svelte` |
 | text checks | `models/text_checks.py` | `routers/library/text_checks.py` | `screens/document-page/TextCheck.svelte` |
 | concepts / graph | `models/concepts.py` | `routers/concepts.py` | `screens/graph/` (Graph, ConceptIndex, GapList) |
 | taxonomy | `models/taxonomy.py` | `routers/taxonomy.py` | `screens/taxonomy/Taxonomy.svelte` |
@@ -199,10 +202,18 @@ Two frontend folders have no API counterpart, by design:
   `Icon.svelte`, `Dialog.svelte` (the one dialog frame: backdrop, Esc, focus; ADR-063 choice 8)
   and `ConfirmDialog.svelte`. Its state and tested logic are `lib/shell/`. The centred column is
   `lib/shell/column.ts`: what scrolls in a page reaches the window's edges (`.edge-scroll`).
+  The zoom level (Ctrl +, - and 0, in the installed app only) is `lib/shell/zoom.ts`.
 - `lib/core/` — the wire boundary itself, split by the same domain names: `api/<domain>.ts`
   (thin fetch clients, shared base + error unwrapper in `_base.ts`) and `types/<domain>.ts`
-  (mirrors `apps/api/models/<domain>.py`), plus `theme.ts` and `fonts.css`. Both carry an
+  (mirrors `apps/api/models/<domain>.py`), plus `theme.ts`, `textsize.ts` and `fonts.css`. Both carry an
   `index.ts` barrel, so `from '../core/api'` still resolves; prefer the domain module.
+
+**Sizes.** Every text size is one of the seven `--text-*` tokens in `app.css`, in `rem`, so the root
+size sets the whole app: 17 px, or 19 and 21 px for *Medium* and *Large* (*Settings*, *General*,
+*Text size*; `data-text` on the root, set by `public/boot.js` before the first paint). Buttons take
+their outline from `--control-border` and fields from `--field-border`, both at least 3:1 against
+what is around them; `--border` is for cards, rows and dividers. `theme-contrast.test.ts` and
+`ui-rules.test.ts` hold these, with the exceptions listed in `ui-rules.allow.ts`.
 
 One naming trap this table exists to prevent:
 
@@ -227,12 +238,14 @@ screen takes only `Icon`, `Dialog` and `ConfirmDialog` from `shell/`.
 |---|---|---|
 | **Frame** | | `shell/` |
 | Top bar, the window's title bar on Windows (ADR-065) · Sidebar (collapse, resize, the tab's rail) · Status bar, its model menu, its indexing chip | always | `Topbar.svelte`, `WindowControls.svelte` · `Sidebar.svelte` · `StatusBar.svelte`, `ModelMenu.svelte`, `IngestChip.svelte` |
-| *Search chats and documents* | top bar, Ctrl/⌘ K | `GlobalSearch.svelte` |
+| *Search chats and documents* (titles; inside chats; documents by meaning; recent searches) and its row *In your library?* | top bar, Ctrl/⌘ K | `GlobalSearch.svelte` (state: `lib/shell/searchWindow.svelte.ts`; the engine's two parts: `services/chat_search.py`, `library/by_meaning.py`), `InYourLibrary.svelte`, `Door.svelte` (`POST /api/library/in-library`, `services/library_check.py`, `lib/shell/inLibrary.ts`) |
 | *Keyboard shortcuts* · *About Provenote* | app menu | `KeyboardShortcuts.svelte` · `About.svelte` |
 | Indexing (a run's progress) | the status bar's chip, *View indexing* in Settings | `Indexing.svelte` |
 | The library switch failed | start-up | `LibrarySwitchFailed.svelte` |
+| No engine answers: why, its last lines, what can be tried | by itself · *What can I do?* in the status bar | `EngineTrouble.svelte` |
+| The window could not be drawn | an error while it is built (`Root.svelte`'s boundary; `public/boot.js` before that) | `WindowFailed.svelte` |
 | A confirm (delete chats, stop indexing, switch library) · icons | several · every screen | `ConfirmDialog.svelte` · `Icon.svelte` |
-| The frame of every dialog (backdrop, Esc, focus, Tab kept inside) | every dialog | `Dialog.svelte` (its list of open dialogs: `lib/shell/dialogs.ts`) |
+| The frame of every dialog (backdrop, Esc, focus, Tab kept inside; moved by its title row) | every dialog | `Dialog.svelte` (its list of open dialogs: `lib/shell/dialogs.ts`; where it may be moved: `lib/shell/windowFrame.ts`) |
 | **Chat tab** | top bar | `screens/chat/` |
 | the tab | *Chat* | `Chat.svelte` |
 | Chat history (the sidebar rail: filter, select mode, sort with *Group* and *Only chats that cited*, a row's ⋯ menu) | sidebar, Chat | `ChatHistory.svelte` (App hands it to the sidebar frame) |
@@ -246,18 +259,20 @@ screen takes only `Icon`, `Dialog` and `ConfirmDialog` from `shell/`.
 | **Library tab** | top bar | `screens/library/` |
 | the tab, the empty Library · the header bar and the select bar · the grid or list · the keyword filter strip · the library summary | *Library* · *Select* · · · the layout toggle's *Summary* | `Library.svelte` · `HeaderBar.svelte` · `DocumentGrid.svelte` · `FilterStrip.svelte` · `Summary.svelte` |
 | Library navigation (the sidebar rail) | sidebar, Library | inside `shell/Sidebar.svelte`: its styles are the frame's tree rows and filter (ADR-064 choice 6) |
+| what the search box finds with a paper open · *Needs a look* · the offer to read older papers again | the sidebar's box, *Ctrl+F* · the sidebar's row, the Summary's first tile · above the documents, the Summary | `SearchResults.svelte` · `NeedsALook.svelte` · `ReadAgain.svelte` |
 | *Filter by keyword* | the filter strip | `FilterByKeyword.svelte` |
 | *Manage folders* | the rail's *Manage…*, a tile's *Add to folder*, the select bar's *Add to folder…* | `ManageFolders.svelte` |
-| *Edit metadata* · *Delete this document?* | a tile's ⋯ menu | `EditMetadata.svelte` · `DeleteDocument.svelte` |
+| *Edit metadata* · *Delete this document?* | a tile's ⋯ menu; *Edit metadata…* also on the document page | `EditMetadata.svelte` · `DeleteDocument.svelte` |
 | *Add documents*, first step · its review sheet | app menu, the empty Library, a drop · the staged-files bar's *Review* | `AddDocumentsChooser.svelte` · `AddDocumentsReview.svelte` |
 | **Document page** | a document in the Library, Search, a graph concept | `screens/document-page/` |
-| the page · its index (*About* … *References*, *Source*, *Re-run…*) · its header · the first page beside it · the Chunks block | | `DocumentPage.svelte` · `PageIndex.svelte` · `DocumentHeader.svelte` · `FirstPage.svelte` · `Chunks.svelte` |
-| the line for work not done, *Run them…* · *What indexing found* | the page, when something waits · the page's index | `NotDoneYet.svelte` · `WhatIndexingFound.svelte` |
+| the page · its index (*About* … *References*, *Source*) · its header · the indexing line (*Details*, *Report…*, *Re-run…*) · the first page beside it · the Chunks block | | `DocumentPage.svelte` · `PageIndex.svelte` · `DocumentHeader.svelte` · `IndexingLine.svelte` · `FirstPage.svelte` · `Chunks.svelte` |
+| the box for what needs a look · *What indexing found* | the page, when a person has to look · the page's index | `LookHere.svelte` · `WhatIndexingFound.svelte` (with `HealthCheck.svelte`) |
 | Connections · Figures · References | the page's index | `Connections.svelte` · `Figures.svelte` · `References.svelte` |
-| the figure viewer · the source viewer | a figure · *Source* | `FigureViewer.svelte` · `SourceViewer.svelte` |
+| the figure viewer · the source viewer | a figure · *Source* | `FigureViewer.svelte` · `SourceViewer.svelte` (the cited passage on the page: `PageMarks.svelte`) |
 | *Letter-spacing on this document* · *Edit spacing* | the page · a run's *Edit spacing* | `LetterSpacing.svelte` · `EditSpacing.svelte` |
 | *Text addressed to an AI* (A2b) | the page, for a marked document | `TextCheck.svelte` |
 | *Re-run ingestion* | *Re-run…*, *Re-run text now…* (page and Settings), the Library's select bar | `RerunIngestion.svelte` |
+| *Re-run report* | *Report…* on the page's indexing line, and on a re-run's row of the indexing screen | `RerunReport.svelte` |
 | **Graph tab** | top bar | `screens/graph/` |
 | the tab, its empty states, the graph bar · the concept panel | *Graph* · a concept | `Graph.svelte` · `ConceptPanel.svelte` |
 | *Definition* · the concept index (the sidebar rail) · the gap list | the concept panel · sidebar, Graph · the rail's *Gaps* | `Definition.svelte` · `ConceptIndex.svelte` · `GapList.svelte` |
@@ -266,9 +281,10 @@ screen takes only `Icon`, `Dialog` and `ConfirmDialog` from `shell/`.
 | ***Taxonomy*** | the concept index's footer, *Place* on a concept | `screens/taxonomy/Taxonomy.svelte` |
 | the field forest · a field's detail and *Proposed placements* | | `FieldForest.svelte` · `FieldDetail.svelte` |
 | ***Settings*** | top bar, app menu, *Finish setup…* on the Chat tab, the letter-spacing block's link; a window over the app that moves and resizes (`Dialog` with `shape="window"`, `lib/shell/windowFrame.ts`) | `screens/settings/` |
-| the window, its rail and search · its pages *Getting started*, *Documents*, *Storage*, *Letter spacing*, *Provider & model*, *MCP*, *Retrieval*, *General*, *Updates* (`lib/settings/sections.ts`) | the rail, or the rail's search | `Settings.svelte` · `GettingStarted.svelte`, `Documents.svelte`, `Storage.svelte`, `SpacingIgnoreList.svelte`, `ProviderSetup.svelte`, `Mcp.svelte`, `Retrieval.svelte`, `General.svelte`, `Updates.svelte` |
+| the window, its rail and search · its pages *Getting started*, *Documents*, *Storage*, *Provider & model*, *MCP*, *Retrieval*, *General*, *Updates* (`lib/settings/sections.ts`) | the rail, or the rail's search | `Settings.svelte` · `GettingStarted.svelte`, `Documents.svelte` (its last part, *Letter spacing*, is `SpacingIgnoreList.svelte`), `Storage.svelte`, `ProviderSetup.svelte`, `Mcp.svelte`, `Retrieval.svelte`, `General.svelte`, `Updates.svelte` |
 | the providers: *Answering with* (the one in use) · the list of the others · a provider's settings, opened under its row · its model's list or box | *Provider & model* | `ProviderSetup.svelte` · `AnsweringWith.svelte` · `ProviderList.svelte` · `ProviderForm.svelte` · `ModelChoice.svelte`; state and requests in `lib/settings/providers.svelte.ts` |
 | *Manage files* | *Documents* | `ManageFiles.svelte` |
+| *Repair* and its question | *Storage*; *Repair* in the status bar | `Repair.svelte` |
 | *Re-index this folder?* · *Open this library?* | *Re-index*, in *Documents* · *Open another library…*, in *Storage* | `ReindexFolder.svelte` · `OpenLibrary.svelte` |
 
 ## Background work
@@ -283,7 +299,7 @@ design: a server with several clients would need a queue and `anyio.to_thread`
 | Opening the library | The port opens on a small app (`apps/api/start.py`: health, provider setup, updates, libraries), and one `open-library` thread loads the search stack, migrates the database and opens the index; then every request goes to `apps.api.main` (ADR-062, choice 8). Both apps wear the same guards (`apps/api/guards.py`) | `GET /api/health`: a 503 whose body says `starting` with its stage, or `repair` with the reason; a 200 only when questions can be answered | every library route, with a 503 that says why |
 | A chat turn | `POST /api/chat`: `handle_message` is a blocking generator, so `routers/chat._event_stream` runs it on a thread per turn and passes its events to the SSE stream through an `asyncio.Queue`. `POST /api/chat/stop` sets the turn's `StopSignal`, which cancels the model's stream (`answer/stopping.py`, one event loop on its own thread) | the stream itself (`token`, `step`, `result`, `error`, `done`) | nothing: turns can overlap each other and any job |
 | Getting the search ready | `POST /api/chat/prepare`, sent when a question is begun: `ChatController.prepare_search` loads the reranker on the `prepare-search` thread and answers at once | not followed: a question sent before the load ends waits for it | a second load, and any load for an empty library (`loading: false`) |
-| Indexing and re-runs: one list (A8″) | `POST /api/ingest` (a selection, an add's files or the library folder) and `POST /api/library/documents/reingest` (one row per document) put items at the end of the engine's one list and answer `202`; one `ingest` thread runs it in order (`ingest/queue.py`): consecutive files as one batch through `ingest.main`, the folder as its files once it starts, a re-run one document at a time | `GET /api/ingest/status` and `/api/ingest/files`, polled by `lib/core/ingest.svelte.ts`; `GET /api/library/reingest/status` follows the latest re-run's rows for `RerunIngestion.svelte`; pause and stop act on the whole list between documents (`ingest/run.py`); `DELETE /api/ingest/items/{id}` removes a waiting item | nothing because something else runs; an *Undo all* of files already being read (`409`) |
+| Indexing and re-runs: one list (A8″) | `POST /api/ingest` (a selection, an add's files or the library folder) and `POST /api/library/documents/reingest` (one row per document) put items at the end of the engine's one list and answer `202`; one `ingest` thread runs it in order (`ingest/queue.py`): consecutive files as one batch through `ingest.main`, the folder as its files once it starts, a re-run one document at a time | `GET /api/ingest/status` and `/api/ingest/files`, polled by `lib/core/ingest.svelte.ts`; a finished re-run's row carries its report. `GET /api/library/documents/{id}/rerun` says where one document's re-run stands and what its last one did, from the `rerun_reports` table, so the report outlives the list and the engine; pause and stop act on the whole list between documents (`ingest/run.py`); `DELETE /api/ingest/items/{id}` removes a waiting item | nothing because something else runs; an *Undo all* of files already being read (`409`) |
 | The concept-graph rebuild | `POST /api/concepts/graph/rebuild` answers `202` and starts the `graph-rebuild` thread | `GET /api/concepts/graph/rebuild/status`, polled by `lib/graph/graph.svelte.ts` | a second rebuild (`409`) |
 | The provider checks | `readiness._all_readiness` probes every local engine at once on a thread pool, under one time budget; a probe that misses it reads as not running and finishes on its own | the readiness route's answer | — |
 | The parent watch | `apps/api/parent_watch.watch_parent` waits on the app's process and stops the engine when it ends (KI-71) | — | — |
@@ -303,6 +319,41 @@ status is held in memory: a restart forgets a job, and none resumes. The threads
 threads, so closing the engine stops a job where it is. (`/mcp` also answers `202`, but that is
 the empty reply to a JSON-RPC notification, not a job.)
 
+## When the library or the engine cannot open
+
+Two layers answer (ADR-062), so Settings opens in every state and *Check for updates* works in each.
+
+**The engine answers, the library is closed.** `services/library_fault.py` sorts a failed open into
+one of five kinds, and `GET /api/health` answers `repair` with the `fault` and one sentence:
+
+| Fault | Found how | Repairs offered |
+|---|---|---|
+| `missing` | the shell said the library must exist (`DOC_LIBRARY_MUST_EXIST`) and there is no `library.db` | none: nothing is created |
+| `in_use` | SQLite's busy and locked codes | none: close the other program |
+| `unreadable` | permission and disk errors | none |
+| `damaged` | SQLite's not-a-database and corrupt codes, or `quick_check` | rebuild the library · start a new one |
+| `index_damaged` | the vector stores fail in a child process of their own (`services/index_probe.py`) | rebuild the search index |
+| not sorted | anything else | none: the error is shown as it is |
+
+*Reset settings* is offered whatever the fault. `services/library_repair.py` runs one repair at
+start, asked for by `DOC_REPAIR`, before anything opens the library. It checks the damage again, it
+refuses a library in use, and it only renames: into `repair/<date-time>/` inside the library, or the
+whole folder beside itself. A rename that fails half way is undone. `where-these-were.txt` in each
+folder says where each part was. A rebuilt index queues its documents by itself; until they are
+read, Storage counts the documents that are not searchable and offers to index them. That needs no
+memory of the repair, so an app closed half way loses nothing.
+
+`DOC_SAFE_START` starts the engine without opening the library: it checks the files and reports.
+
+**No engine answers.** The shell (`apps/desktop/src-tauri/src/`) knows why, and tells the window in
+the `engine-state` event and the `engine_state` command: `engine.rs` starts the engine, watches it
+and, when it dies while opening the library, starts it once more with `DOC_SAFE_START`; `port.rs`
+names the program that holds port 8001; `library.rs` checks that the remembered folder is there
+before anything is started; `engine_log.rs` keeps `engine.log` and `engine.previous.log` in the
+app's log folder, 5 MB each at most; `updates.rs` makes the update check, by the rules of
+`services/update_check.py` (one table of version pairs tests both). The shell never reads or
+changes what a library holds.
+
 ## Two-tier caching
 
 What each pass does between the file and these caches, with its constants and known limits, is in
@@ -310,14 +361,18 @@ What each pass does between the file and these caches, with its constants and kn
 
 1. **Extraction cache** (`data/cache/*.md`): mirrors `data/sources/` structure. A PDF's entry is
    `<stem>.md`, any other file's `<name>.md` (`paper.html.md`), so two files with one stem never
-   share an entry (KI-116). Invalidated by file modification time and the extractor's fingerprint.
+   share an entry (KI-116). Beside it, `<entry>.source.json` holds the size, date and SHA-256 of the file
+   that was read. Invalidated when the file's size or date differs from them (either way: a
+   replacement may be older), unless its bytes are the same, and by the extractor's fingerprint.
    Skips re-extraction on unchanged files.
 2. **Embedding cache** (Chroma `doc_hash` metadata): invalidated by content hash.
    Skips re-embedding when content is unchanged.
 
 Both tiers are independent: changing the chunking strategy invalidates embeddings but not extraction. Rebuild with `python -m doc_assistant.ingest --rebuild`.
 
-Hashing is content-only (SHA-256 of extracted markdown, truncated to 16 hex chars). Documents survive path changes and re-extractions without creating orphan rows. Migration from the old path+content scheme: `scripts/archive/migrate_to_content_hash.py`.
+Hashing is content-only (SHA-256 of extracted markdown, truncated to 16 hex chars). Documents survive path changes and re-extractions without creating orphan rows: `ingest/moved.py` gives a file that moved its old row, matched by the
+recorded bytes, then by the text, never by name. A rebuild (`ingest/rebuild.py`) sets both stores
+aside in one step or refuses. Migration from the old path+content scheme: `scripts/archive/migrate_to_content_hash.py`.
 
 ## Chunking & retrieval units
 
@@ -457,6 +512,18 @@ would wipe it (the KI-17/KI-20 class of bug). Node A is zero-LLM; **Node B is a 
 only annotates existing edges** — it never creates a node or edge, and `build_concept_skeleton --apply`
 *without* `--enrich` silently wipes its annotations (rebuild with `--apply --enrich` together).
 
+**What presence reads.** The documents' own text: `split_reference_lists` divides the stored passages
+where a reference list starts and ends (`reference_section.py`, the cut the keywords and definitions
+use), and what the lists name is a count of its own on the node, never in the edges or the gaps
+(ROADMAP 95, 2026-12-24).
+
+**How it reads a large library** (KI-18, 2026-12-24). The text is held once
+(`knowledge/library_text.py`) and gone over one document at a time; the vector store's rows are let go
+page by page. A passage is asked only about the forms that share a word with it
+(`knowledge/form_index.py`). The index names candidates and the matcher still decides each, so the
+result is the one that trying every form on every passage gives; tests hold the two together. Times
+and memory to 10,000 documents: [`performance.md`](performance.md) §3.
+
 **What reads the graph.** `epistemics.py` projects skeleton node weights onto chunks (`chunk_epistemics`)
 → the answer-path markers + E2 source strip; `gaps.py` runs deterministic detectors over the skeleton
 (`isolated`/`single_source`/`thin_bridge`/`under_connected`/`unsourced_claim`) → the gap list, with a
@@ -495,6 +562,11 @@ length and section detection rate ([the penalties](extraction-passes.md#6-health
 
 Classification is informational, never blocking. Broken documents remain queryable.
 
+Only the word is stored. The reasons are worked out again from the stored passages when a screen
+asks (`library/document_health.py`): `GET /api/library/documents/{id}/health` for the document page,
+and `GET /api/library/flagged` for the Library's *Summary*, 20 documents at most. The words on both
+screens are `ingest/health.py`'s.
+
 ## Engineering standards
 
 ### Security
@@ -507,9 +579,10 @@ Classification is informational, never blocking. Broken documents remain queryab
   baseline does not record (since 2026-10-01).
 
 ### CI/CD
-- GitHub Actions on every push and PR: ruff lint + format-check → mypy → pytest with coverage (fail-under 40) → bandit → pip-audit (blocking, reviewed ignores) → secret scan (blocking, recorded findings in the baseline).
+- GitHub Actions on every push and PR: ruff lint + format-check → mypy → pytest with coverage (fail-under 90) → bandit → pip-audit (blocking, reviewed ignores) → secret scan (blocking, recorded findings in the baseline).
 - Merging on red pipeline is never allowed.
-- Coverage floor: 40% (CI-enforced; `--cov-fail-under=40` in ci.yml). Raise toward 45%+ as integration tests land. Target: 85% for core pipeline and ingest logic.
+- The same tests run on Windows, where the installer ships, and the desktop shell's Rust code is compiled and tested there when it changes.
+- Coverage floor: 90% (CI-enforced; `--cov-fail-under=90` in ci.yml), set 2026-12-24 when the unit and integration tests covered 94.6% of `src/`.
 
 ### Pre-commit (mandatory)
 Hooks: ruff (lint + format), mypy, bandit, detect-secrets, standard file hygiene.

@@ -112,7 +112,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--fg);
     background: var(--surface);
     border: 1px solid var(--border);
@@ -124,7 +124,7 @@
   }
   .note {
     margin: 0;
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
   }
   .warn {
     color: var(--warn-fg);
@@ -142,14 +142,14 @@
   .carried {
     align-self: flex-start;
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
     cursor: pointer;
     color: var(--fg);
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
     padding: 0.35rem 0.7rem;
   }

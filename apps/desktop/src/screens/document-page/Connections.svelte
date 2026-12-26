@@ -98,20 +98,20 @@
   }
   h3 {
     margin: 0 0 0.5rem;
-    font-size: 0.9rem;
+    font-size: var(--text-md);
     font-weight: 600;
     color: var(--fg);
   }
   h4 {
     margin: 0.55rem 0 0.2rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     font-weight: 600;
     color: var(--fg);
   }
   .muted {
     color: var(--fg-2);
     font-weight: 400;
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
   }
   ul {
     list-style: none;
@@ -131,7 +131,7 @@
     min-height: 24px;
     padding: 0;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     color: var(--accent);
     cursor: pointer;
     text-align: left;
@@ -142,7 +142,7 @@
     text-decoration: underline;
   }
   .score {
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -152,7 +152,7 @@
   /* Leads the row rather than trailing it: the rank is an index into the list, not a measurement
      of the paper beside it, and putting it first stops it reading as a score. */
   .rank {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
     min-width: 1.9rem;
@@ -160,13 +160,13 @@
   }
   .caveat {
     margin: 0 0 0.3rem;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     line-height: 1.35;
   }
   .connerr {
     color: var(--warn-fg);
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     margin: 0 0 0.6rem;
   }
 </style>

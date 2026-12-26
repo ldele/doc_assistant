@@ -78,6 +78,12 @@ def _resolve_data_path() -> Path:
 
 DATA_PATH = _resolve_data_path()
 
+# The desktop shell sets this when it opens a library the person chose earlier (ADR-062 choice 7,
+# KI-86): a folder that was moved, or a drive that is not connected, is then said to be missing,
+# and no new, empty library is made in its place. Unset for the app's own library (a first run
+# makes one) and for a folder a developer names with ``DOC_DATA_DIR``.
+LIBRARY_MUST_EXIST = os.getenv("DOC_LIBRARY_MUST_EXIST", "").strip() == "1"
+
 
 def _chroma_base() -> Path:
     """ASCII-safe base dir for the Chroma vector stores (KI-11).
@@ -116,6 +122,8 @@ REJOIN_IGNORE_PATH = DATA_PATH / "rejoin_ignore.json"
 # Chroma wants a string, not Path. Base is ASCII-safe (KI-11) — see `_chroma_base`.
 CHROMA_PATH = str(_CHROMA_BASE / "chroma")
 PC_CHROMA_PATH = str(_CHROMA_BASE / "chroma_pc")  # Parent - Child
+#: The on-disk keyword index, beside the vector stores (`answer.sparse_index`, ADR-036).
+SPARSE_INDEX_FILENAME = "sparse_index.sqlite3"
 SQLITE_PATH = str(DATA_PATH / "library.db")
 SQLITE_URL = f"sqlite:///{SQLITE_PATH}"
 

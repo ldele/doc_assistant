@@ -1,4 +1,4 @@
-<!-- status: mostly-built · updated: 2026-12-22 · class: append-only -->
+<!-- status: mostly-built · updated: 2026-12-24 · class: append-only -->
 
 # Spec — Concept graph (a corroboration/coverage instrument that is also a navigation surface)
 
@@ -304,3 +304,18 @@ in `## The verdict` above.
 The tab opens on one neighbourhood, never on an empty pane: the last concept picked, or the best
 connected one when there is none or it left the graph (`lib/graph/opening.ts`). When the app chose,
 the panel says so. B3 holds: still one ego at depth 1, no picture of the whole graph.
+
+## Amendment 2026-12-24 — what the notice says, and reference lists apart
+
+- **The notice names the form and what happened to it** (KI-68): *Cre (added “cre line” as broad)*.
+  The build records each concept's name and forms in `skeleton.json` (`meta.form_lists`) beside their
+  fingerprints; a graph built before that names the concept only.
+- **It says when the gap list is of another graph** (ROADMAP 91). Only the deterministic rows' versions
+  are compared, since a suggested gap keeps its version across a rebuild by design. The list is read
+  again with each graph.
+- **A mention in a reference list is not presence** (ROADMAP 95). `split_reference_lists` divides the
+  passages; the lists' mentions are on the node as `reference_mentions`, and the concept panel shows
+  them under the documents, never in their count. A graph built before says that it still counts them.
+  Presence, links, groups and gaps change at the next rebuild
+  (`tests/eval/baselines/reference_mentions_2026-12-24.md`).
+- **The rail's concept names wrap** instead of being cut (KI-70).

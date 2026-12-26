@@ -17,6 +17,11 @@ import {
   clampPage,
   clampSplit,
   clampZoom,
+  markOnPage,
+  passageStep,
+  placeSentence,
+  scrollToMark,
+  startArea,
   fitPageZoom,
   openingPage,
   pageLabel,
@@ -27,7 +32,7 @@ import {
   zoomLabel,
   zoomStep,
 } from './sourceviewer.ts'
-import type { SourceDocumentView } from '../core/types/library.ts'
+import type { PageMark, PassagePlace, SourceDocumentView } from '../core/types/library.ts'
 
 const view = (over: Partial<SourceDocumentView> = {}): SourceDocumentView => ({
   document_id: 'doc-1',
@@ -268,4 +273,84 @@ test('the split cannot be dragged to hide either side', () => {
 
 test('a nonsense split falls back to the default rather than collapsing the pane', () => {
   assert.equal(clampSplit(Number.NaN), 0.46)
+})
+
+// --- the passage marked on its page (ROADMAP 24) --------------------------------------------
+
+const mark = (page: number, over: Partial<PageMark> = {}): PageMark => ({
+  page,
+  state: 'marked',
+  areas: [[0.1, 0.33, 0.48, 0.5]],
+  column: 'left',
+  top: 0.33,
+  ...over,
+})
+const place = (...pages: PageMark[]): PassagePlace => ({ document_id: 'd', pages })
+
+test('the sentence says the column and how far down, for someone who cannot see the mark', () => {
+  assert.equal(
+    placeSentence(place(mark(4)), 4),
+    'The passage starts in the left column, about a third of the way down.',
+  )
+  assert.equal(
+    placeSentence(place(mark(4, { column: null, top: 0.05 })), 4),
+    'The passage starts at the top of the page.',
+  )
+})
+
+test('a passage over a page break says so on both pages', () => {
+  const p = place(mark(4, { top: 0.9 }), mark(5, { column: 'right', top: 0.1 }))
+  assert.match(placeSentence(p, 4), /near the bottom of the page\. It goes on to page 5\.$/)
+  assert.equal(
+    placeSentence(p, 5),
+    'The passage goes on here from page 4, in the right column, at the top of the page.',
+  )
+  assert.equal(placeSentence(p, 9), 'The passage is on pages 4 to 5.')
+})
+
+test('a place that was not found is said, never passed over', () => {
+  const lost = place(mark(4, { state: 'not_found', areas: [], column: null, top: null }))
+  assert.match(placeSentence(lost, 4), /on this page, but its place on it could not be found/)
+  assert.match(placeSentence(place(), 1), /could not be found/)
+  assert.match(placeSentence(place(mark(4, { state: 'part' })), 4), /Only part of it could be marked/)
+})
+
+test('the button follows the passage, then goes back to its start', () => {
+  const p = place(mark(4), mark(5))
+  assert.equal(passageStep(p, 4), 5)
+  assert.equal(passageStep(p, 5), 4)
+  assert.equal(passageStep(p, 9), 4)
+  assert.equal(passageStep(place(mark(4)), 4), null)
+  assert.equal(passageStep(place(), 1), null)
+  assert.equal(passageStep(null, 1), null)
+})
+
+test('a page has a mark only when the passage is printed on it', () => {
+  assert.equal(markOnPage(place(mark(4)), 4)?.page, 4)
+  assert.equal(markOnPage(place(mark(4)), 5), null)
+  assert.equal(markOnPage(null, 4), null)
+})
+
+const box = { width: 400, height: 400 }
+
+test('the picture scrolls to the mark, and never above its top', () => {
+  const page = { width: 400, height: 1000 }
+  const at = (top: number) => mark(1, { areas: [[0, top, 0.9, top + 0.1]], column: null, top })
+  assert.deepEqual(scrollToMark(at(0.5), page, box), { left: 0, top: 400 })
+  assert.deepEqual(scrollToMark(at(0.02), page, box), { left: 0, top: 0 })
+  assert.deepEqual(scrollToMark(mark(1, { areas: [] }), page, box), { left: 0, top: 0 })
+})
+
+test('a zoomed page also moves sideways, to the column the passage starts in', () => {
+  const page = { width: 1000, height: 1400 }
+  const right = mark(1, { areas: [[0.52, 0.8, 0.88, 0.9]], column: 'right', top: 0.8 })
+  assert.equal(scrollToMark(right, page, box).left, 492) // all of it fits: its right edge in view
+  const wide = mark(1, { areas: [[0.1, 0.8, 0.9, 0.9]], column: null, top: 0.8 })
+  assert.equal(scrollToMark(wide, page, box).left, 88) // it does not fit: its start is what shows
+})
+
+test('a passage that runs into the next column is shown from its start, not its highest area', () => {
+  const over = mark(1, { areas: [[0.52, 0.08, 0.9, 0.3], [0.1, 0.7, 0.48, 0.9]], column: 'left', top: 0.71 })
+  assert.deepEqual(startArea(over), [0.1, 0.7, 0.48, 0.9])
+  assert.equal(scrollToMark(over, { width: 400, height: 1000 }, box).top, 610)
 })

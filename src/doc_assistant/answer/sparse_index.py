@@ -37,17 +37,20 @@ retired in-RAM arm used to hide.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import inspect
 import json
 import sqlite3
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
 import structlog
 from langchain_core.documents import Document
 
+from doc_assistant.config import SPARSE_INDEX_FILENAME
+from doc_assistant.db.address import sqlite_uri
 from doc_assistant.knowledge.keywords import tokenize
 
 log = structlog.get_logger(__name__)
@@ -56,7 +59,7 @@ log = structlog.get_logger(__name__)
 #: this) decides staleness, so an older database is rebuilt rather than misread.
 _SCHEMA_VERSION = 1
 
-INDEX_FILENAME = "sparse_index.sqlite3"
+INDEX_FILENAME = SPARSE_INDEX_FILENAME
 
 #: Rows per executemany batch during a build. Structural (bounded memory per batch), not tuned.
 _WRITE_BATCH = 2000
@@ -254,6 +257,37 @@ class SparseIndex:
             return []
         return [Document(page_content=text, metadata=json.loads(meta)) for text, meta, _ in rows]
 
+    def holds_any(
+        self, spellings: Iterable[str], *, scope: frozenset[str] | None = None
+    ) -> bool | None:
+        """Whether a searchable chunk holds one of these tokens, alone or opening a hyphenated
+        word (*attention* in *attention-based*). ``None`` when the index cannot be read.
+
+        A look-up, never a scan: the index is asked for each token's first chunk, so the cost does
+        not grow with the library. Within a ``scope``, or after a removal, chunks are read until
+        one belongs to a document that counts: at most the chunks holding the token, which a
+        search for it ranks anyway.
+        """
+        terms = sorted({t for s in spellings for t in tokenize(s)})
+        if not terms or (scope is not None and not scope):
+            return False
+        expression = " OR ".join(f'"{t}" OR "{t}-"*' for t in terms)
+        sql = "SELECT 1 FROM chunks_fts"
+        params: list[Any] = [expression]
+        where = " WHERE chunks_fts MATCH ?"
+        if scope is not None or self._forgotten:
+            sql += " JOIN chunks c ON c.rowid = chunks_fts.rowid"
+            for hashes, inside in ((scope, True), (self._forgotten, False)):
+                if hashes:
+                    marks = ",".join("?" * len(hashes))
+                    where += f" AND c.doc_hash {'IN' if inside else 'NOT IN'} ({marks})"
+                    params.extend(sorted(hashes))
+        try:
+            return self._con.execute(f"{sql}{where} LIMIT 1", params).fetchone() is not None
+        except sqlite3.Error as e:
+            log.warning("sparse_index_query_failed", error=str(e))
+            return None
+
     def parent_text(self, doc_hash: str, parent_index: int) -> str | None:
         """The parent block a child belongs to (KI-32 step 1's map, now a table)."""
         row = self._con.execute(
@@ -278,6 +312,8 @@ class SparseIndex:
         path: Path,
         fingerprint: str,
         pages: Iterator[tuple[str, dict[str, Any]]],
+        *,
+        release: Callable[[], None] | None = None,
     ) -> SparseIndex:
         """Build the database from a **stream** of ``(text, metadata)`` and return a read handle.
 
@@ -287,7 +323,9 @@ class SparseIndex:
         plus the parent map for the document currently being read.
 
         Written to a temporary file and moved into place, so an interrupted build cannot leave a
-        half-index that the next launch has to detect.
+        half-index that the next launch has to detect. ``release`` closes the index in use, which
+        Windows does not let go of while it is open; it is called once the new one is written, so
+        a build that fails leaves the old one answering.
         """
         tmp = path.with_suffix(".building")
         tmp.unlink(missing_ok=True)
@@ -306,8 +344,13 @@ class SparseIndex:
             raise
         con.close()
 
-        path.unlink(missing_ok=True)
-        tmp.replace(path)
+        if release is not None:
+            release()
+        try:
+            tmp.replace(path)
+        except OSError:
+            tmp.unlink(missing_ok=True)
+            raise
         log.info("sparse_index_built", chunks=n, mb=round(path.stat().st_size / 1e6, 1))
         return cls(_connect(path), n)
 
@@ -349,10 +392,31 @@ def _fill(con: sqlite3.Connection, pages: Iterator[tuple[str, dict[str, Any]]]) 
     return rowid
 
 
+def relabel(path: Path, doc_hash: str, fields: dict[str, str]) -> None:
+    """Change what an index already built says of one document's chunks: its file was moved.
+
+    The chunks keep their ids, so the fingerprint cannot tell and the index would name the old file
+    until something else made it be built again. Written in place, because a running app holds the
+    file open. An index that is not there, or cannot be written, is left with a warning."""
+    if not path.exists() or not fields:
+        return
+    changes = ", ".join("'$.' || ?, ?" for _ in fields)
+    values = [part for pair in fields.items() for part in pair]
+    try:
+        with contextlib.closing(sqlite3.connect(path)) as con, con:
+            con.execute(
+                # Only "?" marks are put in the text; every value is bound.
+                f"UPDATE chunks SET meta = json_set(meta, {changes}) WHERE doc_hash = ?",  # nosec B608
+                [*values, doc_hash],
+            )
+    except sqlite3.Error as e:
+        log.warning("sparse_index_not_relabelled", error=str(e), path=str(path))
+
+
 def _connect(path: Path) -> sqlite3.Connection:
     """Open read-only-ish: the answer path never writes, and `check_same_thread=False` because the
     FastAPI shell serves requests from a threadpool while holding one pipeline."""
-    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False)
+    con = sqlite3.connect(sqlite_uri(path), uri=True, check_same_thread=False)
     con.execute("PRAGMA query_only = ON")
     return con
 

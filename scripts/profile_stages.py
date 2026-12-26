@@ -520,7 +520,7 @@ def _live_chunk_count(rag: Any) -> int:
 _SIDECARS: list[tuple[str, list[str], list[str], str]] = [
     ("compute_doc_vectors", ["--doc"], [], "computes similarity edges; dry run still computes"),
     ("extract_citations", ["--doc"], [], "parses references; dry run still parses"),
-    ("extract_doc_metadata", ["--doc"], [], "reads cached markdown; dry run still reads"),
+    ("enrich_metadata", ["--doc"], [], "reads cached markdown; dry run still reads"),
     (
         "extract_keywords",
         ["--doc"],

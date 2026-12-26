@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 
 from doc_assistant.db.session import session_scope
 
@@ -70,16 +71,38 @@ def _family_doc_count(session: Any, names: list[str]) -> int:
     return int(session.execute(stmt).scalar() or 0)
 
 
+def _documents_by_keyword(session: Any) -> dict[str, set[str]]:
+    """Each keyword's documents, by its name in lower case as SQL gives it: what
+    :func:`_family_doc_count` asks for one family, read once for all of them."""
+    from doc_assistant.db.models import Keyword, document_keywords
+
+    links = select(func.lower(Keyword.name), document_keywords.c.document_id).join(
+        document_keywords, document_keywords.c.keyword_id == Keyword.id
+    )
+    documents: dict[str, set[str]] = {}
+    for name, document_id in session.execute(links):
+        documents.setdefault(name, set()).add(document_id)
+    return documents
+
+
 def _build_family(
-    session: Any, concept: Any, shown: dict[str, str] | None = None
+    session: Any,
+    concept: Any,
+    shown: dict[str, str] | None = None,
+    documents: dict[str, set[str]] | None = None,
 ) -> KeywordFamily:
-    """One family from its row. ``shown`` is the display lookup a list call computed once for
-    every row; a single-row caller leaves it out and it is looked up here."""
+    """One family from its row. ``shown`` (the display lookup) and ``documents``
+    (:func:`_documents_by_keyword`) are what a list call read once for every row; a single-row
+    caller leaves them out and they are looked up here."""
     from doc_assistant.db.models import BREADTH_BROAD, BREADTH_EXACT
 
     members = [a for a in concept.aliases if a.alias != concept.label]
     aliases = sorted(a.alias for a in members)
-    doc_count = _family_doc_count(session, [concept.label, *aliases])
+    names = [concept.label, *aliases]
+    if documents is None:
+        doc_count = _family_doc_count(session, names)
+    else:
+        doc_count = len(set().union(*(documents.get(n.casefold(), ()) for n in names)))
     if shown is None:
         from doc_assistant.knowledge.written_forms import shown_labels
 
@@ -101,13 +124,16 @@ def list_keyword_families() -> list[KeywordFamily]:
 
     Excludes ``kind="domain"`` taxonomy field nodes (ADR-028 D4) — an abstract ANZSRC field is not
     a keyword family, and the seeded ~236 of them would otherwise flood the Library filter."""
-    from doc_assistant.knowledge.taxonomy import presence_nodes
+    from doc_assistant.db.models import Concept
+    from doc_assistant.knowledge.taxonomy import presence_query
     from doc_assistant.knowledge.written_forms import shown_labels
 
     with session_scope() as session:
-        concepts = presence_nodes(session)
+        rows = session.execute(presence_query().options(selectinload(Concept.aliases)))
+        concepts = rows.scalars().all()
         shown = shown_labels([(str(c.id), c.label) for c in concepts], session=session)
-        families = [_build_family(session, c, shown) for c in concepts]
+        documents = _documents_by_keyword(session)
+        families = [_build_family(session, c, shown, documents) for c in concepts]
     families.sort(key=lambda f: f.canonical.casefold())
     return families
 
@@ -450,7 +476,7 @@ def _all_keyword_names() -> list[str]:
     from doc_assistant.db.models import Keyword
 
     with session_scope() as session:
-        return sorted({k.name for k in session.execute(select(Keyword)).scalars()})
+        return sorted(session.execute(select(Keyword.name)).scalars())
 
 
 def detect_family_candidates(

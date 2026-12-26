@@ -1,6 +1,7 @@
 <script lang="ts">
   // The document page's header (docs/wireframes/document-page.md): what the document is, before how
-  // it was indexed. Title, authors and year, the abstract it prints, its keywords on one line, then
+  // it was indexed. Title, authors and year with *Edit metadata…* beside them (ROADMAP 120), what
+  // indexing found on one line (ROADMAP 121), the abstract it prints, its keywords on one line, then
   // the file. It is the block the page's index calls *About*, and carries that block's `doc-about`
   // anchor; the other anchors stay with the block order in DocumentPage.
   //
@@ -10,16 +11,24 @@
   import { untrack } from 'svelte'
   import type { DocumentAbstract, LibraryDocument } from '../../lib/core/types'
   import { getDocumentAbstract } from '../../lib/core/api'
-  import { byline, keywordsThatFit, noAbstractLine } from '../../lib/library/documentpage'
+  import { byline, editedLine, keywordsThatFit, noAbstractLine } from '../../lib/library/documentpage'
+  import { openEditMetadata } from '../../lib/library/documents.svelte'
+  import type { RecordView } from '../../lib/library/extractionRecord'
   import { metaLine } from '../../lib/library/library'
   import type { SourceMode } from '../../lib/library/sourceviewer'
   import { tooltip } from '../../lib/shell/tooltip'
+  import Icon from '../../shell/Icon.svelte'
+  import IndexingLine from './IndexingLine.svelte'
+  import LookHere from './LookHere.svelte'
 
   let {
     docId,
     doc,
     source,
     pageBeside,
+    fileGone,
+    record,
+    onRerunDone,
     abstractState = $bindable(),
   }: {
     docId: string
@@ -28,6 +37,11 @@
     /** What *Source* can show of the file, and whether its first page is beside this header. */
     source: SourceMode
     pageBeside: boolean
+    /** Why the document's file cannot be opened; null when it can, or before that is known. */
+    fileGone: string | null
+    /** What the block below read of the document's extraction, for the line above the abstract. */
+    record: RecordView | null
+    onRerunDone: (parts: string[]) => void
     /** `loading` until the abstract is read; `failed` when the engine did not answer. */
     abstractState: DocumentAbstract['state'] | 'loading' | 'failed'
   } = $props()
@@ -37,6 +51,7 @@
   let width = $state(0)
 
   const by = $derived(byline(doc?.authors ?? null, doc?.year ?? null))
+  const edited = $derived(editedLine(doc?.edited_fields ?? []))
   const keywords = $derived(doc?.keywords ?? [])
   const fits = $derived(keywordsThatFit(keywords, width))
   const anyCut = $derived(abstract?.parts.some((p) => p.cut) ?? false)
@@ -68,10 +83,24 @@
 
 <header class="dochead" id="doc-about" bind:clientWidth={width}>
   <h2>{doc?.title ?? doc?.filename ?? 'Document'}</h2>
-  {#if by.full}
-    <p class="by" use:tooltip={by.full}>{by.text}</p>
-  {:else if by.text}
-    <p class="by">{by.text}</p>
+  <div class="byrow">
+    {#if by.full}
+      <p class="by" use:tooltip={by.full}>{by.text}</p>
+    {:else}
+      <p class="by" class:muted={!by.text}>{by.text || 'No authors or year known'}</p>
+    {/if}
+    {#if doc}
+      <button class="btn" type="button" onclick={() => openEditMetadata(docId)} use:tooltip={'Write the title, authors or year yourself; a re-run keeps what you write'}>Edit metadata…</button>
+    {/if}
+  </div>
+  {#if edited}<p class="muted small">{edited}</p>{/if}
+  <LookHere {docId} name={doc?.title ?? doc?.filename ?? 'Document'} />
+  <IndexingLine {docId} {doc} {record} {onRerunDone} />
+  {#if fileGone}
+    <p class="gone small" role="status">
+      <Icon name="triangle-alert" size={13} />
+      <span>{fileGone} The document can still be read and searched here.</span>
+    </p>
   {/if}
 
   {#if abstract?.state === 'found'}
@@ -110,7 +139,6 @@
         doc.filename,
         doc.format,
         doc.page_count != null && `${doc.page_count.toLocaleString('en-US')} ${doc.page_count === 1 ? 'page' : 'pages'}`,
-        doc.health,
       ])}
     </p>
   {:else}
@@ -127,19 +155,26 @@
   }
   h2 {
     margin: 0;
-    font-size: 1.35rem;
+    font-size: 1.35rem; /* off the scale on purpose: a document's own title (ui-rules.allow.ts) */
     line-height: 1.25;
     overflow-wrap: anywhere;
     font-family: var(--font-serif);
   }
   h3 {
     margin: 0.9rem 0 0.2rem;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
   }
+  .byrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem var(--space-3);
+    margin-top: 0.35rem;
+  }
   .by {
-    margin: 0.35rem 0 0;
-    font-size: 0.88rem;
+    margin: 0;
+    font-size: var(--text-md);
   }
   /* About 90 characters a line on a wide window without the page beside it. */
   .abstract {
@@ -147,14 +182,21 @@
   }
   .abstract p {
     margin: 0 0 0.45rem;
-    font-size: 0.88rem;
+    font-size: var(--text-md);
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
   .small {
     margin: 0.45rem 0 0;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     overflow-wrap: anywhere;
+  }
+  .gone {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    max-width: 52rem;
+    color: var(--warn-fg);
   }
   .keywords {
     display: flex;

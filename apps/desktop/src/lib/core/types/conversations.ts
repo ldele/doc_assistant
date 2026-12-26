@@ -31,6 +31,28 @@ export interface ConversationLabels {
   documents: { document_id: string; title: string }[]
   folders: { folder_id: string; name: string }[]
 }
+// POST /api/conversations/search: the chats whose questions or answers say some words. Each has its
+// first matching turns as plain text around the words found; `matches` counts all of them.
+export interface ChatExcerpt {
+  record_id: string
+  where: 'question' | 'answer'
+  before: string
+  match: string
+  after: string
+}
+export interface ChatHit {
+  session_id: string
+  title: string
+  last_at: string // ISO 8601
+  turn_count: number
+  matches: number
+  excerpts: ChatExcerpt[]
+}
+export interface ChatSearch {
+  chats: ChatHit[]
+  /** Other chats match too; they are not counted. */
+  more: boolean
+}
 // A rehydrated citation — degraded vs a live SourceView (no markers/figures; not persisted).
 export interface ConversationSource {
   n: number
@@ -56,6 +78,8 @@ export interface ConversationTurn {
   review?: ReviewView | null
   // The reader stopped the answer: the text is the part written by then, not checked.
   stopped?: boolean
+  // KI-96 — the answer is citation markers and nothing else.
+  only_citations?: boolean
 }
 export interface ConversationDetail {
   session_id: string

@@ -62,13 +62,24 @@ def test_no_label_when_the_caption_does_not_carry_one(caption: str | None) -> No
         "(Fig 2.2)",
         "compare Figures 2.1 and 2.2 for the revision",
         "in Figs. 2.1, 2.2 the circuits differ",
+        "The loop closes, as shown in Fig. 2.2.",
+        "The loop closes (Figure 2.2.).",
     ],
 )
 def test_pattern_matches_real_reference_forms(prose: str) -> None:
     assert reference_pattern("2.2").search(prose)
 
 
-@pytest.mark.parametrize("prose", ["see Fig. 2.20 below", "Figure 2.21 shows", "value 2.2 mm"])
+@pytest.mark.parametrize(
+    "prose",
+    [
+        "see Fig. 2.20 below",
+        "Figure 2.21 shows",
+        "Figure 2.2.1 shows",
+        "value 2.2 mm",
+        "the config 2.2 of the run",
+    ],
+)
 def test_pattern_does_not_match_a_longer_number_or_a_bare_value(prose: str) -> None:
     # Without the trailing guard, figure 2.2 would attach itself to figure 2.20's passage.
     assert reference_pattern("2.2").search(prose) is None

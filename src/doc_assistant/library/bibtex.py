@@ -1,6 +1,7 @@
 """BibTeX export for the document library (PR 1.5).
 
-Projects ``Document`` rows into a single BibTeX file. Entry type is
+Projects the documents, with the details as shown (what the person wrote, else what was read),
+into a single BibTeX file. Entry type is
 chosen heuristically from the existing metadata — no schema change:
 
 * Has ``authors`` AND ``year`` AND format in {pdf, epub, html} → ``@article``
@@ -11,7 +12,7 @@ Citation keys are ``<surname>_<year>`` for papers and
 ``note_<safe_filename>`` / ``misc_<short_id>`` otherwise. Collisions are
 resolved by appending ``a``, ``b``, ``c``, … in document-id order.
 
-Pure functions over the SQLAlchemy ``Document`` model — no I/O.
+Pure functions over `Paper`; only ``export_bibtex`` reads the library.
 The CLI runner and slash command both call into ``export_bibtex``.
 """
 
@@ -24,6 +25,7 @@ from sqlalchemy import select
 
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
+from doc_assistant.db.shown import shown
 from doc_assistant.ingest.citations import _first_author_surname
 
 # ============================================================
@@ -32,6 +34,19 @@ from doc_assistant.ingest.citations import _first_author_surname
 
 _PAPER_FORMATS = frozenset({"pdf", "epub", "html", "htm"})
 _NOTE_FORMATS = frozenset({"md", "txt"})
+
+
+@dataclass(frozen=True)
+class Paper:
+    """What an entry is made from: a document's details as the person sees them."""
+
+    id: str
+    filename: str
+    format: str | None
+    title: str | None
+    authors: str | None
+    year: int | None
+    doi: str | None
 
 
 @dataclass
@@ -75,7 +90,7 @@ def _safe_key_fragment(s: str) -> str:
     return _SAFE_KEY.sub("_", s).strip("_").lower()
 
 
-def _citation_key(doc: Document) -> str:
+def _citation_key(doc: Paper) -> str:
     """Return an un-de-duplicated citation key for ``doc``."""
     if doc.format in _NOTE_FORMATS:
         stem = doc.filename.rsplit(".", 1)[0]
@@ -112,7 +127,7 @@ def _dedupe_keys(entries: list[BibEntry]) -> list[BibEntry]:
 # ============================================================
 
 
-def _build_entry(doc: Document) -> BibEntry:
+def _build_entry(doc: Paper) -> BibEntry:
     fmt = (doc.format or "").lower()
     fields: dict[str, str] = {}
 
@@ -153,8 +168,8 @@ def _render_entry(entry: BibEntry) -> str:
 # ============================================================
 
 
-def build_entries(docs: list[Document]) -> list[BibEntry]:
-    """Pure transform: ``Document`` rows -> citation-key-deduplicated BibEntries."""
+def build_entries(docs: list[Paper]) -> list[BibEntry]:
+    """Pure transform: papers -> citation-key-deduplicated BibEntries."""
     entries = [_build_entry(d) for d in docs]
     return _dedupe_keys(entries)
 
@@ -170,11 +185,17 @@ def render(entries: list[BibEntry]) -> str:
 def export_bibtex() -> str:
     """Read the library and return its BibTeX representation."""
     with session_scope() as session:
-        docs = list(
-            session.execute(
-                select(Document).where(Document.is_archived.is_(False)).order_by(Document.filename)
+        rows = session.execute(
+            select(
+                Document.id,
+                Document.filename,
+                Document.format,
+                shown("title"),
+                shown("authors"),
+                shown("year"),
+                Document.doi,
             )
-            .scalars()
-            .all()
-        )
-        return render(build_entries(docs))
+            .where(Document.is_archived.is_(False))
+            .order_by(Document.filename)
+        ).all()
+    return render(build_entries([Paper(*row) for row in rows]))

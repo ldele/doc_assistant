@@ -42,6 +42,7 @@ from sqlalchemy import select
 from doc_assistant.config import DATA_PATH, MARKER_MAX_WORKERS
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
+from doc_assistant.ingest.cache import locate_cache
 from doc_assistant.ingest.fsutil import atomic_write_text
 from doc_assistant.ingest.regions import table_candidate_pages
 from doc_assistant.ingest.tables_marker import (
@@ -50,12 +51,12 @@ from doc_assistant.ingest.tables_marker import (
     splice_tables_inline,
     strip_pdfplumber_block,
 )
+from doc_assistant.library.documents import resolve_source_path
 from scripts.eval_marker_tables import (
     MarkerUnavailableError,
     _marker_command,
     _marker_to_markdown,
 )
-from scripts.extract_tables import _resolve_cache_path, _resolve_pdf_path
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -73,8 +74,8 @@ def _run_one(
 ) -> dict[str, object]:
     """Process one PDF: gate → Marker → parse → splice. Returns a stats row."""
     row: dict[str, object] = {"filename": filename, "status": "ok", "tables": 0, "note": ""}
-    cache_path = _resolve_cache_path(source_cache, source_original)
-    pdf_path = _resolve_pdf_path(source_original, filename)
+    cache_path = locate_cache(source_cache, source_original)
+    pdf_path = resolve_source_path(source_original, filename)
     if cache_path is None:
         return {**row, "status": "no-cache", "note": "cached markdown not found"}
     if pdf_path is None:

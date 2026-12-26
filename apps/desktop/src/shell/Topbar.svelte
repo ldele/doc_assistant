@@ -111,20 +111,22 @@
     <button class="tb-btn" onclick={() => (shell.showSettings = !shell.showSettings)} aria-label="Settings" aria-expanded={shell.showSettings} use:tooltip={'Open or close Settings: provider and model, documents, retrieval (Ctrl/⌘ ,)'} type="button">
       <Icon name="settings" size={17} />
     </button>
-    <!-- Sidebar toggle: desktop collapses inline, mobile opens the off-canvas drawer. -->
+    <!-- Sidebar toggle: a wide window collapses it inline; a narrow one opens it over the screen,
+         and the same button puts it away (the bar stays in reach above it). -->
     <button
       class="tb-btn hide-mobile"
       onclick={toggleSidebarCollapsed}
       aria-label={sidebarPrefs.collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-      aria-pressed={sidebarPrefs.collapsed}
+      aria-expanded={!sidebarPrefs.collapsed}
       use:tooltip={sidebarPrefs.collapsed ? 'Show the sidebar again' : 'Hide the sidebar to give this screen more room'}
       type="button"><Icon name="panel-left" size={16} /></button
     >
     <button
       class="tb-btn only-mobile"
-      onclick={() => (shell.sidebarOpen = true)}
-      aria-label="Open sidebar"
-      use:tooltip={'Show the sidebar over this screen'}
+      onclick={() => (shell.sidebarOpen = !shell.sidebarOpen)}
+      aria-label={shell.sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+      aria-expanded={shell.sidebarOpen}
+      use:tooltip={shell.sidebarOpen ? 'Put the sidebar away' : 'Show the sidebar over this screen'}
       type="button"><Icon name="panel-left" size={16} /></button
     >
     <!-- Search sits with the sidebar toggle, ahead of back/forward: it opens a navigation overlay,
@@ -303,7 +305,7 @@
     border-radius: 6px;
     cursor: pointer;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     text-align: left;
   }
   .appmenuitem:hover:not(:disabled) {
@@ -334,7 +336,7 @@
     align-items: center;
     gap: 0.35rem;
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     cursor: pointer;
     border: none;
     border-radius: 7px;
@@ -382,7 +384,7 @@
   }
   .wordmark {
     font-family: var(--font-serif);
-    font-size: 1.1rem;
+    font-size: 1.1rem; /* off the scale on purpose: the app's name, drawn (ui-rules.allow.ts) */
     line-height: 1.15;
     color: var(--fg);
     white-space: nowrap;
@@ -400,6 +402,21 @@
     }
     .brandtext {
       display: none;
+    }
+  }
+  /* Larger text (Settings > General) crowds the bar sooner. */
+  @media (max-width: 940px) {
+    :global([data-text]) .tb-modelabel,
+    :global([data-text]) .brandtext {
+      display: none;
+    }
+  }
+  @media (max-width: 440px) {
+    :global([data-text]) .brand {
+      display: none;
+    }
+    :global([data-text]) .tb-mode {
+      padding-inline: 0.3rem;
     }
   }
 </style>

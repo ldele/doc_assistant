@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-02 (the plan's archived path; 2026-10-30: AD2: the no-text-layer warning and the same-selection duplicate built, KI-76; 2026-10-27: the per-file ticks built; 2026-08-28: EPUB + HTML round trip; ADR-046 delete half; AD4; CS1/CS2 — all work items built) · class: living -->
+<!-- status: active · updated: 2026-12-24 (*already in your library* asks for a document, not a row); 2026-11-02 (the plan's archived path; 2026-10-30: AD2: the no-text-layer warning and the same-selection duplicate built, KI-76; 2026-10-27: the per-file ticks built; 2026-08-28: EPUB + HTML round trip; ADR-046 delete half; AD4; CS1/CS2 — all work items built) · class: living -->
 
 # Spec — Add documents: the accept surface (AD1–AD4) + the Settings changes it forces (CS1–CS2)
 
@@ -119,7 +119,7 @@ Per-file verdicts, computed server-side, shown before any mutation.
 |---|---|---|
 | **Add** | `extractors.is_supported` | ticked |
 | **Unsupported** | `extractors.get_format_status` | greyed, unticked, advisory **verbatim** |
-| **Already in your library** | `sha256(source bytes)` vs registry | unticked, links the existing document |
+| **Already in your library** | `sha256(source bytes)` vs registry, for a file a document was made from | unticked, links the existing document; when that document's own file is gone, says where to put this one back |
 | **Same file twice in the selection** | `sha256(source bytes)`, same sizes only | unticked, names the first (built 2026-10-30, KI-76) |
 | **No text layer** | five pages spread through the PDF; none where `tesseract` is on `PATH` (KI-47). Measured for RG-030 on 2026-10-30: 18 ms a PDF, 1.9 s for 104, the library's one scan and no false alarm | ticked, warned (built 2026-10-30, KI-76) |
 
@@ -234,7 +234,7 @@ sorting + pagination — **testable under `node --test`, and it must be**) ·
 
 **Unit (`tests/unit/`)**
 1. `inspect` returns `unsupported` with `get_format_status`'s advisory verbatim for `.doc`/`.tex`/`.mobi`.
-2. `inspect` flags a byte-identical file already registered, under a *different name*, as a duplicate.
+2. `inspect` flags a byte-identical file a document was made from, under a *different name*, as a duplicate.
 3. `inspect` mutates nothing (registry row count unchanged).
 4. Verdict sort puts every non-Add row before every Add row, stable within groups.
 5. Pagination reports the true total, never the page length.

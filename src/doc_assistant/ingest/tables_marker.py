@@ -134,9 +134,10 @@ def parse_marker_tables(marker_markdown: str, page_numbers: list[int]) -> list[M
     delimiter's page id), so it is robust to Marker's page-numbering semantics.
     """
     sections = _PAGE_DELIM_RE.split(marker_markdown)
-    sections = [s for s in sections if s.strip()]
-    if not sections:
-        return []
+    # Only what stands before the first page's separator is not a page. A page Marker read
+    # nothing on keeps its place, or every table after it would go one page too early.
+    if not sections[0].strip():
+        sections = sections[1:]
     # Map section i -> the i-th requested page (clamp if counts disagree).
     tables: list[MarkerTable] = []
     order = 1

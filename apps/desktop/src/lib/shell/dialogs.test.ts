@@ -5,6 +5,8 @@ import assert from 'node:assert/strict'
 
 import {
   BASE_LAYER,
+  FOCUSABLE,
+  allGiveWay,
   closeDialog,
   isFront,
   layerOf,
@@ -68,4 +70,15 @@ test('Tab wraps at both ends and leaves the middle to the browser', () => {
   assert.equal(wrapTab(els, 'frame', false, 'frame'), null)
   assert.equal(wrapTab(els, 'frame', true, 'frame'), 'c')
   assert.equal(wrapTab([], 'x', false, 'frame'), null)
+})
+
+test('the search opens over windows that only show something, never over a question', () => {
+  assert.equal(allGiveWay(0, [false, false]), true)
+  assert.equal(allGiveWay(1, [true, false]), true) // Settings: it closes
+  assert.equal(allGiveWay(2, [true, false]), false) // a question asked from Settings
+  assert.equal(allGiveWay(1, [false, false]), false)
+})
+
+test('a control taken out of the Tab round is never where Tab wraps to', () => {
+  for (const s of FOCUSABLE.split(', ')) assert.match(s, /:not\(\[tabindex="-1"\]\)$/)
 })

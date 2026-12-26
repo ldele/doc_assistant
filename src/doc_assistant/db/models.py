@@ -264,6 +264,12 @@ class Citation(Base):
     target_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     extraction_method: Mapped[str | None] = mapped_column(String, nullable=True)
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Where the entry stands in the paper's list, from 0, and the number or key the paper prints
+    # before it (`12`, `AS17`). NULL position: written before it was recorded; rowid gives the
+    # same order. `reader_version` is the `ingest.reference_entry` that read the text.
+    position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    entry_number: Mapped[str | None] = mapped_column(String, nullable=True)
+    reader_version: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
 
     source_document: Mapped[Document] = relationship(
         "Document", foreign_keys=[source_document_id], back_populates="citations_out"
@@ -1201,6 +1207,45 @@ class ExtractionRecord(Base):
     tables_state: Mapped[str] = mapped_column(String, nullable=False)
     detail_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, index=True)
+
+
+class RerunReport(Base):
+    """What a document's last *Re-run…* did, part by part (ROADMAP 121). A regenerable sidecar.
+
+    One row per document, the last re-run's: the indexing list says the same and forgets it when
+    the engine stops. ``finished_at`` is null while the re-run works, so a row that keeps it null
+    is a re-run the engine did not finish. ``outcomes_json`` is a list of ``part``, ``status``,
+    ``detail``. Additive: ``create_all`` makes the table.
+    """
+
+    __tablename__ = "rerun_reports"
+
+    document_id: Mapped[str] = mapped_column(
+        String, ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    parts_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    started_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    outcomes_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+
+
+class SettledLook(Base):
+    """A finding a person looked at and called fine (*Needs a look > It's fine*, ROADMAP 127).
+
+    ``kind`` is one of ``library.needs_a_look.KINDS`` and ``finding`` names what was found then
+    (`needs_a_look.Finding.finding`): the paper is listed again only when that has changed, so a
+    paper read again with the same result stays settled. The user's own word, so it is never
+    regenerated. Additive: ``create_all`` makes the table.
+    """
+
+    __tablename__ = "settled_looks"
+
+    document_id: Mapped[str] = mapped_column(
+        String, ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String, primary_key=True)
+    finding: Mapped[str] = mapped_column(String, nullable=False)
+    settled_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
 
 
 class ExternalMetadata(Base):

@@ -13,6 +13,7 @@
     getConceptPresence,
     getConversation,
     getHealth,
+    getRepair,
     isOpening,
     getSetup,
     exportConversation,
@@ -35,6 +36,7 @@
   import SourcePanel from './screens/chat/SourcePanel.svelte'
   import Sidebar from './shell/Sidebar.svelte'
   import Library from './screens/library/Library.svelte'
+  import SearchResults from './screens/library/SearchResults.svelte'
   import Icon from './shell/Icon.svelte'
   import AddDocumentsReview from './screens/library/AddDocumentsReview.svelte'
   import AddDocumentsChooser from './screens/library/AddDocumentsChooser.svelte'
@@ -44,6 +46,7 @@
   import EditMetadata from './screens/library/EditMetadata.svelte'
   import DeleteDocument from './screens/library/DeleteDocument.svelte'
   import RerunIngestion from './screens/document-page/RerunIngestion.svelte'
+  import RerunReport from './screens/document-page/RerunReport.svelte'
   import ConfirmDialog from './shell/ConfirmDialog.svelte'
   import Graph from './screens/graph/Graph.svelte'
   import ConceptIndex from './screens/graph/ConceptIndex.svelte'
@@ -70,7 +73,9 @@
     sortDocs,
     sameCollection,
   } from './lib/library/library'
-  import { searchEverything } from './lib/shell/search'
+  import { type FoundAt, searchEverything } from './lib/shell/search'
+  import { rememberSearch, useAskedSearches } from './lib/shell/searchWindow.svelte'
+  import { forgetWords, showTurn } from './lib/chat/showTurn'
   // Per-domain reactive state (`.svelte.ts` = a rune module). Cross-domain orchestration —
   // selectMode, the nav-history observer, the readiness gate, the chat-scope guard — stays in
   // this file on purpose: splitting it would only hide the coupling across import graphs.
@@ -88,16 +93,17 @@
   import {
     checkTaxonomyFields,
     closeTaxonomy,
+    moreProposals,
     openTaxonomy,
+    reviewProposal,
     selectTaxonomyField,
     taxonomy,
     taxonomyAddEdge,
     taxonomyAttachDocument,
-    taxonomyDetachDocument,
     taxonomyDoors,
     taxonomyRemoveEdge,
   } from './lib/library/taxonomy.svelte'
-  import { closeRerun, rerun } from './lib/library/reingest.svelte'
+  import { closeRerun, closeRerunReport, rerun, rerunReport } from './lib/library/reingest.svelte'
   import {
     closeDeleteDocument,
     closeEditMetadata,
@@ -107,6 +113,7 @@
     restoreDocuments,
     saveMetadata,
   } from './lib/library/documents.svelte'
+  import { useFindInPaper } from './lib/library/findInPaper.svelte'
   import {
     addDocsToFolder,
     closeManageFolders,
@@ -133,10 +140,12 @@
     setFormBreadth,
   } from './lib/library/keywords.svelte'
   import { libPrefs } from './lib/library/prefs.svelte'
-  import { sidebarPrefs, startSidebarResize } from './lib/shell/prefs.svelte'
+  import { sidebarPrefs, startSidebarResize, toggleSidebarCollapsed } from './lib/shell/prefs.svelte'
   // Shell chrome state (leaf module — imports no sibling state). Phase 2 lets the pane components
   // import this directly instead of taking ~20 props each.
-  import { engineAnswers, shell } from './lib/shell/shell.svelte'
+  import { afterRepair } from './lib/settings/repair'
+  import { isOwnEngine } from './lib/shell/engine'
+  import { currentTrouble, engineAnswers, shell } from './lib/shell/shell.svelte'
   import {
     accept,
     clearPending,
@@ -147,8 +156,9 @@
   import { previewNames, remainderLabel, summarise } from './lib/library/accept'
   import { ingestRun, watchIngest } from './lib/core/ingest.svelte'
   import Indexing from './shell/Indexing.svelte'
+  import EngineTrouble from './shell/EngineTrouble.svelte'
   import LibrarySwitchFailed from './shell/LibrarySwitchFailed.svelte'
-  import { clearLibrarySwitch, pendingLibrarySwitch } from './lib/core/tauri'
+  import { canZoom, clearLibrarySwitch, pendingLibrarySwitch, engineState, libraryOpened, onEngineState, takeRepairMark } from './lib/core/tauri'
   import { CHAT_COLUMN, WIDE_COLUMN, sideGap } from './lib/shell/column'
   import { HEARTBEAT_MS, OPENING_POLL_MS, backoffDelayMs, silentPhase, snapshotLine, startupPhase } from './lib/shell/startup'
   import {
@@ -177,8 +187,9 @@
   import { goesNow, queued } from './lib/chat/queue'
   import { chatKey, forgetPlace } from './lib/shell/places'
   import { tooltip } from './lib/shell/tooltip'
-  import { keyAction, takesText } from './lib/shell/keys'
-  import { openCount } from './lib/shell/dialogs'
+  import { keyAction, repeatsWhenHeld, takesText } from './lib/shell/keys'
+  import { allGiveWay, openCount } from './lib/shell/dialogs'
+  import { changeZoom } from './lib/shell/zoom.svelte'
   import {
     closeContinue,
     loadDefaults,
@@ -197,6 +208,42 @@
   // ADR-061 choice 7: the library a switch just asked for ('' = the app's own), read once across the
   // reload the switch needs; cleared when the new backend answers.
   let switchAsked = $state<string | null>(pendingLibrarySwitch())
+
+  // ADR-062: what the shell knows of its engine. An exit is told when it happens, so the window
+  // asks at once instead of at the next heartbeat.
+  const engineKnown = engineState().then((s) => {
+    shell.engine = s
+  })
+  $effect(() =>
+    onEngineState((s) => {
+      shell.engine = s
+      if (s.state !== 'running') void checkEngine()
+    }),
+  )
+  const trouble = $derived(currentTrouble())
+
+  /** The engine's health, from this window's own engine only: another one on the port, left by an
+   *  earlier launch or a developer's, would answer this read and refuse every change. */
+  async function askHealth(): ReturnType<typeof getHealth> {
+    await engineKnown
+    const h = await getHealth()
+    if (!isOwnEngine(h, shell.engine)) throw new Error('another engine answers on the port')
+    return h
+  }
+
+  /** After a repair: its outcome, on the page that has the next step. */
+  async function showRepair(): Promise<void> {
+    if (!takeRepairMark()) return
+    let page: 'documents' | 'storage' = 'storage'
+    try {
+      page = afterRepair((await getRepair()).outcome)
+    } catch {
+      // The Storage page reads it again, and says so if it cannot.
+    }
+    shell.settingsSection = page
+    shell.reindexAsked = page === 'documents' && shell.status === 'ready'
+    shell.showSettings = true
+  }
   let viewing = $state<string | null>(null)
   let viewedConvo = $state<ConversationDetail | null>(null)
   // A past chat pressed and not on screen yet: its row is marked at once, and the chat pane says
@@ -219,7 +266,9 @@
 
   // Global-search overlay (docs/specs/feature-app-shell-search-collapse.md, sub-item a). A
   // navigation search over chats + documents, opened from the header or Cmd/Ctrl-K. App owns the
-  // query + derives the results (searchEverything is pure/tested); GlobalSearch just renders.
+  // query + derives the results by title (searchEverything is pure/tested); what the chats say is
+  // asked of the engine (searchWindow.svelte.ts); GlobalSearch renders both.
+  useAskedSearches(() => shell.status === 'ready')
 
   // Library space (feature-library-browser.md L1; nav redesign feature-library-redesign.md L4
   // Phase A). `mode` swaps the sidebar + main pane between Chat and Library; the chat state
@@ -235,6 +284,9 @@
   // the two-pane picker overlay; the inline strip shows only the selected keywords + the trigger.
   let libraryKeywords = $state<string[]>([])
   let keywordFilterOpen = $state(false)
+  // With a paper open the sidebar's box searches it and the other papers (ROADMAP 127).
+  let searchResultsEl = $state<ReturnType<typeof SearchResults> | null>(null)
+  useFindInPaper(() => libraryDocId, () => libraryQuery, () => shell.status === 'ready')
   // Families need their own latch, not `library.loaded`. The graph path loads documents (the ego
   // panel resolves doc_ids → titles) without the family list, so once it has run, the library's
   // `!library.loaded` guard skips the family fetch forever — and Manage keywords opens listing
@@ -453,7 +505,7 @@
   // reflect the new corpus (the backend rebuilds the controller before reporting "done").
   async function refreshHealth(): Promise<void> {
     try {
-      const h = await getHealth()
+      const h = await askHealth()
       if (!isOpening(h)) {
         shell.health = h
         shell.status = 'ready'
@@ -673,7 +725,7 @@
     void (async () => {
       for (let attempt = 0; !cancelled(); attempt++) {
         try {
-          const h = await getHealth()
+          const h = await askHealth()
           if (cancelled()) return
           if (isOpening(h)) {
             // The engine is there and its library is not open yet (ADR-062 choice 8). Provider
@@ -683,6 +735,7 @@
             shell.status = h.status === 'repair' ? 'down' : 'connecting'
             shell.startupPhase = startupPhase(Date.now() - startedAt)
             if (first) void refreshSetup()
+            if (h.status === 'repair') void showRepair()
             await new Promise((r) => setTimeout(r, OPENING_POLL_MS))
             continue
           }
@@ -693,6 +746,8 @@
           // A library switch that answered is done (ADR-061): no *Go back* for it any more.
           clearLibrarySwitch()
           switchAsked = null
+          libraryOpened()
+          void showRepair()
           void refreshSetup() // ADR-034 — what this install still needs, if anything
           void loadAccepts() // formats + limits the uploader states (security S-1/S-2)
           void refreshConversations()
@@ -736,7 +791,7 @@
   async function checkEngine(): Promise<void> {
     if (shell.status !== 'ready') return
     try {
-      const h = await getHealth()
+      const h = await askHealth()
       if (!isOpening(h)) {
         shell.health = h
         return
@@ -1096,18 +1151,25 @@
 
   // Open a past conversation read-only (H2). Selecting the live chat returns to it; the live
   // chat's in-memory state is never destroyed by viewing an old one.
-  async function openConversation(sid: string): Promise<void> {
+  // `at`, from a search inside the chats, is the turn to open it at; without it a chat opens where
+  // the reader left it (useChatScroll).
+  async function openConversation(sid: string, at: FoundAt | null = null): Promise<void> {
     shell.sidebarOpen = false
     chat.activeCitation = null
+    forgetWords()
     if (sid === chat.sessionId) {
       backToCurrent()
-      return
+    } else {
+      const found = await opener.open(sid)
+      if (!found) return
+      chat.activeCitation = null
+      viewedConvo = found
+      viewing = sid
     }
-    const found = await opener.open(sid)
-    if (!found) return
-    chat.activeCitation = null
-    viewedConvo = found
-    viewing = sid
+    if (!at) return
+    await tick() // drawn, and at the place it would have opened
+    if (viewing === null) setPinned(false) // an answer being written must not pull the reader away
+    if (chat.convoEl) showTurn(chat.convoEl, at)
   }
 
   function backToCurrent(): void {
@@ -1205,26 +1267,33 @@
 
   // Global search (spec sub-item a). Opening refreshes both lists (inform-don't-block): documents
   // lazy-load only on entering the Library, so a chat-only user must still be able to find a paper.
-  function openSearch(): void {
+  function openSearch(words = ''): void {
+    // Over another window, the result would open behind it. The windows that only show something
+    // give way to the search; one that asks something keeps the screen, and the press does nothing.
+    const showing = [shell.showSettings, shell.showShortcuts, shell.showAbout, ingestRun.panelOpen, sourceOpen && !wideWindow]
+    if (!allGiveWay(openCount(), showing)) return
+    shell.showSettings = shell.showShortcuts = shell.showAbout = ingestRun.panelOpen = false
+    if (!wideWindow) chat.activeCitation = null
     shell.appMenuOpen = false
-    shell.searchQuery = ''
+    shell.searchQuery = words
     shell.searchOpen = true
     void refreshConversations()
     if (!library.loaded) void refreshDocuments()
   }
   function closeSearch(): void {
+    rememberSearch()
     shell.searchOpen = false
   }
   // Reuse the existing entry points (spec A6): a chat opens in Chat mode, a document in Library
   // mode. selectMode already lazy-loads what each mode needs; opening a doc in chat mode shows
   // nothing. Close the overlay on select.
-  function searchOpenChat(sid: string): void {
-    shell.searchOpen = false
+  function searchOpenChat(sid: string, at: FoundAt | null): void {
+    closeSearch()
     if (shell.mode !== 'chat') selectMode('chat')
-    void openConversation(sid)
+    void openConversation(sid, at)
   }
   function searchOpenDoc(id: string): void {
-    shell.searchOpen = false
+    closeSearch()
     if (shell.mode !== 'library') selectMode('library')
     openDocument(id)
   }
@@ -1232,7 +1301,7 @@
   // A chat citation asking to be shown in its source (ROADMAP 18). The chat side knows only a
   // `chunk_key`; the server turns that into a document and a page, because the key's shape is a
   // contract and a second copy of it in the client would rot.
-  let sourceJump = $state<{ docId: string; page: number | null; nonce: number } | null>(null)
+  let sourceJump = $state<{ docId: string; page: number | null; passage: string; nonce: number } | null>(null)
   let sourceJumpNonce = 0
 
   async function openCitationInDocument(chunkKey: string): Promise<void> {
@@ -1243,7 +1312,7 @@
     chat.activeCitation = null
     if (shell.mode !== 'library') selectMode('library')
     openDocument(found.document_id)
-    sourceJump = { docId: found.document_id, page: found.page, nonce: ++sourceJumpNonce }
+    sourceJump = { docId: found.document_id, page: found.page, passage: chunkKey, nonce: ++sourceJumpNonce }
   }
   // At launch the question box takes focus, once, if nothing else has it: asking is what the app
   // opens for, and it took 29 presses of Tab to reach (interface review item 10).
@@ -1266,6 +1335,18 @@
     ;(inView ?? tiles[0])?.focus({ preventScroll: true })
   }
 
+  // Ctrl/⌘ F: the sidebar's box, which searches the open paper or filters the list. The sidebar is
+  // brought back first when it is put away.
+  function focusLibraryBox(): void {
+    if (sidebarPrefs.collapsed && window.matchMedia('(min-width: 721px)').matches) toggleSidebarCollapsed()
+    else if (!window.matchMedia('(min-width: 721px)').matches) shell.sidebarOpen = true
+    void tick().then(() => {
+      const box = document.querySelector<HTMLInputElement>('#library-box')
+      box?.focus()
+      box?.select()
+    })
+  }
+
   // The app's keys (interface review item 10; which press is which job, and when one is left alone,
   // is `lib/shell/keys.ts`). Cmd/Ctrl-K toggles the search overlay (spec A2) and Cmd/Ctrl-, Settings,
   // where most desktop apps keep them; preventDefault so the webview's own find bar or new window
@@ -1275,16 +1356,28 @@
     const action = keyAction(e, {
       typing: takesText(document.activeElement),
       overlay: openCount() > 0 || shell.appMenuOpen || document.querySelector('[role="menu"]') !== null,
+      onLibrary: shell.mode === 'library',
       onDocument: shell.mode === 'library' && libraryDocId !== null,
+      sidebarOver: shell.sidebarOpen,
     })
     if (action === null) return
+    if (action === 'zoom-in' || action === 'zoom-out' || action === 'zoom-reset') {
+      if (!canZoom()) return // in a browser its own zoom answers these keys
+      e.preventDefault()
+      changeZoom(action)
+      return
+    }
     e.preventDefault()
+    if (e.repeat && !repeatsWhenHeld(action)) return
     if (action === 'search') {
       if (shell.searchOpen) closeSearch()
       else openSearch()
     } else if (action === 'settings') {
       shell.appMenuOpen = false
+      if (shell.searchOpen) closeSearch()
       shell.showSettings = !shell.showSettings
+    } else if (action === 'find') {
+      focusLibraryBox()
     } else if (action === 'tab-chat') {
       selectMode('chat')
       void tick().then(() => chat.taEl?.focus())
@@ -1299,6 +1392,12 @@
       void tick().then(() => chat.taEl?.focus())
     } else if (action === 'back') navBack()
     else if (action === 'forward') navForward()
+    else if (action === 'close-sidebar') {
+      const inIt = document.activeElement?.closest('.sidebar') != null
+      shell.sidebarOpen = false
+      // Focus goes back to what opened it, not nowhere.
+      if (inIt) void tick().then(() => document.querySelector<HTMLElement>('.topbar .only-mobile')?.focus())
+    }
     else if (action === 'leave-document') libraryBack()
   }
 
@@ -1353,15 +1452,9 @@
     libraryKeywords = []
   }
 
-  // Per-part re-ingest (ADR-048, ROADMAP 20/21): the dialog's state and its four doors are in
-  // `lib/library/reingest.svelte.ts`. What runs after is glue (the document list and the engine's
-  // health). A finished re-run can have changed the metadata, the chunk count, the figures or the
-  // references — so the list is refetched wholesale rather than guessing which. The open
-  // document's own blocks refetch from their `docId` when the list identity changes.
-  async function afterReingest(): Promise<void> {
-    await refreshDocuments()
-    refreshHealth()
-  }
+  // Per-part re-ingest (ADR-048, ROADMAP 20/21, 121): the dialog's state, its four doors and its
+  // report are in `lib/library/reingest.svelte.ts`. A re-run is a row of the indexing list, so the
+  // watch on `completedRuns` above re-reads what it changed.
 
   // Tag-family curation (feature-tag-families.md, PR-1), glue over `keywords.svelte.ts`: a saved
   // write refetches the families, which re-points the facet selection (`refreshFamilies`). A
@@ -1390,6 +1483,16 @@
     await afterFamilyWrite(createFamily(p.canonical, p.members), false)
     dismissProposal(p.canonical)
   }
+  // A concept's row there leads with the Graph's own count, so the graph is loaded with the view when
+  // its tab has not been opened yet. Once per opening: the latch is not reactive, so a write made in
+  // the view does not fetch it again.
+  $effect(() => {
+    if (keywords.manageOpen && shell.status === 'ready' && !graphLoaded()) untrack(() => void loadConceptGraph())
+  })
+  const graphDocCounts = $derived(
+    graph.data ? new Map(graph.data.nodes.map((n) => [n.id, n.doc_ids.length])) : null,
+  )
+
   // A write in the view drops the graph's latch (`invalidateGraph`), and the graph is re-read on
   // entering its tab. Closed over the Graph there is no entering: re-read it now, so the notice
   // naming what changed is there when the view goes away.
@@ -1425,6 +1528,22 @@
     onDeleteMany={(ids) => (pendingDeleteConvIds = ids)}
     onArchiveMany={archiveConversations}
   />
+{/snippet}
+
+<!-- What the Library's box finds with a paper open, composed here like the two rails. -->
+{#snippet librarySearch()}
+  {#if libraryDocId !== null}
+    <SearchResults
+      bind:this={searchResultsEl}
+      docId={libraryDocId}
+      query={libraryQuery}
+      documents={library.list}
+      onOpenDocument={openDocument}
+      onPressLine={() => (shell.sidebarOpen = false)}
+      onShowPapers={searchAll}
+      onSearchInside={() => openSearch(libraryQuery.trim())}
+    />
+  {/if}
 {/snippet}
 
 <!-- The graph-mode sidebar rail. App composes it (data + selection are App-owned) and hands it to
@@ -1469,7 +1588,7 @@
     onNavBack={navBack}
     onNavForward={navForward}
     onSelectMode={selectMode}
-    onOpenSearch={openSearch}
+    onOpenSearch={() => openSearch()}
     exportDisabled={viewing === null && resumedHistory === null && chat.turns.length === 0}
     onExport={doExport}
   />
@@ -1500,7 +1619,7 @@
   {#if reviewingAdd && accept.pending.length > 0}
     <AddDocumentsReview
       paths={accept.pending}
-      referenceRoot={accept.referenceRoot}
+      referenceRoots={accept.referenceRoots}
       onClose={() => {
         reviewingAdd = false
         clearPending()
@@ -1519,6 +1638,9 @@
     folders={folders.list}
     {libraryCollection}
     bind:libraryQuery
+    paperOpen={libraryDocId !== null}
+    {librarySearch}
+    onSearchKey={(e) => searchResultsEl?.onKey(e) ?? false}
     open={shell.sidebarOpen}
     {chatRail}
     {graphRail}
@@ -1539,7 +1661,7 @@
     <main bind:offsetWidth={mainWidth} style:--page-side="calc({pageSide}px + 1rem)">
       {#if lastSession && shell.status !== 'ready'}
         <p class="last-session" role="status">
-          {snapshotLine(shell.opening)}
+          {snapshotLine(shell.opening, trouble?.title ?? null)}
         </p>
       {/if}
       {#if shell.mode === 'library'}
@@ -1630,6 +1752,10 @@
           onContinueNew={startContinue}
           onOpenChat={(sid) => void openConversation(sid)}
           onOpenRecord={openRecordItem}
+          onOpenLibrary={(c) => {
+            selectMode('library')
+            selectCollection(c)
+          }}
         />
       {/if}
     </main>
@@ -1652,8 +1778,16 @@
   <Indexing />
 {/if}
 
-{#if switchAsked !== null && shell.status !== 'ready' && (shell.startupPhase === 'stalled' || shell.opening?.status === 'repair')}
+{#if switchAsked !== null && shell.status !== 'ready' && (shell.startupPhase === 'stalled' || trouble !== null || shell.opening?.status === 'repair')}
   <LibrarySwitchFailed asked={switchAsked} onDismiss={() => (switchAsked = null)} />
+{/if}
+
+{#if trouble && shell.engine && shell.troubleClosed !== trouble.title}
+  <EngineTrouble
+    engine={shell.engine}
+    {trouble}
+    onClose={() => (shell.troubleClosed = trouble.title)}
+  />
 {/if}
 
 {#if shell.showSettings}
@@ -1790,8 +1924,11 @@
     label={rerun.label}
     preselected={rerun.parts}
     onClose={closeRerun}
-    onFinished={() => void afterReingest()}
   />
+{/if}
+
+{#if rerunReport.open !== null}
+  <RerunReport report={rerunReport.open} onClose={closeRerunReport} />
 {/if}
 
 {#if keywords.manageOpen}
@@ -1801,6 +1938,7 @@
     openOnConcepts={keywords.onConcepts}
     {allKeywords}
     keywordDocCounts={rawKeywordDocCounts}
+    graphDocs={graphDocCounts}
     proposals={keywords.proposals}
     detecting={keywords.detecting}
     detectError={keywords.detectError}
@@ -1823,8 +1961,13 @@
   <GlobalSearch
     bind:query={shell.searchQuery}
     results={searchResults}
+    documents={library.list}
     onSelectChat={searchOpenChat}
     onSelectDoc={searchOpenDoc}
+    onOpenPassage={(key) => {
+      shell.searchOpen = false
+      void openCitationInDocument(key)
+    }}
     onClose={closeSearch}
   />
 {/if}
@@ -1843,7 +1986,11 @@
     onAddEdge={taxonomyAddEdge}
     onRemoveEdge={taxonomyRemoveEdge}
     onAttachDocument={taxonomyAttachDocument}
-    onDetachDocument={taxonomyDetachDocument}
+    proposalsLoading={taxonomy.proposalsLoading}
+    proposalsFailed={taxonomy.proposalsFailed}
+    reviewing={taxonomy.reviewing}
+    onReviewProposal={reviewProposal}
+    onMoreProposals={moreProposals}
     onClose={closeTaxonomy}
   />
 {/if}
@@ -1885,7 +2032,7 @@
   /* Collapsed sidebar — desktop only. The toolbar keeps the mode tabs + search reachable, so
      collapsing simply hides the rail + its handle (no mini-rail needed). The min-width guard
      leaves the mobile off-canvas drawer untouched. */
-  @media (min-width: 721px) {
+  @media not all and (max-width: 720px) {
     .app.collapsed :global(.sidebar) {
       display: none;
     }
@@ -1970,7 +2117,7 @@
   .stagedclear {
     flex: none;
     background: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.2rem 0.7rem;
     font: inherit;
@@ -1995,7 +2142,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     color: var(--fg-2);
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
 
 

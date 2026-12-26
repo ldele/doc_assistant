@@ -144,7 +144,7 @@
     cursor: pointer;
     color: var(--fg);
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
     padding: 0 var(--space-2);
     min-height: 28px;
@@ -167,7 +167,7 @@
     min-width: 0;
   }
   .label {
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     white-space: nowrap;
   }
   .scopebtn {
@@ -181,7 +181,7 @@
     cursor: pointer;
     color: var(--fg);
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
     padding: 0 0.6rem;
   }
@@ -216,7 +216,7 @@
   }
   .note {
     margin: var(--space-1) 0 0;
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
   }
   .note strong {
     font-weight: 600;

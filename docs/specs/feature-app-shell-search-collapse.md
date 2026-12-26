@@ -1,4 +1,4 @@
-<!-- status: design-locked · created: 2026-07-21 · owner: Code -->
+<!-- status: design-locked · created: 2026-07-21 · updated: 2026-12-24 (§ Since 2026-12-24: recent searches, inside chats, by meaning, the sidebar and search defects) · owner: Code -->
 
 # Feature spec — App-shell polish: global search overlay + collapsible sidebar
 
@@ -58,6 +58,32 @@ caller's recency order, docs by the caller's order); dedupe is not needed (ids a
 
 ---
 
+## Since 2026-12-24 (ROADMAP rows 58, 59, 74)
+
+Where this section and a row above differ, this section holds.
+
+| # | Now | Why |
+|---|---|---|
+| **A1** | Chats are also found by **what they say**: *Inside chats*, asked of the engine as the words change (`POST /api/conversations/search`, `services/chat_search.py`), after the two lists matched in the window. It still answers nothing and does not match the documents' text. | The words one remembers are often in the answer, not in the first question. |
+| **A3** | Groups in order: *Chats* (titles), *Documents*, *Inside chats*. The last comes last because it arrives last, so no line moves under the hand. Up to 8 chats, 2 quoted turns each, with "+N more turns in this chat"; when more chats match, "Older chats say it too". A chat already in the first group is not repeated for the same question. One line under the box counts each group, says when the chats are still being looked into, and offers *Try again* after a failure. | A cap or a wait that is not said reads as "nothing". |
+| **A4** | An empty box shows *Recent searches* (the last five, in `localStorage`), each with a ×, and *Remove all*; then *Recent chats*. A search is kept when a result is opened or the window is closed. Choosing one fills the box. | Never sent to the engine. |
+| **A5** | The mark belongs to a **line**, not to a place in the list. *Enter* opens it only from the box. The pointer marks a line when it moves, not when the list scrolls under it. The lines are options of a combobox, not *Tab* stops. | Four of the defects below. |
+| **A6** | A quoted turn opens its chat **at that turn**, the words marked (`lib/chat/showTurn.ts`); past, resumed and current chats alike. | |
+| **A9** | *By meaning*, a switch beside the line, off at every start: documents ranked by their closest passage (`POST /api/library/documents/by-meaning`, `library/by_meaning.py`) replace the ones that match the words. It says *closest*, never *found*, because there is always a closest one, and shows that passage. While the library opens, the literal list stays and the line says so. | Literal is instant and predictable; this finds a paper whose words one does not know. |
+| **B1** | Under 720 px the same corner button opens the sidebar over the screen **and closes it**; *Esc* closes it too, before anything under it. | |
+
+**The two uncaptured defects of 2026-07-21, captured.** In the search window: *Enter* on *Esc* or
+on the clear button opened the first result; *Enter* on a line reached by *Tab* opened the marked
+one instead; the mark jumped back under a resting mouse when the arrow keys scrolled the list, and
+to the first line when the chat list was read again; Ctrl/⌘ K held a moment too long opened and
+closed the window in turn; over Settings, a chosen result opened behind it; under 640 px the end
+of the list was below the window's edge. In the sidebar, under 720 px: its button never closed it,
+nor did *Esc* (which left the document under it); its hidden rows were *Tab* stops; and narrowing
+the window drew it across the page for a moment. The wide window's collapse button showed no fault
+at any width from 721 to 1600 px, after a reload, or pressed seven times in a row.
+
+---
+
 ## Files
 
 **New**
@@ -82,7 +108,7 @@ No wire-type change (`types.ts`/`models.py` untouched) — nothing crosses the A
    overflowing; **empty query** shows up to 6 recent chats.
 3. **Selecting** a chat opens it in Chat mode; selecting a document opens it in Library mode; the
    overlay closes in both cases. ↑/↓/Enter/Esc and mouse all work.
-4. **Honest-empty:** a query that matches nothing shows a "No chats or documents match …" line, not a
+4. **Honest-empty:** a query that matches nothing shows a "No chats match …, and no documents by name" line, not a
    blank box. Zero documents / zero chats never throws.
 5. **Collapse** hides the rail on desktop and the button re-expands it to the same width; state
    survives a reload; **no effect** on the mobile drawer (< 720 px still uses the hamburger).
@@ -98,3 +124,11 @@ No wire-type change (`types.ts`/`models.py` untouched) — nothing crosses the A
   change beyond the two new callers in the overlay's navigation handlers.
 - `searchEverything('', …)` returns recents, never the whole document list (an empty query must not
   dump 76 papers into the overlay).
+
+## Amendment: *In your library?* (2026-12-24)
+
+A1 stands: the results are still titles and names, and the box answers no question. Above them, one
+row asks the documents themselves, on request: *In your library?* says *Yes*, *Not sure* or *It does not
+seem so*, with the nearest documents and passages, each a door. It is one search and no model
+(`read_surface/in_library.py`), shown as its own row so it is never taken for the title search.
+It lives in `shell/InYourLibrary.svelte`; its words are in `lib/shell/inLibrary.ts`.

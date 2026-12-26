@@ -25,6 +25,8 @@ const opening = (over: Partial<LibraryOpening> = {}): LibraryOpening => ({
   model: 'ollama/llama3.1:8b',
   embedding_model: 'bge-base',
   version: '0.0.0',
+  fault: null,
+  this_launch: null,
   ...over,
 })
 
@@ -43,6 +45,11 @@ test('a library that cannot be opened gives the reason, never a promise to fill 
   // The remembered library is not waiting for anything, and must not say it is.
   assert.match(snapshotLine(opening()), /while the engine starts/)
   assert.doesNotMatch(snapshotLine(broken), /starts|once it is ready/)
+})
+
+test('with no engine to wait for, a page and the remembered library say so', () => {
+  assert.match(waitingLine(null, 'The engine stopped'), /^The engine stopped\..*once an engine answers again/)
+  assert.match(snapshotLine(null, 'The engine stopped'), /The engine stopped, so nothing here can be changed/)
 })
 
 test('backoff starts fast, eases off, and stays bounded', () => {

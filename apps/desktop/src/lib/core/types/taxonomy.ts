@@ -70,9 +70,20 @@ export interface ProposedEdge {
   source_written?: string | null
   target_written?: string | null
 }
-export interface Proposals {
-  proposals: ProposedEdge[]
+// How many proposals of each kind await review, over the whole library, not one page.
+export interface ProposalCounts {
+  n_is_a: number
+  n_in_field: number // concepts placed in a field
+  n_documents: number // documents placed in a field
 }
+// One page of the review list. `next_cursor` is opaque, sent back as it came for the next page, and
+// `null` on the last one.
+export interface Proposals extends ProposalCounts {
+  proposals: ProposedEdge[]
+  next_cursor: string | null
+}
+// What identifies a proposal and tells which pair of routes answers it.
+export type ProposalRef = Pick<ProposedEdge, 'source_id' | 'source_kind' | 'target_id' | 'type'>
 // source --type--> target (narrower -> broader). `in_field` also attaches a concept to a field.
 export interface HierarchyEdgeRequest {
   source_id: string

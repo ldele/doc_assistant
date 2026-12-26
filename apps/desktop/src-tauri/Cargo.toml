@@ -25,5 +25,9 @@ getrandom = "0.3"
 # KI-105: opens a release page in the default browser (`open_release_page`). Already in
 # Cargo.lock through tauri-plugin-shell, so this adds no crate to the build.
 open = "5"
+# ADR-062 choice 2: the update check while no engine answers. Already in Cargo.lock through tauri;
+# `native-tls` uses the system's own TLS (Schannel on Windows), so a proxy's root certificate the
+# computer trusts is trusted here too.
+reqwest = { version = "0.13", default-features = false, features = ["json", "native-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

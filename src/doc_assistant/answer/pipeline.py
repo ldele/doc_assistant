@@ -6,8 +6,7 @@ import sqlite3
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import AsyncIterator, Generator, Iterator
-from pathlib import Path
+from collections.abc import AsyncIterator, Generator, Iterable, Iterator
 from typing import Any, ClassVar
 
 import structlog
@@ -58,22 +57,23 @@ def _running_context_for(doc_hash: str) -> str:
     """
     from doc_assistant.db.models import Document as DocumentRow
     from doc_assistant.db.session import session_scope
-    from doc_assistant.ingest.cache import read_reading_record
+    from doc_assistant.ingest.cache import own_cache, read_reading_record
 
     try:
         with session_scope() as session:
-            cache = (
-                session.query(DocumentRow.source_cache)
+            row = (
+                session.query(DocumentRow.source_cache, DocumentRow.source_original)
                 .filter(DocumentRow.doc_hash == doc_hash, DocumentRow.source_cache.isnot(None))
                 .limit(1)
-                .scalar()
+                .first()
             )
+        cache = own_cache(row[0], str(row[1])) if row is not None else None
     except Exception as e:  # a broken library must not stop an answer (inform, don't block)
         log.warning("running_context_unavailable", doc_hash=doc_hash, error=str(e))
         return ""
-    if not cache:
+    if cache is None:
         return ""
-    record = read_reading_record(Path(cache))
+    record = read_reading_record(cache)
     if not record:
         return ""
     return " · ".join(str(e["line"]) for e in record.get("running_lines", []) if e.get("line"))
@@ -410,6 +410,16 @@ class RAGPipeline:
             return self._sparse.doc_hashes()
         return None if self.keyword_index_unavailable else set()
 
+    def library_holds(
+        self, spellings: Iterable[str], *, scope: frozenset[str] | None = None
+    ) -> bool | None:
+        """Whether any of these spellings of a word occurs in a searchable passage, within
+        ``scope`` when one is given. ``None`` when no keyword index can say; an empty library
+        holds nothing."""
+        if self._sparse is None:
+            return None if self.keyword_index_unavailable else False
+        return self._sparse.holds_any(spellings, scope=scope)
+
     def release_sparse_index(self) -> None:
         """Close the keyword index so a new pipeline can replace its file (KI-77).
 
@@ -437,7 +447,8 @@ class RAGPipeline:
         Three things have to move together, and forgetting any one of them serves stale results
         from an index the user just rebuilt:
 
-        1. the handle (`self._sparse`) — the old one is closed, so its file can be replaced;
+        1. the handle (`self._sparse`) — the old one is closed when the new one is written, so its
+           file can be replaced and a failed build changes nothing;
         2. the prebuilt whole-corpus ensemble, whose `SparseRetriever` binds the old handle;
         3. the scoped-ensemble LRU, whose entries bind it too.
 
@@ -474,9 +485,11 @@ class RAGPipeline:
         if empty:
             raise RuntimeError("the corpus is empty; there is nothing to index")
 
-        if self._sparse is not None:
-            self._sparse.close()
-        rebuilt = sparse_index.SparseIndex.build(path, stamp, self._iter_retrievable_chunks())
+        # The index in use is let go of only once the new one is written: closed first, a build
+        # that failed (a full disk) left a closed handle, and every folder question failed on it.
+        rebuilt = sparse_index.SparseIndex.build(
+            path, stamp, self._iter_retrievable_chunks(), release=self.release_sparse_index
+        )
         self._sparse = rebuilt
         self._scoped.clear()
         vector = self.db.as_retriever(
@@ -880,6 +893,16 @@ class RAGPipeline:
                 yield words(chunk)
 
         yield from stoppable(source, stop)
+
+    def search_once(self) -> None:
+        """Search the vector store with one of its own passages, and raise when that fails.
+
+        Opening a store reads its counts, so a store whose vectors were cut short opens and then
+        fails at every question (measured 2026-12-24). Asked at start-up, where a failure can
+        still be named and repaired (ADR-062); an empty store has nothing to search."""
+        vectors = self.db.get(limit=1, include=["embeddings"]).get("embeddings")
+        if vectors is not None and len(vectors):
+            self.db.similarity_search_by_vector([float(x) for x in vectors[0]], k=1)
 
     def chunk_count(self) -> int:
         return len(get_all(self.db, include=[])["ids"])

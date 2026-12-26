@@ -7,6 +7,7 @@ from typing import Any
 import structlog
 from fastapi import APIRouter, Request
 
+from apps.api.launch_token import from_this_launch
 from doc_assistant import __version__, app_settings
 from doc_assistant.chat_controller import ChatController
 from doc_assistant.providers.embeddings import get_active_model_name
@@ -34,6 +35,7 @@ def health(request: Request) -> dict[str, Any]:
         "text_sentence": route.sentence,
         "embedding_model": get_active_model_name(),
         "version": __version__,
+        "this_launch": from_this_launch(request),
     }
 
 

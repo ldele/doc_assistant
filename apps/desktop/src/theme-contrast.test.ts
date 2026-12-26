@@ -59,6 +59,25 @@ for (const t of THEMES) {
   })
 }
 
+// So is a button's (the owner, 2026-12-22): it was 1.1 to 1.5 against the page.
+for (const t of THEMES) {
+  test(`${t.name}: a button stands apart from the page, and the filled one stands out more`, () => {
+    const v = tokens(t.selector)
+    const danger = Number(/\.btn-danger \{[^}]*var\(--danger\) (\d+)%, transparent/.exec(css)?.[1]) / 100
+    assert.ok(danger > 0, '.btn-danger mixes its outline from --danger')
+    for (const ground of ['--bg', '--surface', '--surface-2']) {
+      const plain = contrastRatio(v['--control-border'], v[ground])
+      assert.ok(plain >= 3, `--control-border on ${ground} is ${plain.toFixed(2)}:1, below 3:1`)
+      const red = contrastRatio(mixed(v['--danger'], v[ground], danger), v[ground])
+      assert.ok(red >= 3, `a danger button's outline on ${ground} is ${red.toFixed(2)}:1, below 3:1`)
+    }
+    for (const ground of ['--bg', '--surface'])
+      assert.ok(contrastRatio(v['--accent-fill'], v[ground]) >= 3, `--accent-fill on ${ground} below 3:1`)
+    // Calm: an outline is a thin line, weaker than the text inside it, and never the text's rival.
+    assert.ok(contrastRatio(v['--control-border'], v['--surface']) < contrastRatio(v['--fg-2'], v['--surface']))
+  })
+}
+
 // On a dark page the eye reads a fill by its lightness alone; on white a pale amber carries its
 // hue, so the off-the-page bar is asked of the dark themes only.
 for (const t of THEMES.filter((x) => x.dark)) {
@@ -67,6 +86,22 @@ for (const t of THEMES.filter((x) => x.dark)) {
     assert.ok(contrastRatio(v['--mark-bg'], v['--bg']) >= 1.8, `--mark-bg on --bg below 1.8:1`)
   })
 }
+/** `share` of `a` over `b`, as `color-mix(in srgb, a share, transparent)` draws on `b`. */
+function mixed(a: string, b: string, share: number): string {
+  const at = (hex: string, i: number): number => parseInt(hex.slice(i, i + 2), 16)
+  const part = (i: number): string =>
+    Math.round(at(a, i) * share + at(b, i) * (1 - share)).toString(16).padStart(2, '0')
+  return `#${part(1)}${part(3)}${part(5)}`
+}
+
+// The cited passage on a page's picture: the page is white in both themes, and so is the mark.
+test('the mark on a page picture keeps the print readable and its edge visible', () => {
+  const v = tokens(':root {')
+  assert.ok(contrastRatio('#000000', v['--page-mark']) >= 7, 'black print on --page-mark below 7:1')
+  assert.ok(contrastRatio(v['--page-mark-edge'], v['--paper']) >= 3, '--page-mark-edge on --paper below 3:1')
+  for (const t of THEMES.slice(1)) assert.equal(tokens(t.selector)['--page-mark'], undefined)
+})
+
 /** The OKLCH hue of a colour, in degrees. */
 function hue(hex: string): number {
   const [r, g, b] = [1, 3, 5]

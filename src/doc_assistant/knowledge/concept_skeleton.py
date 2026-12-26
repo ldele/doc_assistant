@@ -35,8 +35,10 @@ from typing import Any
 
 import structlog
 
-from doc_assistant.chroma_read import get_all
+from doc_assistant.chroma_read import iter_pages
+from doc_assistant.knowledge.form_index import FormIndex
 from doc_assistant.knowledge.keyword_families import stem_candidates
+from doc_assistant.knowledge.library_text import LibraryText, by_document
 
 log = structlog.get_logger(__name__)
 
@@ -110,7 +112,12 @@ class ConceptNode:
     ``broad_doc_ids`` are the documents only a *broad* form reaches — kept beside presence and
     never added to it, so edges, degree and gaps do not see them — and ``broad_forms`` names the
     broad forms that matched, as the library writes them. Both are empty until the user marks a
-    form broad."""
+    form broad.
+
+    ``reference_mentions`` is ``(document_id, mentions)`` for each document whose **reference
+    list** names the concept through an exact form, whether or not its own text does (ROADMAP
+    95). A cited title is not the document's text, so these are a count of their own: nothing here
+    is in ``doc_ids``, the edges, the degree or the gaps."""
 
     id: str
     label: str
@@ -120,6 +127,7 @@ class ConceptNode:
     written: str | None = None
     broad_doc_ids: tuple[str, ...] = ()
     broad_forms: tuple[str, ...] = ()
+    reference_mentions: tuple[tuple[str, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -157,6 +165,8 @@ class SkeletonResult:
     n_cased_forms: int = 0  # of those, forms the library writes in a case — matched case-aware
     n_broad_concepts: int = 0  # concepts with a document only a broad form reaches (ADR-054)
     n_broad_documents: int = 0  # concept-document pairs kept beside presence, never in it
+    n_reference_pairs: int = 0  # concept-document pairs a reference list names (ROADMAP 95)
+    n_reference_only_pairs: int = 0  # of those, pairs the document's own text never names
 
 
 # ============================================================
@@ -560,10 +570,116 @@ def concept_matchers(
     return kept
 
 
+def passage_index(chunk_key: str) -> int:
+    """The ``N`` of an ADR-4 key ``"{document_id}:pN"``, the passage's place in its document; 0
+    for a key of another shape. Keys sort as text, where ``p10`` comes before ``p2``."""
+    try:
+        return int(chunk_key.rsplit(":p", 1)[1])
+    except (IndexError, ValueError):
+        return 0
+
+
+def split_reference_lists(
+    chunk_texts: Iterable[tuple[str, str, str]],
+) -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:
+    """Passages taken apart into ``(the documents' own text, their reference lists)``. Pure.
+
+    Both halves are ``(chunk_key, document_id, text)`` rows, what :func:`match_presence` reads, so
+    a mention in a reference list is counted by the same rule and in a count of its own (ROADMAP
+    95, KI-59). Back matter goes with the list, and an appendix after it is the document's text,
+    as every reader of the prose has it (``reference_section``).
+
+    **A passage where the body ends and the list begins is split there**, and each half keeps the
+    passage's key: a mention belongs to the half it sits in, and two concepts share that passage
+    only if its body half names both. A document with no list found comes back whole."""
+    from doc_assistant.knowledge.reference_section import passage_pieces
+
+    by_document: dict[str, list[tuple[int, str, str]]] = defaultdict(list)
+    for chunk_key, document_id, text in chunk_texts:
+        by_document[document_id].append((passage_index(chunk_key), chunk_key, text))
+    body: list[tuple[str, str, str]] = []
+    lists: list[tuple[str, str, str]] = []
+    for document_id, rows in by_document.items():
+        rows.sort()
+        kept, cut = passage_pieces([text for _, _, text in rows])
+        for pieces, out in ((kept, body), (cut, lists)):
+            out.extend((rows[i][1], document_id, rows[i][2][a:b]) for i, a, b in pieces)
+    return body, lists
+
+
+class PresenceFinder:
+    """Finds curated concepts in passages by the rule :func:`match_presence` states.
+
+    Built once for a vocabulary and asked as often as needed: a graph build asks it about one
+    document at a time, so what a document's passages are read into is let go with it."""
+
+    def __init__(
+        self,
+        concepts: Sequence[tuple[str, str]],
+        aliases: Mapping[str, list[str]],
+        *,
+        mode: str = PRESENCE_BOUNDARY,
+        written: Mapping[tuple[str, str], str] | None = None,
+        inflect: bool = False,
+        damage: bool = False,
+    ) -> None:
+        if mode not in PRESENCE_MODES:
+            raise ValueError(f"unknown presence mode {mode!r} (expected one of {PRESENCE_MODES})")
+        self._substrings: list[tuple[str, list[str]]] = []
+        self._matchers: list[tuple[str, FormMatcher]] = []
+        for concept_id, label in concepts:
+            forms = surface_forms(label, aliases.get(concept_id, []))
+            if mode == PRESENCE_SUBSTRING:
+                self._substrings.append((concept_id, forms))
+                continue
+            self._matchers.extend(
+                (concept_id, matcher)
+                for matcher in concept_matchers(
+                    concept_id, forms, written or {}, inflect=inflect, damage=damage
+                )
+            )
+        self._index = FormIndex(
+            [None if m.inflect_last is not None or m.damage else m.form for _, m in self._matchers]
+        )
+
+    def _counts(self, text: str) -> Iterator[tuple[str, int]]:
+        low = text.casefold()
+        for concept_id, forms in self._substrings:
+            yield concept_id, sum(low.count(form) for form in forms)
+        for position in self._index.candidates(text, low):
+            concept_id, matcher = self._matchers[position]
+            yield concept_id, matcher.count(text, low)
+
+    def find(self, passages: Iterable[tuple[str, str, str]]) -> list[ConceptPresence]:
+        """One :class:`ConceptPresence` per concept and document with a mention, sorted."""
+        # (concept_id, document_id) -> {chunk_key: occurrence_count}
+        hits: dict[tuple[str, str], dict[str, int]] = defaultdict(lambda: defaultdict(int))
+        for chunk_key, document_id, text in passages:
+            for concept_id, count in self._counts(text):
+                if count:
+                    hits[(concept_id, document_id)][chunk_key] += count
+        presences = [
+            ConceptPresence(
+                concept_id=concept_id,
+                document_id=document_id,
+                chunk_keys=tuple(sorted(per_chunk)),
+                n_mentions=sum(per_chunk.values()),
+            )
+            for (concept_id, document_id), per_chunk in hits.items()
+        ]
+        presences.sort(key=presence_order)
+        return presences
+
+
+def presence_order(presence: ConceptPresence) -> tuple[str, str]:
+    """The order presences are listed and stored in: by concept, then by document."""
+    return presence.concept_id, presence.document_id
+
+
 def match_presence(
-    concepts: list[tuple[str, str]],
-    aliases: dict[str, list[str]],
-    chunk_texts: list[tuple[str, str, str]],
+    concepts: Sequence[tuple[str, str]],
+    aliases: Mapping[str, list[str]],
+    chunk_texts: Iterable[tuple[str, str, str]],
     *,
     mode: str = PRESENCE_BOUNDARY,
     written: Mapping[tuple[str, str], str] | None = None,
@@ -602,46 +718,15 @@ def match_presence(
     ``n_mentions`` — e.g. both ``passage retrieval`` and ``dense passage retrieval`` firing on
     one span. Longest-match span consumption is the upgrade if ``n_mentions`` ever gates.
     """
-    if mode not in PRESENCE_MODES:
-        raise ValueError(f"unknown presence mode {mode!r} (expected one of {PRESENCE_MODES})")
-    spellings = written or {}
-    # Fold chunk texts once; the original text stays beside it for forms written in a case.
-    prepared = [(key, doc_id, text, text.casefold()) for key, doc_id, text in chunk_texts]
-    # (concept_id, document_id) -> {chunk_key: occurrence_count}
-    hits: dict[tuple[str, str], dict[str, int]] = defaultdict(lambda: defaultdict(int))
-    for concept_id, label in concepts:
-        forms = surface_forms(label, aliases.get(concept_id, []))
-        if not forms:
-            continue
-        if mode == PRESENCE_SUBSTRING:
-            for chunk_key, doc_id, _text, low in prepared:
-                count = sum(low.count(form) for form in forms)
-                if count:
-                    hits[(concept_id, doc_id)][chunk_key] += count
-            continue
-        matchers = concept_matchers(concept_id, forms, spellings, inflect=inflect, damage=damage)
-        for chunk_key, doc_id, text, low in prepared:
-            count = sum(m.count(text, low) for m in matchers)
-            if count:
-                hits[(concept_id, doc_id)][chunk_key] += count
-    presences: list[ConceptPresence] = []
-    for (concept_id, doc_id), per_chunk in hits.items():
-        chunk_keys = tuple(sorted(per_chunk))
-        presences.append(
-            ConceptPresence(
-                concept_id=concept_id,
-                document_id=doc_id,
-                chunk_keys=chunk_keys,
-                n_mentions=sum(per_chunk.values()),
-            )
-        )
-    presences.sort(key=lambda p: (p.concept_id, p.document_id))
-    return presences
+    finder = PresenceFinder(
+        concepts, aliases, mode=mode, written=written, inflect=inflect, damage=damage
+    )
+    return finder.find(chunk_texts)
 
 
 def match_broad_presence(
     broad: Mapping[str, list[str]],
-    chunk_texts: list[tuple[str, str, str]],
+    chunk_texts: Iterable[tuple[str, str, str]],
     *,
     written: Mapping[tuple[str, str], str] | None = None,
 ) -> dict[str, dict[str, set[str]]]:
@@ -653,21 +738,44 @@ def match_broad_presence(
     from it: a caller shows it beside the exact count and never adds it in. Forms are keyed
     casefolded, as :func:`surface_forms` gives them; a form that occurs nowhere is absent, and a
     vocabulary nobody has classified returns ``{}``."""
-    spellings = written or {}
-    prepared = [(doc_id, text, text.casefold()) for _key, doc_id, text in chunk_texts]
-    found: dict[str, dict[str, set[str]]] = {}
-    for concept_id, forms in sorted(broad.items()):
-        if not forms:
-            continue
-        per_form: dict[str, set[str]] = {}
-        for form in surface_forms(forms[0], list(forms[1:])):
-            matcher = form_matcher(form, spellings.get((concept_id, form)))
-            documents = {doc_id for doc_id, text, low in prepared if matcher.search(text, low)}
+    finder = _BroadFinder(broad, written=written)
+    finder.read(chunk_texts)
+    return finder.found()
+
+
+class _BroadFinder:
+    """:func:`match_broad_presence` a few passages at a time, as :class:`PresenceFinder` is."""
+
+    def __init__(
+        self,
+        broad: Mapping[str, list[str]],
+        *,
+        written: Mapping[tuple[str, str], str] | None = None,
+    ) -> None:
+        spellings = written or {}
+        self._matchers = [
+            (concept_id, form, form_matcher(form, spellings.get((concept_id, form))))
+            for concept_id, forms in sorted(broad.items())
+            if forms
+            for form in surface_forms(forms[0], list(forms[1:]))
+        ]
+        self._index = FormIndex([form for _, form, _ in self._matchers])
+        self._documents: list[set[str]] = [set() for _ in self._matchers]
+
+    def read(self, passages: Iterable[tuple[str, str, str]]) -> None:
+        for _key, document_id, text in passages:
+            low = text.casefold()
+            for position in self._index.candidates(text, low):
+                documents = self._documents[position]
+                if document_id not in documents and self._matchers[position][2].search(text, low):
+                    documents.add(document_id)
+
+    def found(self) -> dict[str, dict[str, set[str]]]:
+        found: dict[str, dict[str, set[str]]] = {}
+        for (concept_id, form, _), documents in zip(self._matchers, self._documents, strict=True):
             if documents:
-                per_form[form] = documents
-        if per_form:
-            found[concept_id] = per_form
-    return found
+                found.setdefault(concept_id, {})[form] = documents
+        return found
 
 
 def _pair(a: str, b: str) -> tuple[str, str]:
@@ -747,24 +855,20 @@ def _add_provenance(
     """
     if not doc_pairs:
         return list(edges)
-    # Undirected doc-adjacency for quick "are these two docs linked?" tests.
-    linked: set[tuple[str, str]] = set()
+    # Each document's linked documents, both ways. A link from a document to itself joins no pair.
+    linked: dict[str, set[str]] = defaultdict(set)
     for src, tgt in doc_pairs:
-        linked.add((src, tgt))
-        linked.add((tgt, src))
+        if src != tgt:
+            linked[src].add(tgt)
+            linked[tgt].add(src)
     out: list[SkeletonEdge] = []
     for e in edges:
         src_docs = concept_doc_index.get(e.source_concept_id, set())
         tgt_docs = concept_doc_index.get(e.target_concept_id, set())
-        candidate = 0
-        hit = 0
-        for da in src_docs:
-            for db in tgt_docs:
-                if da == db:
-                    continue
-                candidate += 1
-                if (da, db) in linked:
-                    hit += 1
+        # Counted, not walked: the pairs grow with the square of the library, a document's links
+        # do not (KI-18).
+        candidate = len(src_docs) * len(tgt_docs) - len(src_docs & tgt_docs)
+        hit = sum(len(linked[doc] & tgt_docs) for doc in src_docs if doc in linked)
         if candidate and hit:
             strength = round(hit / candidate, 6)
             provenance = e.provenance | {token}
@@ -940,6 +1044,27 @@ def forms_fingerprints(
     return out
 
 
+def forms_record(
+    concepts: Sequence[tuple[str, str]],
+    aliases: Mapping[str, Sequence[str]],
+    broad: Mapping[str, Sequence[str]],
+) -> dict[str, dict[str, Any]]:
+    """``{concept_id: {name, exact, broad}}``: the forms each concept is counted through, as
+    curated.
+
+    :func:`forms_fingerprints` says that a concept's forms changed; this is what lets the graph
+    view say which one, and how (KI-68). ``exact`` and ``broad`` hold the forms beside the name,
+    and are left out when there are none."""
+    out: dict[str, dict[str, Any]] = {}
+    for concept_id, label in concepts:
+        record: dict[str, Any] = {"name": label}
+        for key, forms in (("exact", aliases), ("broad", broad)):
+            if forms.get(concept_id):
+                record[key] = sorted(forms[concept_id])
+        out[concept_id] = record
+    return out
+
+
 def analyze_skeleton(
     nodes: list[ConceptNode],
     edges: list[SkeletonEdge],
@@ -979,16 +1104,7 @@ def analyze_skeleton(
         )
 
     analysed_nodes = tuple(
-        ConceptNode(
-            id=n.id,
-            label=n.label,
-            doc_ids=n.doc_ids,
-            degree=degree.get(n.id, 0),
-            community=community_of.get(n.id, -1),
-            written=n.written,
-            broad_doc_ids=n.broad_doc_ids,
-            broad_forms=n.broad_forms,
-        )
+        replace(n, degree=degree.get(n.id, 0), community=community_of.get(n.id, -1))
         for n in sorted(nodes, key=lambda n: n.id)
     )
     sorted_edges = tuple(sorted(edges, key=lambda e: (e.source_concept_id, e.target_concept_id)))
@@ -1032,6 +1148,11 @@ def skeleton_to_dict(skeleton: ConceptSkeleton) -> dict[str, Any]:
                 **({"written": n.written} if n.written else {}),
                 **({"broad_doc_ids": list(n.broad_doc_ids)} if n.broad_doc_ids else {}),
                 **({"broad_forms": list(n.broad_forms)} if n.broad_forms else {}),
+                **(
+                    {"reference_mentions": dict(n.reference_mentions)}
+                    if n.reference_mentions
+                    else {}
+                ),
             }
             for n in skeleton.nodes
         ],
@@ -1067,6 +1188,9 @@ def skeleton_from_dict(data: dict[str, Any]) -> ConceptSkeleton:
             written=n.get("written") or None,
             broad_doc_ids=tuple(n.get("broad_doc_ids", [])),
             broad_forms=tuple(n.get("broad_forms", [])),
+            reference_mentions=tuple(
+                sorted((doc, int(count)) for doc, count in n.get("reference_mentions", {}).items())
+            ),
         )
         for n in data.get("nodes", [])
     )
@@ -1582,7 +1706,7 @@ def load_glossary() -> list[GlossaryEntry]:
 
 #: Document ids per `$in` filter in :func:`load_presence_inputs`. Structural bound on SQL
 #: parameters per statement, not a corpus-tuned threshold; row-level paging is the shared
-#: helper's job (`chroma_read.get_all`, which documents the 2026-07-25 failure).
+#: helper's job (`chroma_read.iter_pages`, which documents the 2026-07-25 failure).
 _PRESENCE_ID_BATCH = 50
 
 
@@ -1617,8 +1741,12 @@ def prose_parents(metadatas: Iterable[Any]) -> list[tuple[str, str, str]]:
     lost: it is in the prose parent it was extracted with. ``epistemics.load_pc_parent_chunks``
     keeps reading figure parents on purpose — a retrieved figure needs its markers.
     """
-    seen: set[tuple[str, int]] = set()
-    out: list[tuple[str, str, str]] = []
+    return sorted(_collect_prose(metadatas), key=lambda passage: passage[0])
+
+
+def _collect_prose(metadatas: Iterable[Any]) -> LibraryText:
+    """The prose parents of ``metadatas``, by the rules :func:`prose_parents` states."""
+    text = LibraryText()
     for meta in metadatas:
         if not isinstance(meta, dict):
             continue
@@ -1629,74 +1757,64 @@ def prose_parents(metadatas: Iterable[Any]) -> list[tuple[str, str, str]]:
         parent_text = meta.get("parent_text")
         if document_id is None or parent_index is None or not parent_text:
             continue
-        key_tuple = (str(document_id), int(parent_index))
-        if key_tuple in seen:
-            continue
-        seen.add(key_tuple)
-        chunk_key = f"{document_id}:p{int(parent_index)}"
-        out.append((chunk_key, str(document_id), str(parent_text)))
-    out.sort(key=lambda t: t[0])
-    return out
+        text.add(str(document_id), int(parent_index), str(parent_text))
+    return text
 
 
-def load_presence_inputs(document_ids: list[str] | None = None) -> list[tuple[str, str, str]]:
-    """Prose parent-chunk text for presence matching: ``[(chunk_key, document_id, text)]``.
+def load_presence_inputs(document_ids: list[str] | None = None) -> LibraryText:
+    """The library's prose for presence matching: ``(chunk_key, document_id, text)`` per prose
+    parent, all at once or one document at a time (:class:`LibraryText`).
 
     Reads the parent-child Chroma store (``PC_CHROMA_PATH``) and keeps what :func:`prose_parents`
-    keeps: one entry per prose parent, figure parents left out. Everything in the knowledge layer
-    that reads the library's text reads it through here — presence and co-occurrence, the
-    written-form vote, the library-wide definitions scan. Runs on the host, not the sandbox
-    (KI-5). Returns ``[]`` if Chroma / the collection is absent."""
+    keeps, figure parents left out. Everything in the knowledge layer that reads the library's text
+    reads it through here — presence and co-occurrence, the written-form vote, the library-wide
+    definitions scan. A parent's text is stored on each of its children, so a page of rows is let
+    go as soon as its parents are kept: all the rows together are many times the text (KI-18).
+    Runs on the host, not the sandbox (KI-5). Empty if Chroma / the collection is absent."""
     from doc_assistant.config import PC_CHROMA_PATH
     from doc_assistant.providers.embeddings import get_collection_name
 
     try:
         import chromadb
     except ImportError:  # pragma: no cover - dep present in dev env
-        return []
+        return LibraryText()
 
     client = chromadb.PersistentClient(path=PC_CHROMA_PATH)
     try:
         coll = client.get_collection(get_collection_name())
     except Exception:
         log.warning("no_pc_collection", hint="run ingest first; skeleton presence will be empty")
-        return []
+        return LibraryText()
 
-    metadatas: list[Any] = []
+    wanted: list[dict[str, Any] | None] = [None]
     if document_ids:
-        for start in range(0, len(document_ids), _PRESENCE_ID_BATCH):
-            batch = document_ids[start : start + _PRESENCE_ID_BATCH]
-            metadatas.extend(
-                get_all(coll, where={"document_id": {"$in": batch}}, include=["metadatas"]).get(
-                    "metadatas"
-                )
-                or []
-            )
-    else:
-        metadatas = list(get_all(coll, include=["metadatas"]).get("metadatas") or [])
-    return prose_parents(metadatas)
+        wanted = [
+            {"document_id": {"$in": document_ids[start : start + _PRESENCE_ID_BATCH]}}
+            for start in range(0, len(document_ids), _PRESENCE_ID_BATCH)
+        ]
+    return _collect_prose(
+        meta
+        for where in wanted
+        for page in iter_pages(coll, where=where, include=["metadatas"])
+        for meta in page.get("metadatas") or []
+    )
 
 
 def load_doc_graphs() -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     """Read the existing zero-LLM doc graphs: ``(citation_pairs, doc_sim_pairs)``.
 
-    ``citation_pairs`` = resolved ``Citation(source → target)`` (target must be a known
-    document); ``doc_sim_pairs`` = ``DocSimilarity(source, target)`` edges. Both as
+    ``citation_pairs`` = resolved ``Citation(source → target)`` whose link still agrees with the
+    document it names (KI-45); ``doc_sim_pairs`` = ``DocSimilarity(source, target)`` edges. Both as
     ``(source_doc_id, target_doc_id)`` tuples for the provenance annotators."""
     from sqlalchemy import select
 
-    from doc_assistant.db.models import Citation, DocSimilarity
+    from doc_assistant.db.models import DocSimilarity
     from doc_assistant.db.session import session_scope
+    from doc_assistant.library.citations import credible_citation_pairs
 
-    citation_pairs: list[tuple[str, str]] = []
+    citation_pairs = credible_citation_pairs()
     doc_sim_pairs: list[tuple[str, str]] = []
     with session_scope() as session:
-        stmt = select(Citation.source_document_id, Citation.target_document_id).where(
-            Citation.target_document_id.is_not(None)
-        )
-        for src, tgt in session.execute(stmt):
-            if src and tgt:
-                citation_pairs.append((str(src), str(tgt)))
         sim_stmt = select(DocSimilarity.source_document_id, DocSimilarity.target_document_id)
         for src, tgt in session.execute(sim_stmt):
             if src and tgt:
@@ -1942,6 +2060,10 @@ def build_concept_skeleton(
     ``broad_loader`` (``{concept_id: [alias]}``) and are matched separately: the documents only a
     broad form reaches land on the node as ``broad_doc_ids``, beside ``doc_ids`` and never in them.
     With no form marked broad the result is identical to a build that knows nothing of breadth.
+
+    ROADMAP 95: presence reads the documents' own text. What their reference lists name is matched
+    by the same rule and kept apart, on the node, as ``reference_mentions``
+    (:func:`split_reference_lists`); broad forms are looked for in the own text only.
     """
     from doc_assistant.config import (
         CONCEPT_SKELETON_DIR,
@@ -1993,11 +2115,24 @@ def build_concept_skeleton(
         written_forms = derive_written_forms(vocabulary, vocabulary_aliases, chunk_texts)
     spellings = spelling_map(written_forms)
 
-    presences = match_presence(concepts, aliases, chunk_texts, mode=mode, written=spellings)
+    # One document at a time: its folded text, its split reference list and its matches are let go
+    # before the next is read (KI-18).
+    finder = PresenceFinder(concepts, aliases, mode=mode, written=spellings)
+    presences: list[ConceptPresence] = []
+    cited: dict[str, list[tuple[str, int]]] = defaultdict(list)
+    # ADR-054: the broad forms' documents, beside presence. Nothing below reads them except the
+    # node fields, so edges, degree, communities and gaps rest on exact forms only.
+    broad_finder = _BroadFinder(broad, written=spellings)
+    for passages in by_document(chunk_texts):
+        body_texts, list_texts = split_reference_lists(passages)
+        presences.extend(finder.find(body_texts))
+        for p in finder.find(list_texts):
+            cited[p.concept_id].append((p.document_id, p.n_mentions))
+        if broad:
+            broad_finder.read(body_texts)
+    broad_found = broad_finder.found()
+    presences.sort(key=presence_order)
     doc_index = _concept_doc_index(presences)
-    # ADR-054: the broad forms' documents, beside presence. Nothing below this line reads them
-    # except the node fields, so edges, degree, communities and gaps rest on exact forms only.
-    broad_found = match_broad_presence(broad, chunk_texts, written=spellings) if broad else {}
 
     edges = cooccurrence_edges(presences, min_cooccurrence=min_cooc)
     edges = add_citation_provenance(edges, citation_pairs, doc_index)
@@ -2027,6 +2162,7 @@ def build_concept_skeleton(
                 broad_forms=tuple(
                     spellings.get((cid, form), form) for form in sorted(beside) if beside[form]
                 ),
+                reference_mentions=tuple(sorted(cited.get(cid, ()))),
             )
         )
     n_documents = len({p.document_id for p in presences})
@@ -2043,6 +2179,10 @@ def build_concept_skeleton(
             # added, removed or marked the other way since (not part of `graph_version`: that
             # fingerprints the result, and sidecars key their own staleness on it).
             "forms": forms_fingerprints(concepts, aliases, broad),
+            "form_lists": forms_record(concepts, aliases, broad),
+            # Which reading of the text this build counted. A graph without it counted what the
+            # reference lists name as presence, and the view says so.
+            "reference_lists_apart": True,
         },
     )
 
@@ -2073,4 +2213,8 @@ def build_concept_skeleton(
         n_cased_forms=sum(1 for f in written_forms if f.cased),
         n_broad_concepts=sum(1 for n in skeleton.nodes if n.broad_doc_ids),
         n_broad_documents=sum(len(n.broad_doc_ids) for n in skeleton.nodes),
+        n_reference_pairs=sum(len(n.reference_mentions) for n in skeleton.nodes),
+        n_reference_only_pairs=sum(
+            1 for n in skeleton.nodes for doc, _ in n.reference_mentions if doc not in n.doc_ids
+        ),
     )

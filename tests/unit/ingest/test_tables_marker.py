@@ -194,3 +194,13 @@ def test_strip_pdfplumber_block_removes_the_default_splice() -> None:
     assert "table:rules:page=1" in spliced
     stripped = strip_pdfplumber_block(spliced)
     assert "table:rules" not in stripped and "Text." in stripped
+
+
+def test_a_page_with_nothing_on_it_keeps_its_place():
+    """The second page asked for came back blank; the table is the third's."""
+    table = "| a | b |\n|---|---|\n| 1 | 2 |"
+    paginated = f"\n\n{{0}}------\n\nwords\n\n{{1}}------\n\n{{2}}------\n\n{table}\n"
+    assert [t.page for t in parse_marker_tables(paginated, [4, 7, 9])] == [9]
+    first_blank = f"\n\n{{0}}------\n\n{{1}}------\n\n{table}\n"
+    assert [t.page for t in parse_marker_tables(first_blank, [4, 7])] == [7]
+    assert parse_marker_tables("", [4]) == []

@@ -25,11 +25,9 @@ from __future__ import annotations
 
 import argparse
 import sys
-from pathlib import Path
 
 from sqlalchemy import select
 
-from doc_assistant.config import DOCS_PATH
 from doc_assistant.db.models import Document
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest.cache import locate_cache
@@ -40,25 +38,10 @@ from doc_assistant.ingest.tables import (
     has_spliced_tables,
     splice_tables,
 )
+from doc_assistant.library.documents import resolve_source_path
 
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
-
-
-def _resolve_cache_path(source_cache: str | None, source_original: str) -> Path | None:
-    """Locate the cached ``.md`` path for a document (cross-host tolerant)."""
-    return locate_cache(source_cache, source_original)
-
-
-def _resolve_pdf_path(source_original: str, filename: str) -> Path | None:
-    """Locate the source PDF (the DB path, else DOCS_PATH/filename)."""
-    p = Path(source_original)
-    if p.exists():
-        return p
-    candidate = DOCS_PATH / filename
-    if candidate.exists():
-        return candidate
-    return None
 
 
 def _run_one(
@@ -70,8 +53,8 @@ def _run_one(
     force: bool,
 ) -> dict[str, object]:
     """Process one PDF document. Returns a row of stats."""
-    cache_path = _resolve_cache_path(source_cache, source_original)
-    pdf_path = _resolve_pdf_path(source_original, filename)
+    cache_path = locate_cache(source_cache, source_original)
+    pdf_path = resolve_source_path(source_original, filename)
 
     row: dict[str, object] = {
         "filename": filename,

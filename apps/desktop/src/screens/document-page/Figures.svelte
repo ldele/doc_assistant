@@ -11,6 +11,7 @@
   import { getDocumentFigures } from '../../lib/core/api'
   import { API_BASE } from '../../lib/core/api/_base'
   import FigureViewer from './FigureViewer.svelte'
+  import { plural } from '../../lib/library/summary'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let { docId }: { docId: string } = $props()
@@ -75,8 +76,9 @@
            images" re-renders the recorded region and touches nothing else, where "Figures"
            detects them again and can drop a description whose region moved (KI-50/KI-55). -->
       <p class="warn">
-        {data.missing_image_count} figure{data.missing_image_count === 1 ? '' : 's'} lost their
-        rendered image — re-run <strong>Figure images</strong> to put them back. Descriptions and
+        {plural(data.missing_image_count, 'figure has', 'figures have')} lost
+        {data.missing_image_count === 1 ? 'its image' : 'their images'} — re-run
+        <strong>Figure images</strong> to put {data.missing_image_count === 1 ? 'it' : 'them'} back. Descriptions and
         search are unaffected.
       </p>
     {/if}
@@ -128,20 +130,20 @@
     margin-top: 1.25rem;
   }
   h3 {
-    font-size: 0.9rem;
+    font-size: var(--text-md);
     margin: 0 0 0.5rem;
   }
   .count {
     font-weight: 400;
     opacity: 0.65;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
   }
   .quiet {
     opacity: 0.6;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
   .warn {
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     opacity: 0.85;
   }
   .grid {
@@ -190,7 +192,7 @@
     height: 72px;
     display: grid;
     place-items: center;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     opacity: 0.5;
     border: 1px dashed var(--border);
     border-radius: 3px;
@@ -200,7 +202,7 @@
     align-items: center;
     gap: 0.35rem;
     margin-top: 0.4rem;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
   }
   .page,
   .kind {
@@ -210,7 +212,7 @@
     margin-left: auto;
     padding: 0.05rem 0.35rem;
     border-radius: 3px;
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     white-space: nowrap;
   }
   .badge.ok {
@@ -220,7 +222,7 @@
     background: color-mix(in srgb, var(--fg-2) 25%, transparent);
   }
   .caption {
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     margin: 0.35rem 0 0;
     line-height: 1.35;
     display: -webkit-box;
@@ -230,7 +232,7 @@
     overflow: hidden;
   }
   .reason {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     opacity: 0.62;
     margin: 0.3rem 0 0;
   }

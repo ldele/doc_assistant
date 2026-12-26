@@ -344,8 +344,7 @@ def _proposal(item_id: str, field_id: str, kind: str = "concept") -> PlacementPr
 
 
 def test_write_proposals_skips_bad_rows_and_keeps_the_good_ones(temp_db):
-    """A stale id fails the seam's flush with `IntegrityError`, not `ValueError`, and an unwound
-    failed flush used to poison the session — so everything after the bad row was lost."""
+    """One bad row, a stale id included, does not lose the rows after it."""
     from sqlalchemy import select
 
     from doc_assistant.db.models import ConceptHierarchy
@@ -361,7 +360,7 @@ def test_write_proposals_skips_bad_rows_and_keeps_the_good_ones(temp_db):
         written = write_proposals(
             session,
             (
-                _proposal("deleted-since-the-pass", "comp"),  # IntegrityError: no such concept
+                _proposal("deleted-since-the-pass", "comp"),  # UnknownConceptError
                 _proposal("c1", "c2"),  # EdgeKindError: a concept is not a field
                 _proposal("c1", "comp"),  # the good one, after both failures
             ),

@@ -12,7 +12,7 @@ the ``library`` router is split the same way — one file per sub-domain on both
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field
 
@@ -26,8 +26,28 @@ if TYPE_CHECKING:
         DocumentSummary,
         FigureView,
         ParentBlock,
+        PassagePlace,
         SourceDocumentView,
     )
+    from doc_assistant.library.by_meaning import CloseDocument
+
+
+class MeaningSearchRequest(BaseModel):
+    """The words to rank documents by. A body and not a query string, so what is searched for stays
+    out of the engine's log of addresses."""
+
+    text: str
+
+
+class CloseDocumentPayload(BaseModel):
+    """One document and the opening of its closest passage (``library.by_meaning``)."""
+
+    document_id: str
+    passage: str
+
+    @classmethod
+    def from_document(cls, d: CloseDocument) -> CloseDocumentPayload:
+        return cls(document_id=d.document_id, passage=d.passage)
 
 
 class LibraryDocumentPayload(BaseModel):
@@ -42,6 +62,8 @@ class LibraryDocumentPayload(BaseModel):
     authors: str | None
     year: int | None
     customized: bool
+    #: Which of ``title``, ``authors``, ``year`` the user wrote.
+    edited_fields: list[str]
     format: str
     health: str | None
     chunk_count: int | None
@@ -63,6 +85,7 @@ class LibraryDocumentPayload(BaseModel):
             authors=s.authors,
             year=s.year,
             customized=s.customized,
+            edited_fields=list(s.edited_fields),
             format=s.format,
             health=s.health,
             chunk_count=s.chunk_count,
@@ -254,13 +277,40 @@ class ReingestRequest(BaseModel):
 class ReingestOutcomePayload(BaseModel):
     """What one part did to one document. ``status`` is ok | skipped | error, and a skip always
     carries its reason in ``detail`` — 'nothing happened' is the failure this feature cannot
-    afford."""
+    afford. ``label`` is the part's name as the *Re-run…* dialog gives it."""
 
-    document_id: str
-    filename: str
     part: str
+    label: str
     status: str
     detail: str
+
+
+class RerunLivePayload(BaseModel):
+    """This document's re-run in the engine's list, while the list still matters to it."""
+
+    #: ``waiting`` behind ``ahead`` items; ``running``; ``not_started`` (the list was stopped
+    #: first); ``failed`` (the re-run itself stopped, with its reason in ``detail``).
+    state: Literal["waiting", "running", "not_started", "failed"]
+    ahead: int
+    detail: str | None
+
+
+class RerunReportPayload(BaseModel):
+    """The last re-run, kept with the document. ``finished_at`` is null for one still working, or
+    one the engine never finished."""
+
+    started_at: datetime
+    finished_at: datetime | None
+    parts: list[str]
+    outcomes: list[ReingestOutcomePayload]
+
+
+class DocumentRerunPayload(BaseModel):
+    """GET …/documents/{id}/rerun: where this document's re-run stands, and what the last did."""
+
+    document_id: str
+    live: RerunLivePayload | None
+    report: RerunReportPayload | None
 
 
 class ChunkContextPayload(BaseModel):
@@ -307,6 +357,17 @@ class ChunkContextPayload(BaseModel):
 # ============================================================
 
 
+class MissingFilesPayload(BaseModel):
+    """GET /api/library/missing-files — the documents whose file cannot be opened now, by id.
+
+    ``file``: its folder is there and it is not. ``drive``: the folder it was added from cannot be
+    reached. ``outside``: it lies outside this library's folders."""
+
+    missing: dict[str, Literal["file", "drive", "outside"]]
+    #: How many documents were looked at.
+    checked: int
+
+
 class SourceDocumentPayload(BaseModel):
     """What the source pane needs before it renders anything — including why it cannot.
 
@@ -348,3 +409,36 @@ class ChunkLocationPayload(BaseModel):
 
     document_id: str
     page: int | None
+
+
+class PageMarkPayload(BaseModel):
+    """A passage's place on one page (ROADMAP 24). Mirrors ``doc_assistant.library.PageMark``.
+
+    ``areas`` are ``[x0, y0, x1, y1]`` as shares of the page (0 to 1), so they fit its picture at
+    any size. ``state``: ``marked`` whole, ``part`` of it, or ``not_found`` (no areas).
+    """
+
+    page: int
+    state: Literal["marked", "part", "not_found"]
+    areas: list[tuple[float, float, float, float]]
+    column: Literal["left", "right"] | None
+    top: float | None
+
+
+class PassagePlacePayload(BaseModel):
+    """Every page a cited passage is printed on, in order; none when it cannot be said."""
+
+    document_id: str
+    pages: list[PageMarkPayload]
+
+    @classmethod
+    def from_place(cls, place: PassagePlace) -> PassagePlacePayload:
+        return cls(
+            document_id=place.document_id,
+            pages=[
+                PageMarkPayload(
+                    page=m.page, state=m.state, areas=m.areas, column=m.column, top=m.top
+                )
+                for m in place.pages
+            ],
+        )

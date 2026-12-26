@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import math
+import random
+
 import pytest
 
 from doc_assistant.knowledge.keyword_families import (
     FamilyProposal,
+    _cosine,
     _edit_distance,
     _edit_similarity,
+    _near_pairs,
     detect_family_proposals,
     stem_candidates,
 )
@@ -197,3 +202,23 @@ def test_short_and_ss_us_is_words_keep_only_themselves(word: str) -> None:
     collide with. `notes`->{notes,note} must never reach `not`; `cases`->{cases,cas,case} is the
     accepted residual risk (it needs a real keyword equal to an over-stripped stem)."""
     assert stem_candidates(word) == {word}
+
+
+@pytest.mark.parametrize("threshold", [0.86, 0.5, 0.0])
+def test_tier2_pairs_are_the_ones_a_double_loop_finds(threshold: float) -> None:
+    """All pairs are compared at once, but only to leave out the far ones: every pair at or above
+    the threshold is still there, a pair exactly on it included (KI-18)."""
+    rng = random.Random(2)
+    centres = [[rng.gauss(0, 1) for _ in range(12)] for _ in range(20)]
+    vectors = [[x + rng.gauss(0, 0.5) for x in centres[i % 20]] for i in range(80)]
+    vectors += [[0.0] * 12, [1.0] + [0.0] * 11, [0.86, math.sqrt(1 - 0.86**2)] + [0.0] * 10]
+    exact = [
+        (i, j)
+        for i in range(len(vectors))
+        for j in range(i + 1, len(vectors))
+        if _cosine(vectors[i], vectors[j]) >= threshold
+    ]
+    near = list(_near_pairs(vectors, threshold))
+    assert near == sorted(near)
+    assert set(exact) <= set(near)
+    assert [p for p in near if _cosine(vectors[p[0]], vectors[p[1]]) >= threshold] == exact

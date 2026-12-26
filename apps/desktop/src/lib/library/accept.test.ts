@@ -77,11 +77,11 @@ test('an empty drop says so instead of claiming zero files are ready', () => {
 })
 
 test('a single file is named, not counted', () => {
-  assert.equal(summarise([WIN]), '1 file ready: cajal-1899.pdf')
+  assert.equal(summarise([WIN]), '1 item ready: cajal-1899.pdf')
 })
 
 test('several files are counted with a plural', () => {
-  assert.equal(summarise([WIN, NIX]), '2 files ready')
+  assert.equal(summarise([WIN, NIX]), '2 items ready')
 })
 
 // ============================================================
@@ -112,7 +112,7 @@ test('the preview never bounds the batch — only the label', () => {
   const paths = Array.from({ length: 500 }, (_, i) => `a/${i}.pdf`)
   assert.equal(previewNames(paths).length, 3)
   assert.equal(remainderLabel(paths), 'and 497 more')
-  assert.equal(summarise(paths), '500 files ready')
+  assert.equal(summarise(paths), '500 items ready')
 })
 
 test('a limit of zero is honoured without producing a negative remainder', () => {

@@ -26,6 +26,7 @@ from doc_assistant.answer.chat_modes import DEFAULT_MODE, ChatMode, conversation
 from doc_assistant.answer.retrieval_scope import ScopeView, read_scope
 from doc_assistant.db.models import AnswerRecord, ConversationMeta, Folder
 from doc_assistant.db.session import session_scope
+from doc_assistant.integrity.synthesis import only_citations
 from doc_assistant.read_surface.shapes import ConversationLabels
 from doc_assistant.services.chat_setup import ChatSetup, read_setup, setups_for
 from doc_assistant.services.export import ExportSource, ExportTurn, render_conversation_markdown
@@ -107,6 +108,8 @@ class ConversationTurn:
     review: ReviewView | None = None
     # The person stopped the answer: the text is the part written by then, not checked.
     stopped: bool = False
+    # The answer is citation markers and nothing else (KI-96), read from its text.
+    only_citations: bool = False
 
 
 @dataclass(frozen=True)
@@ -127,6 +130,11 @@ def _truncate(text: str, limit: int = _TITLE_MAX) -> str:
     if len(collapsed) <= limit:
         return collapsed or "(untitled)"
     return collapsed[: limit - 1].rstrip() + "…"
+
+
+def chat_title(own_title: str | None, first_question: str) -> str:
+    """A chat's title: the one the person gave it, else its first question, cut to size."""
+    return own_title or _truncate(first_question)
 
 
 def _sources_from_json(retrieved_chunks_json: str | None) -> list[ConversationSource]:
@@ -496,12 +504,13 @@ def get_conversation(session_id: str) -> ConversationDetail | None:
                 prompt_version=row.prompt_version,
                 review=reviews.get(str(row.id)),
                 stopped=bool(row.stopped),
+                only_citations=only_citations(row.answer),
             )
             for row in rows
         ]
         meta = session.get(ConversationMeta, session_id)
-        title = (meta.title_override if meta and meta.title_override else None) or _truncate(
-            rows[0].original_query or rows[0].query
+        title = chat_title(
+            meta.title_override if meta else None, rows[0].original_query or rows[0].query
         )
     setup = read_setup(session_id)
     return ConversationDetail(

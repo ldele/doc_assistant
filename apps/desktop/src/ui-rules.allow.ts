@@ -58,6 +58,47 @@ export const MODAL_FRAMES: Record<string, Allowed> = {
   },
 }
 
+const CARD = 'a card or a tile, known by what it holds: 3:1 around each of them would shout'
+const ROW = 'a row of a list: the line marks the one shown or pointed at, beside its fill'
+const DIVIDER = 'the line between two parts of one control, whose own outline is 3:1'
+
+/** Check 7: a button or a field drawn with the hairline (`--border`, 1.1 to 1.5 against the page)
+ *  and not `--control-border` or `--field-border` (3:1, WCAG 2.2 SC 1.4.11). 63 rules on 2026-12-24,
+ *  moved the same day; what is left is what its content already tells apart. */
+export const HAIRLINE_CONTROLS: Record<string, Allowed> = {
+  'screens/chat/ChatHistory.svelte': { count: 1, why: ROW },
+  'screens/chat/RecordsCard.svelte': { count: 1, why: ROW },
+  'screens/document-page/FirstPage.svelte': { count: 1, why: 'a picture of the first page, on white paper' },
+  'screens/document-page/SourceViewer.svelte': { count: 1, why: DIVIDER },
+  'screens/graph/ConceptIndex.svelte': { count: 1, why: ROW },
+  'screens/library/DocumentGrid.svelte': { count: 1, why: CARD },
+  'screens/library/HeaderBar.svelte': { count: 1, why: DIVIDER },
+  'screens/library/HealthWords.svelte': { count: 1, why: ROW },
+  'screens/library/Summary.svelte': { count: 5, why: CARD },
+  'screens/manage-keywords/FamilyRow.svelte': { count: 1, why: DIVIDER },
+  'screens/settings/Settings.svelte': { count: 1, why: 'the line between two search results' },
+  'screens/taxonomy/FieldForest.svelte': { count: 1, why: CARD },
+  'shell/GlobalSearch.svelte': { count: 1, why: ROW },
+  'shell/Sidebar.svelte': { count: 1, why: ROW },
+}
+
+/** Check 8: a font size written as a number and not taken from the scale in app.css (`--text-xs` to
+ *  `--text-display`). 332 of them, in 25 sizes, moved on 2026-12-24. */
+export const TEXT_SIZES: Record<string, Allowed> = {
+  'shell/Topbar.svelte': { count: 1, why: "the wordmark: a drawing of the app's name (ADR-012), not text" },
+  'screens/document-page/DocumentHeader.svelte': {
+    count: 1,
+    why: "a document's own title, between a dialog's title and the first screen's",
+  },
+  'screens/document-page/EditSpacing.svelte': {
+    count: 1,
+    why: 'letters read one at a time, with a gap to press between each two',
+  },
+  'screens/chat/Markdown.svelte': { count: 2, why: 'em: code and a note inside an answer follow the text around them' },
+  'screens/chat/Passage.svelte': { count: 1, why: 'em: code inside a passage follows the text around it' },
+  'screens/settings/ProviderForm.svelte': { count: 1, why: 'em: code inside a sentence follows the text around it' },
+}
+
 /** Check 5: rules a component writes that another component also writes, word for word (each copy
  *  past the first). One number, not a list: a new copy fails the check, so the second component to
  *  need a rule moves it to shared.css. 211 on 2026-11-06; 179 after piece (d) the same day, which
@@ -66,8 +107,10 @@ export const MODAL_FRAMES: Record<string, Allowed> = {
  *  2026-12-19, when the Settings pages were built from shared rows (`.set-*`);
  *  117 on 2026-12-20, when the composer's turning ring moved; 116 on 2026-12-21 (colour, item 8);
  *  114 on 2026-12-21, when small buttons reached 24 px (item 10); 111 on 2026-12-23, when
- *  *Provider & model* was built again on the shared styles. */
+ *  *Provider & model* was built again on the shared styles; 104 on 2026-12-24, when the text
+ *  sizes met on one scale and the references got one layout; 103 on 2026-12-25, when the
+ *  definition card's links took the card's own size. */
 export const COPIED_RULES: Allowed = {
-  count: 111,
+  count: 103,
   why: 'ratchet, 2026-11-06: the copies left after ROADMAP 110 (d); a change that touches a copy moves it to shared.css',
 }

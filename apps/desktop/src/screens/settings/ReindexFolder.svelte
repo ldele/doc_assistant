@@ -59,7 +59,7 @@
     <label class="check">
       <input type="checkbox" bind:checked={onlyNew} />
       Only index new files
-      <span class="muted small">Changed files keep the version already indexed.</span>
+      <span class="muted small">The others keep the version already indexed.</span>
     </label>
     <p class="muted small">You can pause or stop the run at any time; what finishes stays.</p>
   {/if}
@@ -90,13 +90,13 @@
   .lines {
     margin: 0.2rem 0;
     padding-left: 1.1rem;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     line-height: 1.6;
   }
   .estimate {
     margin: 0.2rem 0 0;
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: var(--text-md);
   }
   .check {
     display: flex;
@@ -104,7 +104,7 @@
     align-items: baseline;
     gap: 0.4rem;
     margin-top: 0.4rem;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     cursor: pointer;
   }
   .check .small {
@@ -121,7 +121,7 @@
   .err {
     margin: 0;
     color: var(--danger);
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
   .mono {
     font-family: var(--font-mono);

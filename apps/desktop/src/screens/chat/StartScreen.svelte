@@ -82,7 +82,7 @@
     cursor: pointer;
     color: var(--accent);
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: var(--space-2) var(--space-3);
   }

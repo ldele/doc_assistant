@@ -88,11 +88,11 @@
     gap: 0.3rem;
     margin-top: 0.45rem;
     background: none;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.1rem 0.55rem;
     font: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     cursor: pointer;
   }
@@ -114,10 +114,10 @@
   }
   .cite {
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
   .chip {
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--warn-fg);
     background: var(--warn-bg);
     border: 1px solid var(--warn-border);
@@ -130,7 +130,7 @@
   /* Rides inside the chip rather than beside it, so the qualifier cannot be separated from the
      claim it qualifies by a line wrap (REVIEW 2026-08-12 §2b R3). */
   .chip-exp {
-    font-size: 0.62rem;
+    font-size: var(--text-xs);
     letter-spacing: 0.02em;
     text-transform: uppercase;
     opacity: 0.75;

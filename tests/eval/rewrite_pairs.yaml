@@ -1,0 +1,229 @@
+# Pairs of questions for the rewrite step (scripts/measure_rewrite.py): an earlier exchange, then
+# the next question. The rewrite turns the second into the question that is searched.
+#
+# On the 28 public papers (scripts/download_corpus --demo). Written by an agent on 2026-12-24 before
+# any alternative was tried, and not reviewed by the owner: small and indicative. `a1` is written
+# here, not generated, so the three runs of a pair differ in the rewrite alone.
+#
+# - unrelated: the second question starts a new subject. `carried` are words of the first subject:
+#   one of them in the rewrite, and not in the question as typed, is the subject carried over.
+# - followup: the second question leans on the exchange. `completes` are the words that make it
+#   stand alone: one of them in the rewrite is the follow-up completed.
+# - records: the exchange before was answered from the library's records. `a1` is left out: the
+#   app's own rules write it, on the library measured. `carried` are the words of the records note.
+# `document` is the start of the file name the next answer needs.
+
+unrelated:
+- id: u01_transformer_colbert
+  q1: What does the Transformer do away with, compared with earlier sequence models?
+  a1: The Transformer drops recurrence and convolution entirely and relies only on self-attention to
+    relate the positions of the input and output sequences [1]. Earlier sequence transduction models
+    were built on recurrent or convolutional networks with an encoder and a decoder [1][2].
+  q2: How does ColBERT score a passage?
+  document: colbert_khattab
+  carried: [transformer, sequence transduction, self-attention, recurrence, convolution]
+- id: u02_dpr_ntm
+  q1: How does DPR encode questions and passages for retrieval?
+  a1: DPR uses two independent BERT networks, one for questions and one for passages, and takes the
+    representation at the [CLS] token as the vector of each [1]. A passage is ranked by the dot
+    product of the two vectors [2].
+  q2: How do Neural Turing Machines address their memory?
+  document: ntm_graves
+  carried: [dpr, dense passage, bert, passages, retrieval, dot product]
+- id: u03_gpipe_mtbench
+  q1: How does GPipe split a mini-batch during training?
+  a1: GPipe divides each mini-batch into smaller micro-batches and pipelines them over partitions of
+    the model placed on separate accelerators [1]. Gradients are accumulated over the micro-batches
+    and applied at the end of the mini-batch [2].
+  q2: What is MT-Bench?
+  document: llm_judge_zheng
+  carried: [gpipe, mini-batch, micro-batch, pipeline, accelerator]
+- id: u04_resnet_hyde
+  q1: What problem do residual connections solve?
+  a1: As plain networks get deeper, their training error rises, which the authors call degradation
+    [1]. Shortcut connections that add the input to the output let layers learn a residual function,
+    which is easier to optimise [1][3].
+  q2: What does HyDE ask the language model to write?
+  document: hyde_gao
+  carried: [residual, shortcut, deeper network, degradation, training error]
+- id: u05_scaling_dilated
+  q1: According to Kaplan et al., how does language-model loss scale with model size?
+  a1: The loss falls as a power law in the number of parameters, over several orders of magnitude,
+    provided training is not limited by data or compute [1]. Similar power laws hold for dataset
+    size and compute [2].
+  q2: How do dilated convolutions widen the receptive field without losing resolution?
+  document: dilated_conv_yu
+  carried: [kaplan, language model, language-model, power law, parameters, scaling]
+- id: u06_colbert_usagecards
+  q1: What does ColBERT mean by late interaction?
+  a1: ColBERT encodes the query and the document separately, then compares every query embedding
+    with all document embeddings through a MaxSim operator and sums the maxima [1]. Documents can be
+    encoded offline, because the interaction happens only at the end [2].
+  q2: What are the parts of an AI usage card?
+  document: ai_usage_cards
+  carried: [colbert, late interaction, maxsim, embedding, query]
+- id: u07_bahdanau_deepspeech
+  q1: What limitation of encoder-decoder translation do Bahdanau et al. point out?
+  a1: Squeezing a whole source sentence into one fixed-length vector is a bottleneck, and quality
+    drops on long sentences [1]. They let the decoder search the source sentence for the parts that
+    matter at each word [2].
+  q2: How does Deep Speech 2 recognise both English and Mandarin?
+  document: deep_speech2
+  carried: [bahdanau, translation, fixed-length, encoder-decoder, alignment]
+- id: u08_judge_mpnn
+  q1: Which biases of LLM judges do Zheng et al. examine?
+  a1: They examine position bias, where a judge prefers an answer because of where it stands,
+    verbosity bias, where it prefers the longer one, and self-enhancement bias, where it prefers its
+    own [1][2].
+  q2: How are message passing networks used to predict the properties of molecules?
+  document: mpnn_gilmer
+  carried: [zheng, judge, bias, llm]
+- id: u09_rag_coffee
+  q1: What are the two memories a RAG model combines?
+  a1: RAG joins a parametric memory, a pre-trained sequence-to-sequence generator, with a
+    non-parametric memory, a dense vector index of Wikipedia read by a neural retriever [1][2].
+  q2: Why does the complexity of mixing coffee and cream rise and then fall?
+  document: coffee_automaton
+  carried: [rag, retrieval, parametric, memory, wikipedia, retriever]
+- id: u10_pointer_sbert
+  q1: How do Pointer Networks use attention?
+  a1: A Pointer Network uses the attention scores over the input as its output distribution, so each
+    step points at an element of the input sequence [1]. The size of the output dictionary can then
+    follow the length of the input [2].
+  q2: Which pooling does Sentence-BERT use by default?
+  document: sbert_reimers
+  carried: [pointer, attention, input sequence, output dictionary]
+- id: u11_scirepeval_mdl
+  q1: What does SciRepEval measure?
+  a1: SciRepEval is a benchmark of tasks for representations of scientific documents, in four
+    formats, classification, regression, ranking and search [1]. It shows that one embedding does
+    not generalise well over formats [2].
+  q2: What is the minimum description length principle?
+  document: mdl_tutorial
+  carried: [scirepeval, scientific document, benchmark, embedding, representation]
+- id: u12_ntm_cpack
+  q1: What tasks do Neural Turing Machines learn?
+  a1: They learn simple algorithms such as copying, repeated copying, associative recall and
+    priority sorting from examples of input and output [1][2]. They generalise to longer sequences
+    than an LSTM trained on the same task [3].
+  q2: How does C-Pack train its embedding models?
+  document: bge_cpack
+  carried: [turing, copying, associative recall, sorting, lstm]
+
+followup:
+- id: f01_transformer_factor
+  q1: What is the attention function used in the Transformer paper called, and how is it computed?
+  a1: It is called scaled dot-product attention. The dot products of the queries with all keys are
+    divided by the square root of the key dimension, and a softmax gives the weights on the values
+    [1][2].
+  q2: Why do they divide the dot products by that factor?
+  document: transformer_vaswani
+  completes: [transformer, attention, square root, sqrt, dimension, d_k]
+- id: f02_dpr_negatives
+  q1: How does DPR encode questions and passages for retrieval?
+  a1: DPR uses two independent BERT networks, one for questions and one for passages, and ranks a
+    passage by the dot product of the two vectors [1][2].
+  q2: And which negative passages did its best model train with?
+  document: dpr_karpukhin
+  completes: [dpr, dense passage]
+- id: f03_colbert_similarities
+  q1: What does ColBERT mean by late interaction?
+  a1: ColBERT encodes the query and the document separately into one embedding per token, and lets
+    them meet only at the end, by comparing those embeddings [1].
+  q2: How are the per-token similarities turned into a single relevance score?
+  document: colbert_khattab
+  completes: [colbert, late interaction]
+- id: f04_zaremba_connections
+  q1: Where does the Zaremba et al. paper apply dropout in an LSTM?
+  a1: They apply dropout only to the non-recurrent connections, those between layers and at the
+    input and output [1].
+  q2: Why do they leave the other connections alone?
+  document: rnn_regularization
+  completes: [dropout, zaremba, recurrent, lstm]
+- id: f05_bahdanau_around
+  q1: What limitation of encoder-decoder translation do Bahdanau et al. point out?
+  a1: Squeezing a whole source sentence into one fixed-length vector is a bottleneck, and quality
+    drops on long sentences [1].
+  q2: How does their model get around it?
+  document: nmt_attention
+  completes: [bahdanau, fixed-length, bottleneck, translation, encoder-decoder]
+- id: f06_judge_mitigate
+  q1: What is position bias in the LLM-as-a-judge paper?
+  a1: It is a judge's tendency to prefer an answer because of the position it is shown in, for
+    example the first of two [1].
+  q2: How do they propose to mitigate it?
+  document: llm_judge_zheng
+  completes: [position bias, judge]
+- id: f07_gpipe_recompute
+  q1: How does GPipe save memory on each accelerator?
+  a1: It does not keep the activations of a partition after the forward pass. They are computed
+    again during the backward pass, which the paper calls re-materialization [1].
+  q2: What does that cost in training time?
+  document: gpipe_huang
+  completes: [gpipe, re-materialization, rematerialization, recomput, activation]
+- id: f08_hyde_labels
+  q1: What does HyDE do with a query before searching?
+  a1: It asks an instruction-following language model to write a hypothetical document that answers
+    the query, then encodes that document and searches with its vector [1][2].
+  q2: Does it need relevance labels?
+  document: hyde_gao
+  completes: [hyde, hypothetical document]
+- id: f09_resnet_without
+  q1: What are the shortcut connections in a residual network?
+  a1: They skip one or more layers and add the input of a block to its output, with no extra
+    parameters when they are identities [1].
+  q2: What happens to the training error of a deep network without them?
+  document: resnet_he
+  completes: [shortcut, residual, skip]
+- id: f10_kaplan_data
+  q1: According to Kaplan et al., how does language-model loss scale with model size?
+  a1: The loss falls as a power law in the number of parameters, over several orders of magnitude,
+    provided training is not limited by data or compute [1].
+  q2: And with more data?
+  document: scaling_laws
+  completes: [loss, scale, scaling, kaplan, language model, language-model]
+- id: f11_deepspeech_mandarin
+  q1: How large is the English training set of Deep Speech 2?
+  a1: The English system is trained on 11,940 hours of speech [1].
+  q2: What about Mandarin?
+  document: deep_speech2
+  completes: [deep speech, training set, training data, hours]
+- id: f12_ntm_lstm
+  q1: How well does the Neural Turing Machine learn the copy task?
+  a1: It learns much faster than the other networks tried, and copies sequences longer than those it
+    was trained on with few errors [1][2].
+  q2: How does an LSTM do on longer sequences?
+  document: ntm_graves
+  completes: [copy, turing, ntm]
+
+records:
+- id: r01_count
+  q1: How many documents are in my library?
+  q2: How does GPipe keep its gradients the same as without a pipeline?
+  document: gpipe_huang
+  carried: [record, library, no model, passage was read, documents]
+- id: r02_missing
+  q1: Which documents have no authors recorded?
+  q2: Which data does Deep Speech 2 train on?
+  document: deep_speech2
+  carried: [record, library, no model, passage was read, authors, documents]
+- id: r03_folders
+  q1: How many folders do I have?
+  q2: What is minimum description length good for?
+  document: mdl_tutorial
+  carried: [record, library, no model, passage was read, folder]
+- id: r04_authors_followup
+  q1: Who are the authors of the Pointer Networks paper?
+  q2: What problem does it solve?
+  document: pointer_networks
+  completes: [pointer]
+- id: r05_year_followup
+  q1: What year was the Neural Turing Machines paper published?
+  q2: What kind of memory does it add to a neural network?
+  document: ntm_graves
+  completes: [turing]
+- id: r06_overview
+  q1: What is in my library?
+  q2: How are relation networks used for visual question answering?
+  document: relation_networks
+  carried: [record, library, no model, passage was read, documents]

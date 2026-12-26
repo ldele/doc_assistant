@@ -43,7 +43,7 @@ import itertools
 import json
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -59,7 +59,9 @@ from doc_assistant.db.models import (
     ConceptDefinitionEvent,
     Document,
 )
-from doc_assistant.knowledge.concept_skeleton import form_matcher, form_source
+from doc_assistant.knowledge.concept_skeleton import form_matcher, form_source, passage_index
+from doc_assistant.knowledge.form_index import FormIndex
+from doc_assistant.knowledge.library_text import by_document
 
 log = structlog.get_logger(__name__)
 
@@ -191,26 +193,12 @@ def body_chunks(rows: list[tuple[str, str]]) -> list[tuple[str, str]]:
 def body_pieces(rows: list[tuple[str, str]]) -> list[tuple[int, int, int]]:
     """``(row, start, end)``: the parts of one document's chunks that are its own text.
 
-    The cut is the keyword layer's (``reference_section.body_spans``), read on the joined text and
-    mapped back onto the chunks. What follows the list, an appendix or the methods, is kept.
+    The cut every reader shares (``reference_section.passage_pieces``). What follows the list, an
+    appendix or the methods, is kept.
     """
-    from doc_assistant.knowledge.reference_section import body_spans
+    from doc_assistant.knowledge.reference_section import passage_pieces
 
-    spans = body_spans("\n".join(text for _, text in rows))
-    out: list[tuple[int, int, int]] = []
-    position = at = 0
-    for i, (_, text) in enumerate(rows):
-        end = position + len(text)
-        while at < len(spans) and spans[at][1] <= position:
-            at += 1
-        for start, stop in spans[at:]:
-            if start >= end:
-                break
-            piece = (i, max(start - position, 0), min(stop, end) - position)
-            if piece[1] < piece[2]:
-                out.append(piece)
-        position = end + 1
-    return out
+    return passage_pieces([text for _, text in rows])[0]
 
 
 def _form_patterns(form: str) -> tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]:
@@ -278,11 +266,7 @@ def document_sentences(
     text ``written_forms`` votes on (ADR-053 decision 3)."""
     ordered: dict[str, list[tuple[int, str, str]]] = defaultdict(list)
     for chunk_key, document_id, text in chunks:
-        try:
-            index = int(chunk_key.rsplit(":p", 1)[1])
-        except (IndexError, ValueError):
-            index = 0
-        ordered[document_id].append((index, chunk_key, text))
+        ordered[document_id].append((passage_index(chunk_key), chunk_key, text))
     sentences: dict[str, list[tuple[str, str, str]]] = {}
     for document_id, rows in ordered.items():
         rows.sort()
@@ -291,6 +275,23 @@ def document_sentences(
             spans.extend((chunk_key, span, span.casefold()) for span in sentence_spans(text))
         sentences[document_id] = spans
     return sentences
+
+
+def mentioning_sentences(
+    passages: Iterable[tuple[str, str, str]], index: FormIndex
+) -> Iterator[tuple[str, str, str, Sequence[int]]]:
+    """One document's :func:`document_sentences`, only those of the passages that may mention a
+    form of ``index``: ``(chunk_key, span, low, positions)``.
+
+    ``positions`` are the forms the sentence's passage may mention, so the caller's matcher still
+    decides. A passage that can mention none is never split into sentences: a sentence is a piece
+    of its passage, cut at white space, so it cannot hold a form the passage does not."""
+    rows = sorted((passage_index(key), key, text) for key, _document_id, text in passages)
+    for chunk_key, text in body_chunks([(k, t) for _, k, t in rows]):
+        possible = index.candidates(text, text.casefold())
+        if possible:
+            for span in sentence_spans(text):
+                yield chunk_key, span, span.casefold(), possible
 
 
 def _scan(
@@ -303,20 +304,24 @@ def _scan(
     their own meanings in (``tests/eval/baselines/isa_head_suffix_2026-09-20.md``). ``written``
     maps ``concept_id`` → how the library writes the label (``written_forms.label_spellings``), so
     a sentence about ``Din`` is not a mention of ``dIN`` (ADR-053 decision 3)."""
-    sentences = document_sentences(chunks)
     spellings = written or {}
-    out: dict[str, _ConceptScan] = {}
-    for concept_id, label in concepts:
-        form = label.casefold().strip()
-        if not form:
-            continue
-        mention = form_matcher(form, spellings.get(concept_id))
-        coined_re, named_re, defining_re = _form_patterns(form)
-        scan = _ConceptScan()
-        for document_id, spans in sentences.items():
-            for chunk_key, span, low in spans:
-                if not mention.search(span, low):
+    forms = [(cid, form) for cid, label in concepts if (form := label.casefold().strip())]
+    mentions = [form_matcher(form, spellings.get(cid)) for cid, form in forms]
+    index = FormIndex([form for _, form in forms])
+    shapes: dict[int, tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]] = {}
+    scans: dict[int, _ConceptScan] = {}
+    # One document at a time: its sentences are let go before the next is read (KI-18).
+    for passages in by_document(chunks):
+        document_id = passages[0][1]
+        for chunk_key, span, low, possible in mentioning_sentences(passages, index):
+            for position in possible:
+                if not mentions[position].search(span, low):
                     continue
+                if position not in scans:
+                    scans[position] = _ConceptScan()
+                    shapes[position] = _form_patterns(forms[position][1])
+                scan = scans[position]
+                coined_re, named_re, defining_re = shapes[position]
                 scan.per_doc[document_id] += 1
                 if coined_re.search(low):
                     scan.shaped.append(("coined", document_id, chunk_key, span))
@@ -326,9 +331,7 @@ def _scan(
                     scan.shaped.append(("defining", document_id, chunk_key, span))
                 else:
                     scan.first_use.setdefault(document_id, (chunk_key, span))
-        if scan.per_doc:
-            out[concept_id] = scan
-    return out
+    return {cid: scans[i] for i, (cid, _form) in enumerate(forms) if i in scans}
 
 
 def find_usages(

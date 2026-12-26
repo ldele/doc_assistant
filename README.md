@@ -211,9 +211,9 @@ through one list that keeps working while it runs. At that release: 3,741 Python
 desktop tests, ruff / mypy / bandit clean, and an installer built from the tested source and
 installed on a clean machine, and over the previous release, before it was published.
 
-Next: extraction. Figures, tables and reference lists read reliably, a slower in-depth mode for
-the documents the fast one gets wrong, and a way to correct what extraction missed. Then the shape
-of answers, then a concept curation workflow. Release notes: [`CHANGELOG.md`](CHANGELOG.md).
+Next: extraction. Figures, tables and reference lists read reliably, two-column pages in the right
+order, and a way to correct what extraction missed. Then the shape of answers, then a concept
+curation workflow. Release notes: [`CHANGELOG.md`](CHANGELOG.md).
 Roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Documentation

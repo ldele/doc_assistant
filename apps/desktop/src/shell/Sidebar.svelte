@@ -18,6 +18,7 @@
     typeGroups,
   } from '../lib/library/library'
   import { openManageFolders } from '../lib/library/folders.svelte'
+  import { looksCount } from '../lib/library/needsALook.svelte'
   import Icon from './Icon.svelte'
   import { tooltip } from '../lib/shell/tooltip'
 
@@ -27,6 +28,9 @@
     folders,
     libraryCollection,
     libraryQuery = $bindable(''),
+    paperOpen = false,
+    librarySearch = null,
+    onSearchKey,
     open = false,
     chatRail = null,
     graphRail = null,
@@ -39,6 +43,13 @@
     folders: LibraryFolder[]
     libraryCollection: LibraryCollection
     libraryQuery?: string
+    /** A paper is open: the box searches it and the other papers, instead of narrowing the list. */
+    paperOpen?: boolean
+    /** What was found, App-composed (`screens/library/SearchResults.svelte`); it takes the tree's
+     *  place while there are words. */
+    librarySearch?: Snippet | null
+    /** A key pressed in the box; true when the results took it. */
+    onSearchKey?: (e: KeyboardEvent) => boolean
     open?: boolean
     chatRail?: Snippet | null
     graphRail?: Snippet | null
@@ -56,32 +67,61 @@
   const types = $derived(typeGroups(documents))
   const dates = $derived(dateGroups(documents, new Date()))
   const folderNames = $derived(folderNameMap(folders))
+  const lookCount = $derived(looksCount())
+
+  const searching = $derived(paperOpen && librarySearch !== null && libraryQuery.trim() !== '')
+  const placeholder = $derived(
+    paperOpen
+      ? 'Search this paper and others…'
+      : libraryCollection.kind === 'all'
+        ? 'Filter library…'
+        : `Filter ${collectionLabel(libraryCollection, folderNames)}…`,
+  )
+  const boxLabel = $derived(paperOpen ? 'Search this paper and the other papers' : 'Filter library')
+
+  // Esc empties the box first; pressed again, it is the app's (leave the paper, close the sidebar).
+  function onBoxKey(e: KeyboardEvent): void {
+    if (e.key === 'Escape' && libraryQuery !== '') {
+      libraryQuery = ''
+      e.preventDefault()
+    } else if (searching && onSearchKey?.(e)) e.preventDefault()
+  }
+
+  // Open over a narrow window that is then widened, it takes its place beside the screen again; left
+  // open, it would cover the screen the next time the window is narrowed.
+  function onResize(): void {
+    if (open && !window.matchMedia('(max-width: 720px)').matches) onClose?.()
+  }
 </script>
 
 <!-- The mode switch + collapse + search moved to the top toolbar (App). The sidebar is now purely
      the contextual list for the active mode. -->
+<svelte:window onresize={onResize} />
+
 <aside class="sidebar" class:open>
   {#if mode === 'library' && documents.length > 0}
     <div class="toolbar">
       <div class="search">
         <Icon name="search" size={13} />
         <!-- Library filter narrows the active collection shown in the grid (Decision 5a).
-             "Filter", not "Search" — the Ctrl/⌘-K overlay is the one global search. -->
+             "Filter", not "Search" — the Ctrl/⌘-K overlay is the one global search. With a paper
+             open there is no list to narrow, so the same box searches: that paper, then the others
+             (ROADMAP 127). Ctrl/⌘ F comes here. -->
         <input
           type="text"
           bind:value={libraryQuery}
-          placeholder={libraryCollection.kind === 'all'
-            ? 'Filter library…'
-            : `Filter ${collectionLabel(libraryCollection, folderNames)}…`}
-          aria-label="Filter library"
+          id="library-box"
+          {placeholder}
+          aria-label={boxLabel}
+          onkeydown={onBoxKey}
         />
         {#if libraryQuery}
           <button
             class="clear"
             onclick={() => (libraryQuery = '')}
-            aria-label="Clear filter"
+            aria-label={paperOpen ? 'Clear search' : 'Clear filter'}
             type="button"
-            use:tooltip={'Empty the filter'}
+            use:tooltip={paperOpen ? 'Empty the box and show the folders again' : 'Empty the filter'}
           >
             <Icon name="x" size={13} />
           </button>
@@ -94,6 +134,8 @@
     <!-- Chat history is App-composed (`screens/chat/ChatHistory.svelte`): the Chat tab's rail,
          with its own filter, select mode and sort. -->
     {@render chatRail?.()}
+  {:else if mode === 'library' && searching}
+    {@render librarySearch?.()}
   {:else if mode === 'library'}
     <nav class="list" aria-label="Library navigation">
       {#if documents.length === 0}
@@ -111,6 +153,21 @@
           <span class="treelabel">All documents</span>
           <span class="count">{documents.length.toLocaleString('en-US')}</span>
         </button>
+        <!-- Only while there is something to look at, or while its list is open. -->
+        {#if lookCount > 0 || libraryCollection.kind === 'looks'}
+          <button
+            class="treerow look"
+            class:active={libraryCollection.kind === 'looks'}
+            aria-current={libraryCollection.kind === 'looks' ? 'true' : undefined}
+            onclick={() => onSelectCollection({ kind: 'looks', folder: null })}
+            type="button"
+            use:tooltip={'Show the papers where something may be wrong or missing, and what to do'}
+          >
+            <span class="treeicon"><Icon name="triangle-alert" size={14} /></span>
+            <span class="treelabel">Needs a look</span>
+            <span class="count">{lookCount.toLocaleString('en-US')}</span>
+          </button>
+        {/if}
 
         <div class="section-head-row">
           <p class="section-header">Folders</p>
@@ -233,7 +290,7 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0.3rem 0.5rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     background: transparent;
     color: var(--fg-2);
@@ -246,7 +303,7 @@
     flex: 1;
     min-width: 0;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     border: none;
     background: none;
     color: var(--fg);
@@ -293,7 +350,7 @@
   }
   .empty {
     color: var(--fg-2);
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     padding: 0.6rem;
     line-height: 1.4;
   }
@@ -324,7 +381,7 @@
   /* Library nav tree (L4): single-line rows — icon · label · doc count. */
   .treerow {
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     cursor: pointer;
     text-align: left;
     border: 1px solid transparent;
@@ -353,6 +410,10 @@
   .treerow.active .treeicon {
     color: var(--accent);
   }
+  .treerow.look,
+  .treerow.look .treeicon {
+    color: var(--warn-fg);
+  }
   .treelabel {
     flex: 1;
     min-width: 0;
@@ -361,13 +422,13 @@
     text-overflow: ellipsis;
   }
   .count {
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     flex: none;
   }
   .tree-empty {
     color: var(--fg-2);
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
     line-height: 1.4;
     padding: 0 0.55rem;
     margin: 0 0 0.2rem;
@@ -386,12 +447,15 @@
       left: 0;
       width: min(85vw, 320px);
       z-index: 20;
-      transform: translateX(-100%);
-      transition: transform 0.2s ease;
+      /* Away means gone: only moved off the edge, its rows were still Tab stops nobody could see. */
+      visibility: hidden;
       box-shadow: var(--shadow-2);
     }
     .sidebar.open {
-      transform: translateX(0);
+      visibility: visible;
+      /* An animation of opening it, not a transition of its place: a transition also ran when the
+         window was narrowed past 720 px, and drew the sidebar over the screen on its way out. */
+      animation: slide-in 0.2s ease;
     }
     .scrim {
       display: block;
@@ -401,9 +465,14 @@
       z-index: 15;
     }
   }
+  @keyframes slide-in {
+    from {
+      transform: translateX(-100%);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .sidebar {
-      transition: none;
+    .sidebar.open {
+      animation: none;
     }
   }
 </style>

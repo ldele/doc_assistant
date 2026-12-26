@@ -33,9 +33,10 @@ import base64
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Protocol
 
+import numpy as np
 import structlog
 from pydantic import BaseModel, Field, field_validator
 
@@ -273,32 +274,54 @@ def _gather(
     Captions grow their figures one blob at a time, the nearest (blob, growing figure) pair
     first. A blob is taken only if it shares a column with what is held, and if the rectangle
     around both covers no running text and no other caption.
+
+    A chart can be thousands of separate marks (a scatter plot), so each caption measures them all
+    at once, and again only when its figure grew or its next mark went to another caption.
     """
-    free = list(blobs)
     held: list[list[_Blob]] = [[] for _ in caption_blocks]
+    if not blobs:
+        return held
+    x0, y0, x1, y1 = np.array([b.bbox for b in blobs], dtype=float).T
+    free = np.ones(len(blobs), dtype=bool)
     extents: list[BBox] = [cbbox for _, cbbox in caption_blocks]
     # A wall already under a caption's own block (text extraction overlaps them) cannot stop it.
     barriers = [[w for w in walls if not _overlaps(w, cbbox)] for _, cbbox in caption_blocks]
-    while free:
-        best: tuple[float, int, int] | None = None
-        for i, blob in enumerate(free):
-            for c, extent in enumerate(extents):
-                if _side(blob.bbox, caption_blocks[c][1]) == barred_side:
-                    continue
-                if min(blob.bbox[2], extent[2]) <= max(blob.bbox[0], extent[0]):
-                    continue  # no column shared
-                grown = _union([extent, blob.bbox])
-                if any(_overlaps(grown, w) for w in barriers[c]):
-                    continue
-                key = (_vertical_gap(blob.bbox, extent), i, c)
-                if best is None or key < best:
-                    best = key
-        if best is None:
-            break
-        blob = free.pop(best[1])
-        held[best[2]].append(blob)
-        extents[best[2]] = _union([extents[best[2]], blob.bbox])
-    return held
+    # What each caption may still take. A mark a wall keeps from it leaves for good: the figure
+    # only grows, and so does what it covers.
+    within = [
+        np.array([_side(blob.bbox, cbbox) != barred_side for blob in blobs], dtype=bool)
+        for _, cbbox in caption_blocks
+    ]
+
+    def nearest(c: int) -> tuple[float, int] | None:
+        """The nearest mark this caption may take, the first of several as near."""
+        left, top, right, bottom = extents[c]
+        shares_a_column = np.minimum(x1, right) > np.maximum(x0, left)
+        gap = np.maximum(np.maximum(top - y1, y0 - bottom), 0.0)
+        gap[~(free & within[c] & shares_a_column)] = np.inf
+        while True:
+            i = int(np.argmin(gap))
+            if gap[i] == np.inf:
+                return None
+            grown = _union([extents[c], blobs[i].bbox])
+            if not any(_overlaps(grown, w) for w in barriers[c]):
+                return float(gap[i]), i
+            within[c][i] = False
+            gap[i] = np.inf
+
+    found = [nearest(c) for c in range(len(caption_blocks))]
+    while True:
+        candidates = [(*next_mark, c) for c, next_mark in enumerate(found) if next_mark]
+        if not candidates:
+            return held
+        _, i, c = min(candidates)
+        free[i] = False
+        held[c].append(blobs[i])
+        extents[c] = _union([extents[c], blobs[i].bbox])
+        found = [
+            nearest(k) if k == c or (mark is not None and mark[1] == i) else mark
+            for k, mark in enumerate(found)
+        ]
 
 
 def join_under_captions(
@@ -368,6 +391,26 @@ def figure_image_path(doc_hash: str, page: int, index: int) -> Path:
     ``index`` is the 0-based region index in reading order on the page.
     """
     return figure_dir(doc_hash) / f"page{page}_fig{index}.png"
+
+
+def stored_image(image_path: str | None) -> Path | None:
+    """The image a figure row names, where it is today, or ``None``.
+
+    Rows hold the full path, so a data folder that was moved or copied left every one of them
+    pointing at the old place while the images sat in the new one (KI-79). The last two parts, the
+    document's folder and the file, are the layout of :func:`figure_dir` and move with it. Only an
+    image inside this library's figures folder is given (ADR-061 choice 4).
+    """
+    from doc_assistant.checks.stored_paths import is_confined
+
+    if not image_path:
+        return None
+    # Splits on both separators, whichever system wrote the row.
+    parts = PureWindowsPath(image_path)
+    for path in (Path(image_path), figure_dir(parts.parent.name) / parts.name):
+        if path.is_file() and is_confined(path, "figure"):
+            return path
+    return None
 
 
 # ============================================================
@@ -513,7 +556,9 @@ def _page_geometry(page: object) -> tuple[list[BBox], list[BBox], BBox]:
         # signed-dimension check, since `_area` would let an inverted rect pass.
         if _is_renderable(bb):
             drawing_rects.append(bb)
-    pr = page.rect  # type: ignore[attr-defined]
+    # A page shown turned (a landscape table's) keeps the places of its words, images and drawings
+    # as they are before the turn, and gives its own rectangle after it.
+    pr = page.rect * page.derotation_matrix  # type: ignore[attr-defined]
     page_bbox: BBox = (float(pr.x0), float(pr.y0), float(pr.x1), float(pr.y1))
     return image_bboxes, drawing_rects, page_bbox
 
@@ -575,7 +620,8 @@ def detect_figure_regions(pdf_path: str) -> list[FigureRegion]:
     before. Where no caption gathers anything, region bboxes follow ADR-1 and
     each pairs with its nearest unused caption. A region with neither a box nor
     a caption is not kept. Returns regions in (page, reading) order. A document
-    with no figure page yields ``[]``.
+    with no figure page yields ``[]``. A page that cannot be read is logged and
+    passed over; when that leaves nothing at all, its error is raised.
     """
     import pymupdf
 
@@ -586,90 +632,107 @@ def detect_figure_regions(pdf_path: str) -> list[FigureRegion]:
         return []
 
     out: list[FigureRegion] = []
+    failed: Exception | None = None
     doc = pymupdf.open(pdf_path)  # type: ignore[no-untyped-call]
     try:
         for page_no in figure_pages:
-            page = doc[page_no - 1]
-            kind = kind_by_page[page_no]
-            image_bboxes, drawing_rects, page_bbox = _page_geometry(page)
-            remaining = _caption_blocks(page)
-            joined = join_under_captions(
-                image_bboxes,
-                drawing_rects,
-                remaining,
-                _running_text_blocks(page),
-                page_bbox=page_bbox,
-            )
-            candidates: list[tuple[BBox | None, str, tuple[str, BBox] | None]]
-            if joined:
-                candidates = [(bbox, method, cap) for bbox, method, cap in joined]
-                for _, _, cap in joined:
-                    remaining.remove(cap)
-                # An image no caption gathered (set beside its caption, say) stays a figure.
-                candidates += [
-                    (bbox, method, None)
-                    for bbox, method in select_region_bboxes(
-                        image_bboxes, [], kind=kind, page_bbox=page_bbox
-                    )
-                    if method == "image_block"
-                    and bbox is not None
-                    and not any(_overlaps(bbox, taken) for taken, _, _ in joined)
-                ]
-            else:
-                candidates = [
-                    (bbox, method, None)
-                    for bbox, method in select_region_bboxes(
-                        image_bboxes, drawing_rects, kind=kind, page_bbox=page_bbox
-                    )
-                ]
-            # Counted once per page, not per region: the page-scan test asks about the page.
-            page_lines = text_line_count(page)
-
-            for bbox, method, own in candidates:
-                caption: str | None = None
-                caption_bbox: BBox | None = None
-                if own is not None:
-                    caption, caption_bbox = own
-                elif bbox is None:
-                    # caption-only: attach the figure caption that triggered detection
-                    if remaining:
-                        caption, caption_bbox = remaining.pop(0)
-                else:
-                    pair = pair_caption(bbox, remaining)
-                    if pair is not None:
-                        caption, caption_bbox = pair
-                        remaining.remove(pair)
-                if bbox is None and caption is None:
-                    # Nothing to show and nothing to read: a page classed a figure page whose
-                    # region and caption both failed. A row would report a figure that the
-                    # document page cannot point to (12-05 warnings measure: 3 of 3 such rows
-                    # were not figures).
-                    continue
-                if is_page_scan(bbox, page_bbox, caption=caption, page_text_lines=page_lines):
-                    continue
-                out.append(
-                    FigureRegion(
-                        page=page_no,
-                        bbox=bbox,
-                        # The page's kind, except *table*: a page holding a table and a figure
-                        # is kind *table*, and the figure found on it is still a figure.
-                        kind="figure" if kind == "table" else kind,
-                        caption=caption,
-                        caption_bbox=caption_bbox,
-                        extraction_method=method,
-                    )
+            try:
+                out += _page_regions(doc[page_no - 1], page_no, kind_by_page[page_no])
+            except Exception as e:  # one page that cannot be read costs its own figures only
+                log.warning(
+                    "figure_page_failed", file=Path(pdf_path).name, page=page_no, error=str(e)
                 )
+                failed = e
     finally:
         doc.close()  # type: ignore[no-untyped-call]
+    if failed is not None and not out:
+        raise failed
+    return out
+
+
+def _page_regions(page: object, page_no: int, kind: RegionKind) -> list[FigureRegion]:
+    """One page's figure regions, in reading order (:func:`detect_figure_regions`). Impure."""
+    out: list[FigureRegion] = []
+    image_bboxes, drawing_rects, page_bbox = _page_geometry(page)
+    remaining = _caption_blocks(page)
+    joined = join_under_captions(
+        image_bboxes,
+        drawing_rects,
+        remaining,
+        _running_text_blocks(page),
+        page_bbox=page_bbox,
+    )
+    candidates: list[tuple[BBox | None, str, tuple[str, BBox] | None]]
+    if joined:
+        candidates = [(bbox, method, cap) for bbox, method, cap in joined]
+        for _, _, cap in joined:
+            remaining.remove(cap)
+        # An image no caption gathered (set beside its caption, say) stays a figure.
+        candidates += [
+            (bbox, method, None)
+            for bbox, method in select_region_bboxes(
+                image_bboxes, [], kind=kind, page_bbox=page_bbox
+            )
+            if method == "image_block"
+            and bbox is not None
+            and not any(_overlaps(bbox, taken) for taken, _, _ in joined)
+        ]
+    else:
+        candidates = [
+            (bbox, method, None)
+            for bbox, method in select_region_bboxes(
+                image_bboxes, drawing_rects, kind=kind, page_bbox=page_bbox
+            )
+        ]
+    # Counted once per page, not per region: the page-scan test asks about the page.
+    page_lines = text_line_count(page)
+
+    for bbox, method, own in candidates:
+        caption: str | None = None
+        caption_bbox: BBox | None = None
+        if own is not None:
+            caption, caption_bbox = own
+        elif bbox is None:
+            # caption-only: attach the figure caption that triggered detection
+            if remaining:
+                caption, caption_bbox = remaining.pop(0)
+        else:
+            pair = pair_caption(bbox, remaining)
+            if pair is not None:
+                caption, caption_bbox = pair
+                remaining.remove(pair)
+        if bbox is None and caption is None:
+            # Nothing to show and nothing to read: a page classed a figure page whose
+            # region and caption both failed. A row would report a figure that the
+            # document page cannot point to (12-05 warnings measure: 3 of 3 such rows
+            # were not figures).
+            continue
+        if is_page_scan(bbox, page_bbox, caption=caption, page_text_lines=page_lines):
+            continue
+        out.append(
+            FigureRegion(
+                page=page_no,
+                bbox=bbox,
+                # The page's kind, except *table*: a page holding a table and a figure
+                # is kind *table*, and the figure found on it is still a figure.
+                kind="figure" if kind == "table" else kind,
+                caption=caption,
+                caption_bbox=caption_bbox,
+                extraction_method=method,
+            )
+        )
     return out
 
 
 def render_region(page: object, bbox: BBox, out_path: Path, *, dpi: int) -> None:
-    """Crop ``bbox`` from ``page`` to a PNG at ``out_path``. Impure."""
+    """Crop ``bbox`` from ``page`` to a PNG at ``out_path``, the way up the page is shown. Impure.
+
+    ``bbox`` is a place on the page before it is turned, a clip one after: without the matrix a
+    turned page gave the picture of another part of it."""
     import pymupdf
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    rect = pymupdf.Rect(bbox)  # type: ignore[no-untyped-call]
+    rect = pymupdf.Rect(bbox) * page.rotation_matrix  # type: ignore[no-untyped-call,attr-defined]
     pix = page.get_pixmap(clip=rect, dpi=dpi)  # type: ignore[attr-defined]
     pix.save(str(out_path))
 
@@ -905,10 +968,11 @@ def reference_pattern(label: str) -> re.Pattern[str]:
     """Matches a prose *reference* to figure ``label`` — ``Fig. 2.2``, ``Figures 2.1 and 2.2``.
 
     The trailing guard is load-bearing: without it ``2.2`` also matches ``2.20``, so a
-    paper with twenty figures would attach figure 2.2 to figure 2.20's passage.
+    paper with twenty figures would attach figure 2.2 to figure 2.20's passage. A full stop alone
+    ends a sentence (``as shown in Fig. 3.``), and "fig" has to open its word ("config 3").
     """
     return re.compile(
-        rf"fig(?:ure)?s?\s*\.?\s*(?:[0-9][0-9.]*{_LIST_SEP})*{re.escape(label)}(?![0-9.])",
+        rf"\bfig(?:ure)?s?\s*\.?\s*(?:[0-9][0-9.]*{_LIST_SEP})*{re.escape(label)}(?!\.?[0-9])",
         re.IGNORECASE,
     )
 
@@ -1088,9 +1152,13 @@ def describe_error_reason(exc: BaseException, *, max_chars: int = ERROR_REASON_M
     ``error: ValidationError`` 96 times and so could not say *which* field the model
     omitted — the failure was undiagnosable without paying for another run (the same
     shape as KI-42's truncated note). Whitespace is collapsed so the value stays one
-    readable line in the report and one cell in the DB.
+    readable line in the report and one cell in the DB. A validation error is told by its fields:
+    its own text quotes the description it refused, and this line goes to the log too.
     """
-    message = _normalise(str(exc))
+    from doc_assistant.logging_config import describe_validation_error
+
+    told = describe_validation_error(exc) if callable(getattr(exc, "errors", None)) else str(exc)
+    message = _normalise(told)
     if not message:
         return f"error: {type(exc).__name__}"
     reason = f"error: {type(exc).__name__}: {message}"
@@ -1144,7 +1212,7 @@ def describe_figure(
 def load_figure_image_paths(figure_ids: list[str]) -> dict[str, str]:
     """Map ``figure_id`` → on-disk PNG path for the given figures (impure, DB read).
 
-    Only figures whose ``image_path`` is set **and** the file still exists are
+    Only figures whose image is on disk (:func:`stored_image`) are
     returned — a caption-only figure (no rendered region) has no image to show. Used
     by the UI to render a retrieved ``chunk_type='figure'`` chunk's PNG as an image
     element; keeping the lookup here keeps ``apps/`` a thin shell."""
@@ -1153,7 +1221,6 @@ def load_figure_image_paths(figure_ids: list[str]) -> dict[str, str]:
 
     from sqlalchemy import select
 
-    from doc_assistant.checks.stored_paths import is_confined
     from doc_assistant.db.models import Figure
     from doc_assistant.db.session import session_scope
 
@@ -1161,9 +1228,5 @@ def load_figure_image_paths(figure_ids: list[str]) -> dict[str, str]:
         rows = session.execute(
             select(Figure.id, Figure.image_path).where(Figure.id.in_(figure_ids))
         ).all()
-    # ADR-061 choice 4: an image is served only from this library's figures folder.
-    return {
-        str(fid): str(path)
-        for fid, path in rows
-        if path and Path(path).exists() and is_confined(path, "figure")
-    }
+    found = ((str(fid), stored_image(path)) for fid, path in rows)
+    return {fid: str(path) for fid, path in found if path is not None}

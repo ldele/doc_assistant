@@ -145,7 +145,7 @@ class CollectionSummaryPayload(BaseModel):
     passages: int
     pages: int
     paged_documents: int
-    need_attention: int
+    needs_a_look: int
     indexing: IndexingCountsPayload
     metadata: MetadataCountsPayload
     found: FoundCountsPayload

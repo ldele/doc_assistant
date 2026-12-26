@@ -58,6 +58,13 @@ if "--mcp-bridge" in sys.argv[1:]:
 
     sys.exit(run_bridge())
 
+# The check of the vector stores (ADR-062): the engine starts this program again to read them,
+# since a damaged one can end the process that opens it. It serves nothing.
+if "--check-index" in sys.argv[1:]:
+    from doc_assistant.services.index_probe import main as check_index
+
+    sys.exit(check_index(sys.argv[sys.argv.index("--check-index") + 1 :]))
+
 _configure_frozen_runtime()
 
 import threading  # noqa: E402

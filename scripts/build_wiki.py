@@ -104,6 +104,14 @@ def main() -> int:
 
     client = None
     if args.apply:
+        # Counted on a dry run first, which is free: the number belongs before the first call.
+        planned = len(
+            build_wiki(
+                apply=False,
+                min_similarity=args.min_similarity,
+                use_concept_communities=args.use_concept_communities,
+            ).notes
+        )
         from doc_assistant.providers.llm import (
             ProviderCostError,
             assert_provider_intent,
@@ -115,13 +123,16 @@ def main() -> int:
                 args.provider,
                 operation="wiki topic summarisation",
                 model=args.model,
-                scope="every topic cluster",
+                scope=f"{planned} model call(s), one per topic",
             )
         except ProviderCostError as e:
             print(e)
             return 1
         client = make_client(args.provider, args.model)
-        print(f"Summarising topics with {args.provider}/{args.model}...")
+        print(
+            f"Summarising {planned} topic(s) with {args.provider}/{args.model}, "
+            "one model call each..."
+        )
 
     result = build_wiki(
         apply=args.apply,
@@ -138,7 +149,10 @@ def main() -> int:
         )
     print(_format_report(result))
     if not args.apply:
-        print("\nDry run. Pass --apply to summarise topics and write notes.")
+        print(
+            f"\nDry run. Pass --apply to summarise topics and write notes: "
+            f"{len(result.notes)} model call(s), one per topic."
+        )
     else:
         from doc_assistant.config import WIKI_DIR
 

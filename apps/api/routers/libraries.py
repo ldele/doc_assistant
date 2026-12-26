@@ -30,6 +30,7 @@ def libraries_inspect(body: LibraryInspectRequest) -> LibraryInspectionPayload:
         embedding_model=found.embedding_model,
         sources_found=found.sources_found,
         cache_named_folder=found.cache_named_folder,
+        library_above=found.library_above,
         is_current=found.is_current,
         problems=found.problems,
         notes=found.notes,

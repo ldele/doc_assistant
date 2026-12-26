@@ -12,7 +12,6 @@ export type SettingsSectionId =
   | 'setup'
   | 'documents'
   | 'storage'
-  | 'spacing'
   | 'models'
   | 'programs'
   | 'answers'
@@ -52,14 +51,7 @@ export const SETTINGS_SECTIONS = [
     group: 'Library',
     label: 'Storage',
     icon: 'archive',
-    blurb: 'Which library is open, what it holds and how much disk it takes.',
-  },
-  {
-    id: 'spacing',
-    group: 'Library',
-    label: 'Letter spacing',
-    icon: 'book-open-text',
-    blurb: 'The letter-spaced words you chose to keep as they were extracted, or to space your own way.',
+    blurb: 'Which library is open, how to repair it, what it holds and how much disk it takes.',
   },
   {
     id: 'models',
@@ -87,7 +79,7 @@ export const SETTINGS_SECTIONS = [
     group: 'App',
     label: 'General',
     icon: 'settings',
-    blurb: 'How the app looks, and your chat history.',
+    blurb: 'How the app looks, your chat history, and the log for reporting a problem.',
   },
   {
     id: 'updates',
@@ -122,12 +114,13 @@ export const SETTING_ENTRIES: readonly SettingEntry[] = [
   { page: 'documents', anchor: 'folder', label: 'Documents folder', words: 'library source path browse location files' },
   { page: 'documents', anchor: 'index', label: 'Index the folder', words: 're-index reindex ingest scan import run' },
   { page: 'documents', anchor: 'files', label: 'Manage files', words: 'selective indexing exclude include status changed new missing rescan' },
+  { page: 'documents', anchor: 'spacing', label: 'Letter-spacing ignore list', words: 'letter spacing spaced words runs extraction keep remove' },
   { page: 'storage', anchor: 'library', label: 'Open another library', words: 'switch folder data home location path own' },
+  { page: 'storage', anchor: 'repair', label: 'Repair', words: 'damaged broken corrupt check rebuild library index reset settings recover set aside' },
   { page: 'storage', anchor: 'contents', label: 'Documents and chunks', words: 'corpus count how many' },
   { page: 'storage', anchor: 'search-model', label: 'Search model', words: 'embedding embeddings vectors bge find passages' },
   { page: 'storage', anchor: 'disk', label: 'Disk space', words: 'storage size gigabytes memory' },
   { page: 'storage', anchor: 'keyword-index', label: 'Keyword index', words: 'rebuild bm25 exact terms search broken' },
-  { page: 'spacing', anchor: 'spacing', label: 'Letter-spacing ignore list', words: 'spaced words runs extraction keep remove' },
   { page: 'models', anchor: 'answering', label: 'Answering with', words: 'model engine in use current llm billing' },
   { page: 'models', anchor: 'providers', label: 'Providers', words: 'api key claude anthropic ollama local server openai openai-compatible cloud model llm' },
   { page: 'programs', anchor: 'mcp', label: 'Let AI programs read this library', words: 'ai programs mcp server token endpoint connect conversations tools' },
@@ -138,7 +131,9 @@ export const SETTING_ENTRIES: readonly SettingEntry[] = [
   { page: 'answers', anchor: 'chips', label: 'Contested and superseded chips', words: 'answer epistemics markers experimental' },
   { page: 'answers', anchor: 'locked', label: 'Locked defaults', words: 'engine embeddings candidate pool weights chunk size parent child overlap' },
   { page: 'general', anchor: 'theme', label: 'Theme', words: 'dark light system appearance display colour color' },
+  { page: 'general', anchor: 'text-size', label: 'Text size', words: 'font bigger larger smaller zoom scale read display' },
   { page: 'general', anchor: 'history', label: 'Export all conversations', words: 'chat history markdown backup save delete' },
+  { page: 'general', anchor: 'log', label: 'Log', words: 'report problem bug error crash engine file folder' },
   { page: 'updates', anchor: 'version', label: 'Version and Check now', words: 'update new release upgrade' },
   { page: 'updates', anchor: 'auto-check', label: 'Check for updates automatically', words: 'daily github background' },
 ]

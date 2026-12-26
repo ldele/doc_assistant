@@ -7,7 +7,7 @@
 // sentences — no file, no pages, no document — and collapsing them into one "unavailable" is
 // exactly the dishonest degradation the row was written to avoid.
 
-import type { SourceDocumentView } from '../core/types'
+import type { PageMark, PassagePlace, SourceDocumentView } from '../core/types'
 
 /** What the pane renders. One arm per cause, because each says something different to the user. */
 export type SourceMode =
@@ -84,6 +84,90 @@ export function openingPage(
 ): { page: number; located: boolean } {
   if (citedPage === null) return { page: 1, located: false }
   return { page: clampPage(citedPage, pageCount), located: true }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The passage marked on its page (ROADMAP 24)
+// ---------------------------------------------------------------------------------------------
+//
+// The mark is a colour on a picture, so it says nothing to someone who cannot see it, and nothing
+// at all when the place was not found. The sentence under the page carries both.
+
+/** The passage's place on this page, or null when it is not printed here. */
+export function markOnPage(place: PassagePlace | null, page: number): PageMark | null {
+  return place?.pages.find((m) => m.page === page) ?? null
+}
+
+/** How far down the page, in words. `top` is a share of the page's height. */
+export function depthWords(top: number): string {
+  if (top < 0.15) return 'at the top of the page'
+  if (top < 0.28) return 'near the top of the page'
+  if (top < 0.42) return 'about a third of the way down'
+  if (top < 0.58) return 'about halfway down'
+  if (top < 0.75) return 'about two thirds of the way down'
+  return 'near the bottom of the page'
+}
+
+/** What is said under a page about the cited passage's place on it. */
+export function placeSentence(place: PassagePlace, page: number): string {
+  const pages = place.pages.map((m) => m.page)
+  if (pages.length === 0) return 'The place of the passage in this document could not be found.'
+  const mark = markOnPage(place, page)
+  if (mark === null) {
+    return pages.length === 1
+      ? `The passage is on page ${pages[0]}.`
+      : `The passage is on pages ${pages[0]} to ${pages[pages.length - 1]}.`
+  }
+  const at = pages.indexOf(page)
+  const from = at > 0 ? pages[at - 1] : null
+  const onward = at < pages.length - 1 ? ` It goes on to page ${pages[at + 1]}.` : ''
+  if (mark.state === 'not_found') {
+    return `The passage is on this page, but its place on it could not be found.${onward}`
+  }
+  const verb = from === null ? 'starts' : `goes on here from page ${from},`
+  const column = mark.column ? `in the ${mark.column} column, ` : ''
+  const where = `${column}${mark.top === null ? 'on this page' : depthWords(mark.top)}`
+  const partly = mark.state === 'part' ? ' Only part of it could be marked.' : ''
+  return `The passage ${verb} ${where}.${partly}${onward}`
+}
+
+/** The page the button under the picture leads to: where the passage goes on, or back to where it
+ *  starts. Null when there is nowhere to go. */
+export function passageStep(place: PassagePlace | null, page: number): number | null {
+  if (!place || place.pages.length === 0) return null
+  const pages = place.pages.map((m) => m.page)
+  const at = pages.indexOf(page)
+  if (at < 0) return pages[0]
+  return pages[at + 1] ?? (at > 0 ? pages[0] : null)
+}
+
+/** The area the passage starts in: the one that holds its first line, in its column. A passage
+ *  that runs from one column into the next starts low on the left, not at its highest area. */
+export function startArea(mark: PageMark): PageMark['areas'][number] | null {
+  const top = mark.top ?? 0
+  const at = mark.areas.filter((a) => a[1] - 0.01 <= top && top <= a[3])
+  const from = at.length > 0 ? at : mark.areas
+  const side = mark.column === 'right' ? -1 : 1
+  return [...from].sort((a, b) => side * (a[0] - b[0]))[0] ?? null
+}
+
+type Size = { width: number; height: number }
+
+/** Where to scroll so the start of a mark is in view: a quarter of the way down the box, and
+ *  sideways only as far as a zoomed page needs. `offset` is how far the picture starts from the
+ *  edges of what scrolls. */
+export function scrollToMark(
+  mark: PageMark,
+  picture: Size,
+  box: Size,
+  offset: { left: number; top: number } = { left: 0, top: 0 },
+): { left: number; top: number } {
+  const area = startArea(mark)
+  if (!area) return { left: 0, top: 0 }
+  const top = offset.top + (mark.top ?? area[1]) * picture.height - box.height / 4
+  const right = offset.left + area[2] * picture.width + 12 - box.width
+  const left = Math.min(right, offset.left + area[0] * picture.width - 12)
+  return { left: Math.max(0, Math.round(left)), top: Math.max(0, Math.round(top)) }
 }
 
 // ---------------------------------------------------------------------------------------------

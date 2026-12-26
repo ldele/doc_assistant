@@ -82,12 +82,12 @@
 <style>
   .eval {
     margin-top: 0.7rem;
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
   }
   .eval > summary {
     cursor: pointer;
     color: var(--fg-2);
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     padding: 0.15rem 0;
@@ -130,7 +130,7 @@
     padding: 0.02rem 0.4rem;
     border-radius: 999px;
     border: 1px solid var(--border);
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     white-space: nowrap;
     flex: none;
   }
@@ -149,7 +149,7 @@
   }
   .sup {
     color: var(--danger);
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     flex: none;
   }
   */
@@ -166,7 +166,7 @@
   .legend {
     margin: 0.35rem 0 0;
     color: var(--fg-2);
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     line-height: 1.35;
     opacity: 0.85;
   }
@@ -188,14 +188,14 @@
      above has scrolled out of view. */
   .score-label {
     font-variant: small-caps;
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     letter-spacing: 0.03em;
     opacity: 0.65;
   }
   .foot {
     margin: 0.45rem 0 0;
     color: var(--fg-2);
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     line-height: 1.35;
   }
 </style>

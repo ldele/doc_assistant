@@ -119,6 +119,29 @@ def test_delete_trashes_file_and_removes_row_and_chunks(
     assert not _exists(doc_id)  # DB row gone
 
 
+def test_delete_leaves_nothing_of_the_stored_text(
+    temp_db: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The fingerprint and the record of the file stayed behind, one pair a document deleted."""
+    from doc_assistant import config
+    from doc_assistant.ingest.cache import entry_paths
+    from doc_assistant.library import delete_document
+
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    monkeypatch.setattr(config, "CACHE_PATH", cache)
+    text = cache / "paper.md"
+    for part in entry_paths(text):
+        part.write_text("{}", encoding="utf-8")
+    assert (cache / "paper.md.source.json").exists()
+    doc_id = _seed_doc("paper.pdf", source_original=str(tmp_path / "paper.pdf"))
+    with session_scope() as session:
+        session.get(Document, doc_id).source_cache = str(text)
+
+    assert delete_document(doc_id, FakeChroma({})) is not None
+    assert list(cache.iterdir()) == []
+
+
 def test_delete_when_file_already_gone(
     temp_db: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

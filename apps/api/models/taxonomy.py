@@ -14,11 +14,9 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import BaseModel
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
     from doc_assistant.knowledge.taxonomy_view import (
         FieldDetail,
-        ProposedEdge,
+        ProposalPage,
         TaxonomyField,
         TaxonomyView,
     )
@@ -143,13 +141,25 @@ class ProposedEdgePayload(BaseModel):
 
 
 class ProposalsPayload(BaseModel):
-    """Every proposal the taxonomy is holding. An empty list is the ordinary state."""
+    """One page of the proposals the taxonomy is holding. An empty list is the ordinary state.
+
+    The `n_*` counts are over every proposal, not this page. `next_cursor` is `None` on the last
+    page; it is opaque to a client, which sends it back as it came.
+    """
 
     proposals: list[ProposedEdgePayload]
+    n_is_a: int
+    n_in_field: int
+    n_documents: int
+    next_cursor: str | None = None
 
     @classmethod
-    def from_edges(cls, edges: Sequence[ProposedEdge]) -> ProposalsPayload:
+    def from_page(cls, page: ProposalPage) -> ProposalsPayload:
         return cls(
+            n_is_a=page.counts.is_a,
+            n_in_field=page.counts.in_field,
+            n_documents=page.counts.documents,
+            next_cursor=page.next_cursor,
             proposals=[
                 ProposedEdgePayload(
                     source_id=e.source_id,
@@ -161,8 +171,8 @@ class ProposalsPayload(BaseModel):
                     source_written=e.source_written,
                     target_written=e.target_written,
                 )
-                for e in edges
-            ]
+                for e in page.proposals
+            ],
         )
 
 

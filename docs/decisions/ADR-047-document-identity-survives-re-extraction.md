@@ -102,3 +102,19 @@ behaves identically until an extractor change moves a hash.
 **Where it is still wrong.** Identity is now *path*-shaped, not *content*-shaped. A file moved
 between folders still reads as a new document. That is RG-027's remit and this ADR does not
 pretend to close it.
+
+## Addendum, 2026-12-25: a path another document's file has taken
+
+The cost stated above met a common case: papers renumbered outside the app (02 becomes 03, 01 becomes 02).
+Each path then holds another document's file, and by the path alone the notes, folders and typed titles of
+one paper went to the next. The rule by path is now the last one:
+
+1. a document follows its file's **bytes**, then its **text**, wherever they are, also when its old path
+   holds a file (`ingest/moved.py`);
+2. a file saved again in place, with the same text, is where it was, even with a copy of the old bytes beside it;
+3. a file replaced by a text found nowhere else keeps the document, as decided here;
+4. a document whose file is nowhere, and whose path another document has now, is named apart
+   (*01 (replaced).pdf*): its file is missing.
+
+One consequence to know: an old version set aside in another folder keeps the notes, and the new version at the
+old path is a new document. The notes were written about the old text.

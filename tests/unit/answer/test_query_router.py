@@ -293,3 +293,33 @@ def test_everything_the_router_claims_it_can_answer_produces_an_answer(library, 
     answer = answer_library_query(text)
     assert isinstance(answer, str)
     assert answer.strip()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "What do recent papers say about dropout?",
+        "What does the last paper conclude about retrieval?",
+        "How many papers did the survey review?",
+        "How many documents were in the training corpus of BM25?",
+        "How many passages does DPR retrieve per question?",
+        "How does the database status affect retrieval?",
+        "Does the paper count tokens?",
+    ],
+)
+def test_a_question_about_what_papers_say_is_not_answered_with_a_count(text: str) -> None:
+    assert not is_library_query(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "How many papers do I have?",
+        "how many documents are in my library right now",
+        "What's the last paper I added?",
+        "Can you show me the most recent documents",
+        "Give me a library overview, please",
+    ],
+)
+def test_the_usual_ways_to_ask_about_the_library_still_reach_it(text: str) -> None:
+    assert is_library_query(text)

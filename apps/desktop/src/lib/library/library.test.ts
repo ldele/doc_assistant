@@ -23,6 +23,7 @@ import {
   orderedUnits,
   remapSelection,
   deletionLosses,
+  familyCount,
   formToAdd,
   graphVocabulary,
   markKey,
@@ -30,14 +31,12 @@ import {
   nextBreadth,
   shownBreadth,
   splitInheritedFamilies,
-  referenceLabel,
   splitRareFacets,
   termFamilies,
   unitDocCounts,
   withoutKey,
 } from './library.ts'
 import type {
-  DocumentReference,
   KeywordFamily,
   KeywordFamilyDeletion,
   LibraryDocument,
@@ -297,43 +296,6 @@ test('blockPreview handles an empty or missing block without throwing', () => {
   assert.equal(blockPreview('   '), '')
 })
 
-// --- References block: how a half-parsed reference is labelled --------------------------
-// Every field of an extracted reference can be null (243 of this corpus's 4,374 rows parsed
-// no title), and each one still has to render as *something* — an empty bullet in a
-// bibliography reads as a bug, not as a reference the regex could not parse.
-
-const ref = (o: Partial<DocumentReference> = {}): DocumentReference => ({
-  raw_text: null,
-  title: null,
-  authors: null,
-  year: null,
-  doi: null,
-  document_id: null,
-  filename: null,
-  library_title: null,
-  ...o,
-})
-
-test('references: the owned document’s own title wins over the parsed one', () => {
-  // The parsed title is regex output; the library title is the only one the app vouches for.
-  assert.equal(
-    referenceLabel(ref({ library_title: 'Attention Is All You Need', title: 'attention is al' })),
-    'Attention Is All You Need',
-  )
-})
-
-test('references: falls back title → raw line → doi, and blanks do not count as a label', () => {
-  assert.equal(referenceLabel(ref({ title: 'A parsed title' })), 'A parsed title')
-  assert.equal(referenceLabel(ref({ title: '   ', raw_text: '[7] Smith et al.' })), '[7] Smith et al.')
-  assert.equal(referenceLabel(ref({ doi: '10.1000/xyz' })), 'doi:10.1000/xyz')
-})
-
-test('references: a row carrying nothing at all returns null, for the caller to say so', () => {
-  assert.equal(referenceLabel(ref()), null)
-  assert.equal(referenceLabel(ref({ title: '', raw_text: '  ', doi: '' })), null)
-})
-
-
 // --- ADR-018 graph vocabulary (ROADMAP 23) ---------------------------------------------------
 //
 // The polarity is the whole decision: opt-in is what keeps the families feature from re-flooding
@@ -512,4 +474,20 @@ test('a tile names the file type only when it is not PDF (interface review item 
   assert.equal(tileFormat({ format: 'pdf' }), '')
   assert.equal(tileFormat({ format: 'PDF' }), '')
   assert.equal(tileFormat({ format: 'epub' }), 'epub')
+})
+
+test('a concept leads with the documents the Graph finds, a term with the ones its keywords tag', () => {
+  const concept = { ...family('attention', [], 0), graph_include: true }
+  const graphDocs = new Map([[concept.id, 19]])
+  // The walk, 2026-12-22: "keyword in 0 docs" for this very concept.
+  assert.equal(familyCount(concept, graphDocs).text, 'in 19 docs')
+  assert.match(familyCount(concept, graphDocs).hint, /last built\. 0 docs carry it as a keyword/)
+  assert.equal(familyCount(concept, new Map([[concept.id, 1]])).text, 'in 1 doc')
+  assert.equal(familyCount(concept, new Map([[concept.id, 0]])).text, 'in 0 docs')
+  // Taken on since the graph was built: no count to give yet, and no zero to misread.
+  assert.equal(familyCount(concept, new Map()).text, 'not in the graph yet')
+  // No graph, or a term: the keyword count, named as one.
+  assert.equal(familyCount(concept, null).text, 'keyword in 0 docs')
+  const term = { ...family('beta', [], 1), graph_include: false }
+  assert.equal(familyCount(term, new Map([[term.id, 5]])).text, 'keyword in 1 doc')
 })

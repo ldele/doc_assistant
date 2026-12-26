@@ -45,6 +45,7 @@ from apps.api.routers import (
     library,
     mcp,
     modes,
+    repair,
     settings,
     setup,
     sources,
@@ -78,6 +79,7 @@ __all__ = [
     "app",
     "create_app",
     "migrate_library",
+    "settle_rereads",
 ]
 
 log = structlog.get_logger(__name__)
@@ -111,6 +113,14 @@ def migrate_library() -> None:
         log.info("schema_current")
 
 
+def settle_rereads() -> None:
+    """Finish or undo a *Text & chunks* re-run the app was closed in the middle of, before the
+    search index is read. One directory listing when there is none (`ingest.reread`)."""
+    from doc_assistant.ingest.reread import settle_all
+
+    settle_all()
+
+
 def create_app(
     controller: ChatController | None = None,
     *,
@@ -130,6 +140,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         migrate_library()
+        settle_rereads()
         if getattr(app.state, "controller", None) is None:
             app.state.controller = ChatController()
         yield
@@ -140,8 +151,6 @@ def create_app(
     app.state.ingest_lock = threading.Lock()
     #: The engine's one list (A8″) is made on first use: `services.ingest_queue`.
     app.state.ingest_queue = None
-    #: The latest re-run request's rows in that list, for the re-run dialog's status.
-    app.state.reingest_ticket = []
     app.state.graph_rebuild_status = _GraphRebuildStatus()
     app.state.graph_rebuild_lock = threading.Lock()
     # Injectable for the same reason `ingest_fn` is: a test drives the route without importing
@@ -172,6 +181,7 @@ def create_app(
     app.include_router(setup.router)
     app.include_router(sources.router)
     app.include_router(updates.router)
+    app.include_router(repair.router)
     # ADR-066 / A4: the MCP endpoint (its own token) and the window's routes that switch it.
     app.include_router(mcp.router)
 

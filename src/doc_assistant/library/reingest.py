@@ -18,21 +18,20 @@ the parts to re-derive, pay only for those.
 `cost` string and the caller is expected to show it *before* running: metadata is milliseconds,
 text is tens of seconds and can be minutes on a scan.
 
-**`text` is the only part that moves identity, and it cleans up after itself.** `ingest.main` runs
-`cleanup_orphans_*` only when `files is None` — a per-document re-extract is precisely the
-`files is not None` branch, so nothing sweeps the superseded chunks. Re-extraction changes the
-text, which changes `doc_hash` (ADR-042); ADR-047's fallback keeps the row and its sidecars
-attached, but the *old* hash's chunks would stay in both stores and stay retrievable.
-`_rerun_text` therefore records the hash before it starts and purges it after, if it moved.
+**`text` is the only part that moves identity, and it keeps the old text until the new one is
+in.** Re-extraction changes the text, which changes `doc_hash` (ADR-042); ADR-047's fallback keeps
+the row and its sidecars attached. The new text is read aside, its passages are stored beside the
+old ones, and only then are the old text and passages dropped (`ingest.reread`), so an app closed
+at any moment leaves the document whole.
 
 **Known duplication, recorded rather than discovered later (ADR-048's first consequence):**
-`scripts/extract_doc_metadata.py`, `extract_citations.py` and `extract_figures.py` each still carry
-their own copy of this per-document orchestration. Rewiring three working runners is its own
-increment; until then a change to per-document metadata logic has two homes.
+`scripts/extract_citations.py` and `extract_figures.py` each still carry their own copy of this
+per-document orchestration. Rewiring two working runners is its own increment.
 """
 
 from __future__ import annotations
 
+import os
 import shutil
 import time
 from collections.abc import Callable, Sequence
@@ -41,6 +40,8 @@ from pathlib import Path
 from typing import Any
 
 import structlog
+
+from doc_assistant.library import rerun_reports
 
 log = structlog.get_logger(__name__)
 
@@ -221,17 +222,11 @@ def _cached_text(doc: _DocRow) -> str | None:
     because they work from the cache, and silently paying for an extraction inside "re-run
     metadata" would defeat the whole point of splitting the parts up.
     """
-    from doc_assistant.ingest.cache import get_cache_path
+    from doc_assistant.ingest.cache import cache_candidates
 
-    candidates: list[Path] = []
-    if doc.source_cache:
-        candidates.append(Path(doc.source_cache))
-    original = Path(doc.source_original)
-    candidates.append(get_cache_path(original))
-    for path in candidates:
+    for path in cache_candidates(doc.source_cache, doc.source_original):
         try:
-            if path.exists():
-                return path.read_text(encoding="utf-8")
+            return path.read_text(encoding="utf-8")
         except OSError as e:  # a locked or unreadable cache is a skip, not a crash
             log.warning("reingest_cache_unreadable", file=str(path), error=str(e))
     return None
@@ -344,6 +339,22 @@ def _figure_identity(
     return (page, tuple(round(v) for v in bbox))
 
 
+def _swap_crops(new: Path, live: Path) -> None:
+    """Put the images just drawn where the document's rows look for them, and drop the others."""
+    drawn = {png.name for png in new.iterdir()}
+    if not drawn:
+        shutil.rmtree(new, ignore_errors=True)
+        shutil.rmtree(live, ignore_errors=True)
+        return
+    live.mkdir(parents=True, exist_ok=True)
+    for name in drawn:
+        os.replace(new / name, live / name)
+    for old in live.iterdir():
+        if old.name not in drawn:
+            old.unlink(missing_ok=True)
+    shutil.rmtree(new, ignore_errors=True)
+
+
 def _rerun_figures(doc: _DocRow, facts: dict[str, Any] | None = None) -> tuple[str, str]:
     """Detect figure regions again and re-crop them, replacing this document's rows and PNGs.
 
@@ -361,6 +372,9 @@ def _rerun_figures(doc: _DocRow, facts: dict[str, Any] | None = None) -> tuple[s
     The clear-then-write is unconditional so a document that legitimately drops to **zero** figures
     loses its stale rows: guarding it on `regions` is the bug that left `hebb_1949.pdf` holding 365
     rejected page-scan rows after the ceiling correctly rejected all of them.
+
+    The images are drawn aside and moved into place once they all exist, so a page that cannot be
+    drawn, or an app closed half-way, leaves the images there were.
     """
     from sqlalchemy import delete, select
 
@@ -393,9 +407,10 @@ def _rerun_figures(doc: _DocRow, facts: dict[str, Any] | None = None) -> tuple[s
 
     regions = detect_figure_regions(str(pdf))
 
-    existing = figure_dir(doc.doc_hash)
-    if existing.exists():
-        shutil.rmtree(existing, ignore_errors=True)
+    live = figure_dir(doc.doc_hash)
+    aside = live.with_name(live.name + ".new")
+    shutil.rmtree(aside, ignore_errors=True)  # what a re-run cut short left
+    aside.mkdir(parents=True)
 
     import pymupdf
 
@@ -411,7 +426,8 @@ def _rerun_figures(doc: _DocRow, facts: dict[str, Any] | None = None) -> tuple[s
             image_path: str | None = None
             if region.bbox is not None:
                 out = figure_image_path(doc.doc_hash, region.page, index)
-                render_region(handle[region.page - 1], region.bbox, out, dpi=_figure_dpi())
+                drawn = aside / out.name
+                render_region(handle[region.page - 1], region.bbox, drawn, dpi=_figure_dpi())
                 image_path = str(out)
                 rendered += 1
             bbox = region.bbox
@@ -444,6 +460,7 @@ def _rerun_figures(doc: _DocRow, facts: dict[str, Any] | None = None) -> tuple[s
     # outside its session raises (found on the first real index run of this pass).
     captioned = sum(1 for r in regions if (r.caption or "").strip())
     caption_only = sum(1 for r in regions if r.extraction_method == "caption_only")
+    _swap_crops(aside, live)
     with session_scope() as session:
         session.execute(delete(Figure).where(Figure.document_id == doc.id))
         for row in rows:
@@ -489,7 +506,7 @@ def _rerun_crops(doc: _DocRow) -> tuple[str, str]:
 
     from doc_assistant.db.models import Figure
     from doc_assistant.db.session import session_scope
-    from doc_assistant.ingest.figures import CropRequest, restore_crops
+    from doc_assistant.ingest.figures import CropRequest, restore_crops, stored_image
 
     if doc.format != "pdf":
         return "skipped", "figures are PDF-only"
@@ -507,7 +524,8 @@ def _rerun_crops(doc: _DocRow) -> tuple[str, str]:
             bbox = _row_bbox(r)
             if not r.image_path or bbox is None:
                 continue
-            out_path = confine(str(r.image_path), "figure")
+            # An image already there wins, also under a path from before the library moved.
+            out_path = stored_image(r.image_path) or confine(str(r.image_path), "figure")
             if out_path is None:  # ADR-061 choice 4: never render over another library's file
                 outside += 1
                 continue
@@ -551,12 +569,13 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
     from doc_assistant.db.models import Citation
     from doc_assistant.db.session import session_scope
     from doc_assistant.ingest.citations import (
+        LibraryIndex,
         cited_up_to,
         extract_from_markdown,
         load_library_candidates,
-        match_to_library,
     )
     from doc_assistant.ingest.record import LATER_REFERENCES
+    from doc_assistant.library.reference_links import store_references
 
     text = _cached_text(doc)
     if text is None:
@@ -564,8 +583,7 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
 
     started = time.perf_counter()
     result = extract_from_markdown(doc.id, text)
-    candidates = load_library_candidates()
-    matched = 0
+    index = LibraryIndex(load_library_candidates())
     with session_scope() as session:
         replaced = (
             session.scalar(
@@ -576,23 +594,7 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
             or 0
         )
         session.execute(delete(Citation).where(Citation.source_document_id == doc.id))
-        for parsed in result.citations:
-            target_id = match_to_library(parsed, candidates=candidates)
-            if target_id:
-                matched += 1
-            session.add(
-                Citation(
-                    source_document_id=doc.id,
-                    target_document_id=target_id,
-                    raw_citation_text=parsed.raw_text,
-                    target_doi=parsed.doi,
-                    target_title=parsed.title,
-                    target_authors=parsed.authors,
-                    target_year=parsed.year,
-                    extraction_method=parsed.extraction_method,
-                    confidence=parsed.confidence,
-                )
-            )
+        matched = store_references(session, doc.id, result.citations, index)
     if facts is not None:  # the extraction record (`ingest.record`) reads these
         facts.update(
             heading=result.references_section_found,
@@ -622,48 +624,41 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
 def _rerun_text(doc: _DocRow) -> tuple[str, str]:
     """Extract the file again from scratch, re-chunk, re-embed — and sweep what it superseded.
 
-    The sweep is not optional. `ingest.main` cleans orphans only when `files is None`, and this is
-    the `files is not None` path, so the previous `doc_hash`'s chunks would otherwise stay in both
-    stores and stay retrievable — the document silently indexed twice. ADR-047 keeps the row and
-    its sidecars attached across the hash change; the chunks are the half that needs doing here.
-    """
+    The text and passages in use stay until the new ones are stored, and a read that fails or
+    gives nothing changes nothing (`ingest.reread`)."""
     from doc_assistant import ingest
-    from doc_assistant.ingest.cache import _fingerprint_path, get_cache_path
+    from doc_assistant.ingest.run import NO_TEXT, DocumentResult, IngestRun
+
+    class OneFile(IngestRun):
+        """The run, keeping what happened to its one file."""
+
+        done: DocumentResult | None = None
+
+        def record(self, index: int, done: DocumentResult) -> None:
+            self.done = done
+            super().record(index, done)
 
     source = _source_path(doc)
     if source is None:
         return "skipped", "the source file is not reachable"
 
     before = doc.doc_hash
-    # Invalidate this ONE document's cache. Deleting the fingerprint too, so a cache written by the
-    # current extractor is not judged fresh on the next pass and quietly skipped.
-    if doc.source_cache:
-        from doc_assistant.checks.stored_paths import confine
-
-        kept = confine(doc.source_cache, "cache")
-        if kept is None:
-            # ADR-061 choice 4: the stored cache names another library's file (a copy, or a
-            # moved library). Deleting it would reach outside this one.
-            return "error", "the cached text is outside this library, so it was left alone"
-    # This file's own entry, not the stored path: one stored before KI-116's fix can name the
-    # entry a namesake now owns (`paper.md`, once shared by `paper.html` and `paper.pdf`).
-    cached = get_cache_path(source)
-    for path in (cached, _fingerprint_path(cached)):
-        try:
-            if path.exists():
-                path.unlink()
-        except OSError as e:
-            return "error", f"could not clear the cached text ({type(e).__name__}: {e})"
-
-    stats = ingest.main(files=[source])
+    # The new text goes where this library keeps the text of `source`, whatever path is stored: in
+    # a copied library that is its own file, and the original's is not touched (ADR-061 choice 4).
+    one = OneFile()
+    stats = ingest.main(files=[source], run=one, reread=doc.id)
+    said = one.done.reason if one.done is not None else None
     # `ingest.main` counts failures under "error"; this read "errors" and so never fired.
     if stats.get("error"):
-        return "error", "extraction failed — the document is unchanged"
+        why = f". {said}" if said else ""
+        return "error", f"extraction failed — the document is unchanged{why}"
+    if said == NO_TEXT:
+        return "error", "no text found in the file this time — the document keeps what it had"
+    if said:
+        return "skipped", f"the document was left as it was. {said}"
 
-    after = _current_hash(doc.id)
-    if after and after != before:
-        removed = _purge_superseded_chunks(before)
-        return "ok", f"re-extracted; {removed} superseded chunk(s) removed"
+    if _current_hash(doc.id) not in (None, before):
+        return "ok", "re-extracted; the text changed, and its old passages were replaced"
     return "ok", "re-extracted; the text was unchanged"
 
 
@@ -678,38 +673,6 @@ def _current_hash(document_id: str) -> str | None:
             select(Document.doc_hash).where(Document.id == document_id)
         ).scalar_one_or_none()
     return str(row) if row else None
-
-
-def _purge_superseded_chunks(doc_hash: str) -> int:
-    """Drop a superseded hash's chunks from **both** vector stores. Returns the count removed.
-
-    Opened with ``embedding_function=None`` on purpose: deleting by a metadata filter embeds
-    nothing, and constructing the real embedder here would load a model to run a ``DELETE``. Both
-    stores, not just the live one — which of the two is live depends on ``USE_PARENT_CHILD``, and
-    chunks left in the other would come back the moment that flag moved.
-    """
-    from langchain_chroma import Chroma
-
-    from doc_assistant import config
-    from doc_assistant.providers.embeddings import get_active_model_name, get_collection_name
-
-    collection = get_collection_name(get_active_model_name())
-    removed = 0
-    for path in (config.CHROMA_PATH, config.PC_CHROMA_PATH):
-        try:
-            store = Chroma(
-                persist_directory=str(path),
-                embedding_function=None,
-                collection_name=collection,
-            )
-            found = store.get(where={"doc_hash": doc_hash}, include=[])
-            ids = list(found.get("ids", []))
-            if ids:
-                store.delete(ids=ids)
-                removed += len(ids)
-        except Exception as e:  # a store that will not answer must not fail the whole re-run
-            log.warning("reingest_purge_failed", doc_hash=doc_hash, path=str(path), error=str(e))
-    return removed
 
 
 _RUNNERS: dict[str, Callable[[_DocRow], tuple[str, str]]] = {
@@ -767,6 +730,8 @@ def rerun(
     done = 0
 
     for doc in docs:
+        rerun_reports.begin(doc.id, ordered)
+        first = len(outcomes)
         recorded: dict[str, tuple[str, dict[str, Any]]] = {}
         for part in ordered:
             if on_progress is not None:
@@ -799,5 +764,11 @@ def rerun(
             if on_progress is not None:
                 on_progress(done, total, f"{doc.filename} · {part}")
         _record(doc.id, recorded)
+        rerun_reports.finish(doc.id, [(o.part, o.status, o.detail) for o in outcomes[first:]])
+
+    if "metadata" in ordered:  # a title or DOI found now can be the one another paper cites
+        from doc_assistant.ingest.record import link_references_to
+
+        link_references_to([doc.id for doc in docs])
 
     return ReingestResult(outcomes=tuple(outcomes), superseded=tuple(superseded))

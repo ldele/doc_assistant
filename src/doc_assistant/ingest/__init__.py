@@ -18,7 +18,6 @@ keeps working unchanged after the split. Path/model config is read dynamically v
 
 from __future__ import annotations
 
-import shutil
 import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -42,7 +41,14 @@ from doc_assistant.providers.embeddings import (
     get_embeddings,
 )
 
-from .cache import doc_hash, get_cache_path, is_cache_fresh, load_or_extract
+from .cache import (
+    doc_hash,
+    document_hash,
+    get_cache_path,
+    is_cache_fresh,
+    load_or_extract,
+    locate_cache,
+)
 from .chunking import (
     PAGE_MARKER,
     _make_baseline_splitter,
@@ -52,19 +58,33 @@ from .chunking import (
     clean_chunk_text,
     compute_health_signals,
     extract_chunk_metadata,
+    locate_span,
 )
 from .cleanup import (
+    SourcePresence,
     _find_orphan_hashes,
     cleanup_orphan_figures,
     cleanup_orphans_chroma,
     cleanup_orphans_sqlite,
+    hand_over,
     hashes_with_no_figure_rows,
+    remove_gone_rows,
 )
 from .estimate import measures_speed, record_speed
 from .figures import figure_parent_text, find_figure_context
-from .run import NO_TEXT, DocumentResult, IngestRun, RunSink, short_reason
+from .moved import a_known_path_changed, follow_a_known_text, follow_moved_files
+from .rebuild import (
+    clear_stores,
+    documents_elsewhere,
+    documents_without_their_file,
+    refuse_to_lose_passages,
+    refuse_without_library_folder,
+)
+from .reread import LongWrite, Reread, settle_all
+from .run import NO_TEXT, SAME_AS_ANOTHER, DocumentResult, IngestRun, RunSink, short_reason
 from .store import (
     _existing_document_id,
+    add_in_batches,
     build_path_index,
     figure_captions,
     figure_units,
@@ -145,7 +165,7 @@ def load_documents() -> list[Document]:
                         "source_cache": str(get_cache_path(path)),
                         "filename": path.name,
                         "format": path.suffix.lower().lstrip("."),
-                        "doc_hash": doc_hash(text),
+                        "doc_hash": document_hash(text, path),
                     },
                 )
             )
@@ -177,6 +197,12 @@ def _parents_in_order(pc_chunks: list[Document]) -> list[str]:
     return [by_index.get(i, "") for i in range(max(by_index) + 1)]
 
 
+def _text_of(path: Path) -> str:
+    """The file's text; the saved one for a document that stays without its file (a rebuild)."""
+    saved = None if path.exists() else locate_cache(None, str(path))
+    return load_or_extract(path) if saved is None else saved.read_text(encoding="utf-8")
+
+
 def process_one_document(
     path: Path,
     db: Chroma,
@@ -196,18 +222,32 @@ def process_document(
     splitter: RecursiveCharacterTextSplitter,
     indexed: set[str],
     path_index: Mapping[str, str] | None = None,
+    reread: str | None = None,
 ) -> DocumentResult:
     """Index one file into both vector stores and SQLite, and say what happened to it.
 
+    ``reread`` is the id of a document to read again from scratch, its text in use kept until the
+    new passages are stored (`ingest.reread`).
+
     Never raises: a failure is a result with its reason, so one unreadable file cannot end a run.
     """
+    again: Reread | None = None
+    long_write: LongWrite | None = None
     try:
-        text = load_or_extract(path)
+        if reread is not None:
+            again = Reread(reread, path)
+        text = again.extract() if again is not None else _text_of(path)
         if not text.strip():
             return DocumentResult("skipped", reason=NO_TEXT)
 
-        h = doc_hash(text)
+        h = document_hash(text, path)
         if h in indexed:
+            if again is not None:
+                if h != again.old_hash:
+                    return DocumentResult("skipped", reason=SAME_AS_ANOTHER)
+                again.note(h)  # the same text, freshly read, with today's records beside it
+            else:
+                follow_a_known_text(path, h, (db, pc_db), path_index)
             return DocumentResult("skipped")
 
         # Split with positions tracked
@@ -216,12 +256,14 @@ def process_document(
             return DocumentResult("skipped", reason=NO_TEXT)
 
         documents: list[Document] = []
-        cursor = 0
+        chunk_start = 0
         for i, chunk_text in enumerate(raw_chunks):
-            chunk_start = text.find(chunk_text, cursor)
-            if chunk_start == -1:
-                chunk_start = cursor
-            cursor = chunk_start + len(chunk_text)
+            # Onward from the last passage's START: passages overlap, so the next one begins
+            # before the last one ended (`build_parent_child_chunks` has the whole reason).
+            # Searching from its end missed, and each miss moved every later page number on.
+            span = locate_span(text, chunk_text, chunk_start + 1 if i else 0)
+            if span is not None:
+                chunk_start = span[0]
 
             extra = extract_chunk_metadata(chunk_text, text, chunk_start)
 
@@ -246,12 +288,10 @@ def process_document(
                         "chunk_index": i,
                         "page": extra["page"],
                         "section": extra["section"],
-                        # Span in the cached markdown (ROADMAP 19). `chunk_start` was already
-                        # computed above for `extract_chunk_metadata` and thrown away; the end is
-                        # the raw chunk's own length, since this splitter's output IS the slice
-                        # it was cut from (unlike the parent/child path — see `locate_span`).
-                        "char_start": chunk_start,
-                        "char_end": chunk_start + len(chunk_text),
+                        # Span in the cached markdown (ROADMAP 19), left out when the passage
+                        # could not be placed: a missing offset costs a highlight, a wrong one
+                        # points at the wrong paragraph.
+                        **({} if span is None else {"char_start": span[0], "char_end": span[1]}),
                     },
                 )
             )
@@ -285,11 +325,12 @@ def process_document(
         # chunks. The id is needed up front because it is stamped into every chunk's
         # metadata and is the key figure_units() queries on.
         # Coupling: ingest <-> db Document (this id) <-> both Chroma collections.
-        document_id = _existing_document_id(h, path, path_index=path_index) or str(uuid4())
+        if again is not None:
+            document_id = again.document_id
+            again.note(h)  # before the first store write, so a cut-short re-run can be undone
+        else:
+            document_id = _existing_document_id(h, path, path_index=path_index) or str(uuid4())
         superseded = _previous_hash(document_id, h)
-        # The identity survived but the content moved (ADR-047): carry the figures across before
-        # anything reads them by hash. No-op when the hash is unchanged or there are no figures.
-        repoint_figures(document_id, h)
 
         # Stamp health and document_id onto chunks
         for doc in documents:
@@ -327,19 +368,20 @@ def process_document(
         # (F1): the row write below is the last step, so an exception in either Chroma
         # write aborts the document with no orphaned Document row left behind.
         #
-        # Both adds are guarded on a non-empty list: Chroma raises "Expected Embeddings to
+        # `add_in_batches` adds nothing for an empty list: Chroma raises "Expected Embeddings to
         # be non-empty list" on an empty upsert, which would abort the document. A scanned
         # PDF with no text layer extracts to page markers and nothing else, so once those
         # are stripped (KI-29) it legitimately yields zero chunks. That is not an error —
         # it is a document with nothing to retrieve, and it must still reach the SQLite
         # write below so its row records `chunk_count=0` and health `broken` instead of
         # vanishing or crashing the run.
+        long_write = LongWrite(h)
+        long_write.begin(len(documents))
         existing_baseline = db.get(where={"doc_hash": h}, include=[])
         if existing_baseline["ids"]:
             log.info("removing_existing_baseline", count=len(existing_baseline["ids"]), hash=h)
             db.delete(ids=existing_baseline["ids"])
-        if documents:
-            db.add_documents(documents)
+        add_in_batches(db, documents)
 
         pc_chunks = build_parent_child_chunks(text, pc_base_metadata)
 
@@ -372,12 +414,13 @@ def process_document(
                 )
             )
 
+        long_write.begin(len(pc_chunks))
         existing_pc = pc_db.get(where={"doc_hash": h}, include=[])
         if existing_pc["ids"]:
             log.info("removing_existing_pc", count=len(existing_pc["ids"]), hash=h)
             pc_db.delete(ids=existing_pc["ids"])
-        if pc_chunks:
-            pc_db.add_documents(pc_chunks)
+        add_in_batches(pc_db, pc_chunks)
+        long_write.end()
 
         if not documents and not pc_chunks:
             log.warning(
@@ -387,6 +430,11 @@ def process_document(
                 hint="extraction produced no text (likely a scan with no text layer); the "
                 "document is recorded with chunk_count=0 and is not retrievable",
             )
+
+        # The identity survived but the content moved (ADR-047): carry the figures across, after
+        # both stores, so a write that failed leaves them where the row still points. No-op when
+        # the hash is unchanged or there are no figures.
+        repoint_figures(document_id, h)
 
         # --- Both vector stores updated; commit the Document row + its ingestion event
         # last, keyed by the pre-resolved document_id already stamped into the chunks.
@@ -425,6 +473,11 @@ def process_document(
         if not isinstance(e, IngestRefusedError):
             reason = f"Could not read it: {reason}"
         return DocumentResult("error", reason=reason)
+    finally:
+        if long_write is not None:
+            long_write.release()
+        if again is not None:
+            again.close((db, pc_db))
 
 
 def _previous_hash(document_id: str, new_hash: str) -> str | None:
@@ -541,17 +594,27 @@ def _resolve_ingest_files(scope: str | None, files: list[Path] | None) -> tuple[
     return _drop_excluded(walked)
 
 
-def _dry_run_plan(scope: str | None, files: list[Path] | None) -> dict[str, int]:
+def _dry_run_plan(
+    scope: str | None, files: list[Path] | None, rebuild: bool = False
+) -> dict[str, int]:
     """The dry-run plan (Decision 6): resolve + classify stat-only, report — never loads
     embeddings or opens Chroma, so a monkeypatched `get_embeddings` trap stays untouched."""
     from doc_assistant.ingest import registry
 
     to_process, excluded_skipped = _resolve_ingest_files(scope, files)
+    if rebuild:
+        to_process += documents_elsewhere(to_process)
     with session_scope() as session:
-        plan = registry.plan_files(session, to_process)
+        plan = registry.plan_files(session, to_process, rebuild=rebuild)
     plan["excluded"] = excluded_skipped
     log.info("dry_run_plan", **plan)
     return plan
+
+
+def _worker_count(asked: str | int | None) -> int:
+    from doc_assistant import app_settings
+
+    return resolve_workers(asked if asked is not None else app_settings.get_ingest_budget())
 
 
 def _report(on_progress: ProgressFn | None, done: int, total: int, current: str | None) -> None:
@@ -578,7 +641,10 @@ def main(
     dry_run: bool = False,
     on_progress: ProgressFn | None = None,
     run: RunSink | None = None,
+    reread: str | None = None,
 ) -> dict[str, int]:
+    # `reread` is the id of a document to read again from scratch, whatever its cache says; its
+    # file is the one path in `files` (*Re-run… > Text & chunks*, `ingest.reread`).
     # `run` (ROADMAP 31): each file's outcome is recorded on it, and between two documents the
     # loop asks it whether to wait (paused) or to end (stopped). See `ingest.run`.
     # Selective ingestion (feature-selective-ingestion.md, S1). `files` is an explicit,
@@ -587,6 +653,10 @@ def main(
     # without loading embeddings or opening Chroma (Decision 6).
     if files is not None and (scope is not None or force_rebuild):
         raise ValueError("files= is mutually exclusive with --path and --rebuild")
+    if force_rebuild and scope is not None:
+        raise ValueError("--rebuild and --path are mutually exclusive (rebuild is global)")
+    if reread is not None and (files is None or len(files) != 1):
+        raise ValueError("reread= takes exactly one file")
 
     # Ensure the SQLite schema exists. Idempotent (create_all no-ops when the
     # tables are already present), so this is safe on every run and removes the
@@ -594,7 +664,10 @@ def main(
     init_db()
 
     if dry_run:
-        return _dry_run_plan(scope, files)
+        return _dry_run_plan(scope, files, force_rebuild)
+
+    if force_rebuild:
+        refuse_without_library_folder()
 
     # parents=True: the Chroma base may be a relocated ASCII path with new intermediate
     # dirs (KI-11, config._chroma_base), not just DATA_PATH/chroma.
@@ -622,18 +695,19 @@ def main(
     # because it reads its candidate set from the Chroma metadata this branch just deleted.
     rebuild_known_hashes: set[str] = set()
     if force_rebuild:
-        if scope is not None:
-            raise ValueError("--rebuild and --path are mutually exclusive (rebuild is global)")
+        refuse_to_lose_passages()
+        # After the model is loaded, so a model that cannot be leaves the index as it is, and
+        # before anything in this program opens a store, or it could not be cleared.
+        clear_stores()
         log.warning(
             "force_rebuild",
             hint="clearing vector stores and re-embedding; the library registry "
             "(folders, tags, metadata, figures) is preserved",
         )
-        shutil.rmtree(config.CHROMA_PATH, ignore_errors=True)
-        shutil.rmtree(config.PC_CHROMA_PATH, ignore_errors=True)
-        Path(config.CHROMA_PATH).mkdir(parents=True, exist_ok=True)
-        Path(config.PC_CHROMA_PATH).mkdir(parents=True, exist_ok=True)
         rebuild_known_hashes = get_document_row_hashes()
+
+    # Before anything reads the stores: a re-run the app was closed in the middle of.
+    settle_all()
 
     db = Chroma(
         persist_directory=config.CHROMA_PATH,
@@ -649,7 +723,40 @@ def main(
     # Orphan cleanup is global by design — skip when scoping to a subset (--path or an explicit
     # `files=` selection), otherwise a partial walk would falsely flag everything outside the
     # scope as missing-on-disk.
-    if not skip_cleanup and not force_rebuild and scope is None and files is None:
+    clean_up = not skip_cleanup and not force_rebuild and scope is None and files is None
+    if clean_up and not config.DOCS_PATH.is_dir():
+        # A library folder that cannot be reached (an unplugged drive, a renamed folder) makes
+        # every source look deleted, and the sweep would drop every document with its folders,
+        # tags and notes. A deleted file is only told apart from a missing drive when the folder
+        # that held it is there.
+        log.warning(
+            "cleanup_skipped_no_library_folder",
+            folder=str(config.DOCS_PATH),
+            hint="the library folder was not found, so no document was removed",
+        )
+        clean_up = False
+
+    to_process, excluded_skipped = _resolve_ingest_files(scope, files)
+    log.info(
+        "found_files",
+        count=len(to_process),
+        scope=str(_resolve_walk_root(scope)) if scope is not None else None,
+        excluded_skipped=excluded_skipped,
+    )
+    budget = _worker_count(workers) if to_process else 1
+    if clean_up or force_rebuild:
+        # Before the clean-up, which reads a moved file as a deleted one.
+        follow_moved_files(to_process, (db, pc_db), workers=budget)
+    elif reread is None and a_known_path_changed(to_process):
+        # A run over some files (the app's) reads them by their path, so a name another document
+        # had would hand over its notes. All files are looked at, not only the ones asked for.
+        follow_moved_files(_resolve_ingest_files(None, None)[0], (db, pc_db), workers=budget)
+    if force_rebuild:
+        # A document added from another folder lost its passages here: the walk never reached it.
+        to_process += documents_elsewhere(to_process)
+        # And one that stays without its file: its saved text is read.
+        to_process += documents_without_their_file()
+    if clean_up:
         orphans = cleanup_orphans_sqlite(db)
         # Vectors die for both kinds; figure PNGs only for a source that is actually gone
         # (ADR-047 — a re-extracted document keeps its figures, which are crops of the PDF).
@@ -693,14 +800,6 @@ def main(
 
     splitter = _make_baseline_splitter()
 
-    to_process, excluded_skipped = _resolve_ingest_files(scope, files)
-    log.info(
-        "found_files",
-        count=len(to_process),
-        scope=str(_resolve_walk_root(scope)) if scope is not None else None,
-        excluded_skipped=excluded_skipped,
-    )
-
     # ADR-025 F3 — the demo auto-assign trigger is "a Document row that did not exist before this
     # run", captured as a set-difference around the loop. Deliberately NOT keyed on
     # process_one_document's "added": that is also returned for *re*-ingests (the inverse-orphan
@@ -729,12 +828,9 @@ def main(
     # indexed, never the time spent paused at a checkpoint.
     started = time.perf_counter()
     if to_process:
-        from doc_assistant import app_settings
-
-        budget = workers if workers is not None else app_settings.get_ingest_budget()
         warm_extraction_cache(
-            to_process,
-            resolve_workers(budget),
+            [p for p in to_process if p.exists()],
+            budget,
             should_stop=run.stop_requested if run is not None else None,
         )
     work_seconds = time.perf_counter() - started
@@ -767,7 +863,7 @@ def main(
         if run is not None:
             run.reading(done)
         started = time.perf_counter()
-        outcome = process_document(path, db, pc_db, splitter, indexed, path_index)
+        outcome = process_document(path, db, pc_db, splitter, indexed, path_index, reread)
         if measures_speed(outcome.result, outcome.passages):
             work_seconds += time.perf_counter() - started
             measured += 1
@@ -780,7 +876,8 @@ def main(
     _report(on_progress, finished, total, None)
     if run is not None:
         run.end()
-    record_speed(work_seconds, measured)
+    if not force_rebuild:  # its texts come from the cache: that is not the time a new file takes
+        record_speed(work_seconds, measured)
 
     _assign_demo_folder(get_document_row_hashes() - rows_before)
     _apply_imported_metadata()
@@ -927,11 +1024,14 @@ def _sweep_rebuild_rows(known_before: set[str], reproduced: set[str]) -> None:
     * **stale** — another hash now exists for the same source file, i.e. the content changed. The
       old row is a leftover duplicate and goes (this is the case the bulk delete used to be the
       only cure for).
-    * **gone** — the source file is no longer on disk, so nothing will ever reproduce it.
+    * **gone** — the source file is no longer on disk, so nothing will ever reproduce it. One that
+      a person filed or typed something on is **kept** all the same, and a drive that is not
+      connected makes nothing gone (`cleanup`, the same rule).
     * **kept** — the file is still there but produced nothing *this run* (an extraction error or an
-      empty extract). Deleting those would destroy folder membership, tags and metadata overrides
-      on the strength of a transient failure, so they are protected and reported. That protection
-      is new: the bulk delete removed them unconditionally, silently.
+      empty extract), or the folder it was added from cannot be reached now. Deleting those would
+      destroy folder membership, tags and metadata overrides on the strength of a transient
+      failure, so they are protected and reported. That protection is new: the bulk delete removed
+      them unconditionally, silently.
     """
     missing = known_before - reproduced
     if not missing:
@@ -943,14 +1043,15 @@ def _sweep_rebuild_rows(known_before: set[str], reproduced: set[str]) -> None:
                 select(DBDocument.doc_hash, DBDocument.source_original)
             ).all()
         }
-    live_sources = {by_hash[h] for h in reproduced if h in by_hash}
+    live_sources = {by_hash[h]: h for h in reproduced if h in by_hash}
+    files = SourcePresence()
 
     stale, gone, kept = [], [], []
     for h in sorted(missing):
         source = by_hash.get(h, "")
         if source and source in live_sources:
             stale.append(h)
-        elif not source or not Path(source).exists():
+        elif files.find(source) is None and files.gone(source):
             gone.append(h)
         else:
             kept.append(h)
@@ -959,19 +1060,22 @@ def _sweep_rebuild_rows(known_before: set[str], reproduced: set[str]) -> None:
         log.warning(
             "rebuild_kept_unreproduced_rows",
             count=len(kept),
-            hint="their source file is still on disk but produced nothing this run; "
-            "the library rows (folders, tags, metadata) are left intact",
+            hint="their source file is still on disk, or on a drive that is not connected, but "
+            "produced nothing this run; their folders, tags and metadata are left intact",
         )
-    doomed = stale + gone
-    if not doomed:
+    if gone:
+        remove_gone_rows(gone)
+    if not stale:
         return
-    log.info("rebuild_removing_rows", stale=len(stale), gone=len(gone))
+    log.info("rebuild_removing_rows", stale=len(stale))
     with session_scope() as session:
-        for h in doomed:
-            row = session.execute(
-                select(DBDocument).where(DBDocument.doc_hash == h)
-            ).scalar_one_or_none()
-            if row is not None:
+        for h in stale:
+            now = session.scalars(
+                select(DBDocument).where(DBDocument.doc_hash == live_sources[by_hash[h]])
+            ).first()
+            for row in session.scalars(select(DBDocument).where(DBDocument.doc_hash == h)).all():
+                if now is not None:
+                    hand_over(session, row, now)
                 session.delete(row)
 
 

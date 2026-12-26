@@ -20,6 +20,7 @@ opens. A unit test holds the two together.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 #: A character range of a text, end exclusive.
 Span = tuple[int, int]
@@ -203,14 +204,53 @@ def reference_spans(
     return merged
 
 
-def body_spans(text: str, *, min_position: float = REFERENCE_SECTION_MIN_POSITION) -> list[Span]:
-    """What :func:`reference_spans` leaves: the document's own text, in order."""
+def _complement(cuts: Sequence[Span], length: int) -> list[Span]:
     out: list[Span] = []
     at = 0
-    for a, b in reference_spans(text, min_position=min_position):
+    for a, b in cuts:
         if a > at:
             out.append((at, a))
         at = b
-    if at < len(text):
-        out.append((at, len(text)))
+    if at < length:
+        out.append((at, length))
     return out
+
+
+def body_spans(text: str, *, min_position: float = REFERENCE_SECTION_MIN_POSITION) -> list[Span]:
+    """What :func:`reference_spans` leaves: the document's own text, in order."""
+    return _complement(reference_spans(text, min_position=min_position), len(text))
+
+
+#: ``(passage, start, end)``: a part of one of a document's stored passages.
+Piece = tuple[int, int, int]
+
+
+def passage_pieces(passages: Sequence[str]) -> tuple[list[Piece], list[Piece]]:
+    """One document's passages in reading order, taken apart: ``(its own text, its reference
+    list)``.
+
+    The list is found in the joined text, since neither the heading nor the entries keep to one
+    passage, and mapped back. **A passage that holds both is split where the list starts or ends**:
+    its body part is among the first, the rest among the second. Every character of every passage
+    is in exactly one piece.
+    """
+    text = "\n".join(passages)
+    cuts = reference_spans(text)
+    marked = [(a, b, False) for a, b in _complement(cuts, len(text))]
+    marked += [(a, b, True) for a, b in cuts]
+    marked.sort()
+    body: list[Piece] = []
+    lists: list[Piece] = []
+    position = at = 0
+    for i, passage in enumerate(passages):
+        end = position + len(passage)
+        while at < len(marked) and marked[at][1] <= position:
+            at += 1
+        for start, stop, is_list in marked[at:]:
+            if start >= end:
+                break
+            piece = (i, max(start - position, 0), min(stop, end) - position)
+            if piece[1] < piece[2]:
+                (lists if is_list else body).append(piece)
+        position = end + 1
+    return body, lists

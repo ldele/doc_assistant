@@ -8,6 +8,9 @@ test, not unit.
 
 from __future__ import annotations
 
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from doc_assistant.providers import embeddings as emb_mod
@@ -154,8 +157,67 @@ def test_the_embedder_is_loaded_at_its_pinned_commit(monkeypatch: pytest.MonkeyP
         return object()
 
     monkeypatch.setattr(langchain_huggingface, "HuggingFaceEmbeddings", fake)
+    monkeypatch.setattr(emb_mod, "_loaded", {})
     emb_mod.get_embeddings("bge-base")
     assert seen["model_kwargs"] == {"revision": emb_mod.MODELS["bge-base"].revision}
+
+
+# --------------------------------------------------------------------------- KI-84: one model
+
+
+class _Model:
+    """A model whose tokenizer refuses a second thread, as the real one does."""
+
+    def __init__(self, **_kw: object) -> None:
+        self._client = self
+        self._busy = False
+
+    def preprocess(self, texts: list[str]) -> list[str]:
+        if self._busy:
+            raise RuntimeError("Already borrowed")
+        self._busy = True
+        time.sleep(0.002)
+        self._busy = False
+        return texts
+
+
+def test_every_caller_gets_the_same_loaded_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An index run and the reload after it each loaded their own copy, about 1.8 GB apiece."""
+    import langchain_huggingface
+
+    monkeypatch.setattr(langchain_huggingface, "HuggingFaceEmbeddings", _Model)
+    monkeypatch.setattr(emb_mod, "_loaded", {})
+    with ThreadPoolExecutor(4) as pool:
+        got = list(pool.map(lambda _: emb_mod.get_embeddings("bge-base"), range(8)))
+    assert len({id(m) for m in got}) == 1
+    assert emb_mod.get_embeddings("specter2") is not got[0]
+
+
+def test_a_question_and_an_index_run_can_tokenize_together(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import langchain_huggingface
+
+    monkeypatch.setattr(langchain_huggingface, "HuggingFaceEmbeddings", _Model)
+    monkeypatch.setattr(emb_mod, "_loaded", {})
+    model = emb_mod.get_embeddings("bge-base")
+    with ThreadPoolExecutor(4) as pool:
+        for got in pool.map(lambda i: model._client.preprocess([str(i)]), range(20)):
+            assert len(got) == 1
+
+
+def test_a_model_that_failed_to_load_is_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    import langchain_huggingface
+
+    def gone(**_kw: object) -> object:
+        raise OSError("the paging file is too small")
+
+    monkeypatch.setattr(emb_mod, "_loaded", {})
+    monkeypatch.setattr(langchain_huggingface, "HuggingFaceEmbeddings", gone)
+    with pytest.raises(OSError):
+        emb_mod.get_embeddings("bge-base")
+    monkeypatch.setattr(langchain_huggingface, "HuggingFaceEmbeddings", _Model)
+    assert isinstance(emb_mod.get_embeddings("bge-base"), _Model)
 
 
 def test_the_reranker_is_loaded_at_its_pinned_commit(monkeypatch: pytest.MonkeyPatch) -> None:

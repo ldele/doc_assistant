@@ -327,7 +327,7 @@
     width: 100%;
     border-collapse: collapse;
     font-family: var(--font-sans);
-    font-size: 0.84rem;
+    font-size: var(--text-sm);
     line-height: 1.45;
   }
   .md :global(th),
@@ -371,16 +371,19 @@
     .md :global(.many tbody tr) {
       padding: var(--space-2) var(--space-3);
     }
+    /* The names take a third of a narrow card at most, or larger text pushes the values out. */
     .md :global(.many td) {
+      --name: min(8.5rem, 36cqi);
       display: flow-root;
-      padding: 0.15rem 0 0.15rem 8.5rem;
+      padding: 0.15rem 0 0.15rem var(--name);
       text-align: left;
+      overflow-wrap: break-word;
     }
     .md :global(.many td::before) {
       content: attr(data-label);
       float: left;
-      width: 8rem;
-      margin-left: -8.5rem;
+      width: calc(var(--name) - 0.5rem);
+      margin-left: calc(-1 * var(--name));
       color: var(--fg-2);
       font-weight: 400;
     }

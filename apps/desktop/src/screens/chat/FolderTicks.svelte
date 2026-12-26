@@ -117,7 +117,7 @@
   .ticknote,
   .tickhead {
     margin: 0;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
   }
   .tickhead {
     margin-top: var(--space-2);
@@ -136,7 +136,7 @@
     margin: var(--space-2) 0 0;
     padding-top: var(--space-2);
     border-top: 1px solid var(--border);
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
 </style>

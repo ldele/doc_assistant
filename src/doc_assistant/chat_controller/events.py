@@ -46,11 +46,15 @@ class Step:
     name: str
     status: str
     phase: StepPhase | None = None
-    #: ``searching``: how many documents the turn's folders or concept hold; ``None`` = all.
+    #: ``searching``, ``found``: how many documents the turn's folders or concept hold; ``None`` =
+    #: all of the library's.
     scope_documents: int | None = None
     #: ``found``: the passages, and the documents they come from, best ranked first.
     passages: int | None = None
     documents: list[FoundDocument] = field(default_factory=list)
+    #: ``found``: the documents searched do not seem to cover the question
+    #: (`read_surface.in_library`), so ``documents`` are only the nearest. The answer is written.
+    little: bool = False
 
 
 @dataclass

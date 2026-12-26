@@ -133,6 +133,7 @@
           type="text"
           bind:value={newName}
           placeholder="Folder name (e.g. Demo corpus)"
+          aria-label="Name of the new folder"
           onkeydown={(e) => e.key === 'Enter' && submitCreate()}
         />
         <button class="btn btn-primary" onclick={submitCreate} disabled={newName.trim() === ''} type="button" use:tooltip={newName.trim() === '' ? 'Type a name first' : 'Make a folder with this name'}>
@@ -155,6 +156,7 @@
                   class="renameinput"
                   type="text"
                   bind:value={editingValue}
+                  aria-label="New name for {f.name}"
                   use:autofocus
                   onkeydown={(e) => {
                     if (e.key === 'Enter') commitRename()
@@ -316,7 +318,7 @@
   }
   .block h3 {
     margin: 0 0 0.3rem;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -324,7 +326,7 @@
   }
   .hint {
     margin: 0 0 0.5rem;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .deletehint {
@@ -341,9 +343,9 @@
     flex: 1;
     min-width: 0;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     padding: 0.4rem 0.55rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     background: var(--bg);
     color: var(--fg);
@@ -356,7 +358,7 @@
   }
   .search {
     width: 100%;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     margin-bottom: 0.4rem;
   }
   .pickfilters {
@@ -368,12 +370,12 @@
   }
   .chip {
     font: inherit;
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 0.1rem 0.55rem;
     background: var(--surface-2);
@@ -394,7 +396,7 @@
   }
   .shown {
     margin-left: auto;
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
   }
@@ -404,7 +406,7 @@
   }
   .error {
     margin: 0.4rem 0 0;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--danger);
   }
   .list {
@@ -430,7 +432,7 @@
     align-items: center;
     gap: 0.45rem;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     text-align: left;
     cursor: pointer;
     color: var(--fg);
@@ -445,7 +447,7 @@
   }
   .rowname .count {
     flex: none;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
   }
   .picker {
@@ -462,7 +464,7 @@
     display: flex;
     align-items: center;
     gap: 0.45rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     padding: 0.15rem 0.2rem;
     border-radius: 6px;
     cursor: pointer;
@@ -487,7 +489,7 @@
     margin: 0;
     padding-top: var(--space-3);
     border-top: 1px solid var(--border);
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
 </style>

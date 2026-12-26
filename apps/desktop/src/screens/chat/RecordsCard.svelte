@@ -47,7 +47,7 @@
     align-items: center;
     gap: 0.35rem;
     margin: 0.5rem 0 0;
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     background: var(--surface);
     border: 1px solid var(--border);
@@ -64,11 +64,11 @@
   }
   h4 {
     margin: 0 0 0.2rem;
-    font-size: 0.9rem;
+    font-size: var(--text-md);
   }
   .call {
     margin: 0 0 0.4rem;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
     font-family: var(--font-mono);
   }
@@ -81,7 +81,7 @@
   }
   .row {
     font: inherit;
-    font-size: 0.84rem;
+    font-size: var(--text-sm);
     display: flex;
     align-items: center;
     gap: 0.4rem;
@@ -105,6 +105,6 @@
   }
   .more {
     margin: 0.35rem 0 0;
-    font-size: 0.76rem;
+    font-size: var(--text-meta);
   }
 </style>

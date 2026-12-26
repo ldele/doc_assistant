@@ -170,7 +170,7 @@ def _rerun_through_the_api(library: _Library, rag_holder: dict[str, Any], doc_id
         )
         assert started.status_code == 202, started.text
         for _ in range(200):
-            status = client.get("/api/library/reingest/status").json()
+            status = client.get("/api/ingest/status").json()
             if status["state"] in ("done", "error"):
                 break
             time.sleep(0.05)

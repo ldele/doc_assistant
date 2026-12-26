@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-19 (the Settings pages by their names) · class: living -->
+<!-- status: active · updated: 2026-12-24 (§3: the *Add documents* dialog, and what a browser tab does instead); 2026-12-19 (the Settings pages by their names) · class: living -->
 
 # Quickstart — first run in about 10 minutes
 
@@ -12,7 +12,7 @@ runs on your machine either way, and nothing is uploaded anywhere except the que
 retrieved passages, and only if you choose the API path.
 
 If you get stuck, the app tells you what is missing: **Settings → Getting started** shows the
-two things it needs, each with a link to the tab that sets it up, and the chat screen shows the same
+two things it needs, each with a link to the page that sets it up, and the chat screen shows the same
 list until both are done.
 
 ---
@@ -55,10 +55,12 @@ Open the URL it prints (usually <http://localhost:1420>), then click the gear ic
 ### Option A — Claude API (best answers, metered)
 
 1. Create a key at <https://console.anthropic.com/settings/keys>.
-2. Paste it into **Provider & model → Claude → API key** and press **Save key**.
+2. In **Provider & model**, press **Add key** beside **Claude** (when Claude is already the one
+   answering, the field is at the top of the page), paste it under **API key** and press
+   **Save key**.
 
 The app checks the key immediately with a free metadata call — no tokens, no charge — and refuses
-to save one the API rejects, so a typo cannot leave you with a broken install that looks fine. The
+to save one the API refuses, so a typo cannot leave you with a broken install that looks fine. The
 key is stored **in plain text on this machine only**, in your data folder
 (`Settings → Storage`), and never leaves it except as an `Authorization` header to
 Anthropic. Remove it any time with **Remove key**.
@@ -75,7 +77,8 @@ model retrieves ~10 passages and writes one answer.
    ```
    About 5 GB. It runs on CPU, but expect tens of seconds per answer; with a GPU of 8 GB or more it
    is comfortable.
-3. In **Provider & model → Ollama**, press **Re-check**, pick the model, then **Use for answers**.
+3. In **Provider & model**, open the **Ollama** row, press **Check again** if it does not see the
+   server yet, pick the model, then press **Use for answers**.
 
 The panel distinguishes the two things that can be wrong, because the fixes differ: *not running*
 (install/start Ollama) versus *no models installed* (pull one).
@@ -89,8 +92,24 @@ claiming otherwise; see [`../evals/README.md`](../evals/README.md) and [Limitati
 
 ## 3. Add documents
 
-In **Settings → Documents**, paste the full path to a folder of documents and press
-**Index folder**. Indexing runs locally: extract → chunk → embed. Budget roughly 10-30 seconds per
+**In the app window** (the installed app, or `cd apps/desktop && npx tauri dev`, which needs the
+Rust toolchain), open the **Library** tab and press **Add documents…**:
+
+1. Drag files or folders into the dialog, or press **Choose files…**, **Choose a folder…** or
+   **Import from Zotero…**. Nothing is copied or indexed yet.
+2. The dialog lists what it found. A file it cannot add says why; untick any you do not want.
+3. Under **Where they go**, keep **Copy into my Provenote folder**, or choose **Leave them where
+   they are**.
+4. Leave **Index them now** ticked and press **Add 12 documents** (the button shows your own count).
+
+The dialog then says what was added, and **Undo all…** takes that batch out again. Progress shows in
+the status bar.
+
+**In a browser tab** (section 2's `npm run dev`), **Add documents…** is greyed out, because a web
+page cannot read your folders. Open **Settings → Documents** instead, paste the full path of a
+folder into **Documents folder** and press **Index folder**.
+
+Either way, indexing runs on your machine: extract → chunk → embed. Budget roughly 10-30 seconds per
 paper on CPU, much less on a GPU. You can keep using the app while it runs.
 
 No documents handy? Fetch 28 open-access papers pinned by arXiv ID and checksum:
@@ -116,9 +135,9 @@ look at is [`DEMO.md`](DEMO.md).
 | Symptom | Cause and fix |
 |---|---|
 | Chat says "Two steps to get started" | Nothing is broken. Open Settings; each step names its own fix. |
-| "No Ollama server answering at …" | Ollama is not installed or not running. Install it, or run `ollama serve`, then **Re-check**. |
+| "No Ollama server answering at …" | Ollama is not installed or not running. Install it, or run `ollama serve`, then **Check again** (or **Check now**, when Ollama is the one answering). |
 | Ollama is running but answers fail | No model pulled, or the model name is wrong. `ollama list` shows what you have. |
-| "The API rejected this key" | The key is wrong or revoked. Create a new one in the Anthropic Console. |
+| "… refused this key, so nothing was saved" | The key is wrong or revoked. Create a new one in the Anthropic Console. |
 | "Key saved, but it could not be checked" | No network, or a proxy in the way. The key was kept; try a question. |
 | The app shows a key you did not save | A key in `.env` takes precedence. Clear it there to use the one in the app. |
 | Crash with no traceback mentioning `OPENSSL_Applink` | A known quirk of uv's bundled Python on some Windows boxes — [`setup.md`](setup.md#windows-troubleshooting-ssl-crash-on-a-uv-managed-python) has the fix. |

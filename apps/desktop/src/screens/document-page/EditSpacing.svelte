@@ -100,7 +100,7 @@
       ? "This is the rule's own reading."
       : "Save writes this spacing to the ignore list. Back to the rule's reading removes it again."}
   </p>
-  {#if error}<p class="err" role="alert">{error}</p>{/if}
+  {#if error}<p class="small-err" role="alert">{error}</p>{/if}
 
   <div class="mactions">
     <button class="btn btn-primary" type="button" disabled={busy} onclick={save} use:tooltip={'Keep your spacing for this run; it applies when the text is re-run'}>Save</button>
@@ -114,7 +114,7 @@
   .src,
   .note {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
     line-height: 1.5;
   }
@@ -136,7 +136,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface-2);
-    font-size: 1.15rem;
+    font-size: 1.15rem; /* off the scale on purpose: letters read one at a time (ui-rules.allow.ts) */
     row-gap: 0.4rem;
   }
   .glyph {
@@ -182,18 +182,13 @@
     align-items: baseline;
   }
   .preview .k {
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
   }
   .preview .v {
-    font-size: 1rem;
+    font-size: var(--text-lg);
     color: var(--fg);
     overflow-wrap: anywhere;
-  }
-  .err {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--danger);
   }
   .mactions {
     display: flex;

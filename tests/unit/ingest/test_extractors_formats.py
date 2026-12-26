@@ -359,6 +359,23 @@ def test_rtf_decodes_ansi_escapes_back_to_characters(tmp_path: Path) -> None:
     assert "\\'e9" not in md
 
 
+def test_rtf_with_a_byte_its_code_page_lacks_is_still_read(tmp_path: Path) -> None:
+    """0x81 is no character in Windows-1252. One such byte refused the whole document."""
+    path = tmp_path / "a.rtf"
+    path.write_bytes(rb"{\rtf1\ansi\ansicpg1252 before \'81 after\par}")
+    md = extract_rtf(path)
+    assert "before" in md and "after" in md
+
+
+def test_rtf_joins_the_two_halves_of_a_character(tmp_path: Path) -> None:
+    """A character past the first 65,536 is written as two halves; UTF-8 holds neither alone."""
+    path = tmp_path / "a.rtf"
+    path.write_bytes(rb"{\rtf1\ansi\ansicpg1252\uc1 set \u-10187?\u-9139? end\par}")
+    md = extract_rtf(path)
+    assert chr(0x1D44D) in md
+    md.encode("utf-8")
+
+
 # ============================================================
 # Dispatch + robustness, stated once over all five
 # ============================================================

@@ -12,6 +12,7 @@ from typing import Any, Literal
 # ADR-025 F2 / A7b: the scope lives with its record shape and its reader, so the stores can read it
 # without importing the controller. Re-exported here: every turn view model is in this module.
 from doc_assistant.answer.retrieval_scope import ScopeConcept, ScopeFolder, ScopeView
+from doc_assistant.library.models import LibraryListing
 from doc_assistant.services.turn_details import RecordsView, TurnClaim
 
 __all__ = [
@@ -91,7 +92,7 @@ class UsageView:
     turn_input: int
     turn_output: int
     session_total: int
-    cost_usd: float | None  # None under local provider (no metered cost)
+    cost_usd: float | None  # this turn's cost; None where Provenote has no price for it
     is_local: bool
     # ADR-060: the cost line for a provider Provenote has no price for (every provider but Claude
     # that is not local), e.g. "Billed by Groq; Provenote does not know its price." None otherwise.
@@ -144,6 +145,8 @@ class TurnResult:
     claims: list[TurnClaim] = field(default_factory=list)
     # A8b: a rule-answered turn's lookup, for *What it looked up*; None on every other turn.
     records: RecordsView | None = None
+    # `/library`'s documents, each a door to it; None on every other turn.
+    library: LibraryListing | None = None
     # A8b: what the answer carried (the record's `context_json`: A5's counts, A8a's carried
     # exchanges), the mode that wrote it and the turn's prompt version, for *How this answer was
     # made*. None where the turn recorded none.
@@ -152,3 +155,5 @@ class TurnResult:
     prompt_version: str | None = None
     # The person stopped the answer: ``answer`` is what was written by then (or ""), unchecked.
     stopped: bool = False
+    # The answer is citation markers and nothing else (KI-96): the window says so under it.
+    only_citations: bool = False

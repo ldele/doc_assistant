@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-09-01 · class: append-only -->
+<!-- status: active · updated: 2026-12-24 · class: append-only -->
 
 # ADR-050 — The source viewer renders pages on the server, and finds its page in the cache
 
@@ -216,3 +216,30 @@ are genuinely ambiguous (decline, never guess).
 **Unchanged from D5: nothing is highlighted on evidence this thin without saying what it is.** A
 band that covers 45-97% of a passage is an *aid to finding it*, not a claim about the passage's
 extent, and the UI must not imply otherwise.
+
+## Addendum — 2026-12-24: the passage is marked on its page (ROADMAP 24), and D5 ends here.
+
+**The page picture now shows where the cited passage is, or says that its place could not be found.**
+Example: a passage of the DPR paper starts at the foot of the left column of page 3 and goes on at
+the top of the right one. Both parts are marked, the formula between two paragraphs is not (the
+stored passage does not hold it), and the line under the page says *The passage starts in the left
+column, near the bottom of the page.*
+
+**Not the envelope proposed above.** A band between two anchors needs the column it runs in, and
+covers what lies between. `library/page_marks.py` matches the passage's own letters against the
+page's words instead, so it marks words, and the areas are the fewest boxes that hold them and no
+other word. Columns follow from where the words are; they are read only to name one.
+
+**The three things the first addendum asked for:**
+
+- **Columns:** no area crosses into a column the passage is not in. The words name the column.
+- **A page break:** the passage is cut at the cache's page markers and placed on each page by
+  itself. The line says it goes on, and leads there.
+- **An uncertain place:** letters that occur twice place nothing by themselves. Under 60 % of the
+  passage found, nothing is marked and the page says so; under 90 %, it says that a part is marked.
+
+**Computed when asked, stored nowhere:** `GET /api/library/passage-place`, 24 ms at the median. The
+page comes first and does not wait for it.
+
+**Measured:** 882 places on 14 papers not used for tuning: 6 declined, 3 counted wrong by a separate
+program and right by eye (`tests/eval/baselines/page_marks_2026-12-24.md`).

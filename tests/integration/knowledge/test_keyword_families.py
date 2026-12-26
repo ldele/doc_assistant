@@ -15,7 +15,7 @@ from typing import ClassVar
 import pytest
 from apps.api.main import create_app
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import sessionmaker
 
 import doc_assistant.db.session as session_mod
@@ -768,3 +768,41 @@ def test_route_describes_a_deletion_without_deleting(env: Path) -> None:
     assert (body["canonical"], body["aliases"], body["is_concept"]) == ("dbs", 1, False)
     assert len(client.get("/api/library/keyword-families").json()) == 1  # still there
     assert client.get("/api/library/keyword-families/nope/deletion").status_code == 404
+
+
+# --- the list at library size (KI-18) ---------------------------------------------------------- #
+
+
+def test_the_list_counts_as_one_family_does_and_asks_once_for_all(env: Path) -> None:
+    from doc_assistant.library import (
+        create_keyword_family,
+        get_keyword_family,
+        list_keyword_families,
+    )
+
+    _seed_doc_with_keywords("a.pdf", "BM25", "bm25 ranking", "lexical search")
+    _seed_doc_with_keywords("b.pdf", "Lexical Search")
+    _seed_doc_with_keywords("c.pdf", "unrelated")
+
+    def statements() -> int:
+        seen: list[str] = []
+
+        def note(_c: object, _cur: object, statement: str, *_rest: object) -> None:
+            seen.append(statement)
+
+        event.listen(session_mod._engine, "before_cursor_execute", note)
+        try:
+            list_keyword_families()
+        finally:
+            event.remove(session_mod._engine, "before_cursor_execute", note)
+        return len(seen)
+
+    create_keyword_family("bm25", ["bm25 ranking", "lexical search"])
+    few = statements()
+    for i in range(30):
+        create_keyword_family(f"family {i}", [f"member {i}"])
+    assert statements() == few
+
+    families = list_keyword_families()
+    assert {f.canonical: f.doc_count for f in families}["bm25"] == 2
+    assert families == [get_keyword_family(f.id) for f in families]

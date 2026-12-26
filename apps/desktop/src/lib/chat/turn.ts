@@ -3,7 +3,7 @@
 // Pressing *Stop* ends the turn on screen at once: words still on their way are left out. The engine
 // then sends the stopped answer as it recorded it, with its sources, and that is what stays.
 
-import type { TurnResult, TurnStep } from '../core/types'
+import type { FoundDocument, TurnResult, TurnStep } from '../core/types'
 
 export interface TurnState {
   id: number
@@ -12,6 +12,9 @@ export interface TurnState {
   /** What the engine last said it is doing (lib/chat/steps.ts words it). */
   step: TurnStep | null
   result: TurnResult | null
+  /** Set when the documents searched do not seem to cover the question: the ones that came nearest.
+   *  `scoped`: only the chat's folders were searched. It stays above the answer. */
+  nearest: { documents: FoundDocument[]; scoped: boolean } | null
   streaming: boolean
   /** The reader stopped it: the answer is the part written by then. */
   stopped: boolean
@@ -20,7 +23,8 @@ export interface TurnState {
 
 export function newTurn(id: number, question: string): TurnState {
   return {
-    id, question, answer: '', step: null, result: null, streaming: true, stopped: false, error: null,
+    id, question, answer: '', step: null, result: null, nearest: null, streaming: true, stopped: false,
+    error: null,
   }
 }
 
@@ -42,7 +46,12 @@ export function takeEvent(
   } else if (ev.event === 'token') turn.answer += ev.data
   // The API's sentence names the engine that failed.
   else if (ev.event === 'error') turn.error = ev.data
-  else if (ev.event === 'step') turn.step = readStep(ev.data) ?? turn.step
+  else if (ev.event === 'step') {
+    turn.step = readStep(ev.data) ?? turn.step
+    if (turn.step?.little) {
+      turn.nearest = { documents: turn.step.documents, scoped: turn.step.scope_documents !== null }
+    }
+  }
 }
 
 /** End the turn on screen, at the reader's press. */
@@ -63,6 +72,9 @@ export function stoppedNote(answer: string, billed = false): string {
   const bill = billed ? ' The provider may still bill the part it wrote.' : ''
   return `Stopped before its end. Its claims were not checked.${bill}`
 }
+
+/** Said under an answer that is citation markers and nothing else, `[8][7]` (KI-96). */
+export const ONLY_CITATIONS_NOTE = 'This answer holds no text beyond its citations.'
 
 /** Whether a turn left nothing behind, on screen or in the chat's record: a question that failed, or
  *  was stopped before its first word. Asked again, it is replaced; any other answer stays. */

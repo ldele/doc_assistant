@@ -641,7 +641,7 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0.3rem 0.5rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     background: transparent;
     color: var(--fg-2);
@@ -654,7 +654,7 @@
     flex: 1;
     min-width: 0;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     border: none;
     background: none;
     color: var(--fg);
@@ -700,7 +700,7 @@
   }
   .sortitem {
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     text-align: left;
     cursor: pointer;
     border: none;
@@ -718,7 +718,7 @@
   .menuhead,
   .menunote {
     margin: 0.2rem 0.5rem 0.1rem;
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
   }
   .menuhead {
@@ -727,17 +727,17 @@
   }
   .citedq {
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     margin: 0.1rem 0.3rem;
     padding: 0.3rem 0.45rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
     background: var(--surface);
     color: var(--fg);
   }
   .citedon {
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     display: flex;
     align-items: center;
     gap: 0.35rem;
@@ -792,7 +792,7 @@
   }
   .empty {
     color: var(--fg-2);
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     padding: 0.6rem;
     line-height: 1.4;
   }
@@ -840,7 +840,7 @@
     flex: none;
     width: 15px;
     height: 15px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 4px;
     display: inline-flex;
     align-items: center;
@@ -866,7 +866,7 @@
   }
   .selcount {
     margin-right: auto;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
   }
@@ -897,7 +897,7 @@
     min-width: 0;
     margin: 0.3rem 0.4rem;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     color: var(--fg);
     background: var(--bg);
     border: 1px solid var(--accent);
@@ -953,7 +953,7 @@
   }
   .archived-toggle {
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--text-meta);
     cursor: pointer;
     border: none;
     background: none;
@@ -966,7 +966,7 @@
   /* The New chat row: the same slim tree-row idiom as the other rails' first entries. */
   .treerow {
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     cursor: pointer;
     text-align: left;
     border: 1px solid transparent;
@@ -997,7 +997,7 @@
   }
   /* One line, cut after a word (lib/chat/fitTitle.ts); the row's hover text says it whole. */
   .title {
-    font-size: 0.85rem;
+    font-size: var(--text-md);
     display: block;
     width: 100%;
     min-height: 1lh;
@@ -1006,7 +1006,7 @@
     text-overflow: ellipsis;
   }
   .rowmeta {
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     display: flex;
     align-items: center;
@@ -1040,7 +1040,7 @@
   }
   .menuitem {
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     text-align: left;
     cursor: pointer;
     border: none;

@@ -30,6 +30,7 @@ from pathlib import Path
 
 import structlog
 
+from doc_assistant.db.address import sqlite_uri
 from doc_assistant.ingest.extractors import is_supported
 
 from .catalogue import CatalogueUnavailable, ExternalDocument, ExternalScan
@@ -82,7 +83,7 @@ def _open_copy(db_path: Path) -> Iterator[sqlite3.Connection]:
                 f"Could not read the Zotero database at {db_path} ({type(e).__name__}). "
                 "If Zotero is mid-sync, try again in a moment."
             ) from e
-        connection = sqlite3.connect(f"file:{target}?mode=ro", uri=True)
+        connection = sqlite3.connect(sqlite_uri(target), uri=True)
         try:
             connection.row_factory = sqlite3.Row
             yield connection
@@ -250,7 +251,7 @@ def read_library(
     `base_dir` is Zotero's "Linked Attachment Base Directory" — a *preference*, not a database
     value, so it cannot be read from here and has to be supplied by the caller when it is set.
     Without it, linked attachments stored relative to that base are counted as skipped rather than
-    guessed at.
+    guessed at, and ``linked`` says how many so the caller can ask for the folder.
 
     `include_snapshots` is off by default. A Zotero snapshot is a saved copy of a web page, and a
     library of any age holds hundreds; importing them silently would swamp the corpus with page
@@ -269,6 +270,8 @@ def read_library(
 
     def skip(reason: str) -> None:
         skipped[reason] = skipped.get(reason, 0) + 1
+
+    linked = linked_found = 0
 
     documents: list[ExternalDocument] = []
     with _open_copy(db_path) as connection:
@@ -321,6 +324,12 @@ def read_library(
         path = _attachment_path(
             storage_dir, keys.get(item_id, ""), row["path"], link_mode, base_dir
         )
+        if link_mode == _LINKED_FILE and str(row["path"] or "").startswith(_BASE_PREFIX):
+            linked += 1
+            if path is None or not path.is_file():
+                skip("linked from another folder" if path is None else "not in the linked folder")
+                continue
+            linked_found += 1
         if path is None:
             skip("stored somewhere this app cannot resolve")
             continue
@@ -361,4 +370,7 @@ def read_library(
         documents=tuple(documents),
         skipped=skipped,
         label="Zotero",
+        linked=linked,
+        linked_found=linked_found,
+        linked_root=base_dir if linked_found else None,
     )

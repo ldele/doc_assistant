@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-21 (the Library list drawn near the view); 2026-12-20 (the reranker scores 8 passages at a time on the processor); 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-25 (*Needs a look* at 10,000 documents); 2026-12-24 (the knowledge layer measured to 10,000 documents, KI-18 and KI-19); 2026-12-24 (charts of many separate marks); 2026-12-24 (one embedding model for asking and indexing, KI-84; the missing-files check); 2026-12-24 (one runner renamed in a row); 2026-12-24 (§1: search inside chats, and documents by meaning); 2026-12-24 (references matched through a word index); 2026-12-21 (the Library list drawn near the view); 2026-12-20 (the reranker scores 8 passages at a time on the processor); 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -115,6 +115,29 @@ back in the same order in every pass; the recorded scores move by 3e-7 at most. 
 the library's 32: one run there also favoured 8 (0.32 s against 0.44 s for the scoring, same order in
 all 36), but the card was busy with another program, so it is not changed on that evidence.
 
+### The search window (2026-12-24)
+
+**Inside chats** (`services/chat_search.py`): no index, every answer is read. On a made-up store of
+2,000 chats, 10,000 turns of about 6,000 characters (a 125 MB file), best of repeated runs,
+in the service itself:
+
+| Asked for | Time |
+|---|---:|
+| a word most answers hold | 4 to 10 ms (the walk stops at nine chats) |
+| two words together | 155 to 170 ms |
+| a word a few answers hold | 190 ms |
+| nothing matches | 300 ms |
+| a word with an accent | 240 to 450 ms |
+| three single letters (the worst found) | 800 to 850 ms |
+| the first search of a new process, code and file not yet in memory | 2.5 to 3.4 s |
+
+It grows with the text of the chats, not with the library. The window asks once typing has rested
+200 ms and drops the request when the words change.
+
+**Documents by meaning** (`library/by_meaning.py`): one look at the vector store, the same one a
+question's vector arm makes. On 28 public papers (6,850 chunks): about 90 ms for 50 passages, 130 ms
+for the second look at 400, 745 ms for the first of a process. Not measured on a large library.
+
 ### Ingest (per document)
 
 | Stage | Cost | Notes |
@@ -223,7 +246,7 @@ unexplained. Anyone projecting a large ingest should use **~1.5x**, not the core
 
 | Runner | Whole corpus | Scoped to one document |
 |---|---:|---:|
-| `extract_doc_metadata` | 0.58 s | per-document by nature |
+| `extract_doc_metadata` (`enrich_metadata` since 2026-12-24) | 0.58 s | per-document by nature |
 | `build_gaps` | 0.81 s | no flag (full recompute) |
 | `compute_doc_vectors` | 2.88 s | filters the report only |
 | `extract_keywords` | 4.14 s | **saves 4%** (corpus TF-IDF is global by construction) |
@@ -341,6 +364,23 @@ retrieval by default. So disk cost carries a second copy of every embedding that
 path never reads. Not a bug (the baseline store is what the flat-mode path and some sidecars use), but
 it is 120 MB of the 584 MB here and ~20% of the projected disk at any size.
 
+**One embedding model in memory, not two** (2026-12-24, KI-84). An index run used to load its own
+copy beside the one that answers. Private memory of the engine, RTX 4070, bge-base, 28 public
+papers, one run each:
+
+| | Two copies | One, shared |
+|---|---:|---:|
+| Opened | 5.17 GiB | 5.18 GiB |
+| After indexing the 28 papers · peak | 7.28 · 7.46 GiB | 6.72 · 6.73 GiB |
+| Peak while the library reloads after the run | 8.1 GiB | 6.78 GiB |
+| After a run that embeds nothing | 5.88 GiB | 5.69 GiB |
+| The same on the processor alone · peak | 5.22 · 5.44 GiB | 4.84 · 5.16 GiB |
+
+All 9,481 vectors of the two stores are the same to the bit. One question
+every half second during the run: none of the 548 failed, and the slowest search took 1.28 s,
+against 2.74 s before.
+The 1.8 GB of KI-84 was measured on the installed 0.7.2 and has not been measured again there.
+
 **Where the memory used to go, and why the answer mattered** (historical since 2026-07-30 — the
 sparse arm no longer holds any of this, see §2). The first explanation was wrong and is worth
 keeping as a warning: the obvious mechanism (every child chunk carries its parent's full text,
@@ -405,6 +445,13 @@ Every row is a trade, not a free win. This is the section to read before "improv
 | **Sparse arm on disk** (ADR-036 / KI-32 step 2, 2026-07-30; sole arm since ADR-038) | Heap **195 → 21 MB (8.8x, no corpus resident)**, construction **4.53 → 2.79 s**, sparse query **66.6 → 27.4 ms**, per turn **336 → 279 ms** | **Retrieval changes**: FTS5's BM25 (k1=1.2, no IDF floor) is not `rank_bm25`'s. Re-measured on the private 35-case set (2026-08-01): **post-rerank recall identical**, pre-rerank +0.0147 to the on-disk arm — but **9 of 35 queries return a different evidence set**. Plus a 41 MB on-disk artifact | **Changes the shape.** Memory stops scaling with the corpus altogether; launch keeps an O(corpus) id scan | — (no fallback since ADR-038; a failed build is vector-only and reported) |
 | **A page's drawings read once** (ADR-071's table finder, 2026-12-02) | The table splice **18.4 → 8.6 s** over the 52 public papers (median **0.18 → 0.11 s** a paper, slowest **4.7 → 1.3 s**), **the same output on every one of 1,057 pages**, gated and ungated | One re-read of every PDF: the finder's bytecode is in the PDF fingerprint (0.9.0 pays it once either way, `6f75916` had moved it). A chart's strokes are counted by MuPDF's rule written out, which two tests pin to PyMuPDF's own | **Lowers the constant per page, keeps the slope:** what is left is `get_drawings` itself, linear in a page's drawings | None: the output is identical, so there is nothing to turn off |
 | **The Library list drawn near the view** (2026-12-21, interface review item 7) | Engine list **7.2 → 0.5 s** at 10,000 documents (1.47 → 0.07 s at 2,000), the same output; opening the Library **1,988 → 20 ms**, scrolling with no task over 50 ms | Rows read as columns, not ORM objects: a new field is added in two places. Only tiles near the view exist, so a find-in-page misses the rest and going back reveals a tile by index. The delete dialog makes one request for the path | Drawing is bounded by the window; the list's first arrival still grows with the library (6 MB, 64 ms at 10,000) | — |
+| **References matched through a word index** (2026-12-24, KI-45) | 1,200 references against 1,504 documents **238 → 0.68 s**, the same answer on every one. It makes room for a step after every index run that links the stored references to the papers just added: at 10,000 documents and 400,000 references, **3 s** for 1 new paper, 9 s for 20, 15 s for 1,000 | A library whose references an older reader read pays about 23 s more a run until all are read again (25,000 rows a run, 16 runs at that size; a library of 600 papers finishes in one). The document page reads its entries afresh, so it does not wait | Grows with the stored references: every title is looked at once a run | None |
+| **One embedding model for asking and indexing** (2026-12-24, KI-84) | Peak private memory of an index run **7.46 → 6.73 GiB**, of the reload after it **8.1 → 6.78 GiB**; vectors the same to the bit | A question and an index run take turns at the tokenizer, for the moment it takes. A model stays loaded for the life of the process | Constant: one copy per model, whatever the library's size | — |
+| **A chart of separate marks joined at once** (2026-12-24, ROADMAP 70) | Giving a page's marks to its captions, on a made-up scatter plot of 5,000 marks: **11.4 → 0.1 s**; 0.5 s at 10,000. The same figures on all 52 public papers and on 3,000 random pages | None on ordinary papers: 33 s for the 52 either way | **Changes the shape of that step:** each mark was measured again for every one taken. Joining marks that touch still grows with their square: 1.4 s at 5,000, 6.6 s at 10,000 | — |
+| **Which files are missing, asked once** (2026-12-24, ROADMAP 35) | The Library marks missing files at **0.03 s** for 10,000 in one folder, **0.1 s** for a folder each, beside the list and never per tile | The mark can be 30 s old when the window comes back to the front. On a network drive each folder costs a round trip; a folder that is not reachable costs one | Linear in folders, not in files, where files share folders | — |
+| **Passages asked only about words they hold** (2026-12-24, KI-18) | Graph rebuild **1,788 → 229 s** at 10,000 documents (55 → 14 s at 1,000), epistemics **61 → 10 s** at 1,000, with the same stored rows; a link between documents is counted instead of walked (1.4 → 0.05 s) | A second place that knows how a form can match (`form_index.py`): a new way of matching must be unfiled there or it is missed. Tests compare it with trying every form on every passage | Still grows with the text; no longer with text times vocabulary | None: the result is identical |
+| **The library's text read one document at a time** (2026-12-24, KI-18) | Reading the store for a rebuild holds **0.8 GB at 10,000 documents**; before, it passed 4 GB and was stopped. Epistemics **947 → 80 MB** at 1,000, the same rows | The rebuild still holds one copy of the text (~65 KB a document) | One copy of the text instead of one on every child row; epistemics and document vectors hold one page of the store | None |
+| **Keyword families counted in one read, compared at once** (2026-12-24, KI-18) | The family list **298 → 0.7 s** at 10,000 documents (6.0 → 0.03 s at 1,000), *Find families* **147 → 0.6 s** for 2,000 keywords, the same families | All keyword links are read for the list, 150,000 at that size. A pair is judged by the old rule after a fast first look leaves out the far ones | The list grows with the links; the comparison still with the square of the keywords, about 250 times cheaper | None |
 | **Test schema copied, suite on processes** (2026-12-04) | Serial suite **16 min 56 s → 7 min 09 s**, six processes **2 min 40 s**, the same counts | Test databases come from a per-process template, not a fresh build: a test of `create_all` itself must opt out (`DOC_TESTS_REAL_CREATE_ALL=1`), and six processes hold up to ~12 GB of memory | The copy is constant per test whatever the schema grows to; processes are bounded by memory, not cores | `DOC_TESTS_REAL_CREATE_ALL=1`; `just test` stays serial |
 
 **The meta-trade worth naming.** The first four of these lowered a *constant* on the launch path.
@@ -504,6 +551,10 @@ letter-spacing count stays in the one route. **The finding this measurement was 
 the unfiltered document list, unchanged here, takes 6.5 s and 4.2 MB at the contract's size, and the
 Library pane waits for it on opening. Paging that list is not built; recorded in §6.
 
+***Needs a look*, same library, 2026-12-25 (ROADMAP 127):** 1.36 s in process, measured while tests ran
+beside it, asked when the list of documents changes and never as tiles are drawn. The spare catalogue is
+looked for on disk only when one was imported: that check was half of the first version's time.
+
 **Re-measured 2026-12-21** (interface review item 7), on a copy of a 2,000-document test library
 grown to 10,000 (150,000 keyword links), by `local/uiprobe/lib7.mjs` in a headless browser against
 a production build. The list route is now 0.76–0.90 s and 6.0 MB over HTTP (0.29 s, 1.2 MB at
@@ -518,6 +569,68 @@ a production build. The list route is now 0.76–0.90 s and 6.0 MB over HTTP (0.
 | Scroll 20 × 700 px, tasks over 50 ms | 0 → 0 | 20 → 0 |
 
 The one task over 50 ms left is the list's first arrival at 10,000 (64 ms).
+
+### The knowledge layer at 100, 1,000 and 10,000 documents (measured 2026-12-24)
+
+**Measured on made-up libraries** shaped as the 28 public papers: each document is one of them with
+half its longer words renamed by field (20 fields) and one in twenty by document, so sizes, sentences
+and reference lists are the papers', and the word list grows. The vocabulary is an assumption: 20,
+60 and 200 graph concepts among 400, 1,000 and 2,000 terms. Processor seconds, best of three (one run
+for the rebuild from 1,000 on), before → after, on a shared computer. Before and after gave the same
+bytes wherever both finished, and on the 28 papers for every stored row.
+
+| What a person waits for | 100 | 1,000 | 10,000 |
+|---|---:|---:|---:|
+| Graph rebuild, the text already read | 2.7 → 1.4 s | 55 → 14 s | 1,788 → 229 s |
+| of which the written forms | 2.6 → 0.9 s | 46 → 9 s | 113 s |
+| of which presence | 0.3 → 0.2 s | 6.8 → 2.9 s | 67 s |
+| Memory held by the store read | 95 → 34 MB | 788 → 112 MB | over 4 GB → 751 MB |
+| Gaps, in the same rebuild | 0.01 s | 0.02 s | 0.13 s |
+| Epistemics (`compute_epistemics`) | 2.5 → 1.5 s | 61 → 10 s | over 4 GB (projected) → 131 s |
+| Keyword family list | 0.8 → 0.02 s | 6.0 → 0.03 s | 298 → 0.7 s |
+| *Find families* (400, 1,000, 2,000 keywords) | 7.7 → 0.03 s | 32 → 0.09 s | 147 → 0.6 s |
+| One concept looked for in the text (*Look in my library*) | — | 5.1 → 2.2 s | — |
+| Similarity between documents, vectors ready | 0 s | 0.4 s | 4 s, 0.5 GB |
+| Graph view, engine side | 4 ms | 8 ms | 82 ms |
+| Taxonomy view | 7 ms | 14 ms | 39 ms |
+| Library summary | 0.01 s | 0.09 s | 0.9 s |
+| Document list | 5 ms | 30 ms | 0.6 s |
+
+The store read itself comes on top of the rebuild: 1.5 s for 240 documents in a real store (58,564
+rows), before and after alike. A page costs the same at the end of the store as at the start, so
+about a minute at 10,000 is a projection. The epistemics row includes making the rows, about 6 s at
+1,000 documents and 50 s at 10,000.
+
+**What is still too slow or too large at 10,000.** A rebuild is about five minutes; every document is
+read again whatever changed. The keyword extractor keeps every document's phrases: about 0.4 MB a
+document after counting and 0.8 MB at the peak, so 4 to 8 GB at 10,000 (projected). It runs from a
+script only. The wiki writes every topic again on each run.
+
+### The knowledge layer's constants at each size (KI-19, measured 2026-12-24)
+
+On the same made-up libraries (10 is the first ten documents). A share of pairs depends on how the
+words were renamed, so read across a row, not the value alone.
+
+| Constant | 10 | 100 | 1,000 | 10,000 | Reading |
+|---|---:|---:|---:|---:|---|
+| `CONCEPT_SKELETON_MIN_COOCCURRENCE=2`: edges at 1 → at 2 | 16 → 4 | 52 → 44 | 286 → 282 | 2,558 → 2,517 | A real filter at 10 documents, none from 1,000 on (at 20 it still keeps 96% of the edges at 10,000) |
+| `_DEFAULT_MIN_DEGREE=3` (the script): concepts called under-connected | 7 | 5 | 8 | 18 | The library's own first quartile is 1, 2, 4 and 8 |
+| The app's rebuild, at that quartile | 0 | 2 | 11 | 41 | The two disagree at every size |
+| Model calls, `--enrich` (one a document) | 4 | 71 | 884 | 9,368 | Said before the first call since 2026-12-24 |
+| Documents behind an edge (median) | 1.5 | 5.5 | 36 | 358 | If 1 document in 50 disputes an edge, `contested` on one dispute marks 3%, 11%, 52% and all of them (arithmetic) |
+| `KEYWORD_CORPUS_TOP_K=60`: documents with at least one | 100% | 100% | 100% | not run | A median document has 33 to 39 of the 60, the contrastive mode 3 to 5 |
+| `KEYWORD_MIN_CHARS=3`: short candidates dropped | 200 | 411 | 411 | not run | Mostly single letters, `ai` among them |
+
+Two need real papers, so only the 28 were measured. **`WIKI_MIN_SIMILARITY=0.90`** gives 2 topics,
+one of them holding 96% of the papers (0.92: 86%, 0.94: 39% in 9 topics).
+**`DEFAULT_EMBEDDING_THRESHOLD=0.86`** proposes 29 families over 407 keywords, 0.82 gives 42 and 0.75
+gives 53 with one of 43 keywords; at a fixed threshold more keywords make longer chains (at 0.75 the
+largest family is 5, 16 and 43 for 100, 200 and 407).
+
+**Which deserve an experiment.** The degree floor (RG-016: one rule for the script and the app) and
+the family threshold (RG-017: needs labelled pairs). `contested` and the wiki's threshold were settled
+as not worth tuning (ADR-040, RG-018), and these numbers agree. The co-occurrence floor matters only
+for a library under about 100 documents. The two keyword constants are not worth one here.
 
 ---
 
@@ -608,9 +721,11 @@ settings stay locked.
   stamp; not built.
 - **No committed memory runner.** Today's figures came from an ad-hoc `tracemalloc` + working-set
   probe (method recorded in the 2026-07-30 baseline). It belongs in `scripts/profile_stages.py`.
-- **No scale run has ever happened.** Every number past 97 documents in this file is arithmetic. A
-  synthetic ≥1,000-document corpus is the only way to test the linear assumption (RG-016 already asks
-  for one).
+- **No scale run of the answer path or of indexing has happened.** The knowledge layer, the Library
+  list and the summary were run at 10,000 made-up documents (§3); every other number past 97
+  documents in this file is arithmetic.
+- **The knowledge layer was never read from a real vector store past 240 documents** (§3): a store of
+  1,000 would be some 3 GB. The read is linear as far as it was measured.
 - **Sidecar figures are pre-GPU** (CPU-bound by nature, so unlikely to move, but not re-measured).
 - **Extraction parallelism is unmeasured** — the ~41 h projection assumes the current single-threaded
   path.

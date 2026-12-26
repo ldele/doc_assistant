@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-24 (references linked when the cited paper arrives); 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
 
 # FEATURE-017 — Read a document's page: connections, figures, references
 
@@ -21,7 +21,7 @@ missing.
 | Figures come in page order, each described or saying why not | shipped | `tests/unit/library/test_library_figures.py::test_figures_come_back_in_page_order`, `::test_known_skip_reasons_are_translated_for_a_user`, `::test_not_yet_described_says_so` |
 | A described figure can be retrieved in an answer | shipped | `tests/unit/library/test_library_figures.py::test_a_described_figure_is_retrievable` |
 | Figure descriptions in an installed library | **uncertain** | — only the `scripts/` runner makes them (roadmap row 109) |
-| A citation resolves to the right paper | **uncertain** | `tests/unit/ingest/test_citation_precision.py::test_one_substituted_word_makes_it_a_different_paper`; frozen at extraction (KI-45, fixed) |
+| A citation resolves to the right paper | **uncertain** | `tests/unit/ingest/test_citation_precision.py::test_one_substituted_word_makes_it_a_different_paper`; linked again when the cited paper arrives, `tests/integration/library/test_reference_links.py` |
 
 ## Links
 

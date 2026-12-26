@@ -4,6 +4,7 @@
 
 import { API_BASE, apiFetch } from './_base'
 import type {
+  ChatSearch,
   ChatSetup,
   ContinueRequest,
   ContinueResult,
@@ -27,6 +28,17 @@ export async function listConversations(
   const r = await apiFetch(`${API_BASE}/api/conversations${qs ? `?${qs}` : ''}`)
   if (!r.ok) throw new Error(`conversations failed: ${r.status}`)
   return (await r.json()) as ConversationSummary[]
+}
+/** The chats whose questions or answers say `text`. `signal` drops a search the next one replaced. */
+export async function searchInsideChats(text: string, signal: AbortSignal): Promise<ChatSearch> {
+  const r = await apiFetch(`${API_BASE}/api/conversations/search`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+    signal,
+  })
+  if (!r.ok) throw new Error(`search inside chats failed: ${r.status}`)
+  return (await r.json()) as ChatSearch
 }
 /** The folders resolved now (A8a): each folder's count and the union, each document once.
  *  `null` = the whole library. What *Search in* counts. */

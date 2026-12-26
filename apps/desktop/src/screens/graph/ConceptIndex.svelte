@@ -124,7 +124,7 @@
   </div>
 
   {#if railMode === 'gaps'}
-    <GapList {onSelectConcept} />
+    <GapList {onSelectConcept} builtFrom={nodes} />
   {:else if loading}
     <p class="railstate muted">Loading concept graph…</p>
   {:else if graphError}
@@ -248,7 +248,7 @@
     border: 1.5px solid var(--fg-2);
   }
   .defmark {
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     color: var(--fg-2);
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -290,7 +290,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
     padding: 0.3rem 0.5rem;
     color: var(--fg-2);
@@ -306,7 +306,7 @@
     border: none;
     background: none;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg);
     outline: none;
   }
@@ -332,7 +332,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     padding: 2px var(--space-3);
     background: var(--surface);
@@ -389,10 +389,11 @@
     border-radius: 50%;
     flex: none;
   }
+  /* A long name takes a second line: cut to its first letters it names no concept (KI-70). */
   .clabel {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
   }
   .badge {
     grid-column: 2 / -1;

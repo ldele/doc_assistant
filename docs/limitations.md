@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-11-15 (citation coverage re-measured on the fixed build); 2026-11-09 (row 95 dated to 0.8.0; moved verbatim from the README's Limitations section, links re-based) · class: living -->
+<!-- status: active · updated: 2026-12-24 (the cited passage on its page: when it is not marked); 2026-12-24 (a new subject searched with the last one mixed in); 2026-12-24 (a reference-list mention is counted apart); 2026-11-15 (citation coverage re-measured on the fixed build); 2026-11-09 (row 95 dated to 0.8.0; moved verbatim from the README's Limitations section, links re-based) · class: living -->
 
 # Limitations
 
@@ -22,6 +22,11 @@ development library on 2026-10-18 (104 documents, 3,341 pages) unless a date say
   taxonomy at 70-87% precision, and their self-reported confidence carries almost no signal; on one
   model it was *anti*-correlated with correctness, so do not auto-accept on it. The app states this
   where you choose the engine, and blocks nothing.
+- **On a small local model, a new subject in the same chat can be searched with the last one mixed
+  in.** A question that follows others is first rewritten to stand alone, and `llama3.1:8b` added the
+  old subject to 11 of 12 questions on a new one
+  ([measured 2026-12-24](../evals/retrieval-and-answers.md#the-rewrite-step)). Start a *New chat* for a
+  new subject.
 - **A few pages hold the previous page's text.** On about 0.2% of pages (a 25-document sample,
   2026-09-01) the PDF reader stores the page before's text in place of the page's own, so that page
   cannot be found by search and a citation to the copy opens one page off; one 1949 book has 13
@@ -36,13 +41,13 @@ development library on 2026-10-18 (104 documents, 3,341 pages) unless a date say
 
 ## The knowledge layer
 
-- **Text after a reference list goes unread, while a mention inside one counts.** The keyword,
-  definition and written-form passes stop at a document's References heading, so appendices,
-  methods and sections the PDF reader emitted late go unseen: 3.7% of the library's prose, in 32
-  documents (2026-10-09). Concept presence reads the whole text instead, so a concept named only in
-  a cited title counts as present: 111 of 1,079 concept–document pairs exist only past that
-  heading, 88 of them in reference lists or back matter. Both change together in 0.8.0,
-  with a before/after for every layer they move (ROADMAP 95).
+- **A reference list the app does not recognise is read as the document's own text.** Keywords,
+  definitions and concepts leave the list out and keep what follows it, and the Graph counts a
+  concept named only in a cited title apart from the documents that write about it. The list is
+  found by its heading and by what its entries look like: on 3 of 52 public papers all or part of
+  it is missed (a list read as a table, one with no heading, one whose heading comes partway down),
+  and what those lists name still counts (`tests/eval/baselines/reference_cut_2026-12-22.md`,
+  `reference_mentions_2026-12-24.md`).
 - **The map covers the concepts you choose; extracted keywords alone do not organise a library.**
   1,445 of 1,496 extracted keywords (97%) occur in a single document, so the graph is built from
   concepts you take on in Manage keywords, not from keywords: 13 on the development library, beside
@@ -72,6 +77,12 @@ development library on 2026-10-18 (104 documents, 3,341 pages) unless a date say
   and 34,600 on another, on the same machine, and the extraction cache keeps whichever came first.
   Opt-in OCR whose output is marked as such is designed and not built
   ([ADR-039](decisions/ADR-039-ocr-sidecar-for-scanned-pdfs.md)).
+- **A passage is marked on its page only when its place is certain.** Otherwise the page opens
+  without a mark and says so: a table without rules, or words the PDF prints in another order than
+  they were read. On 14 papers kept for the test, 6 places of 882 were declined and 3 were counted
+  wrong by a separate check
+  ([baseline](../tests/eval/baselines/page_marks_2026-12-24.md)). Only PDFs have a page to mark, and
+  a chat reopened from the list has no *Show the page*.
 - **A reference links to a paper in your library only when the titles agree, and the links are
   worked out once.** A document's bibliography is shown in full (5,639 references); a reference
   becomes a link only on an exact DOI or an agreeing title, because surname-plus-year alone was

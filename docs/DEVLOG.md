@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 · class: append-only -->
+<!-- status: active · updated: 2026-12-26 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -17,9 +17,10 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > T-003), and check a new archive's title (cpc 1.12.0 titles every new one "archive 001"). A day may
 > be split across two files at the cut. Every archived heading is listed in
 > [`docs/archive/DEVLOG-INDEX.md`](archive/DEVLOG-INDEX.md). Older entries, newest-first, unedited:
-> **2026-12-20 (3) → 2026-12-21 (6)** in [`docs/archive/DEVLOG-archive-013.md`](archive/DEVLOG-archive-013.md)
+> **2026-12-20 (3) → 2026-12-24 (8)** in [`docs/archive/DEVLOG-archive-013.md`](archive/DEVLOG-archive-013.md)
 > (rotated 2026-12-22: 18 entries, when this branch met `main`. Both had numbered their entries of
-> 2026-12-20 to 2026-12-22, so a few numbers appear twice: the title tells them apart) ·
+> 2026-12-20 to 2026-12-22, so a few numbers appear twice: the title tells them apart; 2026-12-24:
+> 25 more) ·
 > **2026-12-04 (7) → 2026-12-20 (7)** in [`docs/archive/DEVLOG-archive-012.md`](archive/DEVLOG-archive-012.md)
 > (last rotated 2026-12-21: 11 entries) ·
 > **2026-11-20 (3) → 2026-12-04 (6)** in [`docs/archive/DEVLOG-archive-011.md`](archive/DEVLOG-archive-011.md)
@@ -51,352 +52,280 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
-## 2026-12-24 — Going back in a long list lands where it was
-
-**What.** Back from a document, the Library shows the list where the reader left it, also far down. *Search
-in* and the Library's side list write 10,000, not 10000; *Manage…* sits on the line of *Folders*.
-**Why.** Found at 10,000 documents while preparing the walk: past the first screens, the opened tile came
-back at the window's bottom edge, 720 px from its place. `keepPlace` had already scrolled the list, but
-`reveal` measured from the position before it, its scroll event being still to come, found the tile out of
-view and moved the list. It now reads the position first.
-**Checked** live at seven depths from 0 to 340,000 px. No unit test: the fault is in the order of two
-components' events, which `node:test` cannot run.
-
-## 2026-12-23 (5) — An Ollama model is picked, not typed; a help page on the list
-
-**What.** On *Provider & model*, Ollama's model is a list of the installed ones, with no box to type
-in; while Ollama is not running it holds the model in use, greyed. The other providers keep the
-typed name, and *Back to the list* leaves it. ROADMAP row 119: a help page the app's texts link to.
-**Why.** The owner's walk. Ollama answers only with a model it has, so a typed name could only fail; a
-cloud provider's names change, and its list can be missing. Other apps do the same: the server's
-list first, a typed name for what it leaves out.
-**Rejected.** Pasting the long notes elsewhere now: where help opens and what moves there is drawn first.
-**Checked** in the preview with Ollama stopped, and with made-up replies for a running one and Claude.
-**Opens.** ADR-060 has the amendment to choice 8.
-
-## 2026-12-23 (4) — *Provider & model*: the model in use, then one list
-
-**What.** The page has two parts. On top, *Answering with*: the model in a list you can change there,
-its provider, its status, where the text goes and who bills. Below, the other providers as plain rows
-under *On this computer*, *Cloud, with your own key* and *Your own server*: name, who bills, status
-and one button for the next step (*Use*, *Add key*, *Replace key*, *Set up*, *Choose model*). A row
-opens in place, one at a time. Fields have an outline of 3:1 or more in both themes
-(`--field-border`), on every Settings page that uses the shared field.
-**How.** The state and the requests moved from the form into `lib/settings/providers.svelte.ts`: a
-provider moves from the list to the card when it is chosen, and its result line and typed text go
-with it. `ModelChoice` is new; `rowAction`, `rowFact` and `listsModel` are plain functions with tests.
-Every function of the old page is kept. Copied style rules fell from 114 to 111.
-**Why.** The owner's walk, twice: the page looked bad. It showed the active provider three times (the
-card, a boxed row, the form) and squeezed the form into half the width.
-**Rejected.** A tab per provider (the statuses could not be compared); hiding providers without a key
-(nobody would find them).
-**Checked** in the preview with made-up replies: a refused and an accepted key, a switch, an own
-server, Ollama not running, a model Ollama runs elsewhere, a name not in the list; at 1400 and 375 px,
-dark and light. Not tried: a real key, a real own server, the installed app.
-**Opens.** Buttons still have a faint outline (1.1 to 1.5 to 1); batch 2 of the walk's feedback.
-
-## 2026-12-23 (3) — Trial settings say they are on; tables use the page
-
-**What changed:** while *Settings › Retrieval* holds a changed value, a line above the question box says
-what it is, with *Compare with defaults* (it was *Test override*, beside *Send*) and *Back to defaults*
-(`lib/chat/trial.ts`, `TrialSettings.svelte`). A control put back at its default is no longer an override.
-The comparison is one list, what the settings change first, instead of two columns that repeated the
-same passages (`lib/chat/compare.ts`); passages show formatted, end at a sentence, and it opens at its
-top. It says when the search found fewer passages than asked for. Tables in answers take the whole
-column, wrap, and below 34rem turn each row into a card when there are four columns or more
-(`lib/chat/tables.ts`). Text lines go from 68ch to 80ch: 86
-characters on average, from 73. That is past the 80 WCAG 2.2 suggests at AAA, above the level the app holds.
-
-**Why:** the owner's walk: the comparison button "seems random", there was no way back to the defaults
-where the change is felt, and tables scrolled while a third of the column stood empty.
-
-**Rejected:** a confirm button on each setting: the change is free to undo and now says it is on. Tables
-drawn as pictures: their text could not be copied, searched, enlarged or cited. More than 20 passages:
-20 is all the search brings back (`CANDIDATE_K`), a locked setting (ROADMAP 114).
-
-**Opens:** ROADMAP 116 to 118: a passage's place in its document, rating or hiding one, and two sources
-behind one claim.
-
-## 2026-12-23 (2) — A question sent during an answer is queued
-
-**What changed:** Enter while an answer is written puts the question in a queue above the question box
-(`lib/chat/queue.ts`, `QueuedQuestions.svelte`). It goes by itself, in order, when the answer ends or is
-stopped; each can be edited or removed. After a failed question the queue waits for *Send now*. Under
-the last question stand *Resend* and *Edit question* (`TurnActions.svelte`): one that left nothing
-behind is replaced, a recorded answer stays above the new one. A stopped answer shows its words and its
-note, without its sources, their evaluation and *How this answer was made*; the note says when a paid
-provider may still bill. The page also stays at its end when a stop or the queue changes its height.
-
-**Why:** the owner's walk. The question was kept in the box and never sent, which reads as a fault, and
-what stood under a stopped answer described an answer that was never finished.
-
-**Rejected:** sending the queue on after a failure: with the model closed, every question in it would
-fail in turn. Removing a recorded stopped answer when it is asked again: it would come back when the
-chat is reopened, because the record and the chat's memory keep it.
-
-**Opens:** going back to an earlier question and dropping what follows needs the engine to take a turn
-back, from the chat's memory and from its records.
-
-## 2026-12-23 (1) — The library and the model each have a state
-
-**What changed:** the status bar has two halves with a dot each. The library's is what the one dot
-was. The model's (`lib/shell/modelstate.ts`) is green on evidence only: a server on this computer
-that answered the check, a question it answered, or a key it accepted. It is red when a check, the
-last question or the key failed, and an empty circle when nobody has asked: a cloud provider is never
-contacted only to be tested. Pressing it opens the model menu (`shell/ModelMenu.svelte`): the state
-in words, where the text goes, who bills, *Check now* for a local server, and *Provider & model*. A
-chat title is cut by measuring its words (`lib/chat/fitTitle.ts`), again when the row's width
-changes. Settings' group names are larger and darker.
-
-**Why:** the owner's walk. With Ollama closed the dot stayed green beside *Ollama is not answering*,
-the group names were hard to read, and titles were still cut inside a word.
-
-**Rejected:** a style-only title cut: the browser breaks at a word, then takes letters from it to fit
-the "…", and reserving that space moves the fault to other titles. A test call to a cloud provider at
-launch: it costs a request and tells it the app is open.
+## 2026-12-26 — What the first Windows run on GitHub found
 
-**Opens:** any failed question turns the model red, even when the fault was elsewhere (the search,
-say); the chat gives the reason. Telling them apart needs the engine to send the cause.
+**What.** (1) `test_orphan_sweep_keeps_an_override_with_its_document` put its missing file in `/tmp`. The sweep
+judges a file only when its folder can be seen, and `C:\tmp` exists on the dev machine and not on GitHub's: the
+test now uses its own folder. The app was right. (2) `tests/conftest.py` closes the vector stores after each test.
+(3) It also fails a test that leaves more than 50 files open, under its own name.
 
-## 2026-12-22 (8) — Two advisories reviewed: pillow and transformers
+**Why.** In one of the two runs a test process reached *Too many open files* (Windows stops at 512), and nine
+unrelated tests failed: one that saves a PDF, and eight that share a small search index made after that point.
+Looking for the cause showed that every indexing test left its two stores open until the process ended, about 31
+threads each here: 687 threads after one file of tests.
 
-**What changed:** `pip-audit-ignore.toml` gains CVE-2026-137940 (pillow, a crash in `ImageMath`) and
-CVE-2026-145808 (transformers, its `transformers serve` model server). Neither part is used or
-loaded here; each entry says what would change that.
+**Checked.** The full suite here: 5,047 passed, 4 skipped, so no test comes near the 50. The file of tests that
+reached 687 threads now ends at 79. The guard on a test that leaks 80 files on purpose: that test is named, the
+next one passes. Reading a 60-page PDF holds one more file open at most, so the app's own reading is not what
+filled it.
 
-**Why:** both are new, and the audit failed CI on a branch that touched no dependency.
+**Rejected.** Raising the limit to 2,048, or running the tests again on failure: both would hide the cause.
 
-**Rejected:** upgrading transformers now. The fixed 5.25.0 needs huggingface-hub 2 and Python 3.11
-(the project declares 3.10), and it runs both search models: retrieval has to be measured before and
-after.
+**Opens.** What filled the 512 is not known: the open stores are a real pile-up, but they do not show in the file
+count here. The next time it happens, the guard names the test.
 
-**Opens:** that upgrade, as its own change with an eval run.
+## 2026-12-25 (4) — Four flaws from the walk
 
-## 2026-12-22 (7) — A test no longer watches other runs' directories
+**What.** (1) `ingest/registry.py` has a fifth status, `outdated`, shown as *to read again*: the file is the one that
+was indexed and its stored text is out of date. *changed* is now said only of the file itself. The *Re-index* plan
+counts the two apart; a run still reads both. (2) A concept's row in *Manage keywords* gives the Graph's document
+count (`familyCount`), and *not in the graph yet* for one taken on since the last build; a term keeps *keyword in
+N docs*. The view loads the graph if its tab was not opened. (3) The links on the definition card have the card's
+text size; they inherited the page's. (4) The dot before a tile's year is its own piece, so the row's gap is on both
+its sides.
 
-**What changed:** `test_a_run_whose_config_was_imported_first_is_refused` checks that a refused run
-leaves no data directory behind. It now looks only at that run's own, by process id.
+**Why.** The owner's walk of 2026-12-22, stops 7 and 8. The 2026-12-21 fix had only labelled the keyword count;
+"keyword in 0 docs" beside the Graph's 19 still read as a fault.
 
-**Why:** it compared every directory in `.pytest-data/` before and after. With `-n`, another worker
-that finished in between removed its own, and the test failed: three runs of `tests/unit/repo` out of
-three with 8 workers. CI runs the suite with `-n auto`, so it could fail there too.
+**Checked.** On the 28 public papers: 26 were *changed* with none edited, now 0 changed and 26 to read again; the 18
+concepts' counts equal the Graph's; links, their neighbours and the buttons at 13.9 px; 5.09 px on each side of the
+dot on 15 tiles. Dark, light, 375 px. The two new status checks fail on the code before.
 
-**Rejected:** running it alone in a worker group: a second test run on the same checkout would still
-break it.
+**Rejected.** *Read by an older version* as the word: letter-spacing entries and a lost cached text put a file there
+too, so the hover text says it. Both counts on a concept's row: two numbers for one thing is what was reported.
 
-**Opens:** nothing.
+## 2026-12-25 (3) — The roadmap drops the second extractor
 
-## 2026-12-22 (6) — Six fixes from the walk through the interface
+**What.** The roadmap and the README no longer promise an in-depth reading mode for 0.9.0. Row 104 now has
+the order of two-column pages and the user's corrections, row 27 the three table cases left.
+**Why.** The owner's call of 2026-12-22: a count of what a second, layout-aware extractor could still fix
+found too little. Tables are found (99 of 102 against the publishers' files), and most pages stored out of
+order come right with a rule in the extractor we have: on 188 two-column pages of public papers, 15 bad
+before, 3 after. No other extractor was run, so this says nothing about how good one is.
+**Opens.** The rule itself. It re-reads every PDF, so it goes with KI-118 and KI-119, which do too.
 
-**What changed:** six points the user raised while trying the branch. *Hover text:* the next button's
-text waits 250 ms (it had no wait) and the last one has faded out by then; both fades take 100 ms,
-none under reduced motion. *Scrolling:* the wheel works over the page's sides. `main` takes the whole
-width and gives its sides as `--page-side` (`lib/shell/column.ts`); the chat, the Library list and the
-document page reach across them (`.edge-scroll`). *Tabs:* Chat, Library and Graph sit in the middle
-of the top bar. *Settings:* *AI programs* is *MCP*. *Chat list:* a title is cut after a word, and the
-hover text says it whole. *Modes:* one line says what the chosen mode does.
+## 2026-12-25 (2) — What needs a look, and one search box for the open paper
 
-**Why:** at 2,400 px wide, about 320 px on each side of a page did not scroll. The app never said what
-*Critical reading* does differently.
+**What.** (ROADMAP 127.) `library/needs_a_look.py` lists the papers where only a person can say whether something is
+wrong, each finding with its effect on an answer and one action; `settled_looks` keeps *It's fine* against the
+finding's own fingerprint. `need_attention` is gone from the summary: its tile counts that list and opens it. Papers
+an older version read are one offer for the library, sent to the indexing list as re-runs, and the status bar says
+*Reading papers again… 12 of 28*. `library/find_in_document.py` finds typed words in one document, a line a page,
+and gives their places for the page's picture; the sidebar's box uses it when a paper is open. `NotDoneYet` is removed.
 
-**Rejected:** passing the wheel on from the sides by script: it loses the system's smooth scrolling.
-Fading the text across from one button to the next: it slides over what the reader is aiming at.
+**Why.** The owner could not tell what *Not done yet for this document…* was for. It said three things in one line:
+nothing is wrong, something may be, and more could be added.
 
-**Opens:** the rest of the walk's feedback: text size and zoom, contrast of controls, what *healthy*
-means, a plain answer when the library has little on a question.
+**Checked.** On copies of the public papers: the list, both answers, the offer, a real re-read stopped part-way, the
+search on a PDF and on a paper whose file is gone, light and dark, 700 px. A search takes 1 to 2 ms once the paper
+is prepared (27 ms, a 15-page paper).
 
-## 2026-12-22 (5) — Fourteen small interface gaps closed
+**Rejected.** A second search box on the paper's page (drawn, found complicated). One line a match: 97 lines for one
+word. Starting the re-read alone: 2 to 4 minutes a paper here, without a graphics card, that nobody asked for. A paper without authors or year on
+the list: many print none.
 
-**What changed:** fourteen of the 20 gaps in the interface's rules. A wide table or code block in an
-answer scrolls in its own box (it made the whole chat scroll sideways). `public/boot.js` puts the
-chosen theme on the start screen. Doors to a window that asks end in "…"; the app menu has three
-groups; *Export transcript* and *Rebuild* are greyed with a reason, not hidden; the waiting files'
-*Clear* is *Don't add*; the retrieval comparison names its number relevance. `--font-mono` and
-`--radius-sm` exist, `--shadow-side` is gone, the light warning colour is amber (above 5.3:1 on
-every ground), and three more animations have a still version.
+**Opens.** *Add more…* waits for row 109. Row 128: words lost at line ends in one public paper.
 
-**Why:** the user asked for these before item 16, which touches every screen. The new test that every
-used token exists found six more that did not (`--line`, `--bg-2`, `--warn`, ...): two search boxes in
-*Manage keywords* had no outline and three buttons no hover shade.
+## 2026-12-25 — Papers renumbered outside the app keep their own notes
 
-**Rejected:** an inline script for the theme: the window's CSP admits only the app's own files, and
-loosening it for one line is a poor trade.
+**What.** `ingest/moved.py` pairs documents and files again: a document whose file is no longer the one it was read
+from is looked for by bytes, then by text, also when its old path holds another file. All the moves of a run are
+planned in a file, then made, so one cut short at any step is ended at the next start. The cached text moves with
+its file. An indexing run from the app does the same when a name it reads holds another file. `--rebuild` indexes
+the documents that stay without their file from their saved text, and is refused when one has neither. References
+waiting for the end of a re-run list are written down, so closing the app does not lose their links.
 
-**Opens:** six gaps: text sizes (item 16), the window's place and last view (item 17), and three that
-are the user's to choose: dialog widths, one shared menu, a menu named after the app.
+**Why.** A third review: after files were renumbered, a command-line run put the notes of one paper on the next. New
+since older-dated files are noticed; before, the document kept the old text under a wrong file.
 
-## 2026-12-22 (4) — The interface's rules have a file
+**Checked.** Three stories (room made, gap closed, two swapped) by four routes, twice each; an interruption at each
+of 13 writing steps. The check costs about 2 ms a paper once the files have been opened (200 papers, 2026-12-25).
 
-**What changed:** `docs/ui-conventions.md` lists the rules the interface follows: where each lives in
-the code, what checks it, and whether the app follows it yet. It is gitignored, listed in
-`docs/local-only.md`, and named in `apps/desktop/CLAUDE.md`, so it is read before a screen changes.
+**Rejected.** The review's smallest fix, by bytes only: after a run from the app the recorded bytes are the new
+file's already. Moving nothing at a taken path and warning: the notes would sit beside the wrong text.
 
-**Why:** the rules were spread over ADR-063, the glossary, `ui-rules.test.ts` and past feedback, and
-nothing said which departures were on purpose. Item 16 of the interface review touches every screen.
+**Opens.** An old version set aside keeps the notes and the new one starts empty (ADR-047, addendum): the owner may
+prefer the reverse.
 
-**Rejected:** tracking it: it cites a private ledger of rules shared with other projects. What a
-reader needs is already public in ADR-063 and the glossary.
+## 2026-12-24 (18) — Six findings of a second review, and corrections that count
 
-**Opens:** 20 rules the app does not fully follow, each a `gap` row with its place in the code.
+**What.** The second review's six findings, on the joined tree. A reference holding a long chain of hyphenated
+names no longer freezes the engine: a hyphen belongs to a name, never between two. A book stored in several
+writes is marked while it is stored (`reread.LongWrite`), so one cut short is taken out and read again.
+References are linked once per list, not once per re-run document. A pasted text is not looked up word by
+word, and an MCP call runs beside the window's requests. A title, authors or year written by hand are what the
+BibTeX export and the matching of references use (`db/shown.py`), linked again after each edit. The page marks
+read a copied library's own text: 59 of 60 sampled passages marked, none before.
 
-## 2026-12-22 (3) — The status bar says what is loaded and where text goes
+**Why.** Each piece passed its own tests; these faults sat between two of them, or in input nobody had tried.
 
-**What changed:** *6,850 chunks · ollama/llama3.1:8b · bge-base* is now *28 documents · llama3.1 on
-this computer*, or *… · claude-haiku-5-5 · your text goes to api.anthropic.com*. The rule is
-`lib/shell/statusline.ts` (tested); hovering gives the full model name and the sentence Provider &
-model shows. `/api/health` serves the document count and the route. The chunk count stays in
-Settings' *Storage*, beside a new row, *Search model*; Retrieval and About use that name too.
+**Rejected.** Matching references with the title read as well as the one written: a wrong one would keep its
+wrong links. A length limit on reference entries instead of the fix: it would leave long ones unread.
 
-**Why:** interface review 2026-12-20, item 15. The bar answered nothing a person asks. GLOSSARY U-010
-changes with it. The route comes from the engine, per model (ADR-060): an Ollama cloud model answers
-from localhost and leaves the computer. A reviewer pinned by `REVIEWER_PROVIDER` to a cloud model
-receives flagged answers, so it counts too (`providers.answer_route`).
+**Opens.** Shortening a title by hand can lose a link that rested on the full one, unless a DOI is known.
 
-**Also fixed:** the chat list's hidden row buttons stretched the page past the window, so a long
-list gave the whole window a scrollbar (since item 10, 2026-12-21).
+## 2026-12-24 (17) — Two gates measured: a document's other details, citations in words
 
-**Rejected:** working the place out from the provider's name in the window (wrong for Ollama's cloud
-models); naming a model nobody has set up (the bar says *no model to answer yet*).
+**What.** ADR-016 proposed: DOI, venue, link and type, corrected by hand first, then read from the file, a
+server last. `scripts/measure_written_citations.py` with its questions, answers, readings and baseline. No app
+code.
 
-**Opens:** Provider & model's *stay on this computer* line does not count a pinned reviewer. Only a
-developer's `.env` can pin one.
+**Why.** ROADMAP 28 rested on "text gives nothing, Crossref wins". On 58 public documents the first page prints a
+DOI or an arXiv number for all 52 PDFs, and a trial reader got every one. Crossref by DOI repeats the page; by
+title, 23 of 34 papers get only other works. ROADMAP 90 rested on 45 of 1,239 pieces, from answers older than
+today's prompt. In 611 answers *Source 6* is 2% of uncited sentences, and 14 of the 25 that would turn cited
+should not. The prompt's own tag, copied, is right to read in 16 of 16.
 
-## 2026-12-22 (2) — The Graph tab opens on a graph
+**Rejected.** Reading *Source 6*: it is used as much to say that a passage does not hold the answer. Leaving
+out sentences with *not*: a word list per language, still 3 wrong of 13. Asking a server by title: it writes
+wrong journals that look right.
 
-**What changed:** the tab opens on the last concept picked, or on the best connected one at a first
-visit or when the last is gone (another library, a rebuild). When the app chose, one line says so.
-The rule is `lib/graph/opening.ts` (tested), applied by `useGraphOpening`; the last pick is kept in
-the window's storage beside the zoom. The rail scrolls to the row shown.
+**Opens.** The owner's six points in ADR-016; whether to build the tag rule. The BibTeX export and the matching
+of references ignore a person's corrections. `[CLS]` and `\[ \]` formulas count as unreadable citations.
 
-**Why:** interface review 2026-12-20, item 14 (ROADMAP 75): the tab opened on *Select a concept…*.
-Measured on the production build, 18 concepts on 28 public papers, from the press to the painted
-graph: 29 to 54 ms on four first visits, 15 to 30 ms on three returns after a restart; the target
-was 200 ms.
+## 2026-12-24 (16) — A rebuild that cannot lose data, and files that move
 
-**Two things opening by itself would have broken:** the Back history (the filled-in concept
-replaces the empty stop, and a term read off the graph is now kept in its stop, or Back could never
-pass either), and a launch before the engine answers (the Definition card waits and loads when it
-does; it asked once and kept the error).
+**What.** `--rebuild` sets both stores aside in one step or refuses, with a sentence and an error code; it reads documents added from
+other folders and keeps those it cannot reach. A file moved outside the app is matched by its bytes, then its text, and keeps its folders
+and tags. The size, date and SHA-256 of each file are kept beside its text, so a replacement with an older date is read. The year no longer
+comes from a cited paper: 84 public documents, one changed, none made wrong. In the chat: each call is priced by its own model (the default
+was shown at ten times its cost), `/review` follows the model in use, a question about what papers say no longer gets the library's count,
+and a failed keyword rebuild keeps the old index. Figures are cut in the right place on turned pages, one bad page costs its own only,
+and charts of many marks are quick.
 
-**Rejected:** a picture of the whole graph (spec B3: one neighbourhood at a time); remembering a
-concept the app chose (after a rebuild the best connected one may be another).
+**Why.** ROADMAP 70, second pass: the open findings of the first, then the rest of `ingest/`, `chat_controller/` and `answer/`.
 
-**Opens:** nothing.
+**Rejected.** Matching moved files by name: it can be wrong. Hashing every cached file at once: it would download files kept online.
 
-## 2026-12-22 — The document page opens on what the document says
+**Opens.** Tables on turned pages are missed; the fix re-reads every PDF. Claude's prices are a dated table to keep. `citations.py` is not read.
 
-**What changed:** the page starts with title, authors and year, the abstract, one line of keywords
-and the file, with the first page beside it when its column is 900 px or wider (large when there is
-no abstract). *Not checked yet*, *not looked for yet* and *out of date* are one line with *Run
-them…* (`NotDoneYet.svelte`, `documentpage.ts`, tested); findings, warnings and a current record
-keep their boxes. The index's *Metadata* is *About*. The abstract is read from the extracted text
-on request (`library/abstract.py`, `GET …/abstract`): nothing is stored, under 1 ms a document.
-Drawn first: `docs/wireframes/document-page.md`, accepted without markup.
+## 2026-12-24 (15) — The cited passage marked on the picture of its page
 
-**Why:** interface review 2026-12-20, item 13. The first screen showed how a document was indexed,
-not what it is about. The rule must give the abstract or nothing. On the 52 public papers it finds
-42 and gives none for 10: nine print no *Abstract* label, one has its text garbled. Scored against
-the publisher's own text for the ten it finds that have one: 89 to 100% of the abstract's words, and 97 to 100% of
-the words shown are the abstract's. The other 32 were checked by their first and last words only.
-On the 28 public papers of the demo library the whole abstract is on the first screen at 1400 × 900
-and at 1024 × 768.
+**What.** `library/page_marks.py` finds a passage's words on its page and returns the areas as shares
+of the page; `GET /api/library/passage-place` serves them; `PageMarks.svelte` draws them over the
+picture, and a line under it says the place in words. A passage over a page break is placed on each
+page. ADR-050 has an addendum.
 
-**Rejected:** the first paragraph when no label is printed (it would pass off a licence box or an
-affiliation as the abstract); completing a sentence across a page break when a publisher's box is
-open there too (it is marked `[…]`); a stored column (a second copy to keep current); ticking
-*Text & chunks* for the tables (minutes, and it replaces the indexed text).
+**Why.** *Show the page* opened the right page and left the reader to find the passage.
 
-**Opens:** papers that print no *Abstract* label show the first page instead. A stored *authors* value can be a whole citation; the page cuts it, the data stays.
+**How it was measured.** 28 public papers, half to tune, half to test, judged by another PDF program:
+851 of 882 right, 22 loose, 6 declined, 3 counted wrong and right by eye. 40 pictures by eye, none
+wrong (`tests/eval/baselines/page_marks_2026-12-24.md`).
 
-## 2026-12-22 — Bold headings survive one styled heading; an EPUB is parsed as XML
+**Rejected.** The band between two anchors that ADR-050 proposed: it needs the column first and covers
+text that is not the passage. Storing the areas at indexing: 24 ms does not need it, and every library
+would have to be read again. Marking the likeliest place when unsure.
 
-**What changed:** in `ingest/extractors.py`, for DOCX and ODT, bold short lines are read as headings
-when the document's styles give it at most one (`STYLED_HEADINGS_TOO_FEW`), where a single styled
-heading used to turn that rule off. A caption or a whole paragraph set in a heading style no longer
-counts as a styled heading, and *Table SPM.1* is known as a caption. An EPUB chapter is parsed as
-XML (ROADMAP row 85).
+**Opens.** The 6 declined are all tables without rules. MuPDF keeps one letter of a joined glyph named like
+`Q_u`: 107 words of one paper in 28, and the fix makes every PDF be read again.
 
-**Why:** next step 4 of `evals/ingestion/text-formats.md`: three files of the 32 lost most of their
-headings to one styled line.
+## 2026-12-24 (14) — The knowledge layer to 10,000 documents
 
-**Measured:** DOCX headings 0.84 → 0.97, precision 0.91 → 0.98; ODT headings 0.89 → 1.00. The other
-29 outputs, the six EPUBs included, are the same byte for byte. PDFs, web pages and plain text keep
-their fingerprint, so none is read again for this.
+**What.** Graph rebuild 1,788 → 229 s and keyword family list 298 → 0.7 s at 10,000 made-up
+documents, epistemics 61 → 10 s at 1,000. A passage is asked only about the forms that share a word with it
+(`form_index.py`), the text is held once and read by document (`library_text.py`), the store is read
+page by page, edge provenance is counted, family pairs are compared at once. Enrichment scripts say
+their number of model calls before the first. KI-19's constants measured at four sizes, none changed.
 
-**Rejected:** comparing the count of bold lines with the count of styled headings: it needs a second
-number, and a document full of bold labels would flip. Silencing the EPUB warning: read as HTML, a
-formula with prefixed tags (`m:math`) came out as a line per symbol.
+**Why.** KI-18 was read from the code and never measured. Memory did fail first: the old text read
+passed 4 GB at 10,000 documents.
 
-**Opens:** the rule was written after reading the three files it helps; a new document is the real
-test. A changed string inside a reader is invisible to the extraction fingerprint, which hashes
-bytecode: the parser's name is a constant for that reason, and other literals are still exposed.
+**Rejected.** Letting the index decide a match (it could differ from the matcher). Similarity in blocks
+(last digits may differ). A limit on model calls (it changes what is written).
 
-## 2026-12-22 — Only the reference list is cut; what follows it is read
+**Opens.** A rebuild still reads every document (about five minutes at 10,000): a count kept per
+document would end that. Left: the wiki's unchanged topics, *Look in my library* without a limit, the
+keyword extractor's memory. No real vector store above 240 documents was read.
 
-**What changed:** `knowledge/reference_section.py` finds a document's reference list section by
-section: the list and its back matter go, an appendix or a late conclusion stays, and a run of
-entries left under a later heading goes too. The keyword extractor, the definition scan and the
-written-form vote all read through it. `definitions.body_pieces` maps the kept parts onto the
-chunks, so *Where it occurs* no longer files an appendix mention under *references*.
+## 2026-12-24 (13) — A review's nine findings, and libraries that were copied or moved
 
-**Why:** KI-59, the first half of ROADMAP row 95. The old cut dropped everything after the heading,
-and missed every list whose heading came before the halfway mark.
+**What.** No question, passage or key reaches the log through an error. The library check tells a network
+path, a read-only or busy index and short memory from damage. A clean-up removes a document only when its
+file's folder can be reached and nobody worked on it. Every reader of a stored path looks for the
+library's own copy, so a copied library shows its passages in context and on their page (0 of 1,236
+before, 1,236 after). The sentence splitter knows the usual abbreviations.
 
-**Measured** (`tests/eval/baselines/reference_cut_2026-12-22.md`): 52 public papers, 756,253 → 566,753
-characters removed, references left in the text 383 → 165, no body text lost against the publishers'
-XML of 18. Definition candidates: none lost.
+**Why.** An outside read of the new code, and a fault met while drawing row 115. A full index run on a moved
+library removed every document with its folders and tags.
 
-**Rejected:** ending the cut at the next heading, the fix KI-59 proposed: a page read out of order
-leaves most of a list under *Conclusion*. Importing the reference parser: its package loads the
-embedding stack, so the entry rule is a copy that a test holds to the parser.
+**Rejected.** Rewriting the stored paths in the vector store: that changes the chunk store. Comparing a passage
+strictly with the text at its place: 18 of 1,299 passages are pieces of long tables, stored with their
+caption and heading row, and would have been hidden. Joining after every *et al.*: it hides sentences that
+cite nothing.
 
-**Opens:** the second half, presence on body text. An appendix of sample output now feeds the
-keywords: one paper's are French words from its translations.
+**Opens.** The token estimate runs 18 to 60% high on answer prompts and up to 51% low on tables and
+digits; ten table passages estimated at 6,616 tokens measured 9,797. Changing it alters what an answer reads.
 
-## 2026-12-21 (7) — A document tile leads with its title
+## 2026-12-24 (12) — Text size, zoom, and one outline for controls
 
-**What changed:** a Library tile holds the title (three lines), author and year, and one line of
-keywords. The file type shows only when it is not PDF (`tileFormat`), the date added only when the
-Library is sorted by it. Pages, passages and the date stay in the list view and on the document
-page. The ⋯ button and the tick box moved to the bottom corner, off the title. A long author is cut
-short, never the year. Drawn first: `docs/wireframes/library-tile.md`, accepted without markup.
+**What.** *Settings › General* offers three text sizes that scale the app from its root, set before
+the first paint. In the installed app Ctrl +, - and 0 zoom the window; the level is kept and shown in
+the status bar when not 100 %. A new token, `--control-border`, gives buttons an outline of 3:1 or
+more, as fields had. 332 written font sizes became seven tokens. *Letter spacing* is part of
+*Documents*. *at no cost* is dropped when billing is not known (KI-114). Two new checks in
+`ui-rules.test.ts` fail a control drawn with the thin line and a font size written by hand.
 
-**Why:** interface review 2026-12-20, item 12. Measured on the 28 public papers at 1400 × 900, title
-sort:
+**Why.** On one page, buttons had outlines of 1.35 to 1.47 where WCAG 2.2 SC 1.4.11 asks for 3:1, and
+eleven text sizes between 12 and 21 px. Text could not be made larger in the app.
 
-| | Before | After |
-|---|---|---|
-| Tile height | 202 px | 129 px (152 px sorted by date) |
-| Whole tiles on screen | 15 | 25 (20 sorted by date) |
-| Uncut titles among them | 5 | 22 (19 sorted by date) |
-| Uncut titles, whole library | 11 of 28 | 25 of 28 |
+**Rejected.** The toolkit's own zoom switch: its level cannot be read or restored. A 3:1 outline on
+cards and rows: the Library became a grid of boxes. Six sizes: two that sit side by side would merge.
 
-Every tile must stay one height, since the list draws only the rows near the view (item 7). The
-file type's box made its tile 1.7 px taller, so the author line has a set height. At 10,000
-documents the drawn part follows the scroll and the arrow keys.
+**Opens.** Zoom is proven with a stand-in only: the installed build must show it. It needs one more
+window permission (ADR-065, amended). Spacing is still written by hand.
 
-**Rejected:** a `+N` count of the hidden keywords (it was itself cut off on many tiles, and takes a
-keyword's room: owner's call); the page count after the year (it cuts more author names).
+## 2026-12-24 (11) — Drafts for the help page, the claims list and two decisions
 
-**Opens:** nothing. The rest of ROADMAP 105 is untouched.
+**What.** Two wireframes (`help-page`, `claims-and-passages`) and two proposed records (ADR-075,
+how many passages an answer reads; ADR-076, leaving a passage out). No app code.
 
-## 2026-12-21 (6) — The start screen shows one thing
+**Why.** These rows wait for the owner. Each draft opens with its decisions and a real case.
+Measured on the 28 public papers: every passage has its place, unless the library was copied (none
+does) or the chat is a past one (the place is not kept). Ten passages fit a window of 8,192 and
+twenty never do. The embedding model cannot tell a reworded question from a different one about
+the same paper (45%, interval 27% to 65%, 42 pairs).
 
-**What changed:** while setup is unfinished, the chat pane shows the setup card alone, with a line
-saying a question asked now uses the New chat defaults (and, under it, the defaults' notice and a
-`/mode` reply). Once setup is done, the middle holds the heading and the sample questions, and the
-mode chips, *Search in* and *Make this my default* sit on one line on the question box
-(`StartOptions.svelte`) until the first question. The folder list opens upward; the foot line went
-into the chips' hover texts. Drawn first: `docs/wireframes/start-screen.md`, accepted without
-markup. The A8 spec's 0-document hard constraint was amended to match (owner's call).
+**Rejected.** A rule that hides a passage for questions that look alike. A deeper search by
+default: it changes the top ten for 27 of 31 questions. A help window of its own. Nearest passages
+shown as support: in the drawn example the nearest one contradicts the sentence.
 
-**Why:** interface review 2026-12-20, item 11. At 1024 × 768 the card and the whole start screen
-were stacked, so the samples and *Search in* fell below the edge, and two headings competed. Now
-both states fit with nothing scrolled, and the options take one line.
+**Opens.** The copied-library fault. A measure on a large library about one subject.
 
-**Rejected:** keeping the start screen under the card at 0 documents (two headings again); the
-options inside the composer's `<footer>` (the A8 drawing's revision 1, which stayed for the whole
-chat: the guard test now forbids `StartOptions` there too); a mode menu button instead of chips.
+## 2026-12-24 (10) — A re-run keeps the text; one search model; files that are gone
 
-**Opens:** while the engine opens, setup cannot be read, so a setup-left install shows the start
-screen for those seconds and then the card. A third mode would wrap the line at 1024 px.
+**What.** *Text & chunks* reads into a folder set aside and notes what it replaces
+(`ingest/reread.py`); the row's hash is the one moment of change, and the next start settles a
+cut-short run. `get_embeddings` shares one model per name. A document whose file is missing says so
+(`library/missing_files.py`, `GET /api/library/missing-files`). A removed document can be added
+again. A scan is known by its file as well as its page marks. The Zotero import asks for the folder
+of linked files; `reference_root` became `reference_roots`. The library picker starts beside the
+open library and names a library above the chosen folder.
+
+**Why.** The text was deleted before the file was read, so a closed app left none. Indexing held a
+second model. Two scans of equal length were one document. Linked attachments were skipped unsaid.
+
+**Checked.** Every write cut in tests, 26 re-runs of a real PDF killed, 9,481 vectors identical, peak private
+memory 7.46 to 6.73 GiB.
+
+**Rejected.** A backup copy restored on failure: it cannot tell a finished run from a cut one. A disk
+check per tile. Reading Zotero's preferences file, which belongs to another program.
+
+**Opens.** KI-84's 1.8 GB is to be measured on an installed build. A changed file re-read by an
+ordinary run has no note. A *Find the file* action.
+
+## 2026-12-24 (9) — CI on Windows, and docs that match the app
+
+**What.** Seven faults in `ingest/` fixed: page numbers in the flat store drifted (1,318 of 1,334 passages on a
+300-page text); a document over 5,461 passages could not be written; a missing library folder read as every document
+deleted; one odd byte refused an RTF; a carriage return gave a document two hashes; `~$` and `._` files counted as
+documents; a renamed file kept its old name. CI gains a Windows job and a Rust job, Python is stated as 3.12, and
+the coverage floor goes from 40 to 90 (measured 94.6). The taxonomy router's SQL moved to `knowledge.taxonomy`; one
+duplicate script deleted, five archived. QUICKSTART, DEMO, usage, RELEASE and desktop-packaging follow the app.
+
+**Why.** ROADMAP 70, 76, 81, 82, 83. Nobody had read `ingest/` end to end, and the installer's own system ran no job.
+
+**Rejected.** A new path function in `ingest.cache`: `resolve_source_path` already holds the rule. A floor at the
+measured number: Linux skips other tests.
+
+**Opens.** Four findings (new known issues). The CI jobs have not run on GitHub. The flat store's old page numbers
+last until a `--rebuild`. The README GIF.

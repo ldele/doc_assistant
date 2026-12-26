@@ -3,6 +3,8 @@
 // engine has got (`Opening.health`, apps/api/start.py). A change there and here belong in the same
 // commit (apps/desktop/CLAUDE.md).
 
+import type { LibraryFault } from './repair'
+
 export interface Health {
   status: string
   /** Documents in the library; `null` when they could not be counted. */
@@ -17,6 +19,8 @@ export interface Health {
   text_sentence: string
   embedding_model: string
   version: string
+  /** Whether the request carried this launch's token; null for an engine started without one. */
+  this_launch: boolean | null
 }
 
 /** The engine answers, and the library is not open: still opening, or it could not be opened.
@@ -28,9 +32,12 @@ export interface LibraryOpening {
   /** Since the engine started. */
   seconds: number
   part: 'search tools' | 'database' | 'search index' | null
+  /** Which of the five faults it is (ADR-062 choice 4); `null` when it could not be sorted. */
+  fault: LibraryFault | null
   /** Why the library could not be opened, as one sentence; `null` while it is opening. */
   reason: string | null
   model: string
   embedding_model: string
   version: string
+  this_launch: boolean | null
 }

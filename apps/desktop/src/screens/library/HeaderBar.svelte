@@ -79,7 +79,8 @@
       <span class="crumb current" title={openDoc.filename}>{docLabel(openDoc)}</span>
     {/if}
   </nav>
-  {#if libraryDocId === null}
+  <!-- *Needs a look* is a list of its own, with nothing to sort, lay out or select. -->
+  {#if libraryDocId === null && libraryCollection.kind !== 'looks'}
     {#if !showSummary}
     <div class="libsort">
       <button
@@ -339,7 +340,7 @@
     border-radius: 6px;
     cursor: pointer;
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     text-align: left;
     white-space: nowrap;
   }
@@ -357,7 +358,7 @@
   .viewtoggle {
     flex: none;
     display: inline-flex;
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
     overflow: hidden;
   }
@@ -379,7 +380,7 @@
   }
   .viewtoggle .summarytoggle {
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     border-left: 1px solid var(--border);
   }
   /* Select mode (batch add-to-folder): the toggle is an ordinary `btn`, pressed while on. */
@@ -392,7 +393,7 @@
     border-bottom: 1px solid var(--border);
   }
   .selcount {
-    font-size: 0.78rem;
+    font-size: var(--text-meta);
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
     min-width: 6.5em;

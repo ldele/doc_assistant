@@ -1,6 +1,7 @@
 <script lang="ts">
   // Settings > Storage: which library is open and the way to another one (ADR-061), then what it
-  // holds, the disk it takes and its keyword index with *Rebuild* (ADR-037).
+  // holds, the disk it takes and its keyword index with *Rebuild* (ADR-037). Between them, *Repair*
+  // (ADR-062), which draws itself.
   //
   // The library row needs the shell only, so it is there while a library is opening and when one
   // cannot be opened: that is when a person most needs it. The window opens the two dialogs it
@@ -9,9 +10,10 @@
   import { reindexKeywords } from '../../lib/core/api'
   import type { LibraryState } from '../../lib/core/tauri'
   import Icon from '../../shell/Icon.svelte'
+  import Repair from './Repair.svelte'
+  import { plural } from '../../lib/library/summary'
   import { describeIndex, formatBytes, perDocument } from '../../lib/settings/corpus'
-  import { shell } from '../../lib/shell/shell.svelte'
-  import { waitingLine } from '../../lib/shell/startup'
+  import { engineAnswers, libraryWait, shell } from '../../lib/shell/shell.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
@@ -96,13 +98,15 @@
   </div>
 </div>
 
+{#if engineAnswers()}<Repair {busy} canRestart={libState?.bundled ?? false} />{/if}
+
 <h4 class="set-head">What it holds</h4>
 {#if corpus && index}
   <div class="set-box">
     <div class="set-row" data-set="contents">
       <div class="set-what"><span class="set-name">Documents</span></div>
       <div class="set-control">
-        {corpus.documents.toLocaleString('en-US')} documents · {corpus.chunks.toLocaleString('en-US')} chunks
+        {plural(corpus.documents, 'document', 'documents')} · {plural(corpus.chunks, 'chunk', 'chunks')}
       </div>
     </div>
     <div class="set-row" data-set="search-model">
@@ -136,7 +140,7 @@
     </div>
   </div>
 {:else}
-  <p class="muted wait" role="status">{shell.status === 'ready' ? 'Loading…' : waitingLine(shell.opening)}</p>
+  <p class="muted wait" role="status">{shell.status === 'ready' ? 'Loading…' : libraryWait()}</p>
 {/if}
 
 <style>
@@ -145,7 +149,7 @@
   }
   .wait {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
   }
   .degraded {
     color: var(--warn-fg);

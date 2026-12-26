@@ -243,10 +243,15 @@ def _seed_citation(
     doi: str | None = None,
     raw: str | None = None,
 ) -> None:
-    from doc_assistant.db.models import Citation
+    """One stored reference. A link given neither title nor DOI gets the linked document's DOI:
+    a link that nothing supports is not shown (KI-45), and most tests here are not about that."""
+    from doc_assistant.db.models import Citation, Document
     from doc_assistant.db.session import session_scope
 
     with session_scope() as session:
+        target = session.get(Document, target_id) if target_id is not None else None
+        if target is not None and title is None and doi is None:
+            doi = target.doi = target.doi or f"10.1234/{target_id}"
         session.add(
             Citation(
                 source_document_id=source_id,
@@ -314,7 +319,7 @@ def test_document_connections_dedupes_cited_by_with_count(temp_database):
     # documents, not raw citation rows.
     from doc_assistant.library import document_connections
 
-    a, c = _seed_document("subject.pdf"), _seed_document("citer.pdf")
+    a, c = _seed_document("subject.pdf", title="Subject paper"), _seed_document("citer.pdf")
     for _ in range(3):
         _seed_citation(c, target_id=a, title="Subject paper")
 
@@ -440,9 +445,7 @@ def test_document_references_unlinks_a_resolution_that_does_not_check_out(temp_d
     assert view.references[0].title == "QAGCN: answering multi-relation questions"
 
 
-def test_document_references_sinks_an_impossible_year_instead_of_heading_the_list(temp_database):
-    # Sorting newest-first on the raw field put "(2089)" at the top of the block — the first
-    # thing the reader sees, and a number no reference in this corpus actually carries.
+def test_document_references_show_no_year_that_cannot_be_one(temp_database):
     from doc_assistant.library import document_references
 
     a = _seed_document("a.pdf")
@@ -451,8 +454,7 @@ def test_document_references_sinks_an_impossible_year_instead_of_heading_the_lis
 
     view = document_references(a)
     assert view is not None
-    assert [r.title for r in view.references] == ["Real paper", "Junk year"]
-    assert [r.year for r in view.references] == [2015, None]
+    assert [r.year for r in view.references] == [None, 2015]
 
 
 def test_document_references_unknown_doc_is_none(temp_database):
@@ -522,7 +524,7 @@ def test_document_references_cap_never_drops_a_reference_you_own(temp_database):
     owned = _seed_document("owned.pdf", title="Owned paper")
     for i in range(5):
         _seed_citation(a, title=f"External ref {i}", year=2020 - i)
-    _seed_citation(a, target_id=owned, title="Owned paper", year=1990)  # sorts last by year
+    _seed_citation(a, target_id=owned, title="Owned paper", year=1990)  # last in the list
 
     view = document_references(a, cap=2)
     assert view is not None
@@ -532,19 +534,86 @@ def test_document_references_cap_never_drops_a_reference_you_own(temp_database):
     assert owned in [r.target_document_id for r in view.references]
 
 
-def test_document_references_are_ordered_newest_first(temp_database):
-    # The paper's own numbering is not recorded (Citation has no ordinal and its id is a
-    # uuid4), so the order is year-descending — and the panel says so rather than implying
-    # the list is the paper's own.
+def test_document_references_keep_the_papers_order(temp_database):
+    from doc_assistant.db.models import Citation
+    from doc_assistant.db.session import session_scope
+    from doc_assistant.library import document_references
+
+    old = _seed_document("old.pdf")  # stored before positions were: the table's own order
+    for year in (1998, 2024, 2011):
+        _seed_citation(old, title=f"Ref {year}", year=year)
+    view = document_references(old)
+    assert view is not None
+    assert [r.year for r in view.references] == [1998, 2024, 2011]
+
+    new = _seed_document("new.pdf")
+    with session_scope() as session:
+        for position, title in ((2, "third"), (0, "first"), (1, "second")):
+            session.add(Citation(source_document_id=new, position=position, target_title=title))
+    view = document_references(new)
+    assert view is not None
+    assert [r.title for r in view.references] == ["first", "second", "third"]
+
+
+def test_a_reference_stored_by_an_older_reader_shows_what_todays_reads(temp_database):
+    """The row keeps its entry's text, so the page does not wait for the row to be read again."""
     from doc_assistant.library import document_references
 
     a = _seed_document("a.pdf")
-    for year in (1998, 2024, 2011):
-        _seed_citation(a, title=f"Ref {year}", year=year)
-
+    _seed_citation(
+        a,
+        raw="[7] D. Bahdanau, K. Cho, and Y. Bengio. Neural machine translation by jointly "
+        "learning to align and translate. In _ICLR_, 2015. arXiv:1409.0473",
+        title="Neural machine translation by jointly learning to align and translate. In",
+        authors="[7] D. Bahdanau, K. Cho, and Y. Bengio",
+        year=1409,
+    )
     view = document_references(a)
     assert view is not None
-    assert [r.year for r in view.references] == [2024, 2011, 1998]
+    (r,) = view.references
+    assert (r.number, r.authors, r.year) == ("7", "D. Bahdanau, K. Cho, and Y. Bengio", 2015)
+    assert r.title == "Neural machine translation by jointly learning to align and translate"
+    assert (r.venue, r.arxiv_id, r.split) == ("ICLR", "1409.0473", True)
+    assert (r.web_kind, r.web_url) == ("arxiv", "https://arxiv.org/abs/1409.0473")
+
+
+def test_an_entry_that_did_not_come_apart_says_so_and_keeps_its_text(temp_database):
+    from doc_assistant.library import document_references
+
+    a = _seed_document("a.pdf")
+    _seed_citation(a, raw="_of The 32nd International Conference on Machine Learning_, pp. 1-9")
+    _seed_citation(a, raw="Smith J., 2011, MNRAS, 441, 3359")
+    view = document_references(a)
+    assert view is not None
+    scrap, untitled = view.references
+    assert scrap.split is False and scrap.web_url is None
+    assert scrap.raw_text is not None and scrap.raw_text.startswith("_of The 32nd")
+    # A list that prints no titles is not a failure: the parts it does print stand for the entry.
+    assert untitled.split is True
+    assert (untitled.title, untitled.authors, untitled.venue) == (None, "Smith J.", "MNRAS")
+
+
+@pytest.mark.parametrize(
+    ("doi", "arxiv_id", "title", "kind", "url"),
+    [
+        ("10.1/a<b>", "1409.0473", "T", "doi", "https://doi.org/10.1/a%3Cb%3E"),
+        (None, "hep-th/9901001", "T", "arxiv", "https://arxiv.org/abs/hep-th/9901001"),
+        (
+            None,
+            None,
+            "Q & A: é?",
+            "search",
+            "https://scholar.google.com/scholar?q=Q+%26+A%3A+%C3%A9%3F",
+        ),
+        (None, None, None, None, None),
+    ],
+)
+def test_find_on_the_web_prefers_the_works_own_page(doi, arxiv_id, title, kind, url):
+    from doc_assistant.library.citations import web_link
+
+    assert web_link(doi=doi, arxiv_id=arxiv_id, title=title) == (kind, url)
+    # The window opens an address of plain characters only (lib.rs).
+    assert url is None or (url.isascii() and " " not in url)
 
 
 # ============================================================
@@ -715,8 +784,8 @@ def test_the_year_used_for_analysis_stays_the_extracted_one(temp_database):
 # ============================================================
 #
 # Added 2026-08-20: this function was at **0% coverage** while being one of the four surfaces
-# KI-45 names as still trusting `Citation.target_document_id` unguarded (the References block
-# re-checks resolutions at read time; the graph does not). Its traversal is also the only place
+# KI-45 named as trusting `Citation.target_document_id` unguarded (every reader re-checks it
+# since 2026-12-24). Its traversal is also the only place
 # in the module that walks *both* citation directions and dedupes, so a wrong edge here is a
 # wrong picture of the corpus rather than a wrong row in a list.
 
@@ -809,6 +878,26 @@ def test_graph_subgraph_deduplicates_repeated_edges(temp_database):
 
     graph = graph_subgraph(a)
     assert [(e.source, e.target) for e in graph.edges] == [(a, b)]
+
+
+def test_no_reader_of_a_stored_link_believes_one_its_title_denies(temp_database):
+    """KI-45: a link stored by the old surname + year rule is refused wherever it is read."""
+    from doc_assistant.knowledge.concept_skeleton import load_doc_graphs
+    from doc_assistant.library import document_connections
+    from doc_assistant.library.citations import cited_by, cites_out, graph_subgraph
+
+    a = _seed_document("a.pdf")
+    b = _seed_document("b.pdf", title="Mamba-UNet: pure visual mamba for medical images")
+    good = _seed_document("good.pdf", title="Attention is all you need")
+    _seed_citation(a, target_id=b, title="QAGCN: answering multi-relation questions")
+    _seed_citation(a, target_id=good, title="Attention is all you need")
+
+    assert cited_by(b) == []
+    assert [e.target_document_id for e in cites_out(a) if e.target_document_id] == [good]
+    assert [(e.source, e.target) for e in graph_subgraph(a).edges] == [(a, good)]
+    connections = document_connections(b)
+    assert connections is not None and connections.cited_by == []
+    assert load_doc_graphs()[0] == [(a, good)]
 
 
 def test_graph_subgraph_terminates_on_a_citation_cycle(temp_database):

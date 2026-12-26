@@ -50,11 +50,16 @@ export function dateOf(iso: string): string {
   return DATE.format(parse(iso))
 }
 
+/** "27 Nov 2026 at 17:52", in the reader's own time. */
+export function whenIs(iso: string): string {
+  const d = parse(iso)
+  return `${DATE.format(d)} at ${TIME.format(d)}`
+}
+
 /** "Recorded when this document was indexed, 27 Nov 2026 at 17:52." */
 export function whenLine(r: ExtractionRecord): string {
-  const d = parse(r.created_at)
   const how = r.run_kind === 'index' ? 'was indexed' : 'was last re-run'
-  return `Recorded when this document ${how}, ${DATE.format(d)} at ${TIME.format(d)}.`
+  return `Recorded when this document ${how}, ${whenIs(r.created_at)}.`
 }
 
 function n(count: number | null | undefined, one: string, many: string): string {

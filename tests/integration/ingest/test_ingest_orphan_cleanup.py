@@ -16,6 +16,7 @@ data dirs, and a temp SQLite bound to the global session machinery.
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -358,3 +359,136 @@ def test_figure_dir_delete_failure_does_not_abort_sweep(
 
     assert figures.figure_dir(h1).exists()  # delete failed -> dir kept, no crash
     assert not figures.figure_dir(h2).exists()  # loop continued -> h2 swept
+
+
+# ── Files that give no words ──────────────────────────────────────────────────
+
+_SCAN = "".join(f"\n<!-- page:{n} -->\n\n\n" for n in range(1, 4))
+
+
+def _write_scan(docs: Path, name: str) -> Path:
+    src = _write_cached_source(docs, name, "")
+    src.write_text(f"the image of {name}\n", encoding="utf-8")
+    write_cache(ingest.get_cache_path(src), _SCAN, source=src)
+    return src
+
+
+def _names_and_hashes() -> dict[str, str]:
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as session:
+        rows = session.execute(select(DBDocument.filename, DBDocument.doc_hash)).all()
+    return {name: h for name, h in rows}
+
+
+def test_two_scans_of_the_same_length_are_two_documents(isolated_ingest: Path) -> None:
+    """Their extracted text is the same (page marks and nothing else), and it must not make them
+    one: in one run the second was passed over in silence, in two runs it took the first one's
+    row, name and all (KI-79)."""
+    _write_scan(isolated_ingest, "first.md")
+    _write_scan(isolated_ingest, "second.md")
+    ingest.main()
+    _write_scan(isolated_ingest, "third.md")
+    ingest.main()
+
+    found = _names_and_hashes()
+    assert set(found) == {"first.md", "second.md", "third.md"}
+    assert len(set(found.values())) == 3, "a shared hash would share their figures folder too"
+
+
+def test_a_scan_recorded_under_its_page_marks_alone_keeps_its_row(isolated_ingest: Path) -> None:
+    """A library indexed before the fix: the document keeps its id, and stays one document."""
+    from doc_assistant.db.session import session_scope
+    from doc_assistant.ingest.cache import doc_hash
+
+    _write_scan(isolated_ingest, "first.md")
+    ingest.main()
+    with session_scope() as session:
+        row = session.execute(select(DBDocument)).scalar_one()
+        row.doc_hash, before = doc_hash(_SCAN), row.id
+
+    ingest.main()
+
+    with session_scope() as session:
+        row = session.execute(select(DBDocument)).scalar_one()
+        assert (row.id, row.filename) == (before, "first.md")
+        assert row.doc_hash != doc_hash(_SCAN)
+
+
+# ── What a person filed or typed is never lost by a clean-up ──────────────────
+
+
+def _file_in_folder(filename: str) -> str:
+    from doc_assistant.db.models import Folder
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as session:
+        row = session.scalars(select(DBDocument).where(DBDocument.filename == filename)).one()
+        row.folders.append(Folder(name="Thesis"))
+        return str(row.id)
+
+
+def _rows() -> list[tuple[str, str, list[str]]]:
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as session:
+        rows = session.scalars(select(DBDocument)).all()
+        return [(str(r.id), str(r.filename), [f.name for f in r.folders]) for r in rows]
+
+
+def test_a_filed_document_whose_file_is_deleted_stays_with_its_passages(
+    isolated_ingest: Path,
+) -> None:
+    src = _write_cached_source(isolated_ingest, "paper.md", _DOC_V1)
+    ingest.main()
+    doc_id = _file_in_folder("paper.md")
+    src.unlink()
+
+    ingest.main()
+    ingest.main()  # and again: it is not taken for new, or gone, the second time
+
+    assert _rows() == [(doc_id, "paper.md", ["Thesis"])]
+    assert _store_hashes(config.PC_CHROMA_PATH) == {ingest.doc_hash(_DOC_V1)}
+    assert ingest.get_cache_path(src).exists()
+
+
+def test_a_filed_document_whose_file_is_renamed_is_the_same_document(
+    isolated_ingest: Path,
+) -> None:
+    src = _write_cached_source(isolated_ingest, "paper.md", _DOC_V1)
+    ingest.main()
+    doc_id = _file_in_folder("paper.md")
+    src.unlink()
+    (isolated_ingest / "read").mkdir()
+    renamed = _write_cached_source(isolated_ingest, "read/Smith 2020.md", _DOC_V1)
+
+    ingest.main()
+
+    assert _rows() == [(doc_id, "Smith 2020.md", ["Thesis"])]
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as session:
+        assert session.scalars(select(DBDocument.source_original)).all() == [str(renamed)]
+
+
+def _let_go_of_the_index() -> None:
+    """As a program that ends does: Chroma keeps one system per folder for the whole process."""
+    from chromadb.api.client import SharedSystemClient
+
+    for system in list(getattr(SharedSystemClient, "_identifier_to_system", {}).values()):
+        with contextlib.suppress(Exception):
+            system.stop()
+    SharedSystemClient.clear_system_cache()
+
+
+def test_a_rebuild_keeps_a_filed_document_whose_file_is_gone(isolated_ingest: Path) -> None:
+    src = _write_cached_source(isolated_ingest, "paper.md", _DOC_V1)
+    _write_cached_source(isolated_ingest, "other.md", _DOC_V2)
+    ingest.main()
+    doc_id = _file_in_folder("paper.md")
+    src.unlink()
+    _let_go_of_the_index()  # a rebuild is refused while a program holds it
+
+    ingest.main(force_rebuild=True)
+
+    assert (doc_id, "paper.md", ["Thesis"]) in _rows()

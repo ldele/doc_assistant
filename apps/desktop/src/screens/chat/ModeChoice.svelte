@@ -39,7 +39,7 @@
     gap: var(--space-1);
   }
   legend {
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     padding: 0;
@@ -65,6 +65,6 @@
     color: var(--fg);
   }
   .modeabout {
-    font-size: 0.74rem;
+    font-size: var(--text-meta);
   }
 </style>

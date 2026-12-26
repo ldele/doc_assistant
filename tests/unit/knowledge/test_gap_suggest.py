@@ -17,7 +17,12 @@ from doc_assistant.knowledge.concept_skeleton import (
     ConceptSkeleton,
     SkeletonEdge,
 )
-from doc_assistant.knowledge.gap_suggest import build_messages, parse_suggestion, suggest_for_thin
+from doc_assistant.knowledge.gap_suggest import (
+    build_messages,
+    parse_suggestion,
+    suggest_for_thin,
+    thin_concepts,
+)
 from doc_assistant.knowledge.gaps import Gap
 
 
@@ -201,3 +206,12 @@ def test_non_under_connected_gaps_are_ignored() -> None:
 
     assert len(result) == 1
     assert result[0].concept_id == "b"
+
+
+def test_the_number_of_calls_said_beforehand_is_the_number_made() -> None:
+    gaps = [_under_connected_gap(c) for c in ("b", "a", "b")]
+    gaps.append(Gap(concept_id="z", tier="t1", determinism="deterministic", kind="isolated"))
+    client = FakeClient(["not json"] * 2)
+    suggest_for_thin(gaps, _skeleton([_node("a", "A"), _node("b", "B")], []), client)
+    assert thin_concepts(gaps) == ["a", "b"]
+    assert len(client.calls) == 2

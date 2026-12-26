@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-25 · class: append-only -->
+<!-- status: active · updated: 2026-12-26 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -51,6 +51,28 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-26 — What the first Windows run on GitHub found
+
+**What.** (1) `test_orphan_sweep_keeps_an_override_with_its_document` put its missing file in `/tmp`. The sweep
+judges a file only when its folder can be seen, and `C:\tmp` exists on the dev machine and not on GitHub's: the
+test now uses its own folder. The app was right. (2) `tests/conftest.py` closes the vector stores after each test.
+(3) It also fails a test that leaves more than 50 files open, under its own name.
+
+**Why.** In one of the two runs a test process reached *Too many open files* (Windows stops at 512), and nine
+unrelated tests failed: one that saves a PDF, and eight that share a small search index made after that point.
+Looking for the cause showed that every indexing test left its two stores open until the process ended, about 31
+threads each here: 687 threads after one file of tests.
+
+**Checked.** The full suite here: 5,047 passed, 4 skipped, so no test comes near the 50. The file of tests that
+reached 687 threads now ends at 79. The guard on a test that leaks 80 files on purpose: that test is named, the
+next one passes. Reading a 60-page PDF holds one more file open at most, so the app's own reading is not what
+filled it.
+
+**Rejected.** Raising the limit to 2,048, or running the tests again on failure: both would hide the cause.
+
+**Opens.** What filled the 512 is not known: the open stores are a real pile-up, but they do not show in the file
+count here. The next time it happens, the guard names the test.
 
 ## 2026-12-25 (4) — Four flaws from the walk
 

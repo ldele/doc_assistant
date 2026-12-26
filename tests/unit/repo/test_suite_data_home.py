@@ -13,6 +13,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import TextIO
 
 import pytest
 
@@ -166,3 +167,27 @@ def test_a_run_directory_is_swept_only_once_it_is_stale(tmp_path: Path) -> None:
     assert not old.exists()
     assert recent.exists()
     assert other.exists()  # not a run directory: never touched, however old
+
+
+def test_a_test_that_leaves_many_files_open_fails_under_its_own_name(tmp_path: Path) -> None:
+    """Windows stops a process at 512, and the tests that then fail are not the ones to blame
+    (GitHub's first Windows run, 2026-12-26). The growth is reported once."""
+    path = tmp_path / "held.txt"
+    path.write_text("x", encoding="utf-8")
+
+    def torn_down(leave_open: int) -> None:
+        hook = suite.pytest_runtest_teardown(item=None)  # type: ignore[arg-type]
+        next(hook)
+        held.extend(path.open(encoding="utf-8") for _ in range(leave_open))
+        next(hook, None)
+
+    held: list[TextIO] = []
+    try:
+        torn_down(0)  # the count starts here
+        torn_down(5)
+        with pytest.raises(pytest.fail.Exception, match="files open"):
+            torn_down(suite.LEFT_OPEN_LIMIT + 10)
+        torn_down(0)
+    finally:
+        for file in held:
+            file.close()

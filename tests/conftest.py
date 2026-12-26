@@ -43,6 +43,7 @@ import sqlite3
 import sys
 import time
 import uuid
+from collections.abc import Generator
 from pathlib import Path
 
 import pytest
@@ -188,13 +189,20 @@ MetaData.create_all = _create_all_from_template  # type: ignore[assignment,metho
 def _release_open_stores() -> None:
     """Close what the run left open under the data directory, so Windows lets its files go.
 
-    The default database engine holds ``library.db``. A Chroma client is kept alive by chromadb's
-    own cache of systems, and its ``chroma.sqlite3`` stays locked until the system is stopped —
-    dropping the client is not enough (measured on chromadb 1.5.9). The cache is a private
-    attribute, read defensively: if it moves, the files stay and a later run sweeps them."""
+    The default database engine holds ``library.db``; the vector stores are Chroma's."""
     session_mod = sys.modules.get("doc_assistant.db.session")
     if session_mod is not None:
         session_mod.get_engine().dispose()
+    _close_vector_stores()
+
+
+def _close_vector_stores() -> None:
+    """Stop every Chroma store this process has open.
+
+    A client is kept alive by chromadb's own cache of systems, and its ``chroma.sqlite3`` stays
+    locked until the system is stopped — dropping the client is not enough (measured on chromadb
+    1.5.9). The cache is a private attribute, read defensively: if it moves, the stores stay open,
+    as they did before, and a later run sweeps their files."""
     shared = sys.modules.get("chromadb.api.shared_system_client")
     if shared is not None:
         client = shared.SharedSystemClient
@@ -216,6 +224,44 @@ def pytest_unconfigure(config: pytest.Config) -> None:
         sys.stderr.write(f"\ntests' data directory kept ({KEEP_VAR}): {DATA_HOME}\n")
         return
     _remove_data_home()
+
+
+#: How many files one test may leave open. No test of the suite comes near it (a full run,
+#: 2026-12-26), and Windows' C library stops a process at 512.
+LEFT_OPEN_LIMIT = 50
+
+
+def _files_open() -> int:
+    """About how many files this process holds open: the system hands out the lowest free number,
+    so the number a new file gets is a count of those before it. Costs one open."""
+    number = os.open(os.devnull, os.O_RDONLY)
+    os.close(number)
+    return number
+
+
+_files_open_before = _files_open()
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_teardown(item: pytest.Item) -> Generator[None]:
+    """Close the vector stores a test opened, then fail it if it leaves many files open.
+
+    An indexing test opens two stores, and each lived until the process ended, with about one
+    thread per processor core: 687 threads after one file of tests (measured 2026-12-26).
+
+    On 2026-12-26 one of two runs on GitHub's Windows machine reached *Too many open files* in one
+    process, and nine tests that had nothing to do with it failed. Which test filled it could not
+    be told from the log, and it does not happen on the dev machine. Each growth is reported once:
+    the count it leaves is where the next test starts."""
+    global _files_open_before
+    try:
+        yield
+    finally:
+        _close_vector_stores()
+        now, before = _files_open(), _files_open_before
+        _files_open_before = now
+    if now - before > LEFT_OPEN_LIMIT:
+        pytest.fail(f"left about {now - before} files open ({now} in this process)", pytrace=False)
 
 
 @pytest.fixture(autouse=True)

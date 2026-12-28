@@ -29,7 +29,7 @@ from doc_assistant.db.models import Base, SourceFile
 from doc_assistant.db.models import Document as DBDocument
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest import __main__ as cli
-from doc_assistant.ingest import figures, registry
+from doc_assistant.ingest import cleanup, figures, registry
 from doc_assistant.ingest.cache import get_cache_path, is_cache_fresh, load_or_extract
 from doc_assistant.ingest.rebuild import RebuildRefusedError
 
@@ -229,6 +229,24 @@ def test_a_run_limits_the_layout_model_before_it_reads(
     (library / "a.md").write_text(_PROSE, encoding="utf-8")
     assert ingest.main(workers=1)["added"] == 1
     assert calls[:2] == ["limited", "a.md"]
+
+
+@pytest.mark.parametrize("rebuild", [False, True])
+def test_a_run_over_an_empty_folder_limits_the_model_for_papers_from_elsewhere(
+    library: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rebuild: bool
+) -> None:
+    """The walk finds nothing, but the clean-up and a rebuild read a paper added from elsewhere."""
+    _add_from(tmp_path / "papers", "mine.md")
+    _close_the_app()
+
+    calls: list[str] = []
+    monkeypatch.setattr(ingest, "limit_layout_threads", lambda: calls.append("limited"))
+    for reader in (ingest, cleanup):
+        monkeypatch.setattr(
+            reader, "load_or_extract", lambda p: calls.append(p.name) or load_or_extract(p)
+        )
+    ingest.main(force_rebuild=rebuild, workers=1)
+    assert calls[:2] == ["limited", "mine.md"]
 
 
 def test_the_command_line_names_a_path_that_is_not_there(

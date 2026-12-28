@@ -52,6 +52,20 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-28 (2) — The one-core limit also holds when the library folder is empty
+
+**What.** A run sets the page-layout model's thread limit when it found files **or the library has documents**
+(`ingest.main`). Before, a run whose walk found nothing skipped it.
+
+**Why.** Documents added from another folder are not in the walk. The clean-up reads them again when their stored
+text is out of date, and `--rebuild` adds them to its list only after the limit was decided, so either could take
+the whole machine. Found reading the change below before it was joined to this branch.
+
+**Checked.** One test, for the clean-up and for the rebuild: both failed before the change. A library with no
+document still loads no reader.
+
+**Rejected.** The limit inside the function that reads a file: it would be asked again for each one.
+
 ## 2026-12-28 — Three papers of a private library lost something in the re-read
 
 **What.** Four fixes to the change below, found by indexing a private library before and after it:

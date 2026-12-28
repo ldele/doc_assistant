@@ -744,9 +744,11 @@ def main(
         excluded_skipped=excluded_skipped,
     )
     budget = _worker_count(workers) if to_process else 1
-    if to_process:
+    if to_process or get_document_row_hashes():
         # Before anything here can read a PDF: the moved-file check, the clean-up, a re-read and
-        # the loop all may, in this process. The installed app reads every PDF this way.
+        # the loop all may, in this process. The installed app reads every PDF this way. A walk
+        # that finds nothing is not enough to skip it: the clean-up and a rebuild also read the
+        # documents added from another folder.
         limit_layout_threads()
     if clean_up or force_rebuild:
         # Before the clean-up, which reads a moved file as a deleted one.

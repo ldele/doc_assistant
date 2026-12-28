@@ -52,6 +52,18 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-28 (3) — field-offset 0.3.8: the locked version was withdrawn
+
+**What.** `field-offset` goes from 0.3.6 to 0.3.8 in the desktop shell's `Cargo.lock`. No other package moves.
+
+**Why.** Its author withdrew 0.3.2 to 0.3.7 on 2026-12-27: safe code could use memory already freed. The weekly run
+on `main` failed on it (`cargo_audit_gate`), and so would the first push of any branch.
+
+**Checked.** The gate passes. The package comes with GTK, on Linux only: the Windows build's packages are the same
+269 before and after, so the installed app does not change. The Linux shell was not compiled.
+
+**Rejected.** A reviewed ignore: a fixed release exists.
+
 ## 2026-12-28 (2) — The one-core limit also holds when the library folder is empty
 
 **What.** A run sets the page-layout model's thread limit when it found files **or the library has documents**

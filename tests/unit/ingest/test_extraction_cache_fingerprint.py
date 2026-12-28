@@ -632,3 +632,55 @@ def test_no_fingerprint_moves_when_the_extractors_file_does(monkeypatch):
     assert {s: extraction_fingerprint(s) for s in scopes} == before
     # The name the stored fingerprints were made with, spelled so that no rename can rewrite it.
     assert ".".join(("doc_assistant", "extractors")) == cache_mod._EXTRACTORS_IDENTITY
+
+
+# ============================================================
+# What a PDF goes through outside `extractors` (2026-12-27)
+# ============================================================
+
+
+def _compiled(source: str):
+    """`f` as it would be compiled from ``source``: two versions of one function to compare."""
+    scope: dict = {}
+    exec(compile(source, "<version>", "exec"), scope)
+    return cache_mod._code_identity(scope["f"].__code__)
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("sum(x > 3 for x in v)", "sum(x > 4 for x in v)"),  # inside a generator expression
+        ("sorted(v, key=lambda x: x[0])", "sorted(v, key=lambda x: x[1])"),
+        ("min(v)", "max(v)"),  # the same bytecode, another name
+    ],
+)
+def test_an_edit_inside_a_nested_function_is_seen(before: str, after: str) -> None:
+    """A nested function's `repr` holds an address, so hashing a function's constants as one value
+    dropped them all: 30 functions of the table and reading modules hid such an edit."""
+    one, two = (_compiled(f"def f(v):\n    return {body}\n") for body in (before, after))
+    assert one != two
+    assert " at 0x" not in one
+
+
+def test_a_docstring_changes_no_fingerprint() -> None:
+    texts = [
+        f'def f(v):\n    """{doc}"""\n    return [x for x in v]\n' for doc in ("One.", "Two.")
+    ]
+    assert _compiled(texts[0]) == _compiled(texts[1])
+
+
+@pytest.mark.parametrize(
+    "module", ["column_order", "pdf_fonts", "tables_marker", "table_rules", "tables", "reading"]
+)
+def test_a_change_to_any_module_a_pdfs_text_goes_through_moves_only_pdf(module, monkeypatch):
+    import importlib
+
+    before = _fingerprints()
+    owner = importlib.import_module(f"doc_assistant.ingest.{module}")
+    monkeypatch.setattr(owner, "A_NEW_LIMIT", 7, raising=False)
+    cache_mod._table_fingerprint.cache_clear()
+    after = _fingerprints()
+    monkeypatch.undo()
+    cache_mod._table_fingerprint.cache_clear()
+    extraction_fingerprint.cache_clear()
+    assert [s for s in before if after[s] != before[s]] == [".pdf"]

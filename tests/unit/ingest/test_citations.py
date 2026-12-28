@@ -721,3 +721,17 @@ def test_a_running_header_inside_the_list_is_not_an_entry():
     raw = [c.raw_text for c in extract_from_markdown("d", md).citations]
     assert len(raw) == 3
     assert not any("eLife 2023;12" in r for r in raw)
+
+
+def test_a_table_at_the_foot_of_a_page_does_not_join_two_entries():
+    """A table with no caption is stored last on its page, there in the middle of the list."""
+    table = (
+        "<!-- table:rules:page=2:begin -->\n<!-- table-extracted-by: rules page=2 table=1 -->\n"
+        "| Author(s) | Year |\n| --- | --- |\n| Suarez | 2022 |\n<!-- table:rules:page=2:end -->"
+    )
+    before = "**Bassett DS**, Bullmore ET. 2009. Human brain networks. _Curr Opin Neurol_ 22:340."
+    after = "**Bassett DS**, Porter MA. 2013. Robust detection of communities. _Chaos_ 23:013142."
+    md = f"## References\n\n{before}\n\n2 of 25\n\n{table}\n<!-- page:3 -->\n\n{after}\n"
+    found = [c.raw_text for c in extract_from_markdown("d", md).citations]
+    assert len(found) == 2
+    assert not any("Suarez" in entry or "table" in entry for entry in found)

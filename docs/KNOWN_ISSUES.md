@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 · class: living -->
+<!-- status: active · updated: 2026-12-28 (KI-121 filed); 2026-12-27 (KI-118 and KI-119 closed); 2026-12-24 · class: living -->
 
 # KNOWN ISSUES
 
@@ -23,6 +23,23 @@ size, document name or subject of a private library, no personal path, no accoun
 file in `tests/eval/baselines/` already publishes may be quoted, with its path. An unfixed security
 hole is not described here until its fix is released.
 
+## KI-121 — a run that dies midway leaves its documents without title, references or record — OPEN (filed 2026-12-28)
+
+**What happens.** `ingest.main` reads every file of a run, then fills titles, authors, years and DOIs, checks
+the text, and runs the figure and reference passes on what the run indexed. When the program or the computer
+dies in between, the documents already read are in both stores and have a row, so every later run skips them
+and the last steps never reach them. Found when a computer lost power during a long run; reproduced on a
+library of one file.
+
+**Impact.** The documents answer questions as usual. They have no title but the file's name, no references, no
+figures and no extraction record. A stop asked for in the app is not concerned: it ends the loop and the last
+steps run.
+**Workaround.** The app lists them with the documents an older version read; *Re-run* fills them.
+
+**The real fix.** Take the documents that have a row and no record into the last steps of the next run, or run
+those steps file by file. Mind that a library made before 0.9.0 has no records either: its documents must not
+all be read again unasked.
+
 ## KI-117 — the token estimate is low on tables and digits, so a prompt can pass the model's window — OPEN (filed 2026-12-24)
 
 **What happens.** `context.estimate_tokens` counts characters. Against the real count of `llama3.1:8b` it
@@ -35,29 +52,6 @@ the start of the prompt and says nothing.
 
 **The real fix.** Count by kind of character. It changes which passages an answer reads, so it goes
 through the eval harness first.
-
-## KI-118 — two letters printed as one glyph named like `Q_u` keep only the first — OPEN, low (filed 2026-12-24)
-
-**What happens.** Some fonts print two letters as one glyph and name it by joining them with `_`. MuPDF
-keeps the first, so the stored text has *Qery*, *Atention*, *Te*. Of 28 public papers one is affected
-(`colbert_khattab_2020.pdf`): 107 of its 9,343 words. Common pairs (*fi*, *ffi*) are read whole. Not
-KI-64, which was about table cells.
-
-**Impact.** A search for the right word misses those places. The picture of the page is right.
-**Workaround.** None.
-
-**The real fix.** Give such a glyph all of its letters when the page's text is built. It changes the PDF
-fingerprint, so every library reads its PDFs again: do it with the next change that already does.
-
-## KI-119 — a table on a page saved turned is not found — OPEN (filed 2026-12-24)
-
-**What happens.** A landscape table on a page stored with a turn (`/Rotate 90`) is missed whole. The same
-table on an upright page is found.
-
-**Impact.** The table's words are read as running text, without rows or columns. **Workaround.** None tested.
-
-**The real fix.** Turn the words and rules by the page's own matrix in `table_rules._read`. It changes the
-PDF fingerprint too, so it belongs with KI-118.
 
 ## KI-120 — `[CLS]` and formulas between `\[` and `\]` are counted as unreadable citations — OPEN, low (filed 2026-12-24)
 

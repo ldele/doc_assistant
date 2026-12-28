@@ -42,6 +42,7 @@ from doc_assistant.db.session import session_scope
 from doc_assistant.db.shown import shown
 from doc_assistant.ingest import reading
 from doc_assistant.ingest.reference_entry import read_entry, read_year
+from doc_assistant.ingest.tables import strip_spliced_tables
 
 log = structlog.get_logger(__name__)
 
@@ -687,6 +688,8 @@ def extract_from_markdown(doc_id: str, markdown: str) -> ExtractionResult:
     # A page's running header (`Gouveia, Germann et al. eLife 2023;12:e84566 ...`) reads as an
     # entry of its own, or splits one, when it falls inside the list: it goes first (ADR-068).
     markdown = _unroll_reference_table(reading.without_running_lines(markdown))
+    # A table stands at the foot of its page when it has no caption, there between two entries.
+    markdown = strip_spliced_tables(markdown)
     section = detect_references_section(markdown)
     if section is None:
         bare = _headless_bare_list(markdown)

@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pymupdf
+import pytest
 
 from doc_assistant.ingest.tables import (
     ExtractedTable,
@@ -166,6 +167,8 @@ def _ruled_table(
 
 
 ROWS = [["Model", "Score", "Error"], ["Alpha", "0.91", "0.03"], ["Beta", "0.87", "0.05"]]
+#: A column with no head: read only under a caption, or when its page is asked for.
+UNHEADED = [["Model", "", "Error"], *ROWS[1:]]
 
 
 def _pdf(tmp_path: Path, pages: list[tuple[str | None, list[list[str]]] | None]) -> str:
@@ -189,13 +192,13 @@ def test_find_tables_reads_a_ruled_table_under_its_caption(tmp_path: Path) -> No
     assert found.uncertain == [] and found.captions_without_table == []
 
 
-def test_a_page_without_a_table_caption_is_not_read(tmp_path: Path) -> None:
-    found = find_tables(_pdf(tmp_path, [(None, ROWS)]))
-    assert found.pages_read == [] and found.tables == []
+def test_without_a_caption_only_a_table_headed_in_every_column_is_read(tmp_path: Path) -> None:
+    found = find_tables(_pdf(tmp_path, [(None, UNHEADED), (None, ROWS)]))
+    assert found.pages_read == [2] and [t.rows for t in found.tables] == [ROWS]
 
 
 def test_listed_pages_are_read_with_or_without_a_caption(tmp_path: Path) -> None:
-    path = _pdf(tmp_path, [(None, ROWS), ("Table 2: Again.", ROWS)])
+    path = _pdf(tmp_path, [(None, UNHEADED), ("Table 2: Again.", ROWS)])
     assert [t.page for t in extract_tables_from_pages(path, [1])] == [1]
     assert extract_tables_from_pages(path, []) == []
     assert [t.page for t in extract_tables(path)] == [2]
@@ -213,3 +216,30 @@ def test_a_caption_with_no_table_is_reported(tmp_path: Path) -> None:
     assert found.captions_without_table == [
         {"page": 1, "caption": "Table 4: Measured in the appendix."}
     ]
+
+
+@pytest.mark.parametrize("turn", [90, 180, 270])
+def test_a_table_on_a_page_saved_turned_is_read_like_the_upright_one(
+    tmp_path: Path, turn: int
+) -> None:
+    """KI-119. The page is drawn sideways and stored with a turn, so it shows upright."""
+    upright = _pdf(tmp_path, [("Table 1: Results.", [["Model", "Score"], ["Alpha", "0.91"]])])
+    expected = find_tables(upright).tables
+    turned = tmp_path / "turned.pdf"
+    with pymupdf.open(upright) as source, pymupdf.open() as doc:
+        width, height = source[0].rect.width, source[0].rect.height
+        size = (height, width) if turn in (90, 270) else (width, height)
+        page = doc.new_page(width=size[0], height=size[1])
+        page.show_pdf_page(page.rect, source, 0, rotate=turn)
+        page.set_rotation(turn)
+        doc.save(turned)
+    with pymupdf.open(turned) as doc:
+        assert doc[0].rotation == turn and doc[0].rect.width == width  # shown as the upright one
+    assert expected and find_tables(str(turned)).tables == expected
+
+
+@pytest.mark.parametrize("caption", ["Supplementary Table 6. Tests", "TABLE II"])
+def test_the_grid_follows_every_caption_the_finder_knows(caption: str) -> None:
+    text = _pages([f"Before.\n\n{caption}\n\nAfter."])
+    spliced = splice_tables(text, [_table([["a", "b"], ["1", "2"]])])
+    assert spliced.index(caption) < spliced.index("| a | b |") < spliced.index("After.")

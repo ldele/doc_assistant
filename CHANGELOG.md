@@ -191,6 +191,16 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Fixed
 
+- **Pages in two columns are read one column after the other.** On some pages the text went from the top of
+  the left column to the top of the right one and back, so a sentence was cut in two and a passage mixed
+  two subjects. On the 188 two-column pages of 52 public papers, 15 were badly out of order and 2 are now.
+  On a journal's first page the title and the authors now come before the dates and addresses beside them.
+  **On updating:** every PDF is listed as *to read again* once, for this and the next two.
+- **More tables are read:** those under a caption such as *TABLE I* or *Supplementary Table 6*, those with
+  no caption whose columns all have a heading, those whose cells run over several lines with no line under
+  the table, and those on a page saved turned (KI-119).
+- **Two letters printed as one sign are both read** (KI-118). In some papers *Query* was stored as *Qery*
+  and *This* as *Tis*, so a search for the right word missed them.
 - **Appendices and methods printed after the references are read for definitions and spellings.**
   The knowledge layer stopped at the References heading and never saw what came after it. It now
   skips the reference list alone. **On updating:** a search for a definition uses this at once; spellings follow at
@@ -202,7 +212,8 @@ The engineering record is finer-grained than this file: per-change entries live 
   missing.
 - **Two files with the same name in one folder each keep their own text** (KI-116). *paper.html* and
   *paper.txt* shared one stored copy of their text, so one could show the other's title and authors.
-  **On updating:** every file that is not a PDF is listed as *to read again* once; PDFs are not re-read.
+  **On updating:** every file that is not a PDF is listed as *to read again* once. PDFs are too, for the
+  fixes to two-column pages and tables above.
 - **A sentence that names people is no longer stored as the authors** (KI-115).
 - **An editor's name is no longer stored as the author** of a paper that prints its editor first.
 - **A page saved from arXiv gets the year on arXiv's stamp**, not a year in the file's name.

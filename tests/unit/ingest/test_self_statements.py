@@ -136,3 +136,25 @@ def test_statements_that_differ_are_all_kept() -> None:
 def test_a_document_that_states_nothing_says_so() -> None:
     said = self_statements("# Notes\n\nOne.\n\nSmith et al. (2019) 12:3 is cited here.")
     assert (said.years, said.first_author, said.doi) == ({}, None, None)
+
+
+def test_the_record_date_is_found_in_a_sidebar_read_after_the_text() -> None:
+    """eLife's dates stand in a sidebar, read last on page 1, past the head of the text. On a later
+    page the words are about another document."""
+    dated = "Version of Record 01 October 2026"
+    body = "word " * 1000
+    first = f"<!-- page:1 -->\n# A title\n\n{body}\n{dated}\n\n<!-- page:2 -->\nmore"
+    later = f"<!-- page:1 -->\n# A title\n\n{body}\n\n<!-- page:2 -->\n{dated}"
+    assert extract_metadata(first).year == 2026
+    assert self_statements(first).years["record"] == 2026
+    assert "record" not in self_statements(later).years
+
+
+def test_the_citation_is_found_in_a_sidebar_read_after_the_text() -> None:
+    body = "word " * 1000
+    text = (
+        f"<!-- page:1 -->\n# A title\n\n{body}\n\n## CITATION\n\n"
+        "Han Z, Xie M and Ju H (2026) A title.\n\n<!-- page:2 -->\nmore"
+    )
+    stated = self_statements(text)
+    assert (stated.years["citation"], stated.first_author) == (2026, "Han")

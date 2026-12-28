@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-24 · class: living -->
+<!-- status: archived · updated: 2026-12-27 (KI-118 and KI-119); 2026-12-24 · class: living -->
 
 # KNOWN ISSUES — resolved index
 
@@ -10,6 +10,8 @@ Full accounts (symptom, cause, workaround, fix, guard test, pointers) live verba
 split ADR-022 applied to the decisions monolith. Each row keeps the two things that still bite:
 **what the trap was**, and **what now keeps it fixed** (undo that, and the issue returns).
 
+- **KI-119** (found 2026-12-24, fixed 2026-12-27, not in a release yet) — a table on a page saved turned was missed whole: its words and rules are stored sideways. `tables.find_tables` stands every turned page upright before it reads any, the page before included. `test_a_table_on_a_page_saved_turned_is_read_like_the_upright_one` guards it, on pages the test turns: no paper of the public set has one. Full account in archive 003.
+- **KI-118** (found 2026-12-24, fixed 2026-12-27, not in a release yet) — two letters printed as one glyph named like `Q_u` kept only the first, when the font has no `ToUnicode` map. `pdf_fonts.open_pdf` gives it one for those glyphs. Open a PDF with it wherever its words are compared with the stored text, or a search and a mark miss them; leave *fi* and its like alone, MuPDF reads those. `tests/unit/ingest/test_pdf_fonts.py` guards it. Full account in archive 003.
 - **KI-114** (found 2026-12-19, fixed 2026-12-24, not in a release yet) — *Provider & model* said *at no cost* under *Billing not known*. The line now says it only when nobody bills or the user said so; `test_no_cost_is_said_only_where_the_billing_is_known` guards it. Full account in archive 003.
 - **KI-99** (found 2026-11-26, fixed 2026-12-24, not in a release yet) — an error while the window mounted left it blank. A boundary at the window's root (`Root.svelte`) shows the error with *Load again*, and `public/boot.js` covers an error before that. Keep the version stamp on the saved lists. Full account in archive 003.
 - **KI-98** (found 2026-11-24, fixed 2026-12-24, not in a release yet) — the MCP bridge read a first line with a byte-order mark as *Not JSON*. `apps/api/mcp_bridge.py` reads standard input as UTF-8 and drops the mark; `tests/integration/api/test_api_mcp.py` guards it. Full account in archive 003.

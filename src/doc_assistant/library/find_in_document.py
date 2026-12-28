@@ -247,15 +247,14 @@ def words_on_page(document_id: str, page: int, query: str) -> PageMark | None:
 
     ``not_found`` when the words cannot be placed among the printed ones: a scanned page has none.
     """
-    import pymupdf
-
+    from doc_assistant.ingest.pdf_fonts import open_pdf
     from doc_assistant.library.source_view import get_source_view
 
     view = get_source_view(document_id)
     if view is None or not view.available or not view.pageable or view.path is None:
         return None
     try:
-        with pymupdf.open(view.path) as pdf:  # type: ignore[no-untyped-call]
+        with open_pdf(view.path, pages=[page - 1]) as pdf:
             if not 1 <= page <= pdf.page_count:
                 return None
             opened = pdf[page - 1]

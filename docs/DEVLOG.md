@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-26 · class: append-only -->
+<!-- status: active · updated: 2026-12-28 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -51,6 +51,64 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-28 — Three papers of a private library lost something in the re-read
+
+**What.** Four fixes to the change below, found by indexing a private library before and after it:
+
+1. **A reference list is not split by a misnamed entry** (`column_order`). The rule for a list that starts in new
+   columns refused when the layout model called the right column's first entry a *caption*: the list's heading was
+   read before the closing statements, and one paper kept 6 of its 338 references. A caption followed by text now
+   counts as text; one over a table or a figure does not.
+2. **A DOI low on page 1 is found** (`self_statements.labelled_doi`). With the sidebar read after the text, a DOI
+   printed under the addresses fell outside the head. It needs its label, no other DOI on the page and no footnote.
+3. **A table inside the reference list is left out of it** (`citations`). A table with no caption is stored last on
+   its page, there between two entries: they were joined, or an entry kept the table's text.
+
+4. **Centred rows of authors are read across** (`column_order`), not down: one paper's fourth author came second.
+
+**Checked.** The order changes on 2 of 4,055 saved pages, the two at fault. Over every stored text of the public
+papers and the private library, no title, author or year changes and no DOI is lost; three papers gain theirs, read
+on the page. Nine entries lose a table's text and one more reference is read.
+
+**Private eval, before and after both entries** (one local model, five repeats before, three after: the last two
+lost the model's server and are not counted). After reranking, the right papers rank as before on every question; one
+question's paper now reaches the first ten before reranking. Answers stay within run-to-run noise.
+
+**Rejected.** Taking the only DOI of page 1 without its label: an existing test shows a footnote's cited work.
+
+**Opens.** KI-121: a run that dies before its last step leaves documents without title and references.
+
+## 2026-12-27 — Every fix that re-reads the PDFs, in one go
+
+**What.** Five changes to how a PDF is read (ROADMAP rows 104 and 27), together because each makes every PDF be
+read again:
+
+1. **Columns are read one after the other** (`ingest/column_order.py`; its rules: `docs/extraction-passes.md`).
+2. **Three kinds of table the finder missed** (`table_rules`; ADR-071, amended).
+3. **Two letters printed as one glyph** are both read (KI-118, `ingest/pdf_fonts.py`), also by the search inside
+   a paper and the mark on a passage.
+4. **A table on a page saved turned** is read (KI-119).
+5. **The PDF fingerprint sees more.** 30 functions hashed as one unstable value, so an edit to a number inside them
+   would not have re-read anything. Not asked for; done later it would cost a second re-read.
+
+**Why.** On some two-column pages a passage mixed the columns, so a quote could join halves of two sentences.
+
+**Checked, on the 52 public papers.** Badly ordered two-column pages 15 to 2 of 188, none worse; tables 293 to 299,
+none lost or changed; references 2,612 of 2,616 (2,611 before); titles, years and DOIs as before. Letters differ on
+ten pages only, whose joined letters are now whole. A little worse: words of a sidebar inside a paragraph, 626 to
+767. Turned pages are tested on pages the test turns: neither set has a real one.
+
+**Faults found on the way, in this change.** The order score assumes one run of columns a page, so it missed these;
+a full index before and after showed them: a reference list cut from 52 entries to 3, a grid of authors read down
+its columns, a year lost with the sidebar, and a damaged font object that raised.
+
+**For next time.** A change to the order of a page is checked by what is read from it, not by an order score alone.
+
+**Rejected.** A simpler ordering rule that scored better: it cut captions in two. Reading every ruled box on a page
+with no caption: code listings, algorithm boxes and plots' grids came with the tables.
+
+**Opens.** Two public pages stay badly ordered.
 
 ## 2026-12-26 — What the first Windows run on GitHub found
 

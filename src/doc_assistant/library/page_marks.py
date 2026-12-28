@@ -531,10 +531,10 @@ def page_slices(text: str, start: int, end: int) -> list[tuple[int, str]]:
 
 def mark_file(path: Path, slices: Sequence[tuple[int, str]]) -> list[PageMark]:
     """Each slice's place on its page of the PDF at ``path``. A page that raises is declined."""
-    import pymupdf
+    from doc_assistant.ingest.pdf_fonts import open_pdf
 
     out: list[PageMark] = []
-    with pymupdf.open(path) as doc:  # type: ignore[no-untyped-call]
+    with open_pdf(path, pages=[number - 1 for number, _ in slices]) as doc:
         for number, passage in slices:
             if not 1 <= number <= doc.page_count:
                 continue

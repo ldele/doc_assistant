@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-02 (the cost on the installed build); 2026-11-30 (accepted as built, all eight points); 2026-11-30 (public eval before and after); 2026-11-30 (built for review); 2026-11-29 (second unseen set: version 4, two bars met); 2026-11-29 (the owner's six ideas weighed); 2026-11-29 (unseen run: bars missed); 2026-11-29 (proposed) · class: append-only -->
+<!-- status: active · updated: 2026-12-27 (amended: more captions, some tables with none); 2026-12-02 (the cost on the installed build); 2026-11-30 (accepted as built, all eight points); 2026-11-30 (public eval before and after); 2026-11-30 (built for review); 2026-11-29 (second unseen set: version 4, two bars met); 2026-11-29 (the owner's six ideas weighed); 2026-11-29 (unseen run: bars missed); 2026-11-29 (proposed) · class: append-only -->
 
 # ADR-071 — A table is read as the stretch between its horizontal rules
 
@@ -532,6 +532,25 @@ in `docs/performance.md` § Ingest.
 The same day the finder was changed to read each page's words and drawings once: on the same 52
 papers in the dev venv the pass went from 18.4 s to 8.6 s in all (slowest paper 4.7 s to 1.3 s),
 with the same result on every page. DEVLOG 2026-12-02 (3).
+
+### Amended 2026-12-27: more captions, and some tables with none
+
+Point 2 said only a page that sets a table caption is read. Three cases it missed, chosen by the owner
+(ROADMAP row 27), are read since:
+
+- ***TABLE I* alone on its line**, its title below (IEEE), and ***Supplementary Table 6***, *Extended Data
+  Table 1*. In capitals only: a sentence can end a line on *Table I*.
+- **A table with no caption**, when the page itself is clear about it: heads between the first two rules,
+  every column headed and none by a number, most rows filling two cells or more, no more rules than one a
+  row (`table_rules._needs_no_caption`). Run without this test, the finder also boxed code listings,
+  algorithm boxes, plots' grids and prompt boxes on such pages.
+- **A cell's next lines under its own head** no longer end a table that has no foot rule.
+
+On the 52 public papers: 293 tables before, 299 after, none lost and none changed. Five of the six have no
+caption: three funding tables of eLife papers, a page of a long notation table, a small table in an
+appendix. The scorer counts four as *false* and three as *stray*, because the truth and the XML leave such
+tables out; looked at one by one, they are tables. Pieces found went from 128 to 129 of 130; the 15 grids
+(387 of 391) and the XML cells (0.95) did not move.
 
 ## Confidence
 

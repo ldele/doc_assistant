@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-08 (re-measured after ADR-068's amendment: hyphens from the document's own words); 2026-12-07 (created: the PDF text and reading-order measure against the publishers' XML, at 73a9e41) · class: living -->
+<!-- status: active · updated: 2026-12-27 (two-column pages); 2026-12-08 (re-measured after ADR-068's amendment: hyphens from the document's own words); 2026-12-07 (created: the PDF text and reading-order measure against the publishers' XML, at 73a9e41) · class: living -->
 
 # PDF text and reading order
 
@@ -10,8 +10,8 @@ added? Measured on the 18 journal papers of the PDF set against their publishers
 The PDF reader (`extractors.py`, then `ingest/reading.py`) turns each page into markdown, with
 no model:
 
-- **Text and order.** Each page is read by pymupdf4llm, which orders a page's text blocks (column
-  by column on a two-column page) and writes headings, bold and italics as markdown. A page the
+- **Text and order.** Each page is read by pymupdf4llm, which finds a page's text blocks; the app puts
+  them in order, column by column (`column_order.py`, since 2026-12-27), and the library writes headings, bold and italics as markdown. A page the
   markdown loses is read again from the PDF's text layer.
 - **Running lines** (ADR-068 point 3). A line at a page's top or bottom that recurs on enough
   pages is taken out and listed in the reading record. Page 1 keeps it, so a title stays where it
@@ -97,6 +97,28 @@ the paper, mostly names (*mannwhitney*, *friedrichalexander*) and words used onl
 (*inperson*, *timeconsuming*), and words run together by a dropped space (*accordingto*,
 *thatother*). The change is fitted on this measure, so these 18 papers are no longer blind to it;
 the arXiv papers, with no truth here, carry its known slip (*frame-work*, ADR-068's amendment).
+
+**Two-column pages, 2026-12-27.** This measure places paragraphs, so it hardly sees a page read top
+left, top right, bottom left, bottom right. Another one does, on all 52 papers and with no truth
+needed: on each page with body text in two columns, is every line of the left column stored before the
+lines of the right one beside it?
+
+| 188 two-column pages of 21 papers | Before | After |
+|---|--:|--:|
+| Pages with a tenth or more of their lines out of order | 15 | **2** |
+| Lines out of order, of about 13,900 placed | 238 | **69** |
+
+No page is worse. The two left (`sbert` p. 6, V12 p. 5) hold boxes no straight line parts. The letters
+are the same on every page but ten of ColBERT's, where joined letters are now read in full (*Qery*, *Tis*,
+*atention*). The rule was written while looking at these pages, so the figure is not a blind one. On the
+18 journal papers recall stays at 0.983, and 2 paragraphs are out of place where 7 were with `main`'s
+reader the same day. Added words inside a paragraph went from 626 to 767: a journal's sidebar, read after
+the title and before the page's last heading, falls inside the abstract on some first pages.
+
+This order measure assumes one run of columns a page. It scored as better a Frontiers page whose reference
+list starts in two new columns, although the list was then cut in two (52 entries read as 3). Read it with
+[references](references.md) and [metadata](metadata-and-warnings.md), which are unchanged or better: 2,612
+of 2,616 entries, where 2,611 were.
 
 ## Limitations
 

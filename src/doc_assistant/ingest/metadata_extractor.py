@@ -23,6 +23,8 @@ from doc_assistant.ingest.self_statements import (
     MONTH,
     cited_names,
     family,
+    first_page,
+    labelled_doi,
     record_year,
     running_doi,
     stated_year,
@@ -481,14 +483,15 @@ def _extract_title(head: str) -> str | None:
 
 
 def _extract_doi(head: str, text: str = "") -> str | None:
-    """The document's own DOI: the head's, else the one the journal prints as page furniture.
+    """The document's own DOI: the head's, else the one the journal prints as page furniture, else
+    the one the first page labels (a sidebar of addresses is read after the text beside it).
 
     A head DOI that is the furniture's with a suffix names a part of the paper (eLife gives its
     abstract ``10.7554/eLife.04250.001``), so the furniture's stands."""
     in_head, running = _head_doi(head, text), running_doi(text)
     if in_head and running and in_head.lower().startswith(running.lower() + "."):
         return running
-    return in_head or running
+    return in_head or running or labelled_doi(text)
 
 
 def _head_doi(head: str, text: str) -> str | None:
@@ -553,7 +556,7 @@ def _has_authoritative_year(head: str, doi: str | None, text: str = "") -> bool:
     """
     head = _CITED_BY.sub(" ", head)
     return (
-        record_year(head) is not None
+        record_year(f"{head}\n{first_page(text)}") is not None
         or _first_year(_YEAR_PUBLISHED, head) is not None
         or _first_year(_YEAR_SUBMITTED, head) is not None
         or _doi_year(doi) is not None
@@ -602,7 +605,7 @@ def _extract_year(head: str, *, doi: str | None = None, text: str = "") -> int |
 
     An arXiv number in the abstract is a paper it cites, so only arXiv's stamp counts there.
     """
-    recorded = record_year(head)
+    recorded = record_year(f"{head}\n{first_page(text)}")
     if recorded is not None:
         return recorded
 
@@ -787,6 +790,8 @@ def _names_on_line(line: str) -> list[str]:
         text = " | ".join(bold)
     text = _ADDRESS.sub(" @@ ", text)
     marks = r"\[[^\]]*\]|\(iD\)|\biD\b|[\u00a9\u2020\u2021\u2217\u2605\u00a7\u00b6\u00b7*|;]"
+    # An ORCID mark read as letters ("fc)"): a bracket that nothing opens.
+    marks += r"|(?<!\S)\w{1,3}\)(?!\S)"
     text = re.sub(marks, " | ", text)
     text = re.sub(r"[_\\]", " ", text)
     text = re.sub(r"(?<!\w)\d+(?:[,.]\d+)*(?!\w)", " ", text)  # affiliation numbers: "1", "1,3"
@@ -865,10 +870,11 @@ def _author_block(head: str, title_idx: int) -> str | None:
     return ", ".join(unique) or None
 
 
-def _extract_authors(head: str, title: str | None) -> str | None:
+def _extract_authors(head: str, title: str | None, first: str = "") -> str | None:
     """The author block under the title, else the first author-like line near it. Where
     the publisher's own citation line disagrees with that line, the citation stands: on a Frontiers
-    page the first line that reads as names can be the editor's."""
+    page the first line that reads as names can be the editor's. The citation is looked for in
+    ``first``, the whole first page, whose sidebar can come after the text."""
     lines = head.split("\n")
     title_idx = -1
     if title is not None:
@@ -883,15 +889,15 @@ def _extract_authors(head: str, title: str | None) -> str | None:
         if block is not None:
             return block
 
-    cited = cited_names(_clean_markdown(head))
-    first = family(cited[0]).lower() if cited else ""
+    cited = cited_names(_clean_markdown(first or head))
+    lead = family(cited[0]).lower() if cited else ""
     start = title_idx + 1 if title_idx >= 0 else 0
     for line in lines[start : start + 15]:
         if any(p.search(line) for p in _SKIP_LINE_PATTERNS):
             continue
         ok, cleaned = _looks_like_author_line(line)
         # The citation line itself reads as names too, with the year and title after them.
-        if ok and first in cleaned.lower() and not (cited and cited[0] in cleaned):
+        if ok and lead in cleaned.lower() and not (cited and cited[0] in cleaned):
             return cleaned
     return ", ".join(cited) or None
 
@@ -944,7 +950,7 @@ def extract_metadata(markdown: str, *, filename: str | None = None) -> DocMetada
         from_filename = _year_from_filename(filename)
         if from_filename is not None:
             year = from_filename
-    authors = _extract_authors(head, title)
+    authors = _extract_authors(head, title, first_page(markdown))
     if title is not None:
         title = _restore_displaced_hyphen(title, head, markdown)
     return DocMetadata(title=title, authors=authors, year=year, doi=doi)

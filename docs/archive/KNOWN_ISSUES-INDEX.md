@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-27 (KI-118 and KI-119); 2026-12-24 · class: living -->
+<!-- status: archived · updated: 2026-12-28 (KI-121); 2026-12-27 (KI-118 and KI-119); 2026-12-24 · class: living -->
 
 # KNOWN ISSUES — resolved index
 
@@ -10,6 +10,7 @@ Full accounts (symptom, cause, workaround, fix, guard test, pointers) live verba
 split ADR-022 applied to the decisions monolith. Each row keeps the two things that still bite:
 **what the trap was**, and **what now keeps it fixed** (undo that, and the issue returns).
 
+- **KI-121** (found and fixed 2026-12-28, not in a release yet) — an index run that died after reading its files left them without title, references, figures or record, and no later run looked again. Each document is marked in the commit that stores its row (`ingest/unfinished.py`) and the next run finishes what is still marked, twice at most. Do not take a missing record for the mark: a library made before 0.9.0 has none and must not be processed unasked. `tests/integration/ingest/test_interrupted_run.py` guards both. Full account in archive 003.
 - **KI-119** (found 2026-12-24, fixed 2026-12-27, not in a release yet) — a table on a page saved turned was missed whole: its words and rules are stored sideways. `tables.find_tables` stands every turned page upright before it reads any, the page before included. `test_a_table_on_a_page_saved_turned_is_read_like_the_upright_one` guards it, on pages the test turns: no paper of the public set has one. Full account in archive 003.
 - **KI-118** (found 2026-12-24, fixed 2026-12-27, not in a release yet) — two letters printed as one glyph named like `Q_u` kept only the first, when the font has no `ToUnicode` map. `pdf_fonts.open_pdf` gives it one for those glyphs. Open a PDF with it wherever its words are compared with the stored text, or a search and a mark miss them; leave *fi* and its like alone, MuPDF reads those. `tests/unit/ingest/test_pdf_fonts.py` guards it. Full account in archive 003.
 - **KI-114** (found 2026-12-19, fixed 2026-12-24, not in a release yet) — *Provider & model* said *at no cost* under *Billing not known*. The line now says it only when nobody bills or the user said so; `test_no_cost_is_said_only_where_the_billing_is_known` guards it. Full account in archive 003.

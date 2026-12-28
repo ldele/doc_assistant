@@ -693,6 +693,10 @@ _RECORDED: dict[str, Callable[[_DocRow, dict[str, Any]], tuple[str, str]]] = {
 }
 
 
+#: The parts that together are an index run's last steps on a document (`ingest.main`).
+_LAST_STEPS = frozenset({"checks", "metadata", "figures", "references"})
+
+
 def _record(document_id: str, passes: dict[str, tuple[str, dict[str, Any]]]) -> None:
     """Write this re-run's extraction record. Any part counts: a *Text & chunks* re-run changes
     the text (and so the tables and the hash) even when it ran neither recorded pass. Never fails
@@ -764,6 +768,10 @@ def rerun(
             if on_progress is not None:
                 on_progress(done, total, f"{doc.filename} · {part}")
         _record(doc.id, recorded)
+        if set(ordered) >= _LAST_STEPS:  # nothing is left for the next index run to finish
+            from doc_assistant.ingest import unfinished
+
+            unfinished.done(doc.id)
         rerun_reports.finish(doc.id, [(o.part, o.status, o.detail) for o in outcomes[first:]])
 
     if "metadata" in ordered:  # a title or DOI found now can be the one another paper cites

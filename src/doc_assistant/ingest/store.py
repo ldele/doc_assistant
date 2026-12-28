@@ -21,6 +21,7 @@ from doc_assistant.db.models import Document as DBDocument
 from doc_assistant.db.models import Figure, IngestionEvent
 from doc_assistant.db.session import session_scope
 
+from . import unfinished
 from .figures import figure_chunk_text
 
 log = structlog.get_logger(__name__)
@@ -271,7 +272,8 @@ def upsert_document_in_sqlite(
     identity is `_existing_document_id`'s job; this function's job is to write.
 
     If the row exists, update it and log a re-ingestion event; otherwise create it with
-    ``document_id`` as its primary key.
+    ``document_id`` as its primary key. The same commit marks the document as waiting for the
+    run's last steps, so a run that dies before them leaves them to the next (`unfinished`).
     """
     with session_scope() as session:
         existing = session.execute(
@@ -301,6 +303,7 @@ def upsert_document_in_sqlite(
                 health_status=extraction_health,
             )
             session.add(event)
+            unfinished.mark(session, document_id)
             return str(existing.id)
         else:
             # New document — keyed by the pre-resolved id (matches the chunk metadata).
@@ -327,6 +330,7 @@ def upsert_document_in_sqlite(
                 health_status=extraction_health,
             )
             session.add(event)
+            unfinished.mark(session, document_id)
             return document_id
 
 

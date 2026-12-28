@@ -274,6 +274,8 @@ The engineering record is finer-grained than this file: per-change entries live 
 - `--rebuild` no longer drops documents added from other folders, nor the passages of a document you filed whose
   file is missing. A file replaced by one with an older date is
   read again. A paper's year is no longer taken from a paper it cites.
+- **An indexing run cut short by a crash or a power cut is finished by the next one.** The documents it had
+  already read used to stay without title, references and figures.
 - An app closed while a very long book was being stored no longer leaves half of it in the search index.
 - `/document` and the citation commands find a document by a long title.
 - Figures on pages saved turned are cut out in the right place, and one unreadable page no longer costs a

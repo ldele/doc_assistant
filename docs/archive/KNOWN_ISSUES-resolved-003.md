@@ -1,10 +1,27 @@
-<!-- status: archived · updated: 2026-12-27 (KI-118 and KI-119 added); 2026-12-24 · class: disposable -->
+<!-- status: archived · updated: 2026-12-28 (KI-121 added); 2026-12-27 (KI-118 and KI-119 added); 2026-12-24 · class: disposable -->
 
 # KNOWN ISSUES — resolved (archive 003)
 
 Closed entries moved word for word out of `docs/KNOWN_ISSUES.md`, from 2026-12-24 on; archive 002 is
 full. Each keeps its heading as it stood while open. What fixed it is its row in the
 [resolved index](KNOWN_ISSUES-INDEX.md).
+
+## KI-121 — a run that dies midway leaves its documents without title, references or record — OPEN (filed 2026-12-28)
+
+**What happens.** `ingest.main` reads every file of a run, then fills titles, authors, years and DOIs, checks
+the text, and runs the figure and reference passes on what the run indexed. When the program or the computer
+dies in between, the documents already read are in both stores and have a row, so every later run skips them
+and the last steps never reach them. Found when a computer lost power during a long run; reproduced on a
+library of one file.
+
+**Impact.** The documents answer questions as usual. They have no title but the file's name, no references, no
+figures and no extraction record. A stop asked for in the app is not concerned: it ends the loop and the last
+steps run.
+**Workaround.** The app lists them with the documents an older version read; *Re-run* fills them.
+
+**The real fix.** Take the documents that have a row and no record into the last steps of the next run, or run
+those steps file by file. Mind that a library made before 0.9.0 has no records either: its documents must not
+all be read again unasked.
 
 ## KI-118 — two letters printed as one glyph named like `Q_u` keep only the first — OPEN, low (filed 2026-12-24)
 

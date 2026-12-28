@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-25 · class: living -->
+<!-- status: archived · updated: 2026-12-28 · class: living -->
 
 # DEVLOG archive index
 
@@ -9,6 +9,17 @@ is off; docs_check rule 17 fails while any archived entry is missing here.
 
 ## DEVLOG-archive-013.md
 
+- **2026-12-25** — Papers renumbered outside the app keep their own notes
+- **2026-12-24** (18) — Six findings of a second review, and corrections that count
+- **2026-12-24** (17) — Two gates measured: a document's other details, citations in words
+- **2026-12-24** (16) — A rebuild that cannot lose data, and files that move
+- **2026-12-24** (15) — The cited passage marked on the picture of its page
+- **2026-12-24** (14) — The knowledge layer to 10,000 documents
+- **2026-12-24** (13) — A review's nine findings, and libraries that were copied or moved
+- **2026-12-24** (12) — Text size, zoom, and one outline for controls
+- **2026-12-24** (11) — Drafts for the help page, the claims list and two decisions
+- **2026-12-24** (10) — A re-run keeps the text; one search model; files that are gone
+- **2026-12-24** (9) — CI on Windows, and docs that match the app
 - **2026-12-24** (8) — *In your library?*: one rule, three uses
 - **2026-12-24** (7) — Search inside chats and by meaning; dialogs that move
 - **2026-12-24** (6) — References read the same everywhere, and link when a paper arrives

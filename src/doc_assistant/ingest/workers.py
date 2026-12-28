@@ -16,6 +16,12 @@ worker count changes how long extraction takes and nothing else. What it trades 
 machine while they are trying to use it, which is a question engineering cannot answer on their
 behalf. Even ``full`` deliberately leaves half the cores alone.
 
+**A budget counts processes, so each process is held to one core.** The page-layout model that
+PyMuPDF4LLM runs took a thread per physical core and kept them all spinning between two calls: one
+reader used 14 of 28 logical processors (2026-12-27). :func:`limit_layout_threads` gives the model
+one thread, in the workers and in the process that reads serially, and
+:func:`lower_process_priority` puts a process that only indexes behind whatever the user is doing.
+
 **Resolved per run, never stored as a global.** The desktop reads a persisted preference; a server
 passes its own number per request. Baking it into module state would hand the eventual multi-user
 build a single-machine assumption it would then have to unpick.
@@ -29,6 +35,7 @@ import sys
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
+from typing import Any
 
 import structlog
 
@@ -41,12 +48,8 @@ _SPAWN = multiprocessing.get_context("spawn")
 #: is that Provenote does not take the whole box while someone is working on it.
 #:
 #: * ``off``      — one worker. Identical to the pre-2026-08-25 serial path.
-#: * ``light``    — two. **The default, and the measurement is why** (16 documents, 28 cores):
-#:   serial 367.7 s · 2 workers 250.1 s (1.47x) · 4 → 1.68x · 7 → 1.73x · 14 → 1.74x. Two workers
-#:   buy **85% of the entire achievable gain for 2 cores instead of 14**, so the polite setting is
-#:   very nearly the fast one and there is no reason to make anyone choose.
-#: * ``balanced`` — a quarter of the cores. Worth ~0.2x more than ``light`` here; offered because
-#:   the curve is corpus- and machine-dependent and someone ingesting overnight may want it.
+#: * ``light``    — two, **the default**: two processes of about one core each.
+#: * ``balanced`` — a quarter of the cores, for someone indexing overnight.
 #: * ``full``     — half. **Never all of them** on a machine with cores to spare, on purpose: OCR
 #:   pages are memory-hungry and the machine still belongs to its user.
 #:
@@ -58,12 +61,86 @@ _SPAWN = multiprocessing.get_context("spawn")
 #: default's own behaviour (``light`` is ``min(2, cores)``), not an escalation — the honest read
 #: is that a 2-core machine has one meaningful choice, ``off`` or not.
 #:
-#: **Why it plateaus is not known.** Two hypotheses were tested and both failed: the long-tail
-#: document (the slowest here is 50 s, far under the 211 s floor observed at 14 workers) and
-#: OpenMP thread contention (``OMP_THREAD_LIMIT=1`` made it marginally *worse*, 225 s vs 217 s).
-#: Recorded as measured-but-unexplained rather than guessed at.
+#: **The default was chosen on a curve measured before the thread cap** (2026-08-25, 16 documents:
+#: 2 workers 1.47x, 4 → 1.68x, 14 → 1.74x), when 2 workers took most of the machine, not 2 cores.
+#: ``docs/performance.md`` § Parallel extraction has both measurements.
 BUDGETS = ("off", "light", "balanced", "full")
 DEFAULT_BUDGET = "light"
+
+
+#: Threads the page-layout model may use in one process. Structural, not tuned: with one, the model
+#: runs on the thread that asked, so a reader is one core and nothing is left spinning.
+LAYOUT_THREADS = 1
+
+
+def limit_layout_threads() -> bool:
+    """Hold PyMuPDF4LLM's page-layout model to ``LAYOUT_THREADS`` in this process. True when held.
+
+    PyMuPDF builds the model's two ONNX sessions with no thread limit and offers no setting for it,
+    so they are replaced by the same models opened with one. Each is one assignment, so a page
+    being read meanwhile keeps the session it has. Called again, it finds them held and does
+    nothing. It loads the reader, about 2 s the first time.
+
+    Lives here and not in ``extractors``, whose bytecode is the PDF fingerprint: the text is the
+    same either way, so no library should have to be read again for it. Never raises: if a later
+    PyMuPDF keeps its model elsewhere, reading costs more of the machine and says so in the log.
+    """
+    try:
+        import onnxruntime
+        import pymupdf
+        import pymupdf4llm  # noqa: F401  # loading it is what builds the model
+
+        read_layout: Any = pymupdf._get_layout
+        held = dict(zip(read_layout.__code__.co_freevars, read_layout.__closure__, strict=True))
+        model = held["MODEL"].cell_contents
+        for name in ("session", "feature_extractor"):
+            session = getattr(model, name)
+            if session is None or (
+                session.get_session_options().intra_op_num_threads == LAYOUT_THREADS
+            ):
+                continue
+            options = onnxruntime.SessionOptions()
+            options.intra_op_num_threads = LAYOUT_THREADS
+            options.inter_op_num_threads = LAYOUT_THREADS
+            limited = onnxruntime.InferenceSession(
+                session._model_path, options, providers=session.get_providers()
+            )
+            setattr(model, name, limited)
+    except Exception as e:
+        log.warning("layout_threads_not_limited", error=f"{type(e).__name__}: {e}")
+        return False
+    return True
+
+
+def lower_process_priority() -> None:
+    """Put this whole process behind the user's other work. Never raises an error, and leaves a
+    process that was started lower still where it is.
+
+    **Only for a process that does nothing but index**: an extraction worker, the command line.
+    Never the app's engine, and not its indexing thread alone either. PyMuPDF holds Python's lock
+    while it reads, so on a busy machine a low-priority reader is not scheduled *and* keeps the
+    lock from the thread answering a question: measured 2026-12-27 on two busy cores, that thread
+    froze for 5.5 s, against 0.2 s at normal priority. The engine is bounded by the thread cap.
+    """
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+
+            idle, below_normal = 0x00000040, 0x00004000
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+            kernel32.GetPriorityClass.argtypes = (wintypes.HANDLE,)
+            kernel32.SetPriorityClass.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+            me = kernel32.GetCurrentProcess()
+            if kernel32.GetPriorityClass(me) == idle:
+                return
+            if not kernel32.SetPriorityClass(me, below_normal):
+                raise ctypes.WinError(ctypes.get_last_error())
+        else:
+            os.nice(10)
+    except Exception as e:
+        log.warning("process_priority_not_lowered", error=f"{type(e).__name__}: {e}")
 
 
 def resolve_workers(budget: str | int | None = None, *, cpu_count: int | None = None) -> int:
@@ -120,8 +197,11 @@ def _extract_one(path_str: str) -> tuple[str, str | None]:
     """
     from doc_assistant.ingest.cache import load_or_extract
 
+    path = Path(path_str)
+    if path.suffix.lower() == ".pdf":
+        limit_layout_threads()
     try:
-        load_or_extract(Path(path_str))
+        load_or_extract(path)
     except Exception as e:
         return path_str, f"{type(e).__name__}: {e}"
     return path_str, None
@@ -171,7 +251,9 @@ def warm_extraction_cache(
     # after logging Python's own "multi-threaded, use of fork() may lead to deadlocks" warning on
     # every green run before it. Windows always spawned, so this is the behaviour already tested.
     try:
-        with ProcessPoolExecutor(max_workers=workers, mp_context=_SPAWN) as pool:
+        with ProcessPoolExecutor(
+            max_workers=workers, mp_context=_SPAWN, initializer=lower_process_priority
+        ) as pool:
             futures = {pool.submit(_extract_one, str(p)): p for p in paths}
             for fut in as_completed(futures):
                 if should_stop is not None and should_stop():

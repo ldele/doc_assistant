@@ -110,6 +110,33 @@ with no caption: code listings, algorithm boxes and plots' grids came with the t
 
 **Opens.** Two public pages stay badly ordered.
 
+## 2026-12-27 — Reading a PDF takes one core, not the machine
+
+**What.** (1) PyMuPDF4LLM's page-layout model gets one thread in every process that indexes
+(`ingest.workers.limit_layout_threads`), the installed app's engine included. (2) Extraction workers and
+`python -m doc_assistant.ingest` run below normal priority (`lower_process_priority`); one started lower still
+stays there. (3) The comments that called two workers "2 cores" are corrected.
+
+**Why.** Indexing slowed the whole computer. The budget counted processes and nothing bounded one: PyMuPDF
+opens its two ONNX sessions with no thread limit, and their threads spin while they wait.
+
+**Measured** on 31 public pages: a serial read 14 cores and 394-400 s of CPU before, 1 core and 25-28 s after; two
+workers 8-12 cores before, about 2 after. Wall time shows no clear change on a busy machine. Table and conditions:
+`docs/performance.md` § What one reader takes.
+
+**Checked.** The PDF reader's text with and without the limit is the same on all 1,057 pages of the 52 public papers
+(4.0 million characters, OCR on), and so is the letter-spacing record; the whole stored text on four of them. The PDF
+fingerprint is the same value, so no library is read again.
+
+**Rejected.** Low priority for the engine's indexing thread: PyMuPDF keeps Python's lock while it reads, and on two
+busy cores the thread that answers waited 5.5 s. Turning only the spinning off: as quick on four pages, but a reader
+could still take every core. The limit inside `extractors`: it is part of the fingerprint, so every PDF would be
+read again for the same text.
+
+**Opens.** Workers in the installed build (ROADMAP row 77) would give it low priority too, and keep reading out of
+the process that answers. The gain from 2, 4 and more workers was measured before the cap. Embedding on the
+processor keeps PyTorch's own thread count.
+
 ## 2026-12-26 — What the first Windows run on GitHub found
 
 **What.** (1) `test_orphan_sweep_keeps_an_override_with_its_document` put its missing file in `/tmp`. The sweep

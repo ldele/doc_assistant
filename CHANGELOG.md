@@ -201,6 +201,9 @@ The engineering record is finer-grained than this file: per-change entries live 
   the table, and those on a page saved turned (KI-119).
 - **Two letters printed as one sign are both read** (KI-118). In some papers *Query* was stored as *Qery*
   and *This* as *Tis*, so a search for the right word missed them.
+- **Indexing PDFs no longer takes over the computer.** One PDF being read kept about half the processor busy
+  (14 of 28 logical processors on the machine measured), most of it threads waiting for work. It now takes
+  about one core, for the same text, and this change alone asks for no paper to be read again.
 - **Appendices and methods printed after the references are read for definitions and spellings.**
   The knowledge layer stopped at the References heading and never saw what came after it. It now
   skips the reference list alone. **On updating:** a search for a definition uses this at once; spellings follow at

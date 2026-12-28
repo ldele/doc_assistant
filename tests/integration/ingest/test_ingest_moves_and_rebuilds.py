@@ -48,6 +48,8 @@ def library(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     monkeypatch.setattr(config, "PC_CHROMA_PATH", str(tmp_path / "chroma_pc"))
     monkeypatch.setattr(figures, "FIGURE_DIR", tmp_path / "figures")
     monkeypatch.setattr(app_settings, "get_source_dir", lambda: docs)
+    # The command line lowers its whole process, which here is the test suite's.
+    monkeypatch.setattr(cli, "lower_process_priority", lambda: None)
     monkeypatch.setattr(
         ingest, "get_embeddings", lambda name=None: DeterministicFakeEmbedding(size=8)
     )
@@ -202,6 +204,31 @@ def test_the_command_line_ends_with_an_error_when_every_file_failed(
     with pytest.raises(SystemExit) as ended:
         cli._cli()
     assert ended.value.code == code
+
+
+def test_the_command_line_goes_behind_the_users_work_before_it_reads(
+    library: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[str] = []
+    monkeypatch.setattr(cli, "lower_process_priority", lambda: calls.append("lowered"))
+    monkeypatch.setattr(cli, "main", lambda **_: calls.append("read") or {"added": 1})
+    monkeypatch.setattr(sys, "argv", ["ingest"])
+    cli._cli()
+    assert calls == ["lowered", "read"]
+
+
+def test_a_run_limits_the_layout_model_before_it_reads(
+    library: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The installed app reads in this process, so the limit has to be set here too."""
+    calls: list[str] = []
+    monkeypatch.setattr(ingest, "limit_layout_threads", lambda: calls.append("limited"))
+    monkeypatch.setattr(ingest, "load_or_extract", lambda p: calls.append(p.name) or _PROSE)
+    assert ingest.main(workers=1)["added"] == 0
+    assert calls == [], "an empty library loads no reader"
+    (library / "a.md").write_text(_PROSE, encoding="utf-8")
+    assert ingest.main(workers=1)["added"] == 1
+    assert calls[:2] == ["limited", "a.md"]
 
 
 def test_the_command_line_names_a_path_that_is_not_there(

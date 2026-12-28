@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-25 (*Needs a look* at 10,000 documents); 2026-12-24 (the knowledge layer measured to 10,000 documents, KI-18 and KI-19); 2026-12-24 (charts of many separate marks); 2026-12-24 (one embedding model for asking and indexing, KI-84; the missing-files check); 2026-12-24 (one runner renamed in a row); 2026-12-24 (§1: search inside chats, and documents by meaning); 2026-12-24 (references matched through a word index); 2026-12-21 (the Library list drawn near the view); 2026-12-20 (the reranker scores 8 passages at a time on the processor); 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
+<!-- status: active · updated: 2026-12-27 (what one PDF reader takes of the machine, and the thread cap); 2026-12-25 (*Needs a look* at 10,000 documents); 2026-12-24 (the knowledge layer measured to 10,000 documents, KI-18 and KI-19); 2026-12-24 (charts of many separate marks); 2026-12-24 (one embedding model for asking and indexing, KI-84; the missing-files check); 2026-12-24 (one runner renamed in a row); 2026-12-24 (§1: search inside chats, and documents by meaning); 2026-12-24 (references matched through a word index); 2026-12-21 (the Library list drawn near the view); 2026-12-20 (the reranker scores 8 passages at a time on the processor); 2026-12-20 (the reranker loads while a question is typed, and where the rest of a search goes); 2026-12-20 (the known issues are public, ADR-074); 2026-12-19 (the engine answers before the library is open); 2026-12-08 (§1: the figure default moves to Haiku 5.5; keyword hybrids priced and scored; LLM tokens per document, by route, with the cost at 1,000 and 10,000 documents; §6: no Claude token count yet); 2026-12-04 (§1 and §2: the test suite, timed and sped up; CI's parallel time read back); 2026-12-03 (§2: the finder's speed pass gets its ledger row); 2026-12-02 (ADR-071's table splice on the installed build, 52 public papers, then the finder halved); 2026-11-28 (the 0.9.0 indexing passes on the installed build; 2026-11-05: the library summary and the document list at 10,000 documents, measured on an invented library; 2026-11-01: ADR-056 moves every format's fingerprint once; 2026-09-10: scale-review path moved to docs/archive/local/, ADR-051) · class: living -->
 
 # Performance, cost and scale — the measured record
 
@@ -235,12 +235,47 @@ Extraction is per-document and independent, so it is warmed in parallel before t
 | 7 | 212.1 s | 1.73x |
 | 14 | 211.1 s | 1.74x |
 
-**Two workers buy 85% of the entire achievable gain, for 2 cores instead of 14** — which is why
-the default budget is `light` and why the polite setting costs almost nothing. It does **not**
-scale with cores, and the reason is not established: the long-tail hypothesis fails (the slowest
-document here is 50 s, well under the 211 s floor) and so does OpenMP contention
-(`OMP_THREAD_LIMIT=1` measured marginally *worse*, 225 s vs 217 s). Recorded as measured-but-
-unexplained. Anyone projecting a large ingest should use **~1.5x**, not the core count.
+Two workers buy 85% of the gain, which is why the default budget is `light`. **This table predates
+the thread cap below.** It was read as "2 cores instead of 14", and that was wrong: it counted
+processes, and each one took most of the machine. Why it flattens was not established: the slowest
+document was 50 s, far under the 211 s floor, and `OMP_THREAD_LIMIT=1` did not help (225 s against
+217 s). The curve has not been measured again since; until it is, project a large ingest at **~1.5x**.
+
+#### What one reader takes of the machine (2026-12-27)
+
+PyMuPDF4LLM finds the parts of a page with a small ONNX model. PyMuPDF opens it with no thread limit,
+so each process that reads PDFs got a thread per physical core, and those threads spin while they wait
+for the next page. Since 2026-12-27 the model has one thread (`ingest.workers.limit_layout_threads`).
+
+Four short public papers (31 pages, OCR on), new cache each time, i7-14700K (20 cores, 28 logical
+processors), dev venv, one arm at a time, two runs each. CPU is summed over every process of the run:
+
+| | wall | CPU time | cores used |
+|---|---:|---:|---:|
+| Serial, before | 28.3 · 26.7 s | 400 · 394 s | **14.1 · 14.7** |
+| Serial, after | 32.1 · 22.3 s | 28 · 25 s | **0.9 · 1.1** |
+| 2 workers, before | 54.7 · 36.0 s | 456 · 440 s | **8.3 · 12.3** |
+| 2 workers, after | 29.3 · 41.5 s | 68 · 70 s | **2.3 · 1.7** |
+
+**About 15 times less processor time for the same text, and no clear change in wall time.** Read the
+wall times loosely: other programs were using 8 to 22 logical processors meanwhile, and the slower run
+of each pair is the one with more of them. CPU time and cores do not depend on that nearly as much.
+
+**The text is the same on every one of the 1,057 pages of the 52 public papers**, read once each way with OCR on.
+That run was held to 7 of the 28 logical processors: 2,445 s without the limit, 1,038 s with it, so on a
+small or busy machine the limit also saves time. One run, the unlimited read always first.
+
+On so short a batch two workers are no faster than one reader: starting them costs about 20 s of CPU
+each. A longer batch has not been measured with the cap.
+
+**Priority.** A process that does nothing but index (an extraction worker, `python -m
+doc_assistant.ingest`) also runs below normal priority. **The app's engine does not, on purpose.**
+PyMuPDF keeps Python's lock while it reads, so a low-priority reader that the system does not schedule
+also stops the thread that answers a question. Measured on two cores kept busy by other work: that
+thread was held up 5.5 s at worst and the reader finished no page, against 0.2 s and 11 pages at normal
+priority. The installed app reads PDFs in its engine, so there the thread cap is what bounds it.
+
+**Not covered:** embedding on the processor (the installed build) still uses the threads PyTorch picks.
 
 ### Enrichment sidecars (CPU-bound by nature; figures pre-date the GPU wheel)
 
@@ -452,6 +487,7 @@ Every row is a trade, not a free win. This is the section to read before "improv
 | **Passages asked only about words they hold** (2026-12-24, KI-18) | Graph rebuild **1,788 → 229 s** at 10,000 documents (55 → 14 s at 1,000), epistemics **61 → 10 s** at 1,000, with the same stored rows; a link between documents is counted instead of walked (1.4 → 0.05 s) | A second place that knows how a form can match (`form_index.py`): a new way of matching must be unfiled there or it is missed. Tests compare it with trying every form on every passage | Still grows with the text; no longer with text times vocabulary | None: the result is identical |
 | **The library's text read one document at a time** (2026-12-24, KI-18) | Reading the store for a rebuild holds **0.8 GB at 10,000 documents**; before, it passed 4 GB and was stopped. Epistemics **947 → 80 MB** at 1,000, the same rows | The rebuild still holds one copy of the text (~65 KB a document) | One copy of the text instead of one on every child row; epistemics and document vectors hold one page of the store | None |
 | **Keyword families counted in one read, compared at once** (2026-12-24, KI-18) | The family list **298 → 0.7 s** at 10,000 documents (6.0 → 0.03 s at 1,000), *Find families* **147 → 0.6 s** for 2,000 keywords, the same families | All keyword links are read for the list, 150,000 at that size. A pair is judged by the old rule after a fast first look leaves out the far ones | The list grows with the links; the comparison still with the square of the keywords, about 250 times cheaper | None |
+| **The page-layout model held to one thread** (2026-12-27) | Reading PDFs takes **394-400 → 25-28 s of CPU** on 31 public pages, **14 → 1 core** a reader, the same text and the same fingerprint, so nothing is read again. Workers and the command line also run below normal priority | Wall time on an idle machine is not measured (held to 7 logical processors, reading was 2.4x faster). Loading the reader moves to the start of a run, also a run with no PDF. It replaces two sessions PyMuPDF holds privately: if an upgrade moves them, a test fails and the app reads as before, with a warning in the log | Per process: a budget of N workers is now about N cores | `LAYOUT_THREADS` in `ingest/workers.py` |
 | **Test schema copied, suite on processes** (2026-12-04) | Serial suite **16 min 56 s → 7 min 09 s**, six processes **2 min 40 s**, the same counts | Test databases come from a per-process template, not a fresh build: a test of `create_all` itself must opt out (`DOC_TESTS_REAL_CREATE_ALL=1`), and six processes hold up to ~12 GB of memory | The copy is constant per test whatever the schema grows to; processes are bounded by memory, not cores | `DOC_TESTS_REAL_CREATE_ALL=1`; `just test` stays serial |
 
 **The meta-trade worth naming.** The first four of these lowered a *constant* on the launch path.

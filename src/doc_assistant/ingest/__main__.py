@@ -9,6 +9,7 @@ from pathlib import Path
 from doc_assistant import config
 from doc_assistant.ingest import _resolve_walk_root, main
 from doc_assistant.ingest.rebuild import RebuildRefusedError
+from doc_assistant.ingest.workers import lower_process_priority
 
 
 def _cli() -> None:
@@ -18,6 +19,8 @@ def _cli() -> None:
     from doc_assistant.logging_config import configure_logging
 
     configure_logging(json=config.LOG_JSON, level=config.LOG_LEVEL)
+    # This process does nothing but index, so all of it goes behind the user's other work.
+    lower_process_priority()
 
     parser = argparse.ArgumentParser()
     parser.add_argument(

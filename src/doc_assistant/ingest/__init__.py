@@ -93,7 +93,7 @@ from .store import (
     repoint_figures,
     upsert_document_in_sqlite,
 )
-from .workers import resolve_workers, warm_extraction_cache
+from .workers import limit_layout_threads, resolve_workers, warm_extraction_cache
 
 log = structlog.get_logger(__name__)
 
@@ -744,6 +744,10 @@ def main(
         excluded_skipped=excluded_skipped,
     )
     budget = _worker_count(workers) if to_process else 1
+    if to_process:
+        # Before anything here can read a PDF: the moved-file check, the clean-up, a re-read and
+        # the loop all may, in this process. The installed app reads every PDF this way.
+        limit_layout_threads()
     if clean_up or force_rebuild:
         # Before the clean-up, which reads a moved file as a deleted one.
         follow_moved_files(to_process, (db, pc_db), workers=budget)

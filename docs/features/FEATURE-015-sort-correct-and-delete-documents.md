@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (the missing-file mark); 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-29 (*Metadata to check*); 2026-12-24 (the missing-file mark); 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
 
 # FEATURE-015 — Browse, sort into folders, correct and delete documents
 
@@ -19,6 +19,9 @@ if they choose.
 | Folders are created, renamed and deleted; deleting a folder never deletes its documents | shipped | `tests/integration/library/test_library_folders.py::test_routes_create_list_rename_delete`, `::test_deleting_a_folder_never_deletes_documents` |
 | A document can live in two folders | shipped | `tests/integration/library/test_library_folders.py::test_a_document_can_live_in_two_folders` |
 | A hand edit is stored only where it differs, and a blank field reverts | shipped | `tests/integration/library/test_document_meta.py::test_set_meta_stores_override_only_when_it_differs`, `::test_blank_string_reverts_a_field` |
+| *Metadata to check* lists the papers whose title, authors or year is missing or does not read right; a value the person wrote is never on it | building | `tests/unit/library/test_needs_a_look.py::test_metadata_to_check_is_missing_or_does_not_read_right`, `::test_what_the_person_wrote_is_never_questioned` |
+| *It's fine* on a field lasts until its value changes | building | `::test_fine_on_a_field_lasts_until_its_value_changes` |
+| Stored authors that are no names are told from names | **uncertain** | `tests/unit/library/test_metadata_doubts.py`; it misses some, such as a company's name alone |
 | Delete removes the library's copy only by default; deleting the file sends it to the Recycle Bin first | shipped | `tests/integration/library/test_document_delete.py::test_delete_defaults_to_library_only_and_leaves_the_file`, `::test_delete_aborts_when_trash_fails` |
 | A deleted document leaves the keyword index at once | shipped | `tests/integration/library/test_document_delete.py::test_delete_tells_the_running_keyword_index` |
 | *Show in File Explorer* runs Explorer by its full path, with no shell | shipped | `tests/unit/library/test_reveal_in_file_manager.py::test_reveal_runs_that_path_and_no_shell` |

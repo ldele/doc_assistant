@@ -52,6 +52,30 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-29 (6) — The Edit menus go; the metadata gets its own block and a list
+
+**What.** The *Edit* menus of entry (5) are gone. The document page has one *Re-run…*, beside the title; *Mark the
+list…* is a plain button at *References*; *What indexing found* is folded at the foot, and *Details* is gone. A
+*Metadata* block shows authors, year and DOI with a mark on what is missing or doubtful. The Library has *Metadata
+to check*, over everything or one folder, with *Edit…* on each line. Nothing new is stored: *It's fine* uses the
+table *Needs a look* has.
+
+**Why.** The owner used the menus on a copy of a real library: four of the five offered little but the same re-run, and
+the way to the metadata was hidden in one of them. The rule is now: a section has an edit control only when there is
+something of its own to correct, and a re-run is not a correction.
+
+**Measured.** `library/metadata_doubts.py` asks about authors that are a title, a sentence or an address. It marks 0
+of 606 author lists from publishers' files and 0 of the 51 authors stored for the public papers. It misses some, such
+as a company's name alone.
+
+**Rejected.** Marking a missing DOI: it cannot be typed, so the mark would have no way out. Putting these papers in *Needs
+a look*: a missing year does not make an answer wrong, and would bury what does.
+
+**Found while driving.** The document list reads named columns, so the new DOI field broke it (500) until its column was
+asked for; the route tests now pass over it. A jump to a folded section scrolled before its text had come.
+
+**Opens.** Keywords a person can remove or add, drawn first (ROADMAP 133).
+
 ## 2026-12-29 (5) — A person marks the reference list, and the app reads it from the page
 
 **What.** ADR-077 is accepted, its seven points as recommended, and built. *Edit › Mark the list…* on

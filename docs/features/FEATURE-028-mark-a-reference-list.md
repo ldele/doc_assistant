@@ -26,6 +26,6 @@ kept, and uses that place again at every re-run.
 ## Links
 
 - **Decided by:** [ADR-077](../decisions/ADR-077-the-reader-marks-the-reference-list.md) — the place is kept, not the entries, and it is read from the page
-- **Drawn in:** [mark-the-reference-list](../wireframes/mark-the-reference-list.md); [document-page-edit-and-sidebar](../wireframes/document-page-edit-and-sidebar.md) — the *Edit* menu it opens from
+- **Drawn in:** [mark-the-reference-list](../wireframes/mark-the-reference-list.md); [document-page-edit-and-sidebar](../wireframes/document-page-edit-and-sidebar.md) — where the button stands
 - **Roadmap:** row 104, row 133
 - **Known issues:** KI-122 — a re-run's record can count the old text

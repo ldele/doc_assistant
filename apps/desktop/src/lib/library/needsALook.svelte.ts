@@ -5,9 +5,9 @@
 import { getNeedsALook, readOlderAgain, settleLook } from '../core/api/needsALook'
 import { getDocumentRerun } from '../core/api'
 import { noteIngestStarted } from '../core/ingest.svelte'
-import type { LookedDocument, LookFinding } from '../core/types/needsALook'
+import type { FieldCheck, LookedDocument, LookFinding, NeedsALook } from '../core/types/needsALook'
 import { openEditMetadata } from './documents.svelte'
-import { lookKey, looksLeft, offerShown } from './needsALook'
+import { lookKey, looksLeft, offerShown, type Settled } from './needsALook'
 import { startMarking } from './marking.svelte'
 import { showOnPage } from './pageJump.svelte'
 import { openRerunReport } from './reingest.svelte'
@@ -24,6 +24,8 @@ function storedNotNow(): string | null {
 
 export const looks = $state({
   documents: [] as LookedDocument[],
+  /** The titles, authors and years to check, by paper. */
+  metadata: [] as NeedsALook['metadata'],
   older: 0,
   offer: null as string | null,
   notNow: storedNotNow(),
@@ -36,6 +38,12 @@ export const looks = $state({
 
 export function looksCount(): number {
   return looksLeft(looks.documents, looks.fine)
+}
+
+/** What is left to check in one paper's metadata. */
+export function checksOf(documentId: string): FieldCheck[] {
+  const fields = looks.metadata.find((m) => m.document_id === documentId)?.fields ?? []
+  return fields.filter((f) => !looks.fine.has(lookKey(documentId, f)))
 }
 
 export function olderOffered(): boolean {
@@ -51,6 +59,7 @@ export async function refreshLooks(): Promise<void> {
     const got = await getNeedsALook()
     if (mine !== token) return
     looks.documents = got.documents
+    looks.metadata = got.metadata
     looks.older = got.older
     looks.offer = got.offer
     looks.fine = new Set()
@@ -60,7 +69,7 @@ export async function refreshLooks(): Promise<void> {
 }
 
 /** *It's fine*, or its *Undo*. Shown at once, and put back when the engine did not take it. */
-export async function sayFine(documentId: string, f: LookFinding, fine: boolean): Promise<void> {
+export async function sayFine(documentId: string, f: Settled, fine: boolean): Promise<void> {
   const key = lookKey(documentId, f)
   const before = looks.fine
   const next = new Set(before)

@@ -1,5 +1,5 @@
-// Marking a paper's reference list (ADR-077): the one mark under way. It starts from an *Edit* menu,
-// a warning or *Needs a look*; `DocumentPage` opens *Source* where it asks, `SourceViewer` shows what
+// Marking a paper's reference list (ADR-077): the one mark under way. It starts from
+// *References*, a warning or *Needs a look*; `DocumentPage` opens *Source* where it asks, `SourceViewer` shows what
 // can be pressed on the page it is on, and `MarkList` says the step and shows what was read. Nothing
 // is kept before *Use this list*. The words are `marking.ts`.
 

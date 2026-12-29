@@ -1,6 +1,6 @@
 """What only a person can settle about their papers, and the papers an older version indexed.
 
-Two lists that the document page used to mix in one line (ROADMAP 127,
+Lists that the document page used to mix in one line (ROADMAP 127,
 `docs/wireframes/needs-a-look.md`):
 
 * **Needs a look**: something may be wrong or missing in a paper, and the app cannot settle it.
@@ -11,6 +11,10 @@ Two lists that the document page used to mix in one line (ROADMAP 127,
   figures, references and tables, or checked for text addressed to an AI. Nothing is wrong with
   it and the chat uses it as it is, so it is offered once for the whole library and never listed
   as a fault.
+
+* **Metadata to check** (:func:`metadata_checks`): a title, authors or a year that is missing, or
+  that does not read right. More papers than the first list, and each costs an answer little, so it
+  has a list of its own; the *Metadata* block of a paper's page shows the same marks.
 
 What is only *noted* (a table left out, a short reference list) is in neither: a person cannot
 settle it here. It stays in *What indexing found* and in the Summary.
@@ -33,6 +37,8 @@ from sqlalchemy.orm import Session
 
 from doc_assistant.db.models import Document, RerunReport, SettledLook
 from doc_assistant.db.session import session_scope
+from doc_assistant.ingest.metadata_extractor import is_boilerplate_title
+from doc_assistant.library.metadata_doubts import authors_doubt
 from doc_assistant.library.summary import ISSUES, _checked, _Facts, _facts, _no_text
 
 log = structlog.get_logger(__name__)
@@ -206,6 +212,67 @@ KINDS: dict[Kind, Callable[[_Facts, _LastRerun | None], Finding | None]] = {
 }
 
 
+# --- the metadata to check, field by field --- #
+
+
+Field = Literal["title", "authors", "year"]
+#: The fields a person can write, in the editor's order, with the record's warnings on each and how
+#: the mark beside the value says it.
+_FIELDS: dict[Field, dict[str, str]] = {
+    "title": {
+        "title_is_boilerplate": "page text, not a title?",
+        "title_not_on_first_page": "not on the first page",
+    },
+    "authors": {"authors_disagree": "differs from its citation"},
+    "year": {
+        "year_disagrees": "differs from what it prints",
+        "year_before_references": "older than its references",
+    },
+}
+
+
+@dataclass(frozen=True)
+class FieldCheck:
+    """One field to check. ``label`` is the mark beside its value; ``kind`` and ``finding`` name it
+    for *It's fine* (:func:`settle`), as a :class:`Finding`'s do."""
+
+    field: Field
+    missing: bool
+    label: str
+    kind: str
+    finding: str
+
+
+def _field_kind(field: str) -> str:
+    return f"field_{field}"
+
+
+def _label(d: _Facts, field: Field, value: object, said: dict[str, str]) -> str | None:
+    """What is odd about a value the app found, or None. The record's own checks come second: they
+    need a paper this version read, the first ones do not."""
+    if field == "authors" and (doubt := authors_doubt(str(value), d.title)) is not None:
+        return doubt
+    if field == "title" and is_boilerplate_title(str(value)):
+        return _FIELDS["title"]["title_is_boilerplate"]
+    return next((label for warning, label in _FIELDS[field].items() if warning in said), None)
+
+
+def metadata_checks(d: _Facts, *, details_fine: bool = False) -> list[FieldCheck]:
+    """The fields of one paper to check. What the user wrote is never questioned, and what the
+    record warns of is not said again when that finding was called fine (``details_fine``)."""
+    said = {} if details_fine else _said(d)
+    out: list[FieldCheck] = []
+    for field in _FIELDS:
+        if field in d.edited:
+            continue
+        value: str | int | None = getattr(d, field)
+        missing = value is None or value == ""
+        label = "missing" if missing else _label(d, field, value, said)
+        if label is not None:
+            out.append(FieldCheck(field, missing, label, _field_kind(field), _name(value, label)))
+    return out
+
+
 # --- reading them --- #
 
 
@@ -222,6 +289,27 @@ def _reruns(session: Session) -> dict[str, _LastRerun]:
     return out
 
 
+def _settled(session: Session) -> dict[tuple[str, str], str]:
+    return {
+        (row.document_id, row.kind): row.finding
+        for row in session.execute(select(SettledLook)).scalars()
+    }
+
+
+def _to_check(session: Session, facts: Iterable[_Facts]) -> dict[str, list[FieldCheck]]:
+    """``document id -> fields`` for the papers with a field nobody called fine."""
+    settled = _settled(session)
+    out: dict[str, list[FieldCheck]] = {}
+    for d in facts:
+        details = settled.get((d.id, "details"))
+        found = _details(d, None) if details is not None else None
+        checks = metadata_checks(d, details_fine=found is not None and found.finding == details)
+        left = [c for c in checks if settled.get((d.id, c.kind)) != c.finding]
+        if left:
+            out[d.id] = left
+    return out
+
+
 def findings_of(
     session: Session, facts: Iterable[_Facts], busy: Collection[str] = ()
 ) -> dict[str, list[Finding]]:
@@ -230,10 +318,7 @@ def findings_of(
     ``busy`` are the documents whose re-run is waiting or working: what it will change is not
     asked about."""
     reruns = _reruns(session)
-    settled = {
-        (row.document_id, row.kind): row.finding
-        for row in session.execute(select(SettledLook)).scalars()
-    }
+    settled = _settled(session)
     out: dict[str, list[Finding]] = {}
     for d in facts:
         if d.id in busy:
@@ -260,17 +345,23 @@ def _older(facts: Iterable[_Facts], reruns: dict[str, _LastRerun]) -> list[str]:
 
 @dataclass(frozen=True)
 class Looks:
-    """``documents`` need a person, the costliest first; an older version read ``older``."""
+    """``documents`` need a person, the costliest first; an older version read ``older``;
+    ``metadata`` are the fields to check."""
 
     documents: dict[str, list[Finding]]
     older: list[str]
+    metadata: dict[str, list[FieldCheck]]
 
 
 def needs_a_look(busy: Collection[str] = ()) -> Looks:
-    """Both lists for the whole library. Read-only, and right at 0 documents."""
+    """Every list for the whole library. Read-only, and right at 0 documents."""
     with session_scope() as session:
         facts = [d for d in _facts(session, None, spacing=False) if d.id not in busy]
-        return Looks(findings_of(session, facts), _older(facts, _reruns(session)))
+        return Looks(
+            findings_of(session, facts),
+            _older(facts, _reruns(session)),
+            _to_check(session, facts),
+        )
 
 
 def read_again_parts(document_ids: Collection[str]) -> list[tuple[list[str], list[str]]]:
@@ -292,7 +383,7 @@ def settle(document_id: str, kind: str, finding: str, *, fine: bool) -> bool:
     """*It's fine* on one finding, or its undo. False when the document is not in the library.
 
     Raises ``ValueError`` for a kind that does not exist."""
-    if kind not in KINDS:
+    if kind not in KINDS and kind not in {_field_kind(f) for f in _FIELDS}:
         raise ValueError(f"unknown kind {kind!r}")
     with session_scope() as session:
         if session.get(Document, document_id) is None:

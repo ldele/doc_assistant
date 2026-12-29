@@ -1,33 +1,35 @@
-<!-- status: active · updated: 2026-12-29 (the *Edit* menu is built; the sidebar waits for markup) · class: living -->
+<!-- status: active · updated: 2026-12-29 (the *Edit* menu built, tried and taken out; the sidebar waits for markup) · class: living -->
 
 # Wireframe: edit buttons on the document page, and documents in the sidebar (ROADMAP 133, 134)
 
 The scene is `document-page-edit-and-sidebar.excalidraw` beside this file. Open it on the canvas with
 `excalidraw-canvas import docs/wireframes/document-page-edit-and-sidebar.excalidraw`, mark it up, and
-export it back over the same file. Screen 1 is built (2026-12-29, `EditMenu.svelte`); 2 and 3 are not.
+export it back over the same file. Screen 1 was built, tried on a real
+library and taken out the same day (revision 3); 2 and 3 are not built.
 
-1. **Document page: one *Edit* menu on every section** (`[e2]`), chosen
+1. **Document page: one *Edit* menu on every section** (`[e2]`), dropped after use
 2. **Sidebar: the documents inside a folder** (`[b1]`)
 3. **Later, not to build now: similar papers** (`[l1]`)
 
 ## The rule
 
-Every section of a document has one *Edit* menu, in the same place, at the right of its heading. It is the
-way in to every correction of that section, so a new correction adds a line to a menu, not a button to the
-page. A section where nothing can be corrected yet, *Connections* today, has no button. Chosen by the owner,
-2026-12-29.
+A section has an edit control only when there is something of its own to correct, and it stands beside what
+it corrects. A re-run is not a correction: the page has one *Re-run…*, beside the title, and another only
+beside a warning that needs it. (The owner, 2026-12-29, after using the menus.)
 
-**Dropped:** a named button on each section (one press, but a marked reference list would need four), and
-an *Edit* switch for the whole page (cleaner to read, but it hides the way to mend a wrong list).
+**Dropped:** one *Edit* menu per section (built; four of the five offered little but *Re-run…*), a named
+button on each section, and an *Edit* switch for the whole page. The menu can come back when figures,
+tables or notes can be corrected.
 
-| Section | Today | In the menu |
-|---|---|---|
-| About | *Edit metadata…* | *Edit metadata…*, *Re-run…* |
-| What indexing found | *Re-run…* beside a warning | *Re-run…* |
-| Connections | nothing | no button |
-| Chunks | nothing | *Re-run…* |
-| Figures | nothing | *Re-run…*; later, *Mark a figure…* |
-| References | *As printed* (a view, stays outside the menu) | *Mark the list…*, *Re-run…*, *Use the app's own list* |
+| Section | What it has |
+|---|---|
+| Title | *Re-run…* |
+| Metadata | one line a field, a mark on what is missing or doubtful, *It's fine*, *Edit metadata…* |
+| Connections, Chunks, Figures | nothing |
+| References | *As printed*, *Mark the list…*, and *Use the app's own list* once a list is marked |
+| What indexing found | folded at the foot of the page; *Re-run…* or *Mark the list…* beside a warning |
+
+In the Library, *Metadata to check* above the documents lists the papers with a mark, each with *Edit…*.
 
 ## The sidebar
 
@@ -55,6 +57,9 @@ Each screen's `-why` texts explain the proposal and are not part of the screen.
 
 ## Revisions
 
+- **3, 2026-12-29.** Used on a copy of the owner's library, the menus felt empty and all led to the same
+  re-run. Taken out; the metadata got its own block and a list in the Library. The scene still shows screen 1
+  as it was chosen.
 - **2, 2026-12-29.** The owner chose the *Edit* menu. The two other layouts are off the drawing; revision 1
   keeps them in git.
 - **1, 2026-12-29.** Three layouts, the sidebar, and the *later* sketch.

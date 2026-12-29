@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The document page's index (ADR-063 choice 5): a pill per block — About, Connections,
-  // Chunks, Figures, References — that jumps to it, then *Source* (the source pane beside the
-  // page) at the trailing end. *Re-run…* is on the indexing line under the title (ROADMAP 121). It sits above the
+  // The document page's index (ADR-063 choice 5): a pill per block — About, Connections, Chunks,
+  // Figures, References, What indexing found — that jumps to it, then *Source* (the source pane
+  // beside the page) at the trailing end. *Re-run…* is beside the title. It sits above the
   // document, outside its scrolling area. The list of blocks and the anchors it jumps to are
   // DocumentPage's (the block order); *Source* writes DocumentPage's split state, bound here.
   import Icon from '../../shell/Icon.svelte'
@@ -9,21 +9,18 @@
 
   let {
     blocks,
+    onJump,
     viewerOpen = $bindable(),
     viewerPage = $bindable(),
   }: {
     /** The blocks in page order: each `id` is an element id on the page. */
     blocks: { id: string; label: string }[]
+    /** Scroll to a block; the page opens it first when it is folded. */
+    onJump: (id: string) => void
     /** Whether the source pane is open; closing it forgets the page it was asked for. */
     viewerOpen: boolean
     viewerPage: number | null
   } = $props()
-
-  // Instant, not smooth: with Chunks expanded the document view can be tens of thousands of
-  // pixels tall, and smooth-scrolling that distance is a multi-second animation, not a jump.
-  function jumpTo(id: string): void {
-    document.getElementById(id)?.scrollIntoView({ block: 'start' })
-  }
 </script>
 
 <!-- The index sits above the document and *outside* the scrolling area: as a sticky strip
@@ -35,7 +32,7 @@
 <div class="blockbar">
   <nav class="blocknav" aria-label="Jump to a section of this document">
     {#each blocks as b (b.id)}
-      <button class="pill" type="button" onclick={() => jumpTo(b.id)} use:tooltip={'Scroll the page to this section'}>{b.label}</button>
+      <button class="pill" type="button" onclick={() => onJump(b.id)} use:tooltip={'Scroll the page to this section'}>{b.label}</button>
     {/each}
   </nav>
   <div class="docacts">

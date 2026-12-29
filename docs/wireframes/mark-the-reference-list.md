@@ -6,7 +6,7 @@ The scene is `mark-the-reference-list.excalidraw` beside this file. Open it on t
 `excalidraw-canvas import docs/wireframes/mark-the-reference-list.excalidraw`, mark it up, and export it
 back over the same file. The decision behind it is
 [ADR-077](../decisions/ADR-077-the-reader-marks-the-reference-list.md), accepted. Built 2026-12-29:
-`MarkList.svelte`, `PageEntries.svelte`, `EditMenu.svelte` and `SourceNav.svelte` in
+`MarkList.svelte`, `PageEntries.svelte` and `SourceNav.svelte` in
 `apps/desktop/src/screens/document-page/`.
 
 Four screens, with a public paper where the app runs entries 8 and 9 together today:
@@ -18,9 +18,9 @@ Four screens, with a public paper where the app runs entries 8 and 9 together to
 
 ## What the drawing decides
 
-- **One command, *Mark the list…***, in the *References* section's *Edit* menu (`[s1-mark]`) and beside a
-  warning about the list in *What indexing found*. Every section has that menu:
-  [`document-page-edit-and-sidebar.md`](document-page-edit-and-sidebar.md), chosen by the owner 2026-12-29.
+- **One command, *Mark the list…***, a button at the *References* heading (`[s1-mark]`, drawn inside
+  an *Edit* menu that was dropped after use) and beside a warning about the list in *What indexing found*. The
+  rule is in [`document-page-edit-and-sidebar.md`](document-page-edit-and-sidebar.md).
 - **Two presses on the page**, no boxes to draw (`[s2-st1]`, `[s2-st2]`). The entry under the pointer is
   outlined first. The list the app has now stays below, to compare.
 - **The count comes before the save** (`[s3-res-h]`), with what is new, the columns to correct it
@@ -62,6 +62,8 @@ holds the paper's page pictures. Checked against the reading below:
 
 ## Revisions
 
+- **3, 2026-12-29.** Built without the *Edit* menu: *Mark the list…* is a plain button, with *Use the app's own
+  list* beside it once a list is marked. The scene is unchanged.
 - **2, 2026-12-29.** Redrawn on the app's real document page (sidebar, section strip, *Source* on the
   right), with the moves between screens as arrows. The way in moved into the *Edit* menu. The example was
   wrong and is corrected: *Gerten & Kummu* is not lost, it is shown as 9 in place of 8, and the lost entry

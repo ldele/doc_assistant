@@ -2,16 +2,33 @@
 // docs/wireframes/needs-a-look.md): the counts and the words. Pure, tested under node:test; the
 // findings' own sentences are the server's.
 
-import type { LookAction, LookedDocument, LookFinding } from '../core/types/needsALook.ts'
+import type { FieldCheck, LookAction, LookedDocument } from '../core/types/needsALook.ts'
+
+/** What *It's fine* is said of: a finding, or a field to check. */
+export interface Settled {
+  kind: string
+  finding: string
+}
 
 /** One finding's name on this screen, to remember that it was just called fine. */
-export function lookKey(documentId: string, f: LookFinding): string {
+export function lookKey(documentId: string, f: Settled): string {
   return `${documentId} ${f.kind} ${f.finding}`
 }
 
 /** How many papers still need a look: not the ones whose every finding was just called fine. */
 export function looksLeft(documents: LookedDocument[], fine: ReadonlySet<string>): number {
   return documents.filter((d) => d.findings.some((f) => !fine.has(lookKey(d.document_id, f)))).length
+}
+
+/** How many of these papers still have a field to check. `inScope`: the papers of the open folder. */
+export function toCheckLeft(
+  metadata: { document_id: string; fields: FieldCheck[] }[],
+  fine: ReadonlySet<string>,
+  inScope: (documentId: string) => boolean = () => true,
+): number {
+  return metadata.filter(
+    (m) => inScope(m.document_id) && m.fields.some((f) => !fine.has(lookKey(m.document_id, f))),
+  ).length
 }
 
 /** The button that settles a finding, and its hover text. */

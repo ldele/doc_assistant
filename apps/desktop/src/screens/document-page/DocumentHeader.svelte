@@ -1,7 +1,7 @@
 <script lang="ts">
   // The document page's header (docs/wireframes/document-page.md): what the document is, before how
-  // it was indexed. Title, authors and year, with the *Edit* menu beside the title, what
-  // indexing found on one line (ROADMAP 121), the abstract it prints, its keywords on one line, then
+  // it was indexed. The title, with *Re-run…* beside it (the page's only one, but for a warning that
+  // asks for it), what indexing found on one line (ROADMAP 121), its metadata, the abstract it prints, its keywords on one line, then
   // the file. It is the block the page's index calls *About*, and carries that block's `doc-about`
   // anchor; the other anchors stay with the block order in DocumentPage.
   //
@@ -11,8 +11,7 @@
   import { untrack } from 'svelte'
   import type { DocumentAbstract, LibraryDocument } from '../../lib/core/types'
   import { getDocumentAbstract } from '../../lib/core/api'
-  import { byline, editedLine, keywordsThatFit, noAbstractLine } from '../../lib/library/documentpage'
-  import { openEditMetadata } from '../../lib/library/documents.svelte'
+  import { keywordsThatFit, noAbstractLine } from '../../lib/library/documentpage'
   import type { RecordView } from '../../lib/library/extractionRecord'
   import { metaLine } from '../../lib/library/library'
   import { rerunLabel } from '../../lib/library/reingest'
@@ -20,9 +19,9 @@
   import type { SourceMode } from '../../lib/library/sourceviewer'
   import { tooltip } from '../../lib/shell/tooltip'
   import Icon from '../../shell/Icon.svelte'
-  import EditMenu from './EditMenu.svelte'
   import IndexingLine from './IndexingLine.svelte'
   import LookHere from './LookHere.svelte'
+  import MetadataBlock from './MetadataBlock.svelte'
 
   let {
     docId,
@@ -53,8 +52,6 @@
   let allKeywords = $state(false)
   let width = $state(0)
 
-  const by = $derived(byline(doc?.authors ?? null, doc?.year ?? null))
-  const edited = $derived(editedLine(doc?.edited_fields ?? []))
   const keywords = $derived(doc?.keywords ?? [])
   const fits = $derived(keywordsThatFit(keywords, width))
   const anyCut = $derived(abstract?.parts.some((p) => p.cut) ?? false)
@@ -87,22 +84,11 @@
 <header class="dochead" id="doc-about" bind:clientWidth={width}>
   <div class="titlerow">
     <h2>{doc?.title ?? doc?.filename ?? 'Document'}</h2>
-    <EditMenu
-      section="About"
-      items={[
-        { label: 'Edit metadata…', tip: 'Write the title, authors or year yourself; a re-run keeps what you write', run: () => openEditMetadata(docId), off: doc === null },
-        { label: 'Re-run…', tip: 'Choose what to read again in this document', run: () => openRerun([docId], rerunLabel(doc)), off: false },
-      ]}
-    />
+    <button class="btn" type="button" onclick={() => openRerun([docId], rerunLabel(doc))} use:tooltip={'Choose what to read again in this document'}>Re-run…</button>
   </div>
-  {#if by.full}
-    <p class="by" use:tooltip={by.full}>{by.text}</p>
-  {:else}
-    <p class="by" class:muted={!by.text}>{by.text || 'No authors or year known'}</p>
-  {/if}
-  {#if edited}<p class="muted small">{edited}</p>{/if}
   <LookHere {docId} name={doc?.title ?? doc?.filename ?? 'Document'} />
   <IndexingLine {docId} {doc} {record} {onRerunDone} />
+  {#if doc}<MetadataBlock {doc} />{/if}
   {#if fileGone}
     <p class="gone small" role="status">
       <Icon name="triangle-alert" size={13} />
@@ -161,6 +147,8 @@
     scroll-margin-top: 0.5rem;
   }
   h2 {
+    flex: 1;
+    min-width: 0;
     margin: 0;
     font-size: 1.35rem; /* off the scale on purpose: a document's own title (ui-rules.allow.ts) */
     line-height: 1.25;
@@ -176,10 +164,6 @@
     display: flex;
     align-items: flex-start;
     gap: var(--space-3);
-  }
-  .by {
-    margin: 0.35rem 0 0;
-    font-size: var(--text-md);
   }
   /* About 90 characters a line on a wide window without the page beside it. */
   .abstract {

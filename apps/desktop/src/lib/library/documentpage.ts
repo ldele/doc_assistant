@@ -4,6 +4,8 @@
 
 import type { DocumentAbstract } from '../core/types/abstract.ts'
 import type { ExtractionRecord } from '../core/types/extractionRecord.ts'
+import type { LibraryDocument } from '../core/types/library.ts'
+import type { FieldCheck } from '../core/types/needsALook.ts'
 import type { RecordView } from './extractionRecord.ts'
 import type { SourceMode } from './sourceviewer.ts'
 
@@ -23,20 +25,14 @@ export function keywordsThatFit(keywords: string[], width: number): number {
   return Math.max(1, count)
 }
 
-/** The author line is about two lines at most: a long list of authors, or a whole citation stored
- *  as the authors, would push the abstract off the first screen. Structural. */
+/** The authors take about two lines at most: a long list of them, or a whole citation stored as the
+ *  authors, would push the abstract off the first screen. Structural. */
 const AUTHORS_CHARS = 160
 
-/** "A. Author, B. Author · 2023", with whichever of the two is known. Long authors are cut at a
- *  word; `full` is then the whole text, for the hover, and null when nothing was cut. */
-export function byline(authors: string | null, year: number | null): { text: string; full: string | null } {
-  const all = authors?.trim() ?? ''
-  const cut = all.length > AUTHORS_CHARS
-  const shown = cut ? `${all.slice(0, AUTHORS_CHARS).replace(/[\s,;]+\S*$/, '')}…` : all
-  return {
-    text: [shown, year === null ? '' : String(year)].filter(Boolean).join(' · '),
-    full: cut ? all : null,
-  }
+/** Long text cut at a word; `full` is then the whole of it, for the hover, else null. */
+function cutLong(text: string): { text: string; full: string | null } {
+  if (text.length <= AUTHORS_CHARS) return { text, full: null }
+  return { text: `${text.slice(0, AUTHORS_CHARS).replace(/[\s,;]+\S*$/, '')}…`, full: text }
 }
 
 /** What stands where the abstract would be. `beside`: the first page is shown next to it. */
@@ -47,18 +43,6 @@ export function noAbstractLine(state: DocumentAbstract['state'], beside: boolean
       : 'No abstract could be read from the text.'
   if (beside) return `${why} The first page is beside.`
   return source === 'pages' ? `${why} Source shows the first page.` : why
-}
-
-const FIELD_WORDS = { title: 'the title', authors: 'the authors', year: 'the year' }
-
-/** "You wrote the title and the year. A re-run keeps them."; null when every value is the
- *  document's own. */
-export function editedLine(fields: ('title' | 'authors' | 'year')[]): string | null {
-  if (fields.length === 0) return null
-  const words = fields.map((f) => FIELD_WORDS[f])
-  const list = words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
-  const them = fields.length === 1 && fields[0] !== 'authors' ? 'it' : 'them'
-  return `You wrote ${list}. A re-run keeps ${them}.`
 }
 
 /** One pass of the record in a few words: "52 references", "no figures", "tables not looked for". */
@@ -78,8 +62,53 @@ function passes(r: ExtractionRecord): string[] {
   ]
 }
 
+export interface MetadataRow {
+  name: string
+  value: string
+  /** The whole value, when `value` cuts it. */
+  full: string | null
+  /** Nothing is known: `value` says so. */
+  none: boolean
+  yours: boolean
+  check: FieldCheck | null
+}
+
+const FIELD_NAMES = { title: 'Title', authors: 'Authors', year: 'Year' } as const
+
+/** The lines of a paper's *Metadata* block. The title is the page's heading, so it is a line only
+ *  when it is to check. */
+export function metadataRows(
+  doc: Pick<LibraryDocument, 'title' | 'authors' | 'year' | 'doi' | 'edited_fields'>,
+  checks: FieldCheck[],
+): MetadataRow[] {
+  const rows: MetadataRow[] = []
+  for (const field of ['title', 'authors', 'year'] as const) {
+    const check = checks.find((c) => c.field === field) ?? null
+    if (field === 'title' && check === null) continue
+    const value = doc[field]
+    const none = value === null || value === ''
+    const shown = cutLong(none ? 'Not known' : String(value).trim())
+    rows.push({
+      name: FIELD_NAMES[field],
+      value: shown.text,
+      full: shown.full,
+      none,
+      yours: doc.edited_fields.includes(field),
+      check,
+    })
+  }
+  const doi = doc.doi || 'None found in the document'
+  rows.push({ name: 'DOI', value: doi, full: null, none: !doc.doi, yours: false, check: null })
+  return rows
+}
+
+/** A field to check, on a list where its name is not beside it: "no authors", "year: older than…". */
+export function checkText(f: FieldCheck): string {
+  return f.missing ? `no ${f.field}` : `${f.field}: ${f.label}`
+}
+
 /** What indexing found, on the one line above the abstract: the check's word, what was found, and
- *  how many notes *Details* has. Nothing here is a warning: what needs the reader has its own box
+ *  how many notes *What indexing found* has, at the foot of the page. Nothing here is a warning: what needs the reader has its own box
  *  (`LookHere`). */
 export function foundLine(health: string | null, record: RecordView | null): string {
   const word = health === null ? 'Text not checked' : `${health[0].toUpperCase()}${health.slice(1)}`
@@ -88,6 +117,6 @@ export function foundLine(health: string | null, record: RecordView | null): str
   if (record.kind === 'stale') return `${word} · what was found is from before the text changed`
   const notes = record.record.warnings.length
   const line = [word, ...passes(record.record)]
-  if (notes > 0) line.push(`${notes} ${notes === 1 ? 'note' : 'notes'} in Details`)
+  if (notes > 0) line.push(`${notes} ${notes === 1 ? 'note' : 'notes'} at the foot of the page`)
   return line.join(' · ')
 }

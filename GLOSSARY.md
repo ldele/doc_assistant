@@ -380,18 +380,27 @@ yet` · `outdated` or `out of date` for a paper an older version read
 **Authoritative in:** `src/doc_assistant/library/needs_a_look.py` +
 `apps/desktop/src/lib/library/needsALook.ts`
 
-## U-015 — the Edit menu, and a marked reference list
+## U-015 — a marked reference list
 
-**Canonical:** `Edit` (the menu at the right of a section's heading on the document page) · `Mark the
-list…` (show the app the first and the last entry of a reference list) · `Mark it again…` · `Use this
-list` · `Use the app's own list` (the way back)
-**Definition:** The *Edit* menu is the way in to every correction of its section; a section with nothing
-to correct has none. A *mark* is the place a person pressed, never the entries: the app reads the list
+**Canonical:** `Mark the list…` (show the app the first and the last entry of a reference list) · `Mark it
+again…` · `Use this list` · `Use the app's own list` (the way back)
+**Definition:** A *mark* is the place a person pressed, never the entries: the app reads the list
 there, on the page, now and at every re-run. A mark that no longer fits its page is *lost*: it is said,
 and not used.
 **Forbidden:** `span`, `selection` or `zone` for a marked place on screen · `override` for a marked list
 **Authoritative in:** `docs/decisions/ADR-077-the-reader-marks-the-reference-list.md` +
 `src/doc_assistant/library/reference_marks.py`
+
+## U-016 — Metadata, and Metadata to check
+
+**Canonical:** `Metadata` (the block on a document's page: title when it is to check, authors, year, DOI) ·
+`Metadata to check` (the Library's list) · `Edit metadata…` · `It's fine`
+**Definition:** A field is *to check* when it is missing, or when what is stored does not read like what
+the field holds. It is a question, not a verdict: the app changes nothing, and never asks about a value a
+person wrote. *Needs a look* is the other list: what can make an answer wrong.
+**Forbidden:** `Details` for the metadata · `invalid` or `wrong` for a field to check
+**Authoritative in:** `src/doc_assistant/library/needs_a_look.py` (`metadata_checks`) +
+`src/doc_assistant/library/metadata_doubts.py`
 
 ## U-011 — healthy, marginal, broken, and the re-run report
 

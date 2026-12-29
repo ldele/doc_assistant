@@ -79,8 +79,8 @@
       <span class="crumb current" title={openDoc.filename}>{docLabel(openDoc)}</span>
     {/if}
   </nav>
-  <!-- *Needs a look* is a list of its own, with nothing to sort, lay out or select. -->
-  {#if libraryDocId === null && libraryCollection.kind !== 'looks'}
+  <!-- *Needs a look* and *Metadata to check* are lists of their own, with nothing to sort, lay out or select. -->
+  {#if libraryDocId === null && libraryCollection.kind !== 'looks' && libraryCollection.kind !== 'metadata'}
     {#if !showSummary}
     <div class="libsort">
       <button

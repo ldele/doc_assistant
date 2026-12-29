@@ -31,6 +31,8 @@ class DocumentSummary:
     page_count: int | None
     authors: str | None = None
     year: int | None = None
+    #: Read from the document only: the user has no override of it.
+    doi: str | None = None
     customized: bool = False
     #: Which of ``title``, ``authors`` and ``year`` the user wrote; the rest came from the document
     #: or a catalogue.

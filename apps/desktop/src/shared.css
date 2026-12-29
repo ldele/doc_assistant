@@ -330,3 +330,14 @@
   display: flex;
   gap: var(--space-1);
 }
+/* The mark on a detail of a paper to check: missing, or not reading right. */
+.tocheck {
+  flex: none;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--warn-border);
+  border-radius: 6px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}

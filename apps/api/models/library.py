@@ -61,6 +61,7 @@ class LibraryDocumentPayload(BaseModel):
     title: str | None
     authors: str | None
     year: int | None
+    doi: str | None
     customized: bool
     #: Which of ``title``, ``authors``, ``year`` the user wrote.
     edited_fields: list[str]
@@ -84,6 +85,7 @@ class LibraryDocumentPayload(BaseModel):
             title=s.title,
             authors=s.authors,
             year=s.year,
+            doi=s.doi,
             customized=s.customized,
             edited_fields=list(s.edited_fields),
             format=s.format,

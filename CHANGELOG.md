@@ -12,11 +12,15 @@ The engineering record is finer-grained than this file: per-change entries live 
 ### Added
 
 - **Show the app where a paper's reference list is.** When the *References* of a paper are wrong, open
-  *Edit* › *Mark the list…*, press the first entry on the page, then the last. The app says how many
-  entries it reads there before anything is kept, and uses that place again after every re-run. *Use the
-  app's own list* goes back. Your PDF is never changed. For PDFs with words in them, not for scans.
-- **One *Edit* menu on each section of a paper's page,** with what can be corrected there. *Edit
-  metadata…* and *Re-run…* moved into it.
+  *Mark the list…* beside its heading, press the first entry on the page, then the last. The app says how
+  many entries it reads there before anything is kept, and uses that place again after every re-run. *Use
+  the app's own list* goes back. Your PDF is never changed. For PDFs with words in them, not for scans.
+- **A paper's metadata has its own block on its page:** authors, year and DOI, with a mark on what is
+  missing or does not read like names, and *Edit metadata…* beside it. *It's fine* takes a mark off.
+- ***Metadata to check*** above the Library's documents lists every paper with such a mark, in the whole
+  library or in one folder, with *Edit…* on each line. What you typed yourself is never marked.
+- **The page has one *Re-run…*,** beside the title. *What indexing found* moved to the foot of the page,
+  folded, and the *Details* button that led to it is gone.
 - **A numbered reference list that skips a number says so,** between the two entries.
 - **Moving in *Source*:** first and last page, a page number to type, and the PDF's own contents.
 - **Search inside the paper you are reading.** With a paper open, the Library's box (*Ctrl+F*) lists the

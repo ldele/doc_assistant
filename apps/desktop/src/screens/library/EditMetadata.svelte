@@ -7,6 +7,7 @@
   import ConfirmDialog from '../../shell/ConfirmDialog.svelte'
   import Icon from '../../shell/Icon.svelte'
   import Dialog from '../../shell/Dialog.svelte'
+  import { checksOf } from '../../lib/library/needsALook.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
@@ -33,7 +34,14 @@
   // and asks first (ADR-063 choice 4).
   let confirmingReset = $state(false)
 
-  function yours(field: 'title' | 'authors' | 'year'): string {
+  // svelte-ignore state_referenced_locally
+  const toCheck = checksOf(doc.id)
+  // The keyboard starts on the first field to check, else on the title.
+  const first = toCheck[0]?.field ?? 'title'
+
+  function note(field: 'title' | 'authors' | 'year'): string {
+    const check = toCheck.find((c) => c.field === field)
+    if (check) return ` (${check.label})`
     return doc.edited_fields.includes(field) ? ' (written by you)' : ''
   }
 
@@ -42,7 +50,8 @@
     const year = t === '' ? null : Number.parseInt(t, 10)
     onSave({ title, authors, year: Number.isNaN(year as number) ? null : year })
   }
-  function autofocus(node: HTMLInputElement): void {
+  function startAt(node: HTMLInputElement, field: string): void {
+    if (field !== first) return
     node.focus()
     node.select()
   }
@@ -58,16 +67,16 @@
   <p class="fname" title={doc.filename}>{doc.filename}</p>
 
   <label class="field">
-    <span>Title{yours('title')}</span>
-    <input use:autofocus bind:value={title} placeholder="Document title" />
+    <span>Title{note('title')}</span>
+    <input use:startAt={'title'} bind:value={title} placeholder="Document title" />
   </label>
   <label class="field">
-    <span>Authors{yours('authors')}</span>
-    <input bind:value={authors} placeholder="e.g. Jane Doe, John Smith" />
+    <span>Authors{note('authors')}</span>
+    <input use:startAt={'authors'} bind:value={authors} placeholder="e.g. Jane Doe, John Smith" />
   </label>
   <label class="field">
-    <span>Year{yours('year')}</span>
-    <input bind:value={yearStr} inputmode="numeric" placeholder="e.g. 2024" />
+    <span>Year{note('year')}</span>
+    <input use:startAt={'year'} bind:value={yearStr} inputmode="numeric" placeholder="e.g. 2024" />
   </label>
 
   <p class="hint">

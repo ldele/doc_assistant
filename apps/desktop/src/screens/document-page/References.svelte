@@ -12,20 +12,16 @@
   //     browser opens the page (docs/security.md).
   //
   // Read-only and advisory: a load failure degrades to one quiet line, never blocking the view.
-  import type { DocReferences, LibraryDocument } from '../../lib/core/types'
+  import type { DocReferences } from '../../lib/core/types'
   import { getDocumentReferences, useOwnReferenceList } from '../../lib/core/api'
   import { openReferencePage } from '../../lib/core/tauri'
   import { dateOf } from '../../lib/library/extractionRecord'
   import { placeLine } from '../../lib/library/marking'
   import { listNote, numberGaps, referenceRow, webButton } from '../../lib/library/references'
-  import { rerunLabel } from '../../lib/library/reingest'
-  import { openRerun } from '../../lib/library/reingest.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
-  import EditMenu from './EditMenu.svelte'
 
   let {
     docId,
-    doc,
     markList,
     version,
     onOwnList,
@@ -33,7 +29,6 @@
     data = $bindable(),
   }: {
     docId: string
-    doc: LibraryDocument | null
     /** *Mark the list…*, as the menu shows it. */
     markList: { label: string; tip: string; run: () => void; off: boolean }
     /** Goes up when the list changed: it is read again, and the one on screen stays until then. */
@@ -129,19 +124,10 @@
         onclick={() => (asPrinted = !asPrinted)}>As printed</button
       >
     {/if}
-    <EditMenu
-      section="References"
-      items={[
-        markList,
-        { label: 'Re-run…', tip: 'Read the references of this document again', run: () => openRerun([docId], rerunLabel(doc), ['references']), off: false },
-        {
-          label: 'Use the app’s own list',
-          tip: data?.place ? 'Forget the place you marked and go back to the list the app finds by itself' : 'This is the app’s own list',
-          run: () => void ownList(),
-          off: !data?.place,
-        },
-      ]}
-    />
+    <button class="btn" type="button" disabled={markList.off} onclick={markList.run} use:tooltip={markList.tip}>{markList.label}</button>
+    {#if data?.place}
+      <button class="btn" type="button" onclick={() => void ownList()} use:tooltip={'Forget the place you marked and go back to the list the app finds by itself'}>Use the app’s own list</button>
+    {/if}
   </div>
 
   {#if data?.place}
@@ -158,7 +144,7 @@
     <!-- Honest empty: no bibliography was extracted from this document. Ordinary for a book,
          a scan, or any format whose references section the regex tier does not find. -->
     <p class="note">
-      No references extracted from this document.{#if !markList.off}{' '}If it prints a list, <strong>Edit</strong> has <strong>Mark the list…</strong> to show the app where it is.{/if}
+      No references extracted from this document.{#if !markList.off}{' '}If it prints a list, <strong>Mark the list…</strong> shows the app where it is.{/if}
     </p>
   {:else}
     {#if webError}<p class="note" role="alert">{webError}</p>{/if}

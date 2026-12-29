@@ -78,7 +78,7 @@ def _paper(home: Path, title: str | None = "On rings") -> str:
 
 def test_an_empty_library(client: TestClient) -> None:
     body = client.get("/api/library/needs-a-look").json()
-    assert (body["documents"], body["older"]) == ([], 0)
+    assert (body["documents"], body["metadata"], body["older"]) == ([], [], 0)
     assert body["offer"].startswith(f"{__version__} ")
     assert client.post("/api/library/older/read-again").json() == {"total": 0}
 
@@ -97,6 +97,21 @@ def test_fine_and_its_undo(client: TestClient, tmp_path: Path) -> None:
     assert len(client.get("/api/library/needs-a-look").json()["documents"]) == 1
     assert client.post(settle, json={**said, "kind": "x", "fine": True}).status_code == 400
     assert client.post(settle, json={**said, "document_id": "x", "fine": True}).status_code == 404
+
+
+def test_metadata_to_check_and_fine_on_one_field(client: TestClient, tmp_path: Path) -> None:
+    doc = _paper(tmp_path)
+    [listed] = client.get("/api/library/needs-a-look").json()["metadata"]
+    assert listed["document_id"] == doc
+    fields = {f["field"]: f for f in listed["fields"]}
+    assert (fields["year"]["missing"], fields["year"]["label"]) == (True, "missing")
+    said = {k: fields["year"][k] for k in ("kind", "finding")}
+    answer = client.post(
+        "/api/library/needs-a-look/settle", json={"document_id": doc, **said, "fine": True}
+    )
+    assert answer.status_code == 204
+    left = client.get("/api/library/needs-a-look").json()["metadata"]
+    assert "year" not in [f["field"] for m in left for f in m["fields"]]
 
 
 def test_older_papers_are_read_again_once(client: TestClient, tmp_path: Path) -> None:

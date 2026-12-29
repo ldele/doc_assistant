@@ -52,7 +52,7 @@ from doc_assistant.db.models import (
 )
 from doc_assistant.db.session import session_scope
 from doc_assistant.library.citations import plausible_year
-from doc_assistant.library.documents import effective_metadata, is_customized
+from doc_assistant.library.documents import edited_fields, effective_metadata, is_customized
 
 log = structlog.get_logger(__name__)
 
@@ -119,6 +119,8 @@ class _Facts:
     record: _Rec | None = None
     #: When the reference list a person marked was found not to be at its place (ADR-077).
     mark_lost: str | None = None
+    #: Which of the title, the authors and the year are the user's own words.
+    edited: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -491,6 +493,7 @@ def _facts(session: Session, document_ids: set[str] | None, *, spacing: bool) ->
                 check=checks.get(doc_id),
                 record=_rec_of(records[doc_id]) if doc_id in records else None,
                 mark_lost=lost.get(doc_id),
+                edited=frozenset(edited_fields(meta)),
             )
         )
     return out

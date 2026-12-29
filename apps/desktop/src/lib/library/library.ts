@@ -30,6 +30,8 @@ export type LibraryCollection =
   | { kind: 'issue'; value: SummaryIssue; folder: string | null; ids: string[] }
   // *Needs a look* (ROADMAP 127), in the library or one folder: its own list, not tiles.
   | { kind: 'looks'; folder: string | null }
+  // *Metadata to check*, in the library or one folder: a list of its own too.
+  | { kind: 'metadata'; folder: string | null }
 
 /** The crumb's label for a collection opened from the summary. */
 export const ISSUE_LABELS: Record<SummaryIssue, string> = {
@@ -105,6 +107,7 @@ export function docsFor(
     case 'folder':
       return documents.filter((d) => d.folder_ids.includes(c.value))
     case 'looks':
+    case 'metadata':
       return c.folder === null ? documents : documents.filter((d) => d.folder_ids.includes(c.folder as string))
     case 'issue': {
       const ids = new Set(c.ids)
@@ -127,6 +130,8 @@ export function collectionLabel(c: LibraryCollection, folderNames?: Map<string, 
       return folderNames?.get(c.value) ?? 'Folder'
     case 'looks':
       return c.folder === null ? 'Needs a look' : `Needs a look in ${folderNames?.get(c.folder) ?? 'a folder'}`
+    case 'metadata':
+      return c.folder === null ? 'Metadata to check' : `Metadata to check in ${folderNames?.get(c.folder) ?? 'a folder'}`
     case 'issue': {
       const label = ISSUE_LABELS[c.value]
       if (c.folder === null) return label

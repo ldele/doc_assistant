@@ -184,3 +184,9 @@ person's notes on a place. Neither is decided here.
 
 **What would reverse it:** rules that leave
 so few papers wrong that typing the missing entries (option 3) is less work.
+
+## Amendment 2026-12-29 — no *Edit* menu
+
+The way in of *In practice*, step 1, is a plain button: *Mark the list…* beside the *References* heading. The
+*Edit* menu it was in was taken out after use ([the drawing](../wireframes/document-page-edit-and-sidebar.md),
+revision 3). What is kept, and how the list is read, is unchanged.

@@ -14,6 +14,7 @@ export interface LibraryDocument {
   title: string | null // effective: user override ?? auto-extracted (ADR-013)
   authors: string | null // effective
   year: number | null // effective
+  doi: string | null // as read from the document
   customized: boolean // a user metadata override is in force
   /** Which of the three the user wrote; a re-run never replaces them. */
   edited_fields: ('title' | 'authors' | 'year')[]

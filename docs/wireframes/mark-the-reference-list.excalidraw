@@ -36,14 +36,14 @@
       "name": "S1 - References: the way in",
       "opacity": 100,
       "origin": "agent",
-      "rev": 1518,
+      "rev": 2006,
       "roughness": 1,
       "roundness": null,
       "seed": 595601737,
       "strokeColor": "#1e1e1e",
       "strokeStyle": "solid",
       "strokeWidth": 2,
-      "updated": 1798548341067,
+      "updated": 1798550401060,
       "version": 1,
       "versionNonce": 1671805349
     },
@@ -66,7 +66,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1519,
+      "rev": 2007,
       "role": "header",
       "roughness": 0,
       "roundness": null,
@@ -74,7 +74,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401060,
       "version": 1,
       "versionNonce": 1786571686
     },
@@ -102,7 +102,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1520,
+      "rev": 2008,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -113,7 +113,7 @@
       "strokeColor": "#f8f7f3",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401060,
       "version": 1,
       "versionNonce": 1217548770
     },
@@ -141,7 +141,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1521,
+      "rev": 2009,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -152,7 +152,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401060,
       "version": 1,
       "versionNonce": 885789569
     },
@@ -180,7 +180,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1522,
+      "rev": 2010,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -191,7 +191,7 @@
       "strokeColor": "#f8f7f3",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401060,
       "version": 1,
       "versionNonce": 1063337284
     },
@@ -214,7 +214,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1523,
+      "rev": 2011,
       "role": "card",
       "roughness": 0,
       "roundness": {
@@ -225,7 +225,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401060,
       "version": 1,
       "versionNonce": 434143055
     },
@@ -253,7 +253,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1524,
+      "rev": 2012,
       "role": "input",
       "roughness": 0,
       "roundness": {
@@ -264,7 +264,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 573764374
     },
@@ -292,7 +292,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1525,
+      "rev": 2013,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -303,7 +303,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1954210190
     },
@@ -331,7 +331,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1526,
+      "rev": 2014,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -342,7 +342,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 731575161
     },
@@ -371,7 +371,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Folders",
-      "rev": 1527,
+      "rev": 2015,
       "roughness": 1,
       "roundness": null,
       "seed": 277352506,
@@ -380,7 +380,7 @@
       "strokeWidth": 2,
       "text": "Folders",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1779172754,
       "verticalAlign": "top"
@@ -409,7 +409,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1528,
+      "rev": 2016,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -420,7 +420,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 2092867380
     },
@@ -448,7 +448,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1529,
+      "rev": 2017,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -459,7 +459,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1796323987
     },
@@ -487,7 +487,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1530,
+      "rev": 2018,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -498,7 +498,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 187929812
     },
@@ -526,7 +526,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1531,
+      "rev": 2019,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -537,7 +537,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 256848395
     },
@@ -565,7 +565,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1532,
+      "rev": 2020,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -576,7 +576,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 140705788
     },
@@ -604,7 +604,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1533,
+      "rev": 2021,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -615,7 +615,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 185491367
     },
@@ -643,7 +643,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1534,
+      "rev": 2022,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -654,7 +654,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1599037320
     },
@@ -682,7 +682,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1535,
+      "rev": 2023,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -693,7 +693,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1167256143
     },
@@ -721,7 +721,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1536,
+      "rev": 2024,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -732,7 +732,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 269478699
     },
@@ -761,7 +761,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Library  >  2026 papers  >  Techno-economic and environmental assessment of next-generation battery-powered far ...",
-      "rev": 1537,
+      "rev": 2025,
       "roughness": 1,
       "roundness": null,
       "seed": 760666436,
@@ -770,7 +770,7 @@
       "strokeWidth": 2,
       "text": "Library  >  2026 papers  >  Techno-economic and environmental assessment of next-generation battery-powered far ...",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 303665246,
       "verticalAlign": "top"
@@ -799,7 +799,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1538,
+      "rev": 2026,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -810,7 +810,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1371317957
     },
@@ -838,7 +838,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1539,
+      "rev": 2027,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -849,7 +849,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1833341004
     },
@@ -877,7 +877,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1540,
+      "rev": 2028,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -888,7 +888,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1783416543
     },
@@ -916,7 +916,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1541,
+      "rev": 2029,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -927,7 +927,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1674573526
     },
@@ -955,7 +955,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1542,
+      "rev": 2030,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -966,7 +966,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1623214353
     },
@@ -994,7 +994,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1543,
+      "rev": 2031,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -1005,7 +1005,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1505645128
     },
@@ -1033,7 +1033,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1544,
+      "rev": 2032,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -1044,7 +1044,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1001909623
     },
@@ -1072,7 +1072,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1545,
+      "rev": 2033,
       "role": "footer",
       "roughness": 0,
       "roundness": null,
@@ -1080,7 +1080,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 1076496894
     },
@@ -1109,7 +1109,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Figures  7",
-      "rev": 1546,
+      "rev": 2034,
       "roughness": 1,
       "roundness": null,
       "seed": 540080431,
@@ -1118,7 +1118,7 @@
       "strokeWidth": 2,
       "text": "Figures  7",
       "textAlign": "left",
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 1829707605,
       "verticalAlign": "top"
@@ -1147,7 +1147,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1547,
+      "rev": 2035,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -1158,7 +1158,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 325608787
     },
@@ -1186,7 +1186,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1548,
+      "rev": 2036,
       "role": "image",
       "roughness": 0,
       "roundness": {
@@ -1197,7 +1197,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 828760553
     },
@@ -1226,7 +1226,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "References  75",
-      "rev": 1549,
+      "rev": 2037,
       "roughness": 1,
       "roundness": null,
       "seed": 50219873,
@@ -1235,7 +1235,7 @@
       "strokeWidth": 2,
       "text": "References  75",
       "textAlign": "left",
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 765021829,
       "verticalAlign": "top"
@@ -1264,7 +1264,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1550,
+      "rev": 2038,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -1275,7 +1275,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 625692338
     },
@@ -1303,7 +1303,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1551,
+      "rev": 2039,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -1314,7 +1314,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 28689020
     },
@@ -1342,7 +1342,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1552,
+      "rev": 2040,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -1353,7 +1353,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 1713381153
     },
@@ -1381,7 +1381,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1553,
+      "rev": 2041,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -1392,7 +1392,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 333922840
     },
@@ -1420,7 +1420,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1554,
+      "rev": 2042,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -1431,7 +1431,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341069,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 1308793685
     },
@@ -1459,7 +1459,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1555,
+      "rev": 2043,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -1470,7 +1470,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341069,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 900299028
     },
@@ -1498,7 +1498,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1556,
+      "rev": 2044,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -1509,7 +1509,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341069,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 1586655309
     },
@@ -1538,7 +1538,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "The numbers go from 7 to 9. An entry may be missing here.",
-      "rev": 1557,
+      "rev": 2045,
       "roughness": 1,
       "roundness": null,
       "seed": 1539907176,
@@ -1547,7 +1547,7 @@
       "strokeWidth": 2,
       "text": "The numbers go from 7 to 9. An entry may be missing here.",
       "textAlign": "left",
-      "updated": 1798548341069,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 405741570,
       "verticalAlign": "top"
@@ -1571,7 +1571,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1558,
+      "rev": 2046,
       "role": "card",
       "roughness": 0,
       "roundness": {
@@ -1582,7 +1582,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341069,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 287614733
     },
@@ -1614,7 +1614,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1559,
+      "rev": 2047,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -1625,7 +1625,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 1536342209
     },
@@ -1653,7 +1653,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1560,
+      "rev": 2048,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -1664,7 +1664,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 1927837754
     },
@@ -1692,7 +1692,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1561,
+      "rev": 2049,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -1703,7 +1703,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 238353172
     },
@@ -1731,17 +1731,17 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "originalText": "Today: a wrong list has only Re-run..., which reads the same stored text and gives the same list. Here two entries were run together and nothing says so.\nProposed (ADR-077): Mark the list..., in the section's Edit menu, and beside a warning about the list in What indexing found.\nProposed: a numbered list that skips a number says so (the amber line). It says may be missing: here the entry is there, hidden in the one before.\nThe Edit menu is layout 2 of document-page-edit-and-sidebar. If you choose another layout, only the way in changes; S2 and S3 stay.",
-      "rev": 1562,
+      "originalText": "Today: a wrong list has only Re-run..., which reads the same stored text and gives the same list. Here two entries were run together and nothing says so.\nProposed (ADR-077): Mark the list..., in the section's Edit menu, and beside a warning about the list in What indexing found.\nProposed: a numbered list that skips a number says so (the amber line). It says may be missing: here the entry is there, hidden in the one before.\nThe Edit menu is the same on every section: see document-page-edit-and-sidebar.",
+      "rev": 2050,
       "roughness": 1,
       "roundness": null,
       "seed": 1837772274,
       "strokeColor": "#868e96",
       "strokeStyle": "solid",
       "strokeWidth": 2,
-      "text": "Today: a wrong list has only Re-run..., which reads the same stored text and gives the same list. Here two entries were run together and nothing says so.\nProposed (ADR-077): Mark the list..., in the section's Edit menu, and beside a warning about the list in What indexing found.\nProposed: a numbered list that skips a number says so (the amber line). It says may be missing: here the entry is there, hidden in the one before.\nThe Edit menu is layout 2 of document-page-edit-and-sidebar. If you choose another layout, only the way in changes; S2 and S3 stay.",
+      "text": "Today: a wrong list has only Re-run..., which reads the same stored text and gives the same list. Here two entries were run together and nothing says so.\nProposed (ADR-077): Mark the list..., in the section's Edit menu, and beside a warning about the list in What indexing found.\nProposed: a numbered list that skips a number says so (the amber line). It says may be missing: here the entry is there, hidden in the one before.\nThe Edit menu is the same on every section: see document-page-edit-and-sidebar.",
       "textAlign": "left",
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 875608700,
       "verticalAlign": "top"
@@ -1779,14 +1779,14 @@
       "name": "S2 - Marking: press the first entry, then the last",
       "opacity": 100,
       "origin": "agent",
-      "rev": 1563,
+      "rev": 2051,
       "roughness": 1,
       "roundness": null,
       "seed": 1145908346,
       "strokeColor": "#1e1e1e",
       "strokeStyle": "solid",
       "strokeWidth": 2,
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 1674243794
     },
@@ -1809,7 +1809,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1564,
+      "rev": 2052,
       "role": "header",
       "roughness": 0,
       "roundness": null,
@@ -1817,7 +1817,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 152094003
     },
@@ -1845,7 +1845,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1565,
+      "rev": 2053,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -1856,7 +1856,7 @@
       "strokeColor": "#f8f7f3",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 1117006037
     },
@@ -1884,7 +1884,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1566,
+      "rev": 2054,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -1895,7 +1895,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 1419740016
     },
@@ -1923,7 +1923,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1567,
+      "rev": 2055,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -1934,7 +1934,7 @@
       "strokeColor": "#f8f7f3",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 2117500403
     },
@@ -1957,7 +1957,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1568,
+      "rev": 2056,
       "role": "card",
       "roughness": 0,
       "roundness": {
@@ -1968,7 +1968,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 1677540814
     },
@@ -1996,7 +1996,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1569,
+      "rev": 2057,
       "role": "input",
       "roughness": 0,
       "roundness": {
@@ -2007,7 +2007,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341070,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 966191391
     },
@@ -2035,7 +2035,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1570,
+      "rev": 2058,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -2046,7 +2046,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341070,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 2057138343
     },
@@ -2074,7 +2074,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1571,
+      "rev": 2059,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -2085,7 +2085,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341070,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 2012352764
     },
@@ -2114,7 +2114,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Folders",
-      "rev": 1572,
+      "rev": 2060,
       "roughness": 1,
       "roundness": null,
       "seed": 37395961,
@@ -2123,7 +2123,7 @@
       "strokeWidth": 2,
       "text": "Folders",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 1257581399,
       "verticalAlign": "top"
@@ -2152,7 +2152,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1573,
+      "rev": 2061,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -2163,7 +2163,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341070,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 506048203
     },
@@ -2191,7 +2191,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1574,
+      "rev": 2062,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -2202,7 +2202,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341070,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 2059576788
     },
@@ -2230,7 +2230,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1575,
+      "rev": 2063,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -2241,7 +2241,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 1520487313
     },
@@ -2269,7 +2269,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1576,
+      "rev": 2064,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -2280,7 +2280,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 1865983368
     },
@@ -2308,7 +2308,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1577,
+      "rev": 2065,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -2319,7 +2319,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 455738487
     },
@@ -2347,7 +2347,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1578,
+      "rev": 2066,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -2358,7 +2358,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 1678373520
     },
@@ -2386,7 +2386,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1579,
+      "rev": 2067,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -2397,7 +2397,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 858744605
     },
@@ -2425,7 +2425,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1580,
+      "rev": 2068,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -2436,7 +2436,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 1367236118
     },
@@ -2464,7 +2464,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1581,
+      "rev": 2069,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -2475,7 +2475,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 811529944
     },
@@ -2504,7 +2504,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Library  >  2026 papers  >  Techno-economic and environmental assessment of next-generation battery-powered far ...",
-      "rev": 1582,
+      "rev": 2070,
       "roughness": 1,
       "roundness": null,
       "seed": 1344559571,
@@ -2513,7 +2513,7 @@
       "strokeWidth": 2,
       "text": "Library  >  2026 papers  >  Techno-economic and environmental assessment of next-generation battery-powered far ...",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 288067593,
       "verticalAlign": "top"
@@ -2542,7 +2542,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1583,
+      "rev": 2071,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -2553,7 +2553,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 998301980
     },
@@ -2581,7 +2581,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1584,
+      "rev": 2072,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -2592,7 +2592,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 538952851
     },
@@ -2620,7 +2620,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1585,
+      "rev": 2073,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -2631,7 +2631,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 1942955556
     },
@@ -2659,7 +2659,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1586,
+      "rev": 2074,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -2670,7 +2670,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 1179244205
     },
@@ -2698,7 +2698,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1587,
+      "rev": 2075,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -2709,7 +2709,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 235962328
     },
@@ -2737,7 +2737,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1588,
+      "rev": 2076,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -2748,7 +2748,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 1856303841
     },
@@ -2776,7 +2776,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1589,
+      "rev": 2077,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -2787,7 +2787,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 262061432
     },
@@ -2815,7 +2815,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1590,
+      "rev": 2078,
       "role": "footer",
       "roughness": 0,
       "roundness": null,
@@ -2823,7 +2823,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 515127439
     },
@@ -2846,7 +2846,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1591,
+      "rev": 2079,
       "role": "card",
       "roughness": 0,
       "roundness": {
@@ -2857,7 +2857,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 70186010
     },
@@ -2886,7 +2886,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Mark the reference list",
-      "rev": 1592,
+      "rev": 2080,
       "roughness": 1,
       "roundness": null,
       "seed": 507110709,
@@ -2895,7 +2895,7 @@
       "strokeWidth": 2,
       "text": "Mark the reference list",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 21970663,
       "verticalAlign": "top"
@@ -2924,7 +2924,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1593,
+      "rev": 2081,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -2935,7 +2935,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 1035960853
     },
@@ -2963,7 +2963,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1594,
+      "rev": 2082,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -2974,7 +2974,7 @@
       "strokeColor": "#e6c987",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 292479908
     },
@@ -3003,7 +3003,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Go to the page where the list ends and press its last entry.\nAnywhere on the entry will do.",
-      "rev": 1595,
+      "rev": 2083,
       "roughness": 1,
       "roundness": null,
       "seed": 488752684,
@@ -3012,7 +3012,7 @@
       "strokeWidth": 2,
       "text": "Go to the page where the list ends and press its last entry.\nAnywhere on the entry will do.",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 1690031142,
       "verticalAlign": "top"
@@ -3041,7 +3041,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1596,
+      "rev": 2084,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -3052,7 +3052,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 537209683
     },
@@ -3084,7 +3084,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1597,
+      "rev": 2085,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -3095,7 +3095,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 651209725
     },
@@ -3124,7 +3124,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "References  75",
-      "rev": 1598,
+      "rev": 2086,
       "roughness": 1,
       "roundness": null,
       "seed": 2139742492,
@@ -3133,7 +3133,7 @@
       "strokeWidth": 2,
       "text": "References  75",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 1857809432,
       "verticalAlign": "top"
@@ -3162,7 +3162,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1599,
+      "rev": 2087,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -3173,7 +3173,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 180271171
     },
@@ -3201,7 +3201,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1600,
+      "rev": 2088,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -3212,7 +3212,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 2016650530
     },
@@ -3240,7 +3240,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1601,
+      "rev": 2089,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -3251,7 +3251,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 348398603
     },
@@ -3279,7 +3279,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1602,
+      "rev": 2090,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -3290,7 +3290,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 1600324882
     },
@@ -3318,7 +3318,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1603,
+      "rev": 2091,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -3329,7 +3329,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 90450669
     },
@@ -3357,7 +3357,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1604,
+      "rev": 2092,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -3368,7 +3368,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 1834857574
     },
@@ -3391,7 +3391,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1605,
+      "rev": 2093,
       "role": "card",
       "roughness": 0,
       "roundness": {
@@ -3402,7 +3402,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 1802440711
     },
@@ -3431,7 +3431,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "V07_ncomm_78281.pdf",
-      "rev": 1606,
+      "rev": 2094,
       "roughness": 1,
       "roundness": null,
       "seed": 336075940,
@@ -3440,7 +3440,7 @@
       "strokeWidth": 2,
       "text": "V07_ncomm_78281.pdf",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 1487707200,
       "verticalAlign": "top"
@@ -3469,7 +3469,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1607,
+      "rev": 2095,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -3480,7 +3480,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341071,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 64241782
     },
@@ -3508,7 +3508,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1608,
+      "rev": 2096,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -3519,7 +3519,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 1963361223
     },
@@ -3547,7 +3547,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1609,
+      "rev": 2097,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -3558,7 +3558,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 1428435189
     },
@@ -3587,7 +3587,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "100%",
-      "rev": 1610,
+      "rev": 2098,
       "roughness": 1,
       "roundness": null,
       "seed": 1304554640,
@@ -3596,7 +3596,7 @@
       "strokeWidth": 2,
       "text": "100%",
       "textAlign": "left",
-      "updated": 1798548341072,
+      "updated": 1798550401068,
       "version": 1,
       "versionNonce": 530969452,
       "verticalAlign": "top"
@@ -3625,7 +3625,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1611,
+      "rev": 2099,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -3636,7 +3636,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401068,
       "version": 1,
       "versionNonce": 947553118
     },
@@ -3664,7 +3664,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1612,
+      "rev": 2100,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -3675,7 +3675,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1521819771
     },
@@ -3703,7 +3703,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1613,
+      "rev": 2101,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -3714,7 +3714,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1397642285
     },
@@ -3742,7 +3742,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1614,
+      "rev": 2102,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -3753,7 +3753,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1418122058
     },
@@ -3781,7 +3781,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1615,
+      "rev": 2103,
       "role": "input",
       "roughness": 0,
       "roundness": {
@@ -3792,7 +3792,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 442931507
     },
@@ -3821,7 +3821,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "of 14",
-      "rev": 1616,
+      "rev": 2104,
       "roughness": 1,
       "roundness": null,
       "seed": 2080626232,
@@ -3830,7 +3830,7 @@
       "strokeWidth": 2,
       "text": "of 14",
       "textAlign": "left",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 697700032,
       "verticalAlign": "top"
@@ -3859,7 +3859,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1617,
+      "rev": 2105,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -3870,7 +3870,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1254504558
     },
@@ -3898,7 +3898,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1618,
+      "rev": 2106,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -3909,7 +3909,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1944856417
     },
@@ -3937,7 +3937,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1619,
+      "rev": 2107,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -3948,7 +3948,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1653653781
     },
@@ -3976,7 +3976,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1620,
+      "rev": 2108,
       "role": "image",
       "roughness": 0,
       "roundness": {
@@ -3987,7 +3987,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1836085984
     },
@@ -4015,7 +4015,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1621,
+      "rev": 2109,
       "role": "image",
       "roughness": 0,
       "roundness": {
@@ -4026,7 +4026,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 243460762
     },
@@ -4058,7 +4058,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1622,
+      "rev": 2110,
       "role": "image",
       "roughness": 0,
       "roundness": {
@@ -4069,7 +4069,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1199008492
     },
@@ -4098,7 +4098,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Today: no way to point at a place on a page.\nProposed: two presses. The entry under the pointer is outlined, so you see what you are about to choose. The list the app has now stays below, to compare.\nFirst, Last, a page number you can type and the PDF's own contents are new for every use of Source (0.9.0 plan). Pressing the last entry opens S3.",
-      "rev": 1623,
+      "rev": 2111,
       "roughness": 1,
       "roundness": null,
       "seed": 1722585735,
@@ -4107,7 +4107,7 @@
       "strokeWidth": 2,
       "text": "Today: no way to point at a place on a page.\nProposed: two presses. The entry under the pointer is outlined, so you see what you are about to choose. The list the app has now stays below, to compare.\nFirst, Last, a page number you can type and the PDF's own contents are new for every use of Source (0.9.0 plan). Pressing the last entry opens S3.",
       "textAlign": "left",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1326558443,
       "verticalAlign": "top"
@@ -4137,14 +4137,14 @@
       "name": "S3 - Before saving: what was read",
       "opacity": 100,
       "origin": "agent",
-      "rev": 1624,
+      "rev": 2112,
       "roughness": 1,
       "roundness": null,
       "seed": 265929255,
       "strokeColor": "#1e1e1e",
       "strokeStyle": "solid",
       "strokeWidth": 2,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1743162381
     },
@@ -4167,7 +4167,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1625,
+      "rev": 2113,
       "role": "header",
       "roughness": 0,
       "roundness": null,
@@ -4175,7 +4175,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1550208592
     },
@@ -4203,7 +4203,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1626,
+      "rev": 2114,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -4214,7 +4214,7 @@
       "strokeColor": "#f8f7f3",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1431524648
     },
@@ -4242,7 +4242,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1627,
+      "rev": 2115,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -4253,7 +4253,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1846304841
     },
@@ -4281,7 +4281,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1628,
+      "rev": 2116,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -4292,7 +4292,7 @@
       "strokeColor": "#f8f7f3",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 622814760
     },
@@ -4315,7 +4315,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1629,
+      "rev": 2117,
       "role": "card",
       "roughness": 0,
       "roundness": {
@@ -4326,7 +4326,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1084713479
     },
@@ -4354,7 +4354,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1630,
+      "rev": 2118,
       "role": "input",
       "roughness": 0,
       "roundness": {
@@ -4365,7 +4365,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1963580662
     },
@@ -4393,7 +4393,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1631,
+      "rev": 2119,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -4404,7 +4404,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 929577988
     },
@@ -4432,7 +4432,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1632,
+      "rev": 2120,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -4443,7 +4443,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 611497485
     },
@@ -4472,7 +4472,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Folders",
-      "rev": 1633,
+      "rev": 2121,
       "roughness": 1,
       "roundness": null,
       "seed": 1729085816,
@@ -4481,7 +4481,7 @@
       "strokeWidth": 2,
       "text": "Folders",
       "textAlign": "left",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1793049858,
       "verticalAlign": "top"
@@ -4510,7 +4510,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1634,
+      "rev": 2122,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -4521,7 +4521,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1727357750
     },
@@ -4549,7 +4549,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1635,
+      "rev": 2123,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -4560,7 +4560,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 267802739
     },
@@ -4588,7 +4588,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1636,
+      "rev": 2124,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -4599,7 +4599,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 872999504
     },
@@ -4627,7 +4627,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1637,
+      "rev": 2125,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -4638,7 +4638,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1044544379
     },
@@ -4666,7 +4666,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1638,
+      "rev": 2126,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -4677,7 +4677,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 2070719158
     },
@@ -4705,7 +4705,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1639,
+      "rev": 2127,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -4716,7 +4716,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1267280577
     },
@@ -4744,7 +4744,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1640,
+      "rev": 2128,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -4755,7 +4755,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 532893550
     },
@@ -4783,7 +4783,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1641,
+      "rev": 2129,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -4794,7 +4794,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 2083499607
     },
@@ -4822,7 +4822,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1642,
+      "rev": 2130,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -4833,7 +4833,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1254715165
     },
@@ -4862,7 +4862,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Library  >  2026 papers  >  Techno-economic and environmental assessment of next-generation battery-powered far ...",
-      "rev": 1643,
+      "rev": 2131,
       "roughness": 1,
       "roundness": null,
       "seed": 398798174,
@@ -4871,7 +4871,7 @@
       "strokeWidth": 2,
       "text": "Library  >  2026 papers  >  Techno-economic and environmental assessment of next-generation battery-powered far ...",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1684892104,
       "verticalAlign": "top"
@@ -4900,7 +4900,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1644,
+      "rev": 2132,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -4911,7 +4911,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1762604631
     },
@@ -4939,7 +4939,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1645,
+      "rev": 2133,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -4950,7 +4950,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 211998574
     },
@@ -4978,7 +4978,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1646,
+      "rev": 2134,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -4989,7 +4989,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 546320763
     },
@@ -5017,7 +5017,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1647,
+      "rev": 2135,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -5028,7 +5028,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 514442436
     },
@@ -5056,7 +5056,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1648,
+      "rev": 2136,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -5067,7 +5067,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 289352385
     },
@@ -5095,7 +5095,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1649,
+      "rev": 2137,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -5106,7 +5106,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 1502401336
     },
@@ -5134,7 +5134,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1650,
+      "rev": 2138,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -5145,7 +5145,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 209589855
     },
@@ -5173,7 +5173,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1651,
+      "rev": 2139,
       "role": "footer",
       "roughness": 0,
       "roundness": null,
@@ -5181,7 +5181,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 120536486
     },
@@ -5204,7 +5204,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1652,
+      "rev": 2140,
       "role": "card",
       "roughness": 0,
       "roundness": {
@@ -5215,7 +5215,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 108400352
     },
@@ -5244,7 +5244,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "76 entries, 1 to 76",
-      "rev": 1653,
+      "rev": 2141,
       "roughness": 1,
       "roundness": null,
       "seed": 1214987811,
@@ -5253,7 +5253,7 @@
       "strokeWidth": 2,
       "text": "76 entries, 1 to 76",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 1775809663,
       "verticalAlign": "top"
@@ -5283,7 +5283,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "The app has 75 now. 1 is new, and 1 gets its right number.",
-      "rev": 1654,
+      "rev": 2142,
       "roughness": 1,
       "roundness": null,
       "seed": 364739595,
@@ -5292,7 +5292,7 @@
       "strokeWidth": 2,
       "text": "The app has 75 now. 1 is new, and 1 gets its right number.",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 753459297,
       "verticalAlign": "top"
@@ -5322,7 +5322,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Columns on the page",
-      "rev": 1655,
+      "rev": 2143,
       "roughness": 1,
       "roundness": null,
       "seed": 282109514,
@@ -5331,7 +5331,7 @@
       "strokeWidth": 2,
       "text": "Columns on the page",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 113989988,
       "verticalAlign": "top"
@@ -5360,7 +5360,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1656,
+      "rev": 2144,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -5371,7 +5371,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 1144582484
     },
@@ -5399,7 +5399,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1657,
+      "rev": 2145,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -5410,7 +5410,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 841326915
     },
@@ -5438,7 +5438,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1658,
+      "rev": 2146,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -5449,7 +5449,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 1303349962
     },
@@ -5478,7 +5478,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Wrong count? Try another.",
-      "rev": 1659,
+      "rev": 2147,
       "roughness": 1,
       "roundness": null,
       "seed": 1039008836,
@@ -5487,7 +5487,7 @@
       "strokeWidth": 2,
       "text": "Wrong count? Try another.",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 806502750,
       "verticalAlign": "top"
@@ -5516,7 +5516,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1660,
+      "rev": 2148,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -5527,7 +5527,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 1563371836
     },
@@ -5555,7 +5555,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1661,
+      "rev": 2149,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -5566,7 +5566,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 187497422
     },
@@ -5594,7 +5594,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1662,
+      "rev": 2150,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -5605,7 +5605,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 727636829
     },
@@ -5633,7 +5633,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1663,
+      "rev": 2151,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -5644,7 +5644,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 618793812
     },
@@ -5672,7 +5672,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1664,
+      "rev": 2152,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -5683,7 +5683,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 1314069656
     },
@@ -5711,7 +5711,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1665,
+      "rev": 2153,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -5722,7 +5722,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341073,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 260483949
     },
@@ -5751,7 +5751,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Your PDF is not changed. The place is kept, and is read again\nwhenever this paper is read again.",
-      "rev": 1666,
+      "rev": 2154,
       "roughness": 1,
       "roundness": null,
       "seed": 547054789,
@@ -5760,7 +5760,7 @@
       "strokeWidth": 2,
       "text": "Your PDF is not changed. The place is kept, and is read again\nwhenever this paper is read again.",
       "textAlign": "left",
-      "updated": 1798548341074,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1243521591,
       "verticalAlign": "top"
@@ -5793,7 +5793,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1667,
+      "rev": 2155,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -5804,7 +5804,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341074,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1703285419
     },
@@ -5836,7 +5836,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1668,
+      "rev": 2156,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -5847,7 +5847,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341074,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 966489975
     },
@@ -5879,7 +5879,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1669,
+      "rev": 2157,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -5890,7 +5890,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341074,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1800202236
     },
@@ -5913,7 +5913,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1670,
+      "rev": 2158,
       "role": "card",
       "roughness": 0,
       "roundness": {
@@ -5924,7 +5924,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341074,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 818706710
     },
@@ -5953,7 +5953,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "V07_ncomm_78281.pdf",
-      "rev": 1671,
+      "rev": 2159,
       "roughness": 1,
       "roundness": null,
       "seed": 1217656411,
@@ -5962,7 +5962,7 @@
       "strokeWidth": 2,
       "text": "V07_ncomm_78281.pdf",
       "textAlign": "left",
-      "updated": 1798548341074,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 698068791,
       "verticalAlign": "top"
@@ -5991,7 +5991,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1672,
+      "rev": 2160,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6002,7 +6002,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341074,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1045539477
     },
@@ -6030,7 +6030,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1673,
+      "rev": 2161,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6041,7 +6041,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1600396668
     },
@@ -6069,7 +6069,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1674,
+      "rev": 2162,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6080,7 +6080,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1768785992
     },
@@ -6109,7 +6109,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "100%",
-      "rev": 1675,
+      "rev": 2163,
       "roughness": 1,
       "roundness": null,
       "seed": 1398600017,
@@ -6118,7 +6118,7 @@
       "strokeWidth": 2,
       "text": "100%",
       "textAlign": "left",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1516477229,
       "verticalAlign": "top"
@@ -6147,7 +6147,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1676,
+      "rev": 2164,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6158,7 +6158,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 331643479
     },
@@ -6186,7 +6186,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1677,
+      "rev": 2165,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6197,7 +6197,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1668143326
     },
@@ -6225,7 +6225,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1678,
+      "rev": 2166,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6236,7 +6236,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 77981684
     },
@@ -6264,7 +6264,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1679,
+      "rev": 2167,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6275,7 +6275,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1577063993
     },
@@ -6303,7 +6303,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1680,
+      "rev": 2168,
       "role": "input",
       "roughness": 0,
       "roundness": {
@@ -6314,7 +6314,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1936145164
     },
@@ -6343,7 +6343,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "of 14",
-      "rev": 1681,
+      "rev": 2169,
       "roughness": 1,
       "roundness": null,
       "seed": 1239836673,
@@ -6352,7 +6352,7 @@
       "strokeWidth": 2,
       "text": "of 14",
       "textAlign": "left",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 330384549,
       "verticalAlign": "top"
@@ -6381,7 +6381,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1682,
+      "rev": 2170,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6392,7 +6392,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1627115439
     },
@@ -6420,7 +6420,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1683,
+      "rev": 2171,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6431,7 +6431,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 523730134
     },
@@ -6459,7 +6459,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1684,
+      "rev": 2172,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6470,7 +6470,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 184335186
     },
@@ -6498,7 +6498,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1685,
+      "rev": 2173,
       "role": "image",
       "roughness": 0,
       "roundness": {
@@ -6509,7 +6509,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 173203695
     },
@@ -6537,7 +6537,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1686,
+      "rev": 2174,
       "role": "image",
       "roughness": 0,
       "roundness": {
@@ -6548,7 +6548,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 2093692930
     },
@@ -6576,7 +6576,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1687,
+      "rev": 2175,
       "role": "image",
       "roughness": 0,
       "roundness": {
@@ -6587,7 +6587,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 472497058
     },
@@ -6616,7 +6616,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Proposed (ADR-077, point 3): nothing is saved until you have seen the count, what changes and the shading.\nThe wrong number of columns shows at once: this paper gives 2 entries read as 1 column, and 51 as 3.\nProposed: a list shorter than the app's own is said in amber, with how many entries would go.",
-      "rev": 1688,
+      "rev": 2176,
       "roughness": 1,
       "roundness": null,
       "seed": 1680593476,
@@ -6625,7 +6625,7 @@
       "strokeWidth": 2,
       "text": "Proposed (ADR-077, point 3): nothing is saved until you have seen the count, what changes and the shading.\nThe wrong number of columns shows at once: this paper gives 2 entries read as 1 column, and 51 as 3.\nProposed: a list shorter than the app's own is said in amber, with how many entries would go.",
       "textAlign": "left",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1667074910,
       "verticalAlign": "top"
@@ -6655,14 +6655,14 @@
       "name": "S4 - After: the list, and the way back",
       "opacity": 100,
       "origin": "agent",
-      "rev": 1689,
+      "rev": 2177,
       "roughness": 1,
       "roundness": null,
       "seed": 685709598,
       "strokeColor": "#1e1e1e",
       "strokeStyle": "solid",
       "strokeWidth": 2,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1480650378
     },
@@ -6685,7 +6685,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1690,
+      "rev": 2178,
       "role": "header",
       "roughness": 0,
       "roundness": null,
@@ -6693,7 +6693,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 304286711
     },
@@ -6721,7 +6721,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1691,
+      "rev": 2179,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6732,7 +6732,7 @@
       "strokeColor": "#f8f7f3",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 694852731
     },
@@ -6760,7 +6760,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1692,
+      "rev": 2180,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6771,7 +6771,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1409345802
     },
@@ -6799,7 +6799,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1693,
+      "rev": 2181,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -6810,7 +6810,7 @@
       "strokeColor": "#f8f7f3",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1071305897
     },
@@ -6833,7 +6833,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1694,
+      "rev": 2182,
       "role": "card",
       "roughness": 0,
       "roundness": {
@@ -6844,7 +6844,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1726916396
     },
@@ -6872,7 +6872,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1695,
+      "rev": 2183,
       "role": "input",
       "roughness": 0,
       "roundness": {
@@ -6883,7 +6883,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 947259447
     },
@@ -6911,7 +6911,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1696,
+      "rev": 2184,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -6922,7 +6922,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 915602197
     },
@@ -6950,7 +6950,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1697,
+      "rev": 2185,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -6961,7 +6961,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1374951322
     },
@@ -6990,7 +6990,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Folders",
-      "rev": 1698,
+      "rev": 2186,
       "roughness": 1,
       "roundness": null,
       "seed": 2042083215,
@@ -6999,7 +6999,7 @@
       "strokeWidth": 2,
       "text": "Folders",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1341006899,
       "verticalAlign": "top"
@@ -7028,7 +7028,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1699,
+      "rev": 2187,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -7039,7 +7039,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 756569147
     },
@@ -7067,7 +7067,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1700,
+      "rev": 2188,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -7078,7 +7078,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 172121252
     },
@@ -7106,7 +7106,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1701,
+      "rev": 2189,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -7117,7 +7117,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 85469537
     },
@@ -7145,7 +7145,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1702,
+      "rev": 2190,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -7156,7 +7156,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 612611670
     },
@@ -7184,7 +7184,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1703,
+      "rev": 2191,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -7195,7 +7195,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 2030517145
     },
@@ -7223,7 +7223,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1704,
+      "rev": 2192,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -7234,7 +7234,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 794960498
     },
@@ -7262,7 +7262,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1705,
+      "rev": 2193,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -7273,7 +7273,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 747600029
     },
@@ -7301,7 +7301,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1706,
+      "rev": 2194,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -7312,7 +7312,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1821310178
     },
@@ -7340,7 +7340,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1707,
+      "rev": 2195,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -7351,7 +7351,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1863645434
     },
@@ -7380,7 +7380,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Library  >  2026 papers  >  Techno-economic and environmental assessment of next-generation battery-powered far ...",
-      "rev": 1708,
+      "rev": 2196,
       "roughness": 1,
       "roundness": null,
       "seed": 1413132167,
@@ -7389,7 +7389,7 @@
       "strokeWidth": 2,
       "text": "Library  >  2026 papers  >  Techno-economic and environmental assessment of next-generation battery-powered far ...",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1279104401,
       "verticalAlign": "top"
@@ -7418,7 +7418,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1709,
+      "rev": 2197,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -7429,7 +7429,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 148017462
     },
@@ -7457,7 +7457,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1710,
+      "rev": 2198,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -7468,7 +7468,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 319003325
     },
@@ -7496,7 +7496,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1711,
+      "rev": 2199,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -7507,7 +7507,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 368927786
     },
@@ -7535,7 +7535,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1712,
+      "rev": 2200,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -7546,7 +7546,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1546511523
     },
@@ -7574,7 +7574,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1713,
+      "rev": 2201,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -7585,7 +7585,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1215107072
     },
@@ -7613,7 +7613,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1714,
+      "rev": 2202,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -7624,7 +7624,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1673165419
     },
@@ -7652,7 +7652,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1715,
+      "rev": 2203,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -7663,7 +7663,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 544611780
     },
@@ -7691,7 +7691,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1716,
+      "rev": 2204,
       "role": "footer",
       "roughness": 0,
       "roundness": null,
@@ -7699,7 +7699,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1087622801
     },
@@ -7728,7 +7728,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "References  76",
-      "rev": 1717,
+      "rev": 2205,
       "roughness": 1,
       "roundness": null,
       "seed": 574396508,
@@ -7737,7 +7737,7 @@
       "strokeWidth": 2,
       "text": "References  76",
       "textAlign": "left",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 408708260,
       "verticalAlign": "top"
@@ -7766,7 +7766,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1718,
+      "rev": 2206,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -7777,7 +7777,7 @@
       "strokeColor": "#efece5",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1442913199
     },
@@ -7805,7 +7805,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1719,
+      "rev": 2207,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -7816,7 +7816,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1839507287
     },
@@ -7845,7 +7845,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "From the place you marked, pages 12 to 14, 29 Dec 2026.",
-      "rev": 1720,
+      "rev": 2208,
       "roughness": 1,
       "roundness": null,
       "seed": 1616332241,
@@ -7854,7 +7854,7 @@
       "strokeWidth": 2,
       "text": "From the place you marked, pages 12 to 14, 29 Dec 2026.",
       "textAlign": "left",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1215733933,
       "verticalAlign": "top"
@@ -7883,7 +7883,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1721,
+      "rev": 2209,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -7894,7 +7894,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 232238086
     },
@@ -7922,7 +7922,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1722,
+      "rev": 2210,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -7933,7 +7933,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1947940559
     },
@@ -7961,7 +7961,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1723,
+      "rev": 2211,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -7972,7 +7972,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 921390204
     },
@@ -8000,7 +8000,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1724,
+      "rev": 2212,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -8011,7 +8011,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 966175783
     },
@@ -8039,7 +8039,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1725,
+      "rev": 2213,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -8050,7 +8050,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 743319405
     },
@@ -8078,7 +8078,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1726,
+      "rev": 2214,
       "role": "list-item",
       "roughness": 0,
       "roundness": {
@@ -8089,7 +8089,7 @@
       "strokeColor": "#e5e1d8",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1017255346
     },
@@ -8112,7 +8112,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1727,
+      "rev": 2215,
       "role": "card",
       "roughness": 0,
       "roundness": {
@@ -8123,7 +8123,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 870501848
     },
@@ -8155,7 +8155,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1728,
+      "rev": 2216,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -8166,7 +8166,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 1444647731
     },
@@ -8194,7 +8194,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1729,
+      "rev": 2217,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -8205,7 +8205,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 795962297
     },
@@ -8237,7 +8237,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1730,
+      "rev": 2218,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -8248,7 +8248,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 1051766001
     },
@@ -8271,7 +8271,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1731,
+      "rev": 2219,
       "role": "card",
       "roughness": 0,
       "roundness": {
@@ -8282,7 +8282,7 @@
       "strokeColor": "#e6c987",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 279465915
     },
@@ -8311,7 +8311,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "The reference list you marked is not at its place any more",
-      "rev": 1732,
+      "rev": 2220,
       "roughness": 1,
       "roundness": null,
       "seed": 2057439316,
@@ -8320,7 +8320,7 @@
       "strokeWidth": 2,
       "text": "The reference list you marked is not at its place any more",
       "textAlign": "left",
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 168363612,
       "verticalAlign": "top"
@@ -8350,7 +8350,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "This PDF was replaced by another version. The app shows its own list until you mark it again.",
-      "rev": 1733,
+      "rev": 2221,
       "roughness": 1,
       "roundness": null,
       "seed": 2113429158,
@@ -8359,7 +8359,7 @@
       "strokeWidth": 2,
       "text": "This PDF was replaced by another version. The app shows its own list until you mark it again.",
       "textAlign": "left",
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 185070642,
       "verticalAlign": "top"
@@ -8388,7 +8388,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1734,
+      "rev": 2222,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -8399,7 +8399,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 2119369405
     },
@@ -8427,7 +8427,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1735,
+      "rev": 2223,
       "role": "button",
       "roughness": 0,
       "roundness": {
@@ -8438,7 +8438,7 @@
       "strokeColor": "#8d877b",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 322410686
     },
@@ -8467,7 +8467,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Proposed (ADR-077, points 4 and 5): the section says whose list it is, and one press goes back to the app's own.\nThe amber box is another day: only when the file was replaced and the marked entries are gone. It is also a line in Needs a look.\nA file with no page to press (web page, EPUB, DOCX) or no words (a scan) has the button off; its hover text says why.",
-      "rev": 1736,
+      "rev": 2224,
       "roughness": 1,
       "roundness": null,
       "seed": 652850401,
@@ -8476,7 +8476,7 @@
       "strokeWidth": 2,
       "text": "Proposed (ADR-077, points 4 and 5): the section says whose list it is, and one press goes back to the app's own.\nThe amber box is another day: only when the file was replaced and the marked entries are gone. It is also a line in Needs a look.\nA file with no page to press (web page, EPUB, DOCX) or no words (a scan) has the button off; its hover text says why.",
       "textAlign": "left",
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 388857661,
       "verticalAlign": "top"
@@ -8519,7 +8519,7 @@
           38.671641940863026
         ]
       ],
-      "rev": 1737,
+      "rev": 2225,
       "roughness": 1,
       "roundness": null,
       "seed": 608108898,
@@ -8533,7 +8533,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 2037812218
     },
@@ -8575,7 +8575,7 @@
           60.75952787444987
         ]
       ],
-      "rev": 1738,
+      "rev": 2226,
       "roughness": 1,
       "roundness": null,
       "seed": 57802289,
@@ -8589,7 +8589,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341078,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 1196319375
     },
@@ -8639,7 +8639,7 @@
           368
         ]
       ],
-      "rev": 1739,
+      "rev": 2227,
       "roughness": 1,
       "roundness": null,
       "seed": 732080314,
@@ -8653,7 +8653,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341078,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 1514399878
     },
@@ -8703,7 +8703,7 @@
           368
         ]
       ],
-      "rev": 1740,
+      "rev": 2228,
       "roughness": 1,
       "roundness": null,
       "seed": 2086264685,
@@ -8717,7 +8717,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341078,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 1852102463
     },
@@ -8767,7 +8767,7 @@
           644
         ]
       ],
-      "rev": 1741,
+      "rev": 2229,
       "roughness": 1,
       "roundness": null,
       "seed": 1681295548,
@@ -8781,7 +8781,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341078,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 508057398
     },
@@ -8831,7 +8831,7 @@
           368
         ]
       ],
-      "rev": 1742,
+      "rev": 2230,
       "roughness": 1,
       "roundness": null,
       "seed": 530454189,
@@ -8845,7 +8845,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341078,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 1629366265
     },
@@ -8895,7 +8895,7 @@
           -190
         ]
       ],
-      "rev": 1743,
+      "rev": 2231,
       "roughness": 1,
       "roundness": null,
       "seed": 1094800838,
@@ -8909,7 +8909,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341078,
+      "updated": 1798550401078,
       "version": 1,
       "versionNonce": 1457821394
     },
@@ -8963,7 +8963,7 @@
           -285
         ]
       ],
-      "rev": 1744,
+      "rev": 2232,
       "roughness": 1,
       "roundness": null,
       "seed": 453590041,
@@ -8977,7 +8977,7 @@
       "strokeColor": "#4a3fa6",
       "strokeStyle": "solid",
       "strokeWidth": 1,
-      "updated": 1798548341078,
+      "updated": 1798550401078,
       "version": 1,
       "versionNonce": 1452037629
     },
@@ -9001,14 +9001,14 @@
       "name": "How to mark up",
       "opacity": 100,
       "origin": "agent",
-      "rev": 1745,
+      "rev": 2233,
       "roughness": 1,
       "roundness": null,
       "seed": 218854366,
       "strokeColor": "#1e1e1e",
       "strokeStyle": "solid",
       "strokeWidth": 2,
-      "updated": 1798548366029,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 1207046614
     },
@@ -9037,7 +9037,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Mark it up in one of\nthese colours:",
-      "rev": 1746,
+      "rev": 2234,
       "roughness": 1,
       "roundness": null,
       "seed": 654638253,
@@ -9046,7 +9046,7 @@
       "strokeWidth": 2,
       "text": "Mark it up in one of\nthese colours:",
       "textAlign": "left",
-      "updated": 1798548366029,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 1081603969,
       "verticalAlign": "top"
@@ -9084,7 +9084,7 @@
           0
         ]
       ],
-      "rev": 1747,
+      "rev": 2235,
       "roughness": 1,
       "roundness": null,
       "seed": 1938403234,
@@ -9093,7 +9093,7 @@
       "strokeColor": "#e03131",
       "strokeStyle": "solid",
       "strokeWidth": 4,
-      "updated": 1798548366029,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 1418481516
     },
@@ -9122,7 +9122,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Red — change this",
-      "rev": 1748,
+      "rev": 2236,
       "roughness": 1,
       "roundness": null,
       "seed": 1356971685,
@@ -9131,7 +9131,7 @@
       "strokeWidth": 2,
       "text": "Red — change this",
       "textAlign": "left",
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 1376532119,
       "verticalAlign": "top"
@@ -9169,7 +9169,7 @@
           0
         ]
       ],
-      "rev": 1749,
+      "rev": 2237,
       "roughness": 1,
       "roundness": null,
       "seed": 1083165244,
@@ -9178,7 +9178,7 @@
       "strokeColor": "#f08c00",
       "strokeStyle": "solid",
       "strokeWidth": 4,
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 1267705094
     },
@@ -9207,7 +9207,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Orange — remove this",
-      "rev": 1750,
+      "rev": 2238,
       "roughness": 1,
       "roundness": null,
       "seed": 614143565,
@@ -9216,7 +9216,7 @@
       "strokeWidth": 2,
       "text": "Orange — remove this",
       "textAlign": "left",
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 1829674655,
       "verticalAlign": "top"
@@ -9254,7 +9254,7 @@
           0
         ]
       ],
-      "rev": 1751,
+      "rev": 2239,
       "roughness": 1,
       "roundness": null,
       "seed": 1045906594,
@@ -9263,7 +9263,7 @@
       "strokeColor": "#1971c2",
       "strokeStyle": "solid",
       "strokeWidth": 4,
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 372104814
     },
@@ -9292,7 +9292,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Blue — I have a question",
-      "rev": 1752,
+      "rev": 2240,
       "roughness": 1,
       "roundness": null,
       "seed": 289172899,
@@ -9301,7 +9301,7 @@
       "strokeWidth": 2,
       "text": "Blue — I have a question",
       "textAlign": "left",
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 550351769,
       "verticalAlign": "top"
@@ -9339,7 +9339,7 @@
           0
         ]
       ],
-      "rev": 1753,
+      "rev": 2241,
       "roughness": 1,
       "roundness": null,
       "seed": 586855616,
@@ -9348,7 +9348,7 @@
       "strokeColor": "#2f9e44",
       "strokeStyle": "solid",
       "strokeWidth": 4,
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 1441753256
     },
@@ -9377,7 +9377,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Green — this is fine",
-      "rev": 1754,
+      "rev": 2242,
       "roughness": 1,
       "roundness": null,
       "seed": 467991487,
@@ -9386,7 +9386,7 @@
       "strokeWidth": 2,
       "text": "Green — this is fine",
       "textAlign": "left",
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 1777274469,
       "verticalAlign": "top"
@@ -9416,7 +9416,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Any other colour reads as a\nchange request. Circle it,\nscribble on it, or write beside it.",
-      "rev": 1755,
+      "rev": 2243,
       "roughness": 1,
       "roundness": null,
       "seed": 542449485,
@@ -9425,7 +9425,7 @@
       "strokeWidth": 2,
       "text": "Any other colour reads as a\nchange request. Circle it,\nscribble on it, or write beside it.",
       "textAlign": "left",
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 854247841,
       "verticalAlign": "top"
@@ -9455,7 +9455,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Done with a screen? Top right,",
-      "rev": 1756,
+      "rev": 2244,
       "roughness": 1,
       "roundness": null,
       "seed": 1464657912,
@@ -9464,7 +9464,7 @@
       "strokeWidth": 2,
       "text": "Done with a screen? Top right,",
       "textAlign": "left",
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 1281300818,
       "verticalAlign": "top"
@@ -9494,7 +9494,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "Tick",
-      "rev": 1757,
+      "rev": 2245,
       "roughness": 1,
       "roundness": null,
       "seed": 951502354,
@@ -9503,7 +9503,7 @@
       "strokeWidth": 2,
       "text": "Tick",
       "textAlign": "left",
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 78677276,
       "verticalAlign": "top"
@@ -9527,7 +9527,7 @@
       "locked": false,
       "opacity": 100,
       "origin": "agent",
-      "rev": 1758,
+      "rev": 2246,
       "roughness": 1,
       "roundness": {
         "type": 3
@@ -9536,7 +9536,7 @@
       "strokeColor": "#2f9e44",
       "strokeStyle": "solid",
       "strokeWidth": 2,
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 993191833
     },
@@ -9577,7 +9577,7 @@
           -7
         ]
       ],
-      "rev": 1759,
+      "rev": 2247,
       "roughness": 1,
       "roundness": null,
       "seed": 686698125,
@@ -9586,7 +9586,7 @@
       "strokeColor": "#2f9e44",
       "strokeStyle": "solid",
       "strokeWidth": 2,
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 1653727201
     },
@@ -9615,7 +9615,7 @@
       "opacity": 100,
       "origin": "agent",
       "originalText": "its Approved box.",
-      "rev": 1760,
+      "rev": 2248,
       "roughness": 1,
       "roundness": null,
       "seed": 1413482139,
@@ -9624,7 +9624,7 @@
       "strokeWidth": 2,
       "text": "its Approved box.",
       "textAlign": "left",
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 1698666615,
       "verticalAlign": "top"
@@ -9648,7 +9648,7 @@
       "locked": true,
       "opacity": 0,
       "origin": "agent",
-      "rev": 1761,
+      "rev": 2249,
       "roughness": 1,
       "roundness": {
         "type": 3
@@ -9657,7 +9657,7 @@
       "strokeColor": "#1e1e1e",
       "strokeStyle": "solid",
       "strokeWidth": 2,
-      "updated": 1798548366030,
+      "updated": 1798550446007,
       "version": 1,
       "versionNonce": 1027493035
     },
@@ -9693,7 +9693,7 @@
       "strokeWidth": 1,
       "text": "Chat",
       "textAlign": "center",
-      "updated": 1798548341067,
+      "updated": 1798550401060,
       "version": 1,
       "versionNonce": 696865675,
       "verticalAlign": "middle"
@@ -9730,7 +9730,7 @@
       "strokeWidth": 1,
       "text": "Library",
       "textAlign": "center",
-      "updated": 1798548341067,
+      "updated": 1798550401060,
       "version": 1,
       "versionNonce": 1170628440,
       "verticalAlign": "middle"
@@ -9767,7 +9767,7 @@
       "strokeWidth": 1,
       "text": "Graph",
       "textAlign": "center",
-      "updated": 1798548341067,
+      "updated": 1798550401060,
       "version": 1,
       "versionNonce": 775513241,
       "verticalAlign": "middle"
@@ -9804,7 +9804,7 @@
       "strokeWidth": 1,
       "text": "Search this paper and others...",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1536264111,
       "verticalAlign": "middle"
@@ -9841,7 +9841,7 @@
       "strokeWidth": 1,
       "text": "All documents   52",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1004211125,
       "verticalAlign": "middle"
@@ -9878,7 +9878,7 @@
       "strokeWidth": 1,
       "text": "Needs a look   3",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 917239296,
       "verticalAlign": "middle"
@@ -9915,7 +9915,7 @@
       "strokeWidth": 1,
       "text": "Manage...",
       "textAlign": "center",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 2117950471,
       "verticalAlign": "middle"
@@ -9952,7 +9952,7 @@
       "strokeWidth": 1,
       "text": "v  2026 papers   4",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 84418334,
       "verticalAlign": "middle"
@@ -9989,7 +9989,7 @@
       "strokeWidth": 1,
       "text": "HuBMAP Data Portal: a reso ...",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 242613927,
       "verticalAlign": "middle"
@@ -10026,7 +10026,7 @@
       "strokeWidth": 1,
       "text": "Network Origins of the Mon ...",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 2067941362,
       "verticalAlign": "middle"
@@ -10063,7 +10063,7 @@
       "strokeWidth": 1,
       "text": "Substantial Neotropical ba ...",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1118608935,
       "verticalAlign": "middle"
@@ -10100,7 +10100,7 @@
       "strokeWidth": 1,
       "text": "Techno-economic and enviro ...",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 32726178,
       "verticalAlign": "middle"
@@ -10137,7 +10137,7 @@
       "strokeWidth": 1,
       "text": ">  Deep learning classics   10",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 63195803,
       "verticalAlign": "middle"
@@ -10174,7 +10174,7 @@
       "strokeWidth": 1,
       "text": ">  Demo corpus   18",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 2013673576,
       "verticalAlign": "middle"
@@ -10211,7 +10211,7 @@
       "strokeWidth": 1,
       "text": ">  Retrieval   8",
       "textAlign": "left",
-      "updated": 1798548341067,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1548974342,
       "verticalAlign": "middle"
@@ -10248,7 +10248,7 @@
       "strokeWidth": 1,
       "text": "About",
       "textAlign": "center",
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1705353884,
       "verticalAlign": "middle"
@@ -10285,7 +10285,7 @@
       "strokeWidth": 1,
       "text": "What indexing found",
       "textAlign": "center",
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 139230735,
       "verticalAlign": "middle"
@@ -10322,7 +10322,7 @@
       "strokeWidth": 1,
       "text": "Connections",
       "textAlign": "center",
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 538901322,
       "verticalAlign": "middle"
@@ -10359,7 +10359,7 @@
       "strokeWidth": 1,
       "text": "Chunks",
       "textAlign": "center",
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1722244591,
       "verticalAlign": "middle"
@@ -10396,7 +10396,7 @@
       "strokeWidth": 1,
       "text": "Figures",
       "textAlign": "center",
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1448048294,
       "verticalAlign": "middle"
@@ -10433,7 +10433,7 @@
       "strokeWidth": 1,
       "text": "References",
       "textAlign": "center",
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 1725072605,
       "verticalAlign": "middle"
@@ -10470,7 +10470,7 @@
       "strokeWidth": 1,
       "text": "Source",
       "textAlign": "center",
-      "updated": 1798548341068,
+      "updated": 1798550401061,
       "version": 1,
       "versionNonce": 2089100144,
       "verticalAlign": "middle"
@@ -10507,7 +10507,7 @@
       "strokeWidth": 1,
       "text": "52 documents",
       "textAlign": "left",
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 1609259047,
       "verticalAlign": "middle"
@@ -10544,7 +10544,7 @@
       "strokeWidth": 1,
       "text": "Edit  v",
       "textAlign": "center",
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 1581666398,
       "verticalAlign": "middle"
@@ -10581,7 +10581,7 @@
       "strokeWidth": 1,
       "text": "the seven figures",
       "textAlign": "center",
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 1154384560,
       "verticalAlign": "middle"
@@ -10618,7 +10618,7 @@
       "strokeWidth": 1,
       "text": "As printed",
       "textAlign": "center",
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 1658893531,
       "verticalAlign": "middle"
@@ -10655,7 +10655,7 @@
       "strokeWidth": 1,
       "text": "Edit  v",
       "textAlign": "center",
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 2061253055,
       "verticalAlign": "middle"
@@ -10692,7 +10692,7 @@
       "strokeWidth": 1,
       "text": "6   Sachs, J. D. et al. Six Transformations to achieve the Sustainable Development Goals",
       "textAlign": "left",
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 1167142638,
       "verticalAlign": "middle"
@@ -10729,7 +10729,7 @@
       "strokeWidth": 1,
       "text": "7   van Vuuren, D. P. et al. Exploring pathways for world development within planetary boundaries",
       "textAlign": "left",
-      "updated": 1798548341068,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 142114035,
       "verticalAlign": "middle"
@@ -10766,7 +10766,7 @@
       "strokeWidth": 1,
       "text": "9   Gerten, D. & Kummu, M. Feeding the world in a narrowing safe operating space",
       "textAlign": "left",
-      "updated": 1798548341069,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 1074697260,
       "verticalAlign": "middle"
@@ -10803,7 +10803,7 @@
       "strokeWidth": 1,
       "text": "10   You, L. et al. Optimized agricultural management reduces global cropland nitrogen losses",
       "textAlign": "left",
-      "updated": 1798548341069,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 1635223145,
       "verticalAlign": "middle"
@@ -10840,7 +10840,7 @@
       "strokeWidth": 1,
       "text": "11   El Jarroudi, M. et al. Leveraging edge artificial intelligence for sustainable agriculture",
       "textAlign": "left",
-      "updated": 1798548341069,
+      "updated": 1798550401062,
       "version": 1,
       "versionNonce": 2101333938,
       "verticalAlign": "middle"
@@ -10877,7 +10877,7 @@
       "strokeWidth": 1,
       "text": "Mark the list...",
       "textAlign": "center",
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 317488780,
       "verticalAlign": "middle"
@@ -10914,7 +10914,7 @@
       "strokeWidth": 1,
       "text": "Re-run...",
       "textAlign": "center",
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 84437907,
       "verticalAlign": "middle"
@@ -10951,7 +10951,7 @@
       "strokeWidth": 1,
       "text": "Use the app's own list (off)",
       "textAlign": "center",
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 1167521895,
       "verticalAlign": "middle"
@@ -10988,7 +10988,7 @@
       "strokeWidth": 1,
       "text": "Chat",
       "textAlign": "center",
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 1701842514,
       "verticalAlign": "middle"
@@ -11025,7 +11025,7 @@
       "strokeWidth": 1,
       "text": "Library",
       "textAlign": "center",
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 269273115,
       "verticalAlign": "middle"
@@ -11062,7 +11062,7 @@
       "strokeWidth": 1,
       "text": "Graph",
       "textAlign": "center",
-      "updated": 1798548341069,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 2121478654,
       "verticalAlign": "middle"
@@ -11099,7 +11099,7 @@
       "strokeWidth": 1,
       "text": "Search this paper and others...",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 1099030024,
       "verticalAlign": "middle"
@@ -11136,7 +11136,7 @@
       "strokeWidth": 1,
       "text": "All documents   52",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 847373730,
       "verticalAlign": "middle"
@@ -11173,7 +11173,7 @@
       "strokeWidth": 1,
       "text": "Needs a look   3",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 1933256487,
       "verticalAlign": "middle"
@@ -11210,7 +11210,7 @@
       "strokeWidth": 1,
       "text": "Manage...",
       "textAlign": "center",
-      "updated": 1798548341070,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 59105188,
       "verticalAlign": "middle"
@@ -11247,7 +11247,7 @@
       "strokeWidth": 1,
       "text": "v  2026 papers   4",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401063,
       "version": 1,
       "versionNonce": 1057261479,
       "verticalAlign": "middle"
@@ -11284,7 +11284,7 @@
       "strokeWidth": 1,
       "text": "HuBMAP Data Portal: a reso ...",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 899065886,
       "verticalAlign": "middle"
@@ -11321,7 +11321,7 @@
       "strokeWidth": 1,
       "text": "Network Origins of the Mon ...",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 82513185,
       "verticalAlign": "middle"
@@ -11358,7 +11358,7 @@
       "strokeWidth": 1,
       "text": "Substantial Neotropical ba ...",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 1731886848,
       "verticalAlign": "middle"
@@ -11395,7 +11395,7 @@
       "strokeWidth": 1,
       "text": "Techno-economic and enviro ...",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 1818858677,
       "verticalAlign": "middle"
@@ -11432,7 +11432,7 @@
       "strokeWidth": 1,
       "text": ">  Deep learning classics   10",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 2120641544,
       "verticalAlign": "middle"
@@ -11469,7 +11469,7 @@
       "strokeWidth": 1,
       "text": ">  Demo corpus   18",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 657037997,
       "verticalAlign": "middle"
@@ -11506,7 +11506,7 @@
       "strokeWidth": 1,
       "text": ">  Retrieval   8",
       "textAlign": "left",
-      "updated": 1798548341070,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 750178865,
       "verticalAlign": "middle"
@@ -11543,7 +11543,7 @@
       "strokeWidth": 1,
       "text": "About",
       "textAlign": "center",
-      "updated": 1798548341071,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 1540486239,
       "verticalAlign": "middle"
@@ -11580,7 +11580,7 @@
       "strokeWidth": 1,
       "text": "What indexing found",
       "textAlign": "center",
-      "updated": 1798548341071,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 282035178,
       "verticalAlign": "middle"
@@ -11617,7 +11617,7 @@
       "strokeWidth": 1,
       "text": "Connections",
       "textAlign": "center",
-      "updated": 1798548341071,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 1015171263,
       "verticalAlign": "middle"
@@ -11654,7 +11654,7 @@
       "strokeWidth": 1,
       "text": "Chunks",
       "textAlign": "center",
-      "updated": 1798548341071,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 552780696,
       "verticalAlign": "middle"
@@ -11691,7 +11691,7 @@
       "strokeWidth": 1,
       "text": "Figures",
       "textAlign": "center",
-      "updated": 1798548341071,
+      "updated": 1798550401064,
       "version": 1,
       "versionNonce": 1186024941,
       "verticalAlign": "middle"
@@ -11728,7 +11728,7 @@
       "strokeWidth": 1,
       "text": "References",
       "textAlign": "center",
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 267216054,
       "verticalAlign": "middle"
@@ -11765,7 +11765,7 @@
       "strokeWidth": 1,
       "text": "Source",
       "textAlign": "center",
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 668158033,
       "verticalAlign": "middle"
@@ -11802,7 +11802,7 @@
       "strokeWidth": 1,
       "text": "52 documents",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 1094749818,
       "verticalAlign": "middle"
@@ -11839,7 +11839,7 @@
       "strokeWidth": 1,
       "text": "1   First entry, page 12: IPCC. Special Report on Climate ...",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 1820677482,
       "verticalAlign": "middle"
@@ -11876,7 +11876,7 @@
       "strokeWidth": 1,
       "text": "2   Now press the last entry of the list",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 406329917,
       "verticalAlign": "middle"
@@ -11913,7 +11913,7 @@
       "strokeWidth": 1,
       "text": "Choose the first again",
       "textAlign": "center",
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 600630876,
       "verticalAlign": "middle"
@@ -11950,7 +11950,7 @@
       "strokeWidth": 1,
       "text": "Cancel",
       "textAlign": "center",
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 2076437608,
       "verticalAlign": "middle"
@@ -11987,7 +11987,7 @@
       "strokeWidth": 1,
       "text": "1   IPCC. Special Report on Climate Change and Land (2019)",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 655042586,
       "verticalAlign": "middle"
@@ -12024,7 +12024,7 @@
       "strokeWidth": 1,
       "text": "6   Sachs, J. D. et al. Six Transformations to achieve the Sustainable ...",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401065,
       "version": 1,
       "versionNonce": 325231945,
       "verticalAlign": "middle"
@@ -12061,7 +12061,7 @@
       "strokeWidth": 1,
       "text": "7   van Vuuren, D. P. et al. Exploring pathways for world development w ...",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 463901796,
       "verticalAlign": "middle"
@@ -12098,7 +12098,7 @@
       "strokeWidth": 1,
       "text": "9   Gerten, D. & Kummu, M. Feeding the world in a narrowing safe operat ...",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 2030350951,
       "verticalAlign": "middle"
@@ -12135,7 +12135,7 @@
       "strokeWidth": 1,
       "text": "10   You, L. et al. Optimized agricultural management reduces global cr ...",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 1365477466,
       "verticalAlign": "middle"
@@ -12172,7 +12172,7 @@
       "strokeWidth": 1,
       "text": "11   El Jarroudi, M. et al. Leveraging edge artificial intelligence for ...",
       "textAlign": "left",
-      "updated": 1798548341071,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 287409535,
       "verticalAlign": "middle"
@@ -12209,7 +12209,7 @@
       "strokeWidth": 1,
       "text": "Fit page",
       "textAlign": "center",
-      "updated": 1798548341071,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 1059741583,
       "verticalAlign": "middle"
@@ -12246,7 +12246,7 @@
       "strokeWidth": 1,
       "text": "Width",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 558797506,
       "verticalAlign": "middle"
@@ -12283,7 +12283,7 @@
       "strokeWidth": 1,
       "text": "-",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401066,
       "version": 1,
       "versionNonce": 359877362,
       "verticalAlign": "middle"
@@ -12320,7 +12320,7 @@
       "strokeWidth": 1,
       "text": "+",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401068,
       "version": 1,
       "versionNonce": 613278853,
       "verticalAlign": "middle"
@@ -12357,7 +12357,7 @@
       "strokeWidth": 1,
       "text": "x",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1482413270,
       "verticalAlign": "middle"
@@ -12394,7 +12394,7 @@
       "strokeWidth": 1,
       "text": "First",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 153581970,
       "verticalAlign": "middle"
@@ -12431,7 +12431,7 @@
       "strokeWidth": 1,
       "text": "<",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1524997473,
       "verticalAlign": "middle"
@@ -12468,7 +12468,7 @@
       "strokeWidth": 1,
       "text": "12",
       "textAlign": "left",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1547857034,
       "verticalAlign": "middle"
@@ -12505,7 +12505,7 @@
       "strokeWidth": 1,
       "text": ">",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 356482519,
       "verticalAlign": "middle"
@@ -12542,7 +12542,7 @@
       "strokeWidth": 1,
       "text": "Last",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1414985014,
       "verticalAlign": "middle"
@@ -12579,7 +12579,7 @@
       "strokeWidth": 1,
       "text": "Contents...",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 361843218,
       "verticalAlign": "middle"
@@ -12616,7 +12616,7 @@
       "strokeWidth": 1,
       "text": "page 12 of the PDF, as printed",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 2002278403,
       "verticalAlign": "top"
@@ -12653,7 +12653,7 @@
       "strokeWidth": 1,
       "text": "1. IPCC. Special Report",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1811079539,
       "verticalAlign": "middle"
@@ -12690,7 +12690,7 @@
       "strokeWidth": 1,
       "text": "the entry you press",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 885759919,
       "verticalAlign": "middle"
@@ -12727,7 +12727,7 @@
       "strokeWidth": 1,
       "text": "Chat",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1325962557,
       "verticalAlign": "middle"
@@ -12764,7 +12764,7 @@
       "strokeWidth": 1,
       "text": "Library",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1606878502,
       "verticalAlign": "middle"
@@ -12801,7 +12801,7 @@
       "strokeWidth": 1,
       "text": "Graph",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 548443073,
       "verticalAlign": "middle"
@@ -12838,7 +12838,7 @@
       "strokeWidth": 1,
       "text": "Search this paper and others...",
       "textAlign": "left",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 234880781,
       "verticalAlign": "middle"
@@ -12875,7 +12875,7 @@
       "strokeWidth": 1,
       "text": "All documents   52",
       "textAlign": "left",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 542227743,
       "verticalAlign": "middle"
@@ -12912,7 +12912,7 @@
       "strokeWidth": 1,
       "text": "Needs a look   3",
       "textAlign": "left",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1310662648,
       "verticalAlign": "middle"
@@ -12949,7 +12949,7 @@
       "strokeWidth": 1,
       "text": "Manage...",
       "textAlign": "center",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 314348493,
       "verticalAlign": "middle"
@@ -12986,7 +12986,7 @@
       "strokeWidth": 1,
       "text": "v  2026 papers   4",
       "textAlign": "left",
-      "updated": 1798548341072,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1501978956,
       "verticalAlign": "middle"
@@ -13023,7 +13023,7 @@
       "strokeWidth": 1,
       "text": "HuBMAP Data Portal: a reso ...",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 430405497,
       "verticalAlign": "middle"
@@ -13060,7 +13060,7 @@
       "strokeWidth": 1,
       "text": "Network Origins of the Mon ...",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1185306582,
       "verticalAlign": "middle"
@@ -13097,7 +13097,7 @@
       "strokeWidth": 1,
       "text": "Substantial Neotropical ba ...",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 870888267,
       "verticalAlign": "middle"
@@ -13134,7 +13134,7 @@
       "strokeWidth": 1,
       "text": "Techno-economic and enviro ...",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 536603158,
       "verticalAlign": "middle"
@@ -13171,7 +13171,7 @@
       "strokeWidth": 1,
       "text": ">  Deep learning classics   10",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 328981719,
       "verticalAlign": "middle"
@@ -13208,7 +13208,7 @@
       "strokeWidth": 1,
       "text": ">  Demo corpus   18",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1325623250,
       "verticalAlign": "middle"
@@ -13245,7 +13245,7 @@
       "strokeWidth": 1,
       "text": ">  Retrieval   8",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1361926274,
       "verticalAlign": "middle"
@@ -13282,7 +13282,7 @@
       "strokeWidth": 1,
       "text": "About",
       "textAlign": "center",
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 145141712,
       "verticalAlign": "middle"
@@ -13319,7 +13319,7 @@
       "strokeWidth": 1,
       "text": "What indexing found",
       "textAlign": "center",
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 1295983831,
       "verticalAlign": "middle"
@@ -13356,7 +13356,7 @@
       "strokeWidth": 1,
       "text": "Connections",
       "textAlign": "center",
-      "updated": 1798548341073,
+      "updated": 1798550401069,
       "version": 1,
       "versionNonce": 154766818,
       "verticalAlign": "middle"
@@ -13393,7 +13393,7 @@
       "strokeWidth": 1,
       "text": "Chunks",
       "textAlign": "center",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 1409396761,
       "verticalAlign": "middle"
@@ -13430,7 +13430,7 @@
       "strokeWidth": 1,
       "text": "Figures",
       "textAlign": "center",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 61169804,
       "verticalAlign": "middle"
@@ -13467,7 +13467,7 @@
       "strokeWidth": 1,
       "text": "References",
       "textAlign": "center",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 632417937,
       "verticalAlign": "middle"
@@ -13504,7 +13504,7 @@
       "strokeWidth": 1,
       "text": "Source",
       "textAlign": "center",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 1658940470,
       "verticalAlign": "middle"
@@ -13541,7 +13541,7 @@
       "strokeWidth": 1,
       "text": "52 documents",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 767637949,
       "verticalAlign": "middle"
@@ -13578,7 +13578,7 @@
       "strokeWidth": 1,
       "text": "1",
       "textAlign": "center",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 586450029,
       "verticalAlign": "middle"
@@ -13615,7 +13615,7 @@
       "strokeWidth": 1,
       "text": "2",
       "textAlign": "center",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 569559322,
       "verticalAlign": "middle"
@@ -13652,7 +13652,7 @@
       "strokeWidth": 1,
       "text": "3",
       "textAlign": "center",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 1150919823,
       "verticalAlign": "middle"
@@ -13689,7 +13689,7 @@
       "strokeWidth": 1,
       "text": "1   IPCC. Special Report on Climate Change and Land (2019)",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 1110515431,
       "verticalAlign": "middle"
@@ -13726,7 +13726,7 @@
       "strokeWidth": 1,
       "text": "7   van Vuuren, D. P. et al. Exploring pathways for world developme ...",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 607422069,
       "verticalAlign": "middle"
@@ -13763,7 +13763,7 @@
       "strokeWidth": 1,
       "text": "8   Gerten, D. & Kummu, M. Feeding the world in a narrowing safe op ...",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 721185736,
       "verticalAlign": "middle"
@@ -13800,7 +13800,7 @@
       "strokeWidth": 1,
       "text": "9   Fischer, K. et al. Progress towards sustainable agriculture ham ...",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 1904529005,
       "verticalAlign": "middle"
@@ -13837,7 +13837,7 @@
       "strokeWidth": 1,
       "text": "10   You, L. et al. Optimized agricultural management reduces globa ...",
       "textAlign": "left",
-      "updated": 1798548341073,
+      "updated": 1798550401070,
       "version": 1,
       "versionNonce": 2008122227,
       "verticalAlign": "middle"
@@ -13874,7 +13874,7 @@
       "strokeWidth": 1,
       "text": "Show all 76",
       "textAlign": "center",
-      "updated": 1798548341073,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 560858330,
       "verticalAlign": "middle"
@@ -13911,7 +13911,7 @@
       "strokeWidth": 1,
       "text": "Use this list",
       "textAlign": "center",
-      "updated": 1798548341074,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 433874052,
       "verticalAlign": "middle"
@@ -13948,7 +13948,7 @@
       "strokeWidth": 1,
       "text": "Mark it again",
       "textAlign": "center",
-      "updated": 1798548341074,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1258052978,
       "verticalAlign": "middle"
@@ -13985,7 +13985,7 @@
       "strokeWidth": 1,
       "text": "Cancel",
       "textAlign": "center",
-      "updated": 1798548341074,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 2005807935,
       "verticalAlign": "middle"
@@ -14022,7 +14022,7 @@
       "strokeWidth": 1,
       "text": "Fit page",
       "textAlign": "center",
-      "updated": 1798548341074,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 2097080210,
       "verticalAlign": "middle"
@@ -14059,7 +14059,7 @@
       "strokeWidth": 1,
       "text": "Width",
       "textAlign": "center",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1102630821,
       "verticalAlign": "middle"
@@ -14096,7 +14096,7 @@
       "strokeWidth": 1,
       "text": "-",
       "textAlign": "center",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 592972507,
       "verticalAlign": "middle"
@@ -14133,7 +14133,7 @@
       "strokeWidth": 1,
       "text": "+",
       "textAlign": "center",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 110947294,
       "verticalAlign": "middle"
@@ -14170,7 +14170,7 @@
       "strokeWidth": 1,
       "text": "x",
       "textAlign": "center",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 51269765,
       "verticalAlign": "middle"
@@ -14207,7 +14207,7 @@
       "strokeWidth": 1,
       "text": "First",
       "textAlign": "center",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1623428169,
       "verticalAlign": "middle"
@@ -14244,7 +14244,7 @@
       "strokeWidth": 1,
       "text": "<",
       "textAlign": "center",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 762584640,
       "verticalAlign": "middle"
@@ -14281,7 +14281,7 @@
       "strokeWidth": 1,
       "text": "12",
       "textAlign": "left",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 673290103,
       "verticalAlign": "middle"
@@ -14318,7 +14318,7 @@
       "strokeWidth": 1,
       "text": ">",
       "textAlign": "center",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1781727558,
       "verticalAlign": "middle"
@@ -14355,7 +14355,7 @@
       "strokeWidth": 1,
       "text": "Last",
       "textAlign": "center",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 245543919,
       "verticalAlign": "middle"
@@ -14392,7 +14392,7 @@
       "strokeWidth": 1,
       "text": "Contents...",
       "textAlign": "center",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 901902631,
       "verticalAlign": "middle"
@@ -14429,7 +14429,7 @@
       "strokeWidth": 1,
       "text": "page 12 of the PDF, as printed",
       "textAlign": "center",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1563201114,
       "verticalAlign": "top"
@@ -14466,7 +14466,7 @@
       "strokeWidth": 1,
       "text": "read first",
       "textAlign": "center",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 703076569,
       "verticalAlign": "middle"
@@ -14503,7 +14503,7 @@
       "strokeWidth": 1,
       "text": "read second",
       "textAlign": "center",
-      "updated": 1798548341075,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1978927049,
       "verticalAlign": "middle"
@@ -14540,7 +14540,7 @@
       "strokeWidth": 1,
       "text": "Chat",
       "textAlign": "center",
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1776853220,
       "verticalAlign": "middle"
@@ -14577,7 +14577,7 @@
       "strokeWidth": 1,
       "text": "Library",
       "textAlign": "center",
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 672361551,
       "verticalAlign": "middle"
@@ -14614,7 +14614,7 @@
       "strokeWidth": 1,
       "text": "Graph",
       "textAlign": "center",
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 519780334,
       "verticalAlign": "middle"
@@ -14651,7 +14651,7 @@
       "strokeWidth": 1,
       "text": "Search this paper and others...",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1353351232,
       "verticalAlign": "middle"
@@ -14688,7 +14688,7 @@
       "strokeWidth": 1,
       "text": "All documents   52",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 687146604,
       "verticalAlign": "middle"
@@ -14725,7 +14725,7 @@
       "strokeWidth": 1,
       "text": "Needs a look   3",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1945597665,
       "verticalAlign": "middle"
@@ -14762,7 +14762,7 @@
       "strokeWidth": 1,
       "text": "Manage...",
       "textAlign": "center",
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1192769570,
       "verticalAlign": "middle"
@@ -14799,7 +14799,7 @@
       "strokeWidth": 1,
       "text": "v  2026 papers   4",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1420282685,
       "verticalAlign": "middle"
@@ -14836,7 +14836,7 @@
       "strokeWidth": 1,
       "text": "HuBMAP Data Portal: a reso ...",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 672327480,
       "verticalAlign": "middle"
@@ -14873,7 +14873,7 @@
       "strokeWidth": 1,
       "text": "Network Origins of the Mon ...",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1591136363,
       "verticalAlign": "middle"
@@ -14910,7 +14910,7 @@
       "strokeWidth": 1,
       "text": "Substantial Neotropical ba ...",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401071,
       "version": 1,
       "versionNonce": 1378494708,
       "verticalAlign": "middle"
@@ -14947,7 +14947,7 @@
       "strokeWidth": 1,
       "text": "Techno-economic and enviro ...",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1774350105,
       "verticalAlign": "middle"
@@ -14984,7 +14984,7 @@
       "strokeWidth": 1,
       "text": ">  Deep learning classics   10",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 628561410,
       "verticalAlign": "middle"
@@ -15021,7 +15021,7 @@
       "strokeWidth": 1,
       "text": ">  Demo corpus   18",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 978730809,
       "verticalAlign": "middle"
@@ -15058,7 +15058,7 @@
       "strokeWidth": 1,
       "text": ">  Retrieval   8",
       "textAlign": "left",
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1385020479,
       "verticalAlign": "middle"
@@ -15095,7 +15095,7 @@
       "strokeWidth": 1,
       "text": "About",
       "textAlign": "center",
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 809521613,
       "verticalAlign": "middle"
@@ -15132,7 +15132,7 @@
       "strokeWidth": 1,
       "text": "What indexing found",
       "textAlign": "center",
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 805650346,
       "verticalAlign": "middle"
@@ -15169,7 +15169,7 @@
       "strokeWidth": 1,
       "text": "Connections",
       "textAlign": "center",
-      "updated": 1798548341076,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 989988463,
       "verticalAlign": "middle"
@@ -15206,7 +15206,7 @@
       "strokeWidth": 1,
       "text": "Chunks",
       "textAlign": "center",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 556288252,
       "verticalAlign": "middle"
@@ -15243,7 +15243,7 @@
       "strokeWidth": 1,
       "text": "Figures",
       "textAlign": "center",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 600071977,
       "verticalAlign": "middle"
@@ -15280,7 +15280,7 @@
       "strokeWidth": 1,
       "text": "References",
       "textAlign": "center",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1682163140,
       "verticalAlign": "middle"
@@ -15317,7 +15317,7 @@
       "strokeWidth": 1,
       "text": "Source",
       "textAlign": "center",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1252213015,
       "verticalAlign": "middle"
@@ -15354,7 +15354,7 @@
       "strokeWidth": 1,
       "text": "52 documents",
       "textAlign": "left",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1922748454,
       "verticalAlign": "middle"
@@ -15391,7 +15391,7 @@
       "strokeWidth": 1,
       "text": "As printed",
       "textAlign": "center",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 650633370,
       "verticalAlign": "middle"
@@ -15428,7 +15428,7 @@
       "strokeWidth": 1,
       "text": "Edit  v",
       "textAlign": "center",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 856201424,
       "verticalAlign": "middle"
@@ -15465,7 +15465,7 @@
       "strokeWidth": 1,
       "text": "6   Sachs, J. D. et al. Six Transformations to achieve the Sustainable Development Goals",
       "textAlign": "left",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 782643995,
       "verticalAlign": "middle"
@@ -15502,7 +15502,7 @@
       "strokeWidth": 1,
       "text": "7   van Vuuren, D. P. et al. Exploring pathways for world development within planetary boundaries",
       "textAlign": "left",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 585638118,
       "verticalAlign": "middle"
@@ -15539,7 +15539,7 @@
       "strokeWidth": 1,
       "text": "8   Gerten, D. & Kummu, M. Feeding the world in a narrowing safe operating space",
       "textAlign": "left",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1838057127,
       "verticalAlign": "middle"
@@ -15576,7 +15576,7 @@
       "strokeWidth": 1,
       "text": "9   Fischer, K. et al. Progress towards sustainable agriculture hampered by siloed scientific ...",
       "textAlign": "left",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 752174370,
       "verticalAlign": "middle"
@@ -15613,7 +15613,7 @@
       "strokeWidth": 1,
       "text": "10   You, L. et al. Optimized agricultural management reduces global cropland nitrogen losses",
       "textAlign": "left",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 811460434,
       "verticalAlign": "middle"
@@ -15650,7 +15650,7 @@
       "strokeWidth": 1,
       "text": "11   El Jarroudi, M. et al. Leveraging edge artificial intelligence for sustainable agriculture",
       "textAlign": "left",
-      "updated": 1798548341077,
+      "updated": 1798550401072,
       "version": 1,
       "versionNonce": 1917918855,
       "verticalAlign": "middle"
@@ -15687,7 +15687,7 @@
       "strokeWidth": 1,
       "text": "Mark it again...",
       "textAlign": "center",
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 503218622,
       "verticalAlign": "middle"
@@ -15724,7 +15724,7 @@
       "strokeWidth": 1,
       "text": "Re-run...",
       "textAlign": "center",
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 902524052,
       "verticalAlign": "middle"
@@ -15761,7 +15761,7 @@
       "strokeWidth": 1,
       "text": "Use the app's own list",
       "textAlign": "center",
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 1593043464,
       "verticalAlign": "middle"
@@ -15798,7 +15798,7 @@
       "strokeWidth": 1,
       "text": "Mark it again...",
       "textAlign": "center",
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 1477014178,
       "verticalAlign": "middle"
@@ -15835,7 +15835,7 @@
       "strokeWidth": 1,
       "text": "It's fine",
       "textAlign": "center",
-      "updated": 1798548341077,
+      "updated": 1798550401077,
       "version": 1,
       "versionNonce": 1004246243,
       "verticalAlign": "middle"

@@ -47,7 +47,7 @@ stored text and loses the same entry.
 
 **With this decision:**
 
-1. In *References*, the person presses *Mark the list…*. *Source* opens beside it at page 12.
+1. In *References*, the person opens *Edit* and presses *Mark the list…*. *Source* opens beside it at page 12.
 2. They press entry 1 on page 12, go to the last page, and press entry 76.
 3. The app shades the list and says *76 entries, 1 to 76. 1 is new: 9. Fischer, K. et al.*
 4. *Use this list* saves it. The block says *From the place you marked, pages 12 to 14*.

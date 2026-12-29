@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-29 (revision 1 drawn, waiting for the owner's choice) · class: living -->
+<!-- status: active · updated: 2026-12-29 (revision 2: one *Edit* menu per section, chosen by the owner; the sidebar waits for markup) · class: living -->
 
 # Wireframe: edit buttons on the document page, and documents in the sidebar (ROADMAP 133, 134)
 
@@ -6,27 +6,19 @@ The scene is `document-page-edit-and-sidebar.excalidraw` beside this file. Open 
 `excalidraw-canvas import docs/wireframes/document-page-edit-and-sidebar.excalidraw`, mark it up, and
 export it back over the same file. Nothing is built.
 
-1. **Layout 1: each section names its own button** (`[e1]`)
-2. **Layout 2: one *Edit* menu on every section** (`[e2]`), recommended
-3. **Layout 3: an *Edit* switch for the whole page** (`[e3]`)
-4. **Sidebar: the documents inside a folder** (`[b1]`)
-5. **Later, not to build now: similar papers** (`[l1]`)
+1. **Document page: one *Edit* menu on every section** (`[e2]`), chosen
+2. **Sidebar: the documents inside a folder** (`[b1]`)
+3. **Later, not to build now: similar papers** (`[l1]`)
 
-## The rule to approve
+## The rule
 
-Every section of a document offers its own correction, in the same place and in the same way. A section
-where nothing can be corrected yet, *Connections* today, has no button.
+Every section of a document has one *Edit* menu, in the same place, at the right of its heading. It is the
+way in to every correction of that section, so a new correction adds a line to a menu, not a button to the
+page. A section where nothing can be corrected yet, *Connections* today, has no button. Chosen by the owner,
+2026-12-29.
 
-## The three layouts
-
-| Layout | For | Against |
-|---|---|---|
-| 1. Named button | one press; says what it does | a second correction needs a second button: a marked reference list would have four |
-| 2. *Edit* menu | the same word everywhere; a new correction adds a line, not a button | one more press; the menu must be opened to see what is possible; *What indexing found* and *Chunks* have one line in it today |
-| 3. *Edit* switch | the page stays clean for reading; can reach single references or figures | a reader who meets a wrong list sees no way to mend it |
-
-Layout 2 is recommended because corrections of figures, tables and notes are meant to follow the
-reference list.
+**Dropped:** a named button on each section (one press, but a marked reference list would need four), and
+an *Edit* switch for the whole page (cleaner to read, but it hides the way to mend a wrong list).
 
 | Section | Today | In the menu |
 |---|---|---|
@@ -48,7 +40,6 @@ reference list.
 
 ## Open, for the markup
 
-- Which layout, and is *Edit* the right word for a menu that also re-runs?
 - A paper in two folders is listed in both. Which one unfolds when it is opened from a search?
 - A paper in no folder is only under *All documents*. Is that enough?
 
@@ -62,73 +53,25 @@ in the sketch are drawn by hand.
 
 Each screen's `-why` texts explain the proposal and are not part of the screen.
 
+## Revisions
+
+- **2, 2026-12-29.** The owner chose the *Edit* menu. The two other layouts are off the drawing; revision 1
+  keeps them in git.
+- **1, 2026-12-29.** Three layouts, the sidebar, and the *later* sketch.
+
 ## The reading
 
-`screens 5 · fallbacks 0 · inferred 0 · unnamedScreens 0 · orphans 0`, read from the canvas as exported.
+`screens 3 · fallbacks 0 · inferred 0 · unnamedScreens 0 · orphans 0`, read from the canvas as exported.
 
 ```text
 ## Wireframe reading
-5 screens, 247 components, 0 connections, 0 annotations.
+3 screens, 137 components, 0 connections, 0 annotations.
 
 Roles are inferred from geometry, style and wording — a trailing `?` marks a low-confidence guess. Raw type and size follow each entry, so you can disagree with the reading. Numbering is reading order (top-to-bottom, left-to-right within a row).
 
 Left out: the markup legend [legend] (17 elements), the key to the markup colours rather than part of the design.
 
-### Screen 1 "Layout 1 - Each section names its own button"  [e1] frame 1280x1010
-  1. header  [e1-hdr] rectangle 1280x52 · fill #f8f7f3
-    1.1. button "Chat"  [e1-chat] rectangle 86x32 · fill #f8f7f3
-    1.2. button "Library"  [e1-library] rectangle 86x32 · fill #efece5
-    1.3. button "Graph"  [e1-graph] rectangle 86x32 · fill #f8f7f3
-  2. card  [e1-side] rectangle 260x774 · fill #ffffff
-    2.1. input "Search this paper and others..."  [e1-filter] rectangle 232x32 · fill #ffffff
-    2.2. list-item "All documents 52"  [e1-side-r0] rectangle 244x34 · fill #ffffff
-    2.3. list-item "Needs a look 3"  [e1-side-r1] rectangle 244x34 · fill #ffffff
-    2.4. text "Folders"  [e1-side-h2] text 44x15 · 12px
-    2.5. button "Manage..."  [e1-side-man2] rectangle 68x26 · fill #ffffff
-    2.6. list-item "v 2026 papers 4"  [e1-side-r3] rectangle 244x34 · fill #ffffff
-    2.7. list-item "HuBMAP Data Portal: a reso ..."  [e1-side-r4] rectangle 216x28 · fill #ffffff
-    2.8. list-item "Network Origins of the Mon ..."  [e1-side-r5] rectangle 216x28 · fill #ffffff
-    2.9. list-item "Substantial Neotropical ba ..."  [e1-side-r6] rectangle 216x28 · fill #ffffff
-    2.10. list-item "Techno-economic and enviro ..."  [e1-side-r7] rectangle 216x28 · fill #efece5
-    2.11. list-item "> Deep learning classics 10"  [e1-side-r8] rectangle 244x34 · fill #ffffff
-    2.12. list-item "> Demo corpus 18"  [e1-side-r9] rectangle 244x34 · fill #ffffff
-    2.13. list-item "> Retrieval 8"  [e1-side-r10] rectangle 244x34 · fill #ffffff
-  3. text "Library > 2026 papers > Techno-economic and env…"  [e1-crumbs] text 777x16 · 13px
-  4. button "About"  [e1-nav0] rectangle 57x26 · fill #ffffff
-  5. button "What indexing found"  [e1-nav1] rectangle 155x26 · fill #ffffff
-  6. button "Connections"  [e1-nav2] rectangle 99x26 · fill #ffffff
-  7. button "Chunks"  [e1-nav3] rectangle 64x26 · fill #ffffff
-  8. button "Figures"  [e1-nav4] rectangle 71x26 · fill #ffffff
-  9. button "References"  [e1-nav5] rectangle 92x26 · fill #ffffff
-  10. button "Source"  [e1-source] rectangle 88x30 · fill #ffffff
-  11. text "Techno-economic and environmental assessment of…"  [e1-h-title] text 796x23 · 18px
-  12. button "Edit metadata..."  [e1-about] rectangle 142x30 · fill #ffffff
-  13. text "Simon Schlehuber, Moritz Gutsch, Luca Stegemann…"  [e1-by] text 349x15 · 12px
-  14. text "What indexing found"  [e1-h-found] text 158x20 · 16px
-  15. button "Re-run..."  [e1-found] rectangle 90x30 · fill #ffffff
-  16. text "This document is healthy. The amounts look norm…"  [e1-found-t] text 312x15 · 12px
-  17. text "Connections"  [e1-h-conn] text 92x20 · 16px
-  18. text "No connections computed for this document yet."  [e1-conn-t] text 287x15 · 12px
-  19. text "> Chunks 108 passages"  [e1-h-chunks] text 191x20 · 16px
-  20. button "Re-run text..."  [e1-chunks] rectangle 127x30 · fill #ffffff
-  21. text "Figures 7"  [e1-h-figs] text 83x20 · 16px
-  22. button "Re-run figures..."  [e1-figures] rectangle 149x30 · fill #ffffff
-  23. image "Fig. 1"  [e1-fig0] rectangle 168x96 · fill #ffffff
-  24. image "Fig. 2"  [e1-fig1] rectangle 168x96 · fill #ffffff
-  25. image "Fig. 3"  [e1-fig2] rectangle 168x96 · fill #ffffff
-  26. image "Fig. 4"  [e1-fig3] rectangle 168x96 · fill #ffffff
-  27. text "References 75"  [e1-h-refs] text 116x20 · 16px
-  28. button "As printed"  [e1-printed] rectangle 108x30 · fill #ffffff
-  29. button "Mark the list..."  [e1-refs] rectangle 142x30 · fill #ffffff
-  30. list-item "1 IPCC. Special Report on Climate Change and La…"  [e1-ref1] rectangle 700x34 · fill #ffffff
-  31. list-item "6 Sachs, J. D. et al. Six Transformations to ac…"  [e1-ref6] rectangle 700x34 · fill #ffffff
-  32. list-item "7 van Vuuren, D. P. et al. Exploring pathways f…"  [e1-ref7] rectangle 700x34 · fill #ffffff
-  33. list-item "9 Gerten, D. & Kummu, M. Feeding the world in a…"  [e1-ref8] rectangle 700x34 · fill #ffffff
-  34. list-item "10 You, L. et al. Optimized agricultural manage…"  [e1-ref10] rectangle 700x34 · fill #ffffff
-  35. footer "52 documents"  [e1-status] rectangle 1280x34 · fill #f8f7f3
-  36. text "Today: Edit metadata... and Re-run... sit at th…"  [e1-why] text 744x65 · 13px
-
-### Screen 2 "Layout 2 - One Edit menu on every section (reco…"  [e2] frame 1280x1010
+### Screen 1 "Document page - one Edit menu on every section"  [e2] frame 1280x1010
   1. header  [e2-hdr] rectangle 1280x52 · fill #f8f7f3
     1.1. button "Chat"  [e2-chat] rectangle 86x32 · fill #f8f7f3
     1.2. button "Library"  [e2-library] rectangle 86x32 · fill #efece5
@@ -184,67 +127,9 @@ Left out: the markup legend [legend] (17 elements), the key to the markup colour
     34.3. button "Use the app's own list (off)"  [e2-m3] rectangle 246x30 · fill #ffffff
   35. list-item "10 You, L. et al. Optimized agricultural manage…"  [e2-ref10] rectangle 700x34 · fill #ffffff
   36. footer "52 documents"  [e2-status] rectangle 1280x34 · fill #f8f7f3
-  37. text "Proposed: the same word in the same place on ev…"  [e2-why] text 1183x65 · 13px
+  37. text "Proposed: the same word in the same place on ev…"  [e2-why] text 1311x49 · 13px
 
-### Screen 3 "Layout 3 - An Edit switch for the whole page"  [e3] frame 1280x1010
-  1. header  [e3-hdr] rectangle 1280x52 · fill #f8f7f3
-    1.1. button "Chat"  [e3-chat] rectangle 86x32 · fill #f8f7f3
-    1.2. button "Library"  [e3-library] rectangle 86x32 · fill #efece5
-    1.3. button "Graph"  [e3-graph] rectangle 86x32 · fill #f8f7f3
-  2. card  [e3-side] rectangle 260x774 · fill #ffffff
-    2.1. input "Search this paper and others..."  [e3-filter] rectangle 232x32 · fill #ffffff
-    2.2. list-item "All documents 52"  [e3-side-r0] rectangle 244x34 · fill #ffffff
-    2.3. list-item "Needs a look 3"  [e3-side-r1] rectangle 244x34 · fill #ffffff
-    2.4. text "Folders"  [e3-side-h2] text 44x15 · 12px
-    2.5. button "Manage..."  [e3-side-man2] rectangle 68x26 · fill #ffffff
-    2.6. list-item "v 2026 papers 4"  [e3-side-r3] rectangle 244x34 · fill #ffffff
-    2.7. list-item "HuBMAP Data Portal: a reso ..."  [e3-side-r4] rectangle 216x28 · fill #ffffff
-    2.8. list-item "Network Origins of the Mon ..."  [e3-side-r5] rectangle 216x28 · fill #ffffff
-    2.9. list-item "Substantial Neotropical ba ..."  [e3-side-r6] rectangle 216x28 · fill #ffffff
-    2.10. list-item "Techno-economic and enviro ..."  [e3-side-r7] rectangle 216x28 · fill #efece5
-    2.11. list-item "> Deep learning classics 10"  [e3-side-r8] rectangle 244x34 · fill #ffffff
-    2.12. list-item "> Demo corpus 18"  [e3-side-r9] rectangle 244x34 · fill #ffffff
-    2.13. list-item "> Retrieval 8"  [e3-side-r10] rectangle 244x34 · fill #ffffff
-  3. text "Library > 2026 papers > Techno-economic and env…"  [e3-crumbs] text 777x16 · 13px
-  4. button "About"  [e3-nav0] rectangle 57x26 · fill #ffffff
-  5. button "What indexing found"  [e3-nav1] rectangle 155x26 · fill #ffffff
-  6. button "Connections"  [e3-nav2] rectangle 99x26 · fill #ffffff
-  7. button "Chunks"  [e3-nav3] rectangle 64x26 · fill #ffffff
-  8. button "Figures"  [e3-nav4] rectangle 71x26 · fill #ffffff
-  9. button "References"  [e3-nav5] rectangle 92x26 · fill #ffffff
-  10. button "Edit"  [e3-edit] rectangle 70x30 · fill #efece5
-  11. button "Source"  [e3-source] rectangle 88x30 · fill #ffffff
-  12. text "Techno-economic and environmental assessment of…"  [e3-h-title] text 796x23 · 18px
-  13. button "Edit metadata..."  [e3-about] rectangle 142x30 · fill #ffffff
-  14. text "Simon Schlehuber, Moritz Gutsch, Luca Stegemann…"  [e3-by] text 349x15 · 12px
-  15. text "What indexing found"  [e3-h-found] text 158x20 · 16px
-  16. button "Re-run..."  [e3-found] rectangle 90x30 · fill #ffffff
-  17. text "This document is healthy. The amounts look norm…"  [e3-found-t] text 312x15 · 12px
-  18. text "Connections"  [e3-h-conn] text 92x20 · 16px
-  19. text "No connections computed for this document yet."  [e3-conn-t] text 287x15 · 12px
-  20. text "> Chunks 108 passages"  [e3-h-chunks] text 191x20 · 16px
-  21. button "Re-run text..."  [e3-chunks] rectangle 127x30 · fill #ffffff
-  22. text "Figures 7"  [e3-h-figs] text 83x20 · 16px
-  23. button "Re-run figures..."  [e3-figures] rectangle 149x30 · fill #ffffff
-  24. image "Fig. 1"  [e3-fig0] rectangle 168x96 · fill #ffffff
-  25. image "Fig. 2"  [e3-fig1] rectangle 168x96 · fill #ffffff
-  26. image "Fig. 3"  [e3-fig2] rectangle 168x96 · fill #ffffff
-  27. image "Fig. 4"  [e3-fig3] rectangle 168x96 · fill #ffffff
-  28. text "References 75"  [e3-h-refs] text 116x20 · 16px
-  29. button "As printed"  [e3-printed] rectangle 108x30 · fill #ffffff
-  30. button "Mark the list..."  [e3-refs] rectangle 142x30 · fill #ffffff
-  31. list-item "1 IPCC. Special Report on Climate Change and La…"  [e3-ref1] rectangle 700x34 · fill #ffffff
-  32. list-item "6 Sachs, J. D. et al. Six Transformations to ac…"  [e3-ref6] rectangle 700x34 · fill #ffffff
-  33. list-item "7 van Vuuren, D. P. et al. Exploring pathways f…"  [e3-ref7] rectangle 700x34 · fill #ffffff
-  34. list-item "9 Gerten, D. & Kummu, M. Feeding the world in a…"  [e3-ref8] rectangle 700x34 · fill #ffffff
-  35. list-item "10 You, L. et al. Optimized agricultural manage…"  [e3-ref10] rectangle 700x34 · fill #ffffff
-  36. card  [e3-band] rectangle 982x34 · fill #efece5
-    36.1. text "Editing: the buttons show beside what can be co…"  [e3-band-t] text 343x15 · 12px
-    36.2. button "Done"  [e3-done] rectangle 64x30 · fill #ffffff
-  37. footer "52 documents"  [e3-status] rectangle 1280x34 · fill #f8f7f3
-  38. text "Proposed: the page stays clean for reading. The…"  [e3-why] text 845x49 · 13px
-
-### Screen 4 "Sidebar - the documents inside a folder"  [b1] frame 1280x1010
+### Screen 2 "Sidebar - the documents inside a folder"  [b1] frame 1280x1010
   1. text "A paper is open"  [b1-t1] text 125x20 · 16px
   2. text "A very large folder"  [b1-t2] text 158x20 · 16px
   3. text "No paper is open: folded, as today"  [b1-t3] text 283x20 · 16px
@@ -290,7 +175,7 @@ Left out: the markup legend [legend] (17 elements), the key to the markup colour
   7. text "The arrow folds and unfolds. The folder's name …"  [b1-rules-why] text 250x195 · 13px
   8. text "Today: a folder row only shows its documents in…"  [b1-why] text 967x65 · 13px
 
-### Screen 5 "LATER, not to build now - similar papers, two w…"  [l1] frame 1280x1010
+### Screen 3 "LATER, not to build now - similar papers, two w…"  [l1] frame 1280x1010
   1. text "A - highlight them in the list"  [l1-t1] text 250x20 · 16px
   2. text "B - a block, and a proposed folder"  [l1-t2] text 283x20 · 16px
   3. card  [l1-a-side] rectangle 260x774 · fill #ffffff

@@ -17,9 +17,8 @@ Four screens, with a public paper where the app runs entries 8 and 9 together to
 ## What the drawing decides
 
 - **One command, *Mark the list…***, in the *References* section's *Edit* menu (`[s1-mark]`) and beside a
-  warning about the list in *What indexing found*. The menu is layout 2 of
-  [`document-page-edit-and-sidebar.md`](document-page-edit-and-sidebar.md). Another layout changes only
-  this way in.
+  warning about the list in *What indexing found*. Every section has that menu:
+  [`document-page-edit-and-sidebar.md`](document-page-edit-and-sidebar.md), chosen by the owner 2026-12-29.
 - **Two presses on the page**, no boxes to draw (`[s2-st1]`, `[s2-st2]`). The entry under the pointer is
   outlined first. The list the app has now stays below, to compare.
 - **The count comes before the save** (`[s3-res-h]`), with what is new, the columns to correct it

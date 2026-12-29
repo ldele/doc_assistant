@@ -52,6 +52,17 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-29 (4) — One *Edit* menu per section, chosen
+
+**What.** The owner chose the *Edit* menu as the way in to every correction on the document page. The two
+other layouts are off the drawing and the mock. ROADMAP 133, both wireframes and ADR-077's walk-through say so.
+
+**Why.** Corrections of figures, tables and notes are to follow the reference list. In a menu each adds a line.
+
+**Rejected.** A named button on each section, and an *Edit* switch for the whole page.
+
+**Opens.** The seven points of ADR-077, then the build. The menu is built with the marking, its first use.
+
 ## 2026-12-29 (3) — Edit buttons, folders that unfold, and the marking screens redrawn (drawings only)
 
 **What.** A new wireframe, `document-page-edit-and-sidebar`: three ways to put a correction beside every

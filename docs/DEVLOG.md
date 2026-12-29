@@ -52,6 +52,25 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-29 (7) — Keywords a person can edit: the drawing and the decision to take
+
+**What.** `docs/wireframes/keywords.md` (five screens) and ADR-078, proposed: a person adds words to one paper or several and removes
+wrong ones. No code.
+
+**Why.** On the 28 public papers 394 of 407 of the app's words are on one paper, so the filter groups nothing. A person's word on
+several papers does.
+
+**Measured.** On a copy of the demo library, with the person's words put where the app keeps its own, finding the app's words again
+lost an added word (*alignment*), brought back a removed one (*wsj*) and left *LSTM* beside *lstm*. `Keyword.source` says who found
+a word once for the whole library, not per paper. The same word in the unused `tags` table stayed.
+
+**Corrected.** The first drawing said *Found at indexing*. Neither indexing nor a re-run finds keywords, only
+`scripts/extract_keywords.py`, so an installed library has none (ROADMAP 109).
+
+**Rejected.** One table of edits copied into the app's list: the same fact twice, and each writer has to put the person's words back.
+
+**Opens.** ADR-078's seven points, then the build.
+
 ## 2026-12-29 (6) — The Edit menus go; the metadata gets its own block and a list
 
 **What.** The *Edit* menus of entry (5) are gone. The document page has one *Re-run…*, beside the title; *Mark the

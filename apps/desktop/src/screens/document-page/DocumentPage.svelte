@@ -13,11 +13,12 @@
   // letter-spacing block, `TextCheck` (A2b), `WhatIndexingFound`, `Connections`, `Chunks` (which owns its
   // fetch: collapsed means not fetched),
   // `Figures`, `References`, and `SourceViewer`.
-  import type { DocumentAbstract, LibraryDocument } from '../../lib/core/types'
+  import type { DocReferences, DocumentAbstract, LibraryDocument } from '../../lib/core/types'
   import Chunks from './Chunks.svelte'
   import Connections from './Connections.svelte'
   import DocumentHeader from './DocumentHeader.svelte'
   import FirstPage from './FirstPage.svelte'
+  import MarkList from './MarkList.svelte'
   import Figures from './Figures.svelte'
   import PageIndex from './PageIndex.svelte'
   import References from './References.svelte'
@@ -25,6 +26,7 @@
   import TextCheck from './TextCheck.svelte'
   import WhatIndexingFound from './WhatIndexingFound.svelte'
   import { refreshDocuments } from '../../lib/library/documents.svelte'
+  import { marking, startMarking, stopMarking } from '../../lib/library/marking.svelte'
   import { paperFind } from '../../lib/library/findInPaper.svelte'
   import { pageJump } from '../../lib/library/pageJump.svelte'
   import { changedBlocks } from '../../lib/library/reingest'
@@ -81,6 +83,34 @@
     if (changed.figures) reread.figures++
     if (changed.references) reread.references++
     if (changed.chunks) reread.chunks++
+  }
+  // What the References block read: whether its list was marked, and whether it can be. The warning
+  // about the list, further up, offers the same button.
+  let references = $state<DocReferences | null>(null)
+  const markList = $derived({
+    label: references?.place ? 'Mark it again…' : 'Mark the list…',
+    tip: references?.cannot_mark ?? 'Show the app the first and the last entry, on the page itself',
+    run: () => docId && void startMarking(docId),
+    off: references === null || references.cannot_mark !== null,
+  })
+  // Marking is about the document on screen: *Source* opens for it, and leaving the page ends it.
+  $effect(() => {
+    const id = docId
+    return () => {
+      if (id !== null && marking.docId === id) stopMarking()
+    }
+  })
+  let servedMark = -1
+  $effect(() => {
+    const ask = marking.ask
+    if (!ask || marking.docId !== docId || ask.nonce === servedMark) return
+    servedMark = ask.nonce
+    openForMarking(ask.page)
+  })
+  function openForMarking(page: number): void {
+    viewerPassage = null
+    if (!viewerOpen) viewerPage = page
+    viewerOpen = true
   }
   // Room for a page beside a readable column of text; under it, *Source* opens the page. With the
   // source pane open the page is already on screen.
@@ -188,6 +218,12 @@
     viewerPage = ask.page ?? null
     viewerOpen = true
   })
+  // The list was kept, or given back: what follows from it is read again, and the list is what the
+  // reader wants to see next.
+  function listChanged(): void {
+    onRerunDone(['references'])
+    void toBlock('doc-references')
+  }
   // A block draws once what it says has come, so a few tries are given; then the page stays put.
   async function toBlock(id: string): Promise<void> {
     const asked = docId
@@ -247,7 +283,7 @@
 
     <!-- 0.9.0: the document's extraction record (docs/wireframes/extraction-record.md S2/S3). -->
     <div class="block" id="doc-found">
-      <WhatIndexingFound {docId} listed={doc} bind:record />
+      <WhatIndexingFound {docId} listed={doc} {markList} bind:record />
     </div>
     </div>
 
@@ -264,11 +300,27 @@
     <!-- L1b: figures, addressed separately from the text chunks — a figure is a different
          kind of object, and the panel states which of them are searchable. -->
     <div class="block" id="doc-figures">
-      {#key reread.figures}<Figures {docId} />{/key}
+      {#key reread.figures}<Figures {docId} {doc} />{/key}
     </div>
 
     <div class="block" id="doc-references">
-      {#key reread.references}<References {docId} {onOpenDocument} />{/key}
+      {#if marking.docId === docId}
+        <MarkList
+          {docId}
+          pageOpen={viewerOpen}
+          onShowPage={() => openForMarking(marking.ask?.page ?? 1)}
+          onKept={() => listChanged()}
+        />
+      {/if}
+      <References
+        {docId}
+        {doc}
+        {markList}
+        version={reread.references}
+        onOwnList={() => listChanged()}
+        {onOpenDocument}
+        bind:data={references}
+      />
     </div>
 
     <!-- ADR-056, T-009: what extraction did to this document's letter-spaced runs, at the foot of
@@ -392,6 +444,12 @@
     .split {
       flex-direction: column;
       overflow-y: auto;
+    }
+    /* Source takes its height first: without one of its own the document shrank to a sliver, and
+       what it says to press on the page with it. */
+    .scroller.split-open {
+      flex: none;
+      height: 45vh;
     }
   }
   /* Beside the first page while it lasts, as a column of its own; `under` starts below it. */

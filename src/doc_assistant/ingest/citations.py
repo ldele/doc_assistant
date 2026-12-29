@@ -139,13 +139,19 @@ _INLINE_REF_BREAK = re.compile(r"(?<!\S)(\d{1,3})\.\s+(?=[A-ZÀ-Ÿ])")
 # ============================================================
 
 
+#: The methods whose rows keep their entry's text, so their parts are read from it again when the
+#: entry reader changes.
+READ_FROM_TEXT = ("regex", "marked")
+
+
 @dataclass
 class ParsedCitation:
     """A single citation extracted from a source document's references section.
 
     Confidence is set by `score_confidence` based on which fields parsed.
-    `extraction_method` distinguishes tier-1 ("regex"), tier-2 ("llm"), etc. ``number`` is the
-    one the paper prints (`12`, `AS17`), None for a list it does not number.
+    `extraction_method` distinguishes tier-1 ("regex"), a list read where a person marked it
+    ("marked"), tier-2 ("llm"), etc. ``number`` is the one the paper prints (`12`, `AS17`), None
+    for a list it does not number.
     """
 
     raw_text: str

@@ -22,7 +22,7 @@ class LookFindingPayload(BaseModel):
     kind: str
     text: str
     effect: str
-    action: Literal["pages", "metadata", "report", "check", "health"]
+    action: Literal["pages", "metadata", "report", "check", "health", "mark"]
     finding: str
     page: int | None
 

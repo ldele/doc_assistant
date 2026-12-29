@@ -32,9 +32,12 @@
     zoomStep,
   } from '../../lib/library/sourceviewer'
   import { onPageSentence } from '../../lib/library/findInPaper'
+  import { marking, readPage } from '../../lib/library/marking.svelte'
   import { libPrefs, setSourceFit } from '../../lib/library/prefs.svelte'
   import Icon from '../../shell/Icon.svelte'
+  import PageEntries from './PageEntries.svelte'
   import PageMarks from './PageMarks.svelte'
+  import SourceNav from './SourceNav.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
@@ -284,6 +287,21 @@
     })
   })
 
+  // A reference list being marked (ADR-077) turns the page once, then follows the reader's own turns:
+  // what can be pressed is read for each page shown. A passage's or a search's marks step aside.
+  const marked = $derived(marking.docId === docId)
+  let servedAsk = -1
+  $effect(() => {
+    const ask = marked ? marking.ask : null
+    if (!ask || ask.nonce === servedAsk || mode !== 'pages') return
+    servedAsk = ask.nonce
+    untrack(() => goTo(ask.page))
+  })
+  $effect(() => {
+    const at = page
+    if (marked && marking.ask && marking.step !== 'review' && mode === 'pages') untrack(() => void readPage(at))
+  })
+
   function goTo(target: number): void {
     page = clampPage(target, pageCount)
     shownMark = '' // coming back to a page brings its mark into view again
@@ -389,46 +407,24 @@
           <div class="spage" bind:this={pictureEl} style={cssWidth > 0 ? `width:${cssWidth}px${aspect > 0 ? `;aspect-ratio:${1 / aspect}` : ''}` : ''}>
             <img
               src={sourcePageUrl(docId, page, dpi)}
-              alt={`Page ${page} of ${view?.filename ?? 'the document'}`}
+              alt={`${pageLabel(page, pageCount)}, ${view?.filename ?? 'the document'}`}
               onload={onPageLoad}
               onerror={() => (loadFailed = true)}
             />
-            {#if mark}<PageMarks {mark} />{/if}
+            {#if marked}<PageEntries {page} />{:else if mark}<PageMarks {mark} />{/if}
           </div>
         {/key}
       {/if}
     </div>
 
     <footer class="sfoot">
-      <button
-        class="snav"
-        type="button"
-        onclick={() => step(-1)}
-        disabled={!canStep(page, pageCount, -1)}
-        aria-label="Previous page"
-        use:tooltip={!canStep(page, pageCount, -1) ? 'This is the first page' : 'Show the previous page'}
-      >
-        <Icon name="arrow-left" size={13} />
-      </button>
-      <span class="spagelabel">
-        {pageLabel(page, pageCount)}
-        <!-- Only said when the citation actually resolved. An unplaceable one opens here too. -->
-        {#if place?.pages.length ? mark : located && !find?.place}<span class="scited">cited here</span>{/if}
-      </span>
-      <button
-        class="snav"
-        type="button"
-        onclick={() => step(1)}
-        disabled={!canStep(page, pageCount, 1)}
-        aria-label="Next page"
-        use:tooltip={!canStep(page, pageCount, 1) ? 'This is the last page' : 'Show the next page'}
-      >
-        <Icon name="arrow-right" size={13} />
-      </button>
+      <SourceNav {docId} {page} {pageCount} onGoTo={goTo} />
+      <!-- Only said when the citation actually resolved. An unplaceable one opens here too. -->
+      {#if !marked && (place?.pages.length ? mark : located && !find?.place)}<span class="scited">cited here</span>{/if}
     </footer>
     <!-- Where the passage is, in words: the mark is only a colour on a picture, and a place that
          was not found must be said rather than left to be noticed. -->
-    {#if passageKey && (place || placeFailed)}
+    {#if !marked && passageKey && (place || placeFailed)}
       <p class="splace" role="status">
         {place ? placeSentence(place, page) : 'The place of the passage in this document could not be found.'}
         {#if nextPassagePage !== null}
@@ -444,7 +440,7 @@
       </p>
     {/if}
 
-    {#if foundMark && find}
+    {#if !marked && foundMark && find}
       <p class="splace" role="status">
         {onPageSentence(find.words, foundMark.state, find.answer.lines.some((l) => l.page === page))}
       </p>
@@ -646,26 +642,6 @@
     gap: 0.6rem;
     padding-top: 0.4rem;
     border-top: 1px solid var(--border);
-  }
-  .snav {
-    background: none;
-    border: 1px solid var(--control-border);
-    border-radius: 999px;
-    padding: 0.1rem 0.45rem;
-    color: var(--fg-2);
-    cursor: pointer;
-    display: inline-flex;
-  }
-  .snav:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-  .spagelabel {
-    font-size: var(--text-meta);
-    color: var(--fg-2);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
   }
   .scited {
     border: 1px solid var(--border);

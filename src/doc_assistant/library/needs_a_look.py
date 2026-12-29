@@ -37,11 +37,19 @@ from doc_assistant.library.summary import ISSUES, _checked, _Facts, _facts, _no_
 
 log = structlog.get_logger(__name__)
 
-Kind = Literal["no_text", "rerun_failed", "addressed_to_ai", "pages", "hard_to_read", "details"]
+Kind = Literal[
+    "no_text",
+    "rerun_failed",
+    "addressed_to_ai",
+    "pages",
+    "hard_to_read",
+    "mark_lost",
+    "details",
+]
 #: What settles a finding: ``pages`` shows the document itself, ``metadata`` opens its title,
 #: authors and year, ``report`` what the last re-run did, ``check`` and ``health`` the part of the
-#: document's page that explains it.
-Action = Literal["pages", "metadata", "report", "check", "health"]
+#: document's page that explains it, ``mark`` the marking of its reference list.
+Action = Literal["pages", "metadata", "report", "check", "health", "mark"]
 
 
 @dataclass(frozen=True)
@@ -174,12 +182,26 @@ def _details(d: _Facts, _r: _LastRerun | None) -> Finding | None:
     )
 
 
+def _mark_lost(d: _Facts, _r: _LastRerun | None) -> Finding | None:
+    """A reference list the person marked whose entries are not where they were (ADR-077)."""
+    if d.mark_lost is None:
+        return None
+    return Finding(
+        "mark_lost",
+        "The reference list you marked is not at its place any more.",
+        "The PDF has changed, so the app uses its own list.",
+        "mark",
+        _name(d.mark_lost),
+    )
+
+
 KINDS: dict[Kind, Callable[[_Facts, _LastRerun | None], Finding | None]] = {
     "no_text": _no_text_at_all,
     "rerun_failed": _rerun_failed,
     "addressed_to_ai": _addressed_to_ai,
     "pages": _pages,
     "hard_to_read": _hard_to_read,
+    "mark_lost": _mark_lost,
     "details": _details,
 }
 

@@ -7,14 +7,17 @@
   // actually see**. A figure enters retrieval only once it has a description, so each card
   // states that plainly and, when it is absent, why. Read-only and advisory: a load failure
   // degrades to one quiet line and never blocks the document view.
-  import type { LibraryDocumentFigures } from '../../lib/core/types'
+  import type { LibraryDocument, LibraryDocumentFigures } from '../../lib/core/types'
   import { getDocumentFigures } from '../../lib/core/api'
   import { API_BASE } from '../../lib/core/api/_base'
+  import EditMenu from './EditMenu.svelte'
   import FigureViewer from './FigureViewer.svelte'
+  import { rerunLabel } from '../../lib/library/reingest'
+  import { openRerun } from '../../lib/library/reingest.svelte'
   import { plural } from '../../lib/library/summary'
   import { tooltip } from '../../lib/shell/tooltip'
 
-  let { docId }: { docId: string } = $props()
+  let { docId, doc }: { docId: string; doc: LibraryDocument | null } = $props()
 
   let data = $state<LibraryDocumentFigures | null>(null)
   let error = $state<string | null>(null)
@@ -60,6 +63,10 @@
         {/if}
       </span>
     {/if}
+    <EditMenu
+      section="Figures"
+      items={[{ label: 'Re-run…', tip: 'Look for the figures of this document again', run: () => openRerun([docId], rerunLabel(doc), ['figures']), off: false }]}
+    />
   </h3>
 
   {#if error}
@@ -130,6 +137,9 @@
     margin-top: 1.25rem;
   }
   h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     font-size: var(--text-md);
     margin: 0 0 0.5rem;
   }

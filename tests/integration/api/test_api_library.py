@@ -250,7 +250,15 @@ def test_document_references_route_empty_list_for_bare_doc(temp_db) -> None:
     client = TestClient(create_app(controller=FakeController({})))
     r = client.get(f"/api/library/documents/{a}/references")
     assert r.status_code == 200
-    assert r.json() == {"references": [], "total": 0, "in_library": 0, "shown": 0}
+    # Nobody marked its list (ADR-077), and nobody can: this row has no file on disk.
+    assert r.json() == {
+        "references": [],
+        "total": 0,
+        "in_library": 0,
+        "shown": 0,
+        "place": None,
+        "cannot_mark": "The PDF is not where the library expects it.",
+    }
 
 
 def test_documents_by_meaning_come_closest_first(temp_db: None) -> None:

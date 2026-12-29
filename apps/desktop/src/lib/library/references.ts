@@ -26,7 +26,7 @@ function clean(s: string | null): string | null {
 
 /** The entry as the paper prints it: its text without the marks extraction leaves for italics,
  *  bold and code, and without the number, which has a place of its own. */
-export function printedText(ref: DocumentReference): string | null {
+export function printedText(ref: Pick<DocumentReference, 'raw_text' | 'number'>): string | null {
   const text = clean(
     (ref.raw_text ?? '').replace(/(^|[^\w])[_*`]+/g, '$1').replace(/[_*`]+(?=[^\w]|$)/g, ''),
   )
@@ -99,4 +99,20 @@ export function listNote(total: number, shown: number, unsplit: number): string 
         : `${n(unsplit)} entries could not be split into their parts and are shown as printed.`,
     )
   return parts.join(' ')
+}
+
+/** What to say between two entries whose numbers skip, keyed by the row the line stands above. It
+ *  says *may*: the app cannot know whether the paper itself skips. A number the next one falls back
+ *  below is taken for a misread one or for a new list, and says nothing. */
+export function numberGaps(numbers: (string | null)[]): Map<number, string> {
+  const out = new Map<number, string>()
+  const read = numbers.flatMap((v, i) => (v !== null && /^\d{1,5}$/.test(v) ? [{ i, v: Number(v) }] : []))
+  read.forEach(({ i, v }, k) => {
+    const before = read[k - 1]
+    const after = read[k + 1]
+    if (!before || v <= before.v + 1 || (after && after.v <= v)) return
+    const missing = v - before.v === 2 ? 'An entry' : 'Entries'
+    out.set(i, `The numbers go from ${before.v} to ${v}. ${missing} may be missing here.`)
+  })
+  return out
 }

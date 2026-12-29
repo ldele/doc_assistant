@@ -172,6 +172,13 @@ export interface SourceDocumentView {
   reason: string | null
 }
 
+/** One line of the PDF's own contents. Mirrors apps/api/models/library.py::ContentsLinePayload. */
+export interface ContentsLine {
+  title: string
+  level: number
+  page: number
+}
+
 /** The documents whose file cannot be opened now, by id (ROADMAP 35).
  *  Mirrors apps/api/models/library.py::MissingFilesPayload. */
 export interface MissingFiles {

@@ -8,6 +8,7 @@
     pdf-tables           score the PDF table finder (pieces, cells, publisher XML)
     pdf-figures          score the PDF figure finder and its captions (publisher XML)
     references HOME      score the reference parser's entry counts, on an indexed home
+    marked-lists HOME    read each list back from the pages, between two marks (ADR-077)
     metadata-and-warnings HOME   score the extraction record's warnings, on an indexed home
     passages HOME        retrieval of long-table values once tables are cut, on an indexed home
     pdf-text HOME        body text, reading order and added text against the publishers' XML
@@ -28,6 +29,7 @@ CATEGORIES: dict[str, tuple[str, str]] = {
     "pdf-tables": ("pdf-tables.md", "measured"),
     "pdf-figures": ("pdf-figures.md", "measured"),
     "references": ("references.md", "measured; reads a home (index-home)"),
+    "marked-lists": ("references.md", "measured; reads a home (index-home)"),
     "metadata-and-warnings": ("metadata-and-warnings.md", "measured; reads a home"),
     "passages": ("passages.md", "measured; reads a home (--wide-docx)"),
     "pdf-text": ("pdf-text.md", "measured; reads a home"),
@@ -38,6 +40,7 @@ def _commands() -> dict[str, Callable[[list[str]], int]]:
     from . import (
         fetch,
         home,
+        marked_lists,
         metadata_warnings,
         passages,
         pdf_figures,
@@ -54,6 +57,7 @@ def _commands() -> dict[str, Callable[[list[str]], int]]:
         "pdf-tables": pdf_tables.main,
         "pdf-figures": pdf_figures.main,
         "references": references.main,
+        "marked-lists": marked_lists.main,
         "metadata-and-warnings": metadata_warnings.main,
         "passages": passages.main,
         "pdf-text": pdf_text.main,

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-07 (PDF text measured against the publishers' XML); 2026-12-07 (passages runnable on a home with the two wide DOCX); 2026-12-07 (references and warnings runnable on a scratch home, `index-home`); 2026-12-07 (PDF tables and figures runnable; the PDF manifest and fetch); 2026-12-07 (created: one report per ingestion category, the scorers and truth moved in from the local EDA folder) · class: living -->
+<!-- status: active · updated: 2026-12-29 (lists marked by a person); 2026-12-07 (PDF text measured against the publishers' XML); 2026-12-07 (passages runnable on a home with the two wide DOCX); 2026-12-07 (references and warnings runnable on a scratch home, `index-home`); 2026-12-07 (PDF tables and figures runnable; the PDF manifest and fetch); 2026-12-07 (created: one report per ingestion category, the scorers and truth moved in from the local EDA folder) · class: living -->
 
 # Ingestion — what indexing keeps of a document
 
@@ -60,6 +60,7 @@ uv run python -m evals.ingestion.measure pdf-tables --quick            # 8 paper
 uv run python -m evals.ingestion.measure pdf-figures --quick           # 6 papers, about 13 seconds
 uv run python -m evals.ingestion.measure index-home local/homes/eval-X # index the 52 PDFs
 uv run python -m evals.ingestion.measure references local/homes/eval-X
+uv run python -m evals.ingestion.measure marked-lists local/homes/eval-X
 uv run python -m evals.ingestion.measure metadata-and-warnings local/homes/eval-X
 uv run python -m evals.ingestion.measure pdf-text local/homes/eval-X
 uv run python -m evals.ingestion.measure index-home local/homes/eval-Y --wide-docx  # + 2 DOCX

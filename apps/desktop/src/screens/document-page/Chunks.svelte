@@ -17,6 +17,9 @@
   import { getLibraryDocument, locateChunk } from '../../lib/core/api'
   import { blockPreview } from '../../lib/library/library'
   import { rememberChunksOpen, wereChunksOpen } from '../../lib/library/chunkmemory'
+  import { rerunLabel } from '../../lib/library/reingest'
+  import { openRerun } from '../../lib/library/reingest.svelte'
+  import EditMenu from './EditMenu.svelte'
   import Icon from '../../shell/Icon.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
@@ -148,6 +151,10 @@
       {doc.chunk_count.toLocaleString('en-US')} passages recorded at ingest
     {/if}
   </span>
+  <EditMenu
+    section="Chunks"
+    items={[{ label: 'Re-run…', tip: 'Read the text of this document again and cut it anew', run: () => openRerun([docId], rerunLabel(doc), ['text']), off: false }]}
+  />
 </h3>
 {#if chunksOpen}
   {#if loading}

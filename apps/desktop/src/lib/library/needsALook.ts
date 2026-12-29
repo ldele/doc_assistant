@@ -20,6 +20,7 @@ export const LOOK_BUTTONS: Record<LookAction, { label: string; tip: string }> = 
   metadata: { label: 'Edit metadata…', tip: 'Write the title, authors or year yourself; a re-run keeps what you write' },
   report: { label: 'See why…', tip: 'Open what each part of the last re-run did' },
   check: { label: 'Read it', tip: 'Go to that text on the paper’s page' },
+  mark: { label: 'Mark it again…', tip: 'Show the app where the list is in this version of the PDF' },
   health: { label: 'See why', tip: 'Go to what was measured, on the paper’s page' },
 }
 

@@ -1,9 +1,10 @@
-<!-- status: active · updated: 2026-12-29 (proposed) · class: append-only -->
+<!-- status: active · updated: 2026-12-29 (accepted and built); 2026-12-29 (proposed) · class: append-only -->
 
 # ADR-077 — The reader marks where a reference list is, and the app reads it from the page
 
-- **Status:** proposed (2026-12-29, nothing built)
-- **Date:** 2026-12-29 · **Built:** no
+- **Status:** accepted (2026-12-29, all seven points as recommended)
+- **Date:** 2026-12-29 · **Built:** 2026-12-29 (`ingest/marked_list.py`, `library/reference_marks.py`,
+  `screens/document-page/MarkList.svelte`)
 - **Deciders:** owner + Claude Code
 - **Updates:** `docs/specs/ingestion-record.md`, `docs/extraction-passes.md`, `GLOSSARY.md`
 - **Builds on:** [ADR-043](ADR-043-received-content-is-preserved-verbatim.md) (what we received is
@@ -13,7 +14,7 @@
   and the last entry on the page, and the app reads what is printed between them, now and after every
   later re-read.
 
-**To decide:**
+**Decided** by the owner, 2026-12-29, each as recommended:
 
 1. **What is read in the marked place.** *Recommended:* the words printed on the PDF's page, not the
    text the app stored for that page. The stored text is often what is broken.
@@ -52,8 +53,9 @@ stored text and loses the same entry.
 3. The app shades the list and says *76 entries, 1 to 76. 1 is new: 9. Fischer, K. et al.*
 4. *Use this list* saves it. The block says *From the place you marked, pages 12 to 14*.
 
-**With the wrong columns** the same paper gives 2 entries read as one column, and 51 as three. The
-person sees the wrong count and the broken words, presses *2*, and sees 76.
+**With the wrong columns** the same paper gives 27 entries read as one column, and 67 as three, with
+how many of the app's own entries would go, in amber. The person presses *2*, and sees 76. (The trial
+script gave 2 and 51; the counts here are the built reader's.)
 
 **What is stored** is one row: this paper, *reference list*, the two pages and points, 2 columns, and
 the opening words of entries 1 and 76. **Undo** is *Use the app's own list*: the row goes and the 75
@@ -99,6 +101,26 @@ numbered at the start of each entry. It counted up from 1. It is not the code to
 told apart by how each first line is set. That was tried on a few papers and split some entries wrongly. It is the
 first thing to measure in the build, on the public author-year lists.
 
+### Measured: the reader that was built
+
+`python -m evals.ingestion.measure marked-lists`, on the 50 public papers whose lists were counted by
+hand, numbered and author-year. The marks are made from the first and the last entry of the list the
+app already had, because nobody pressed 50 papers.
+
+| Reading | Lists within tolerance | Entries |
+|---|---|---|
+| Stored text, the reader in use | 48 of 50 | 2,612 of 2,616 |
+| The page, between the marks | 50 of 50 | 2,615 of 2,616 |
+
+- **Author-year lists can be split from the page**: 15 of the 15 lists counted by eye are within 2.
+  An entry is known by its first line at the column's edge, by the space above it, or by the author
+  names it opens with, whichever gives the most entries that read like one.
+- **A last entry with others below it.** Marked from the first entry to one a quarter, half or three
+  quarters down, 144 of 146 readings are exactly the beginning of the whole list. The first version had
+  8 of 150: it ended the list at the next blank space only. It was found by using the app, not by the
+  measure, which then only marked whole lists.
+- **Fitted.** The reader was written on this set. The presses are the app's, not a person's.
+
 ## Options
 
 1. **Mark a span of the stored text.** The plan's form, and the smallest build. It leaves the broken
@@ -114,9 +136,9 @@ first thing to measure in the build, on the public author-year lists.
 
 ## Decision
 
-Proposed: option 2, with points 1 to 7 above as recommended.
+Option 2, with points 1 to 7 above.
 
-- One new table for corrections: the document, the *kind* (`reference_list`), the place, the date. It
+- One new table for corrections (`place_marks`): the document, the *kind* (`reference_list`), the place, the date. It
   is additive, and goes when its document is deleted.
 - Indexing and *Re-run… › References* look for a mark first. They read the marked place, or the
   stored text when there is none.
@@ -128,12 +150,15 @@ person's notes on a place. Neither is decided here.
 
 ## Enforced by
 
-Nothing yet: nothing is built. The build brings these tests, each seen failing first:
-
-- a marked list survives *Re-run… › Text* and *› References*;
-- a mark whose two entries are no longer at their place is not applied, and is reported;
-- the stored text and the passages are byte-identical before and after a mark;
-- V07 gives 76 entries from its mark.
+- `tests/integration/library/test_reference_marks.py`: a marked list survives every re-run; a mark whose
+  two entries are no longer at their place is not applied, and is reported; the stored text and the
+  passages are byte-identical before and after a mark; a document that cannot be marked says why.
+- `tests/unit/ingest/test_marked_list.py`: columns, lists without numbers, what follows a list, and an
+  end marked in the middle of one.
+- `tests/integration/api/test_api_reference_list.py`, and
+  `apps/desktop/src/lib/library/marking.test.ts` for the words.
+- V07's 76 entries: `evals.ingestion.measure marked-lists`, run by hand. The papers are not in the
+  repository, so no test in CI reads them.
 
 ## Consequences
 
@@ -151,10 +176,11 @@ Nothing yet: nothing is built. The build brings these tests, each seen failing f
 - ✓ The stored text is the wrong thing to read again: the same reader gave the same list inside the
   right span.
 - ✓ Numbered lists read well from the page when the columns are right (27 of 28).
-- ⚠ Author-year lists from the page: not measured.
-- ⚠ That two presses are easy to get right: to see on the drawing, then in the app.
+- ✓ Author-year lists read well from the page on the public set (15 of 15 within 2), on which the reader
+  was also written.
+- ⚠ That two presses are easy to get right: driven in the app by its builder only.
 - ⚠ How often a person will use it. If the rules catch most of these papers first, it serves the rare
   ones.
 
-**What would reverse it:** author-year lists that cannot be split from the page, or rules that leave
+**What would reverse it:** rules that leave
 so few papers wrong that typing the missing entries (option 3) is less work.

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (*Letter spacing* is part of *Documents*); 2026-12-24 (the *Re-run report*); 2026-12-23 (a section for what the app does with no page); 2026-12-16 (index by page; coverage of the screens table) · class: living · tags: features -->
+<!-- status: active · updated: 2026-12-29 (FEATURE-028); 2026-12-24 (*Letter spacing* is part of *Documents*); 2026-12-24 (the *Re-run report*); 2026-12-23 (a section for what the app does with no page); 2026-12-16 (index by page; coverage of the screens table) · class: living · tags: features -->
 
 # Features — index by page
 
@@ -37,6 +37,7 @@ names them (GLOSSARY U-004).
 ## Document page
 
 - [FEATURE-017 — Read a document's page: connections, figures, references](FEATURE-017-read-a-documents-page.md) · shipped
+- [FEATURE-028 — Show the app where a paper's reference list is](FEATURE-028-mark-a-reference-list.md) · building
 - [FEATURE-012 — Re-run one part of a document's reading](FEATURE-012-re-run-one-part-of-a-document.md) · shipped
 - [FEATURE-013 — Close letter-spaced words, and keep the ones meant to be spaced](FEATURE-013-fix-letter-spaced-words.md) · shipped
 - [FEATURE-014 — Mark text in a document that is addressed to an AI](FEATURE-014-flag-text-aimed-at-an-ai.md) · shipped
@@ -97,8 +98,8 @@ either a missing feature or listed under *Left out*.
 | Library tab | *Manage folders* · *Edit metadata* · *Delete this document?* | 015 |
 | Library tab | *Add documents* and its review sheet | 010 (home), 003 (home) |
 | Document page | the page, its index, its header, the Chunks block | 017 (home) |
-| Document page | Connections · Figures · References | 017 |
-| Document page | the figure viewer · the source viewer | 017 · 002 |
+| Document page | Connections · Figures · References | 017 · 028 |
+| Document page | the figure viewer · the source viewer | 017 · 002 · 028 |
 | Document page | *Letter-spacing on this document* · *Edit spacing* | 013 (home) |
 | Document page | *Text addressed to an AI* | 014 (home) |
 | Document page | *Re-run ingestion* · *Re-run report* | 012 (home) |

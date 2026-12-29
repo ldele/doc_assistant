@@ -8,6 +8,7 @@ import type {
   ChunkContext,
   ChunkLocation,
   CloseDocument,
+  ContentsLine,
   PassagePlace,
   DocReferences,
   LibraryDocumentFigures,
@@ -169,6 +170,13 @@ export async function getSourceDocumentView(documentId: string): Promise<SourceD
   if (r.status === 404) return null
   if (!r.ok) throw new Error(await errorDetail(r, 'open this document'))
   return (await r.json()) as SourceDocumentView
+}
+
+/** The contents the PDF itself carries; empty when it has none. */
+export async function getSourceContents(documentId: string): Promise<ContentsLine[]> {
+  const r = await apiFetch(`${API_BASE}/api/library/documents/${encodeURIComponent(documentId)}/contents`)
+  if (!r.ok) throw new Error(await errorDetail(r, 'reading the contents'))
+  return (await r.json()) as ContentsLine[]
 }
 
 /** The URL of one rendered page. Set as an `<img src>` — the browser does the fetching, so a

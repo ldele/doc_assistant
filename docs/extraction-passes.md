@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-29 (references: page numbers, headings inside a list); 2026-12-28 (a misnamed list entry, a DOI low on page 1); 2026-12-27 (columns, joined letters, tables with no caption, turned pages); 2026-12-24 (files that moved, and when a stored text is good; the year's rules; turned pages); 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2026-12-29 (a reference list marked by a person); 2026-12-29 (references: page numbers, headings inside a list); 2026-12-28 (a misnamed list entry, a DOI low on page 1); 2026-12-27 (columns, joined letters, tables with no caption, turned pages); 2026-12-24 (files that moved, and when a stored text is good; the year's rules; turned pages); 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -516,6 +516,15 @@ the library it names.
 6. **After the run, link the other way** (`library/reference_links.py`): the stored references of
    every other document are matched against the documents just indexed, by the same rules.
 
+**When a person marked the list** (ADR-077, `ingest/marked_list.py`, `library/reference_marks.py`), steps
+1 to 3 are not used. The words printed on the PDF's pages are read from the first entry marked to the
+last, column by column, and cut where an entry starts: at numbers that count up or keys in brackets;
+else at lines on the column's edge, at a wider space, or at a line that opens with author names,
+whichever gives the most entries that read like one. Running heads, and text set in another size, are
+left out. The last entry ends where the next one starts, or at a space wider than the list's own. Steps
+4 to 6 are the same. If the entries at the two places do not open with the words kept with the mark,
+the mark is not used, and *Needs a look* says so.
+
 **When the reader gets better.** Each row keeps its entry's text and the version of the reader that
 read it (`reference_entry.READER_VERSION`). A row read by an older version is read again from that
 text, with no file opened, in the next index runs; and a document's page reads each entry afresh as
@@ -529,6 +538,13 @@ it is shown, so it never waits. *Re-run… › References* reads the whole list 
 | `citations.FUZZY_TITLE_THRESHOLD` | 0.8 | How alike two titles are to be one paper… |
 | `citations.MIN_TITLE_WORD_COVERAGE` | 0.8 | …and the share of the shorter one's words in the longer |
 | `citations.MIN_CONTAINED_TITLE_CHARS` | 20 | A shorter title inside another proves nothing |
+| `marked_list.MAX_COLUMNS` | 3 | Most columns a marked page is read in |
+| `marked_list.COUNTED_MIN` | 3 | Entries that count up before the numbers are believed… |
+| `marked_list.NUMBERS_SKIPPED` | 3 | …and numbers that may be missing between two of them |
+| `marked_list.WIDER_SPACE` | 1.25 | A space this many times the usual one parts two entries… |
+| `marked_list.LIST_ENDS` | 1.9 | …and one this many times ends the list |
+| `marked_list.SIZE_APART` | 0.6 | Points between two sizes of type before one is not the list's |
+| `marked_list.OPENING_LETTERS` | 40 | Letters compared to tell that a marked entry is still at its place |
 | `reference_entry.READER_VERSION` | 1 | Raised when the reader reads differently, so old rows are read again |
 | `reference_entry.MIN_DOI_SUFFIX` | 3 | A DOI with less after its slash was cut short |
 | `reference_entry.AUTHORS_MAX_PLAIN_WORDS` | 2 | Ordinary words an author list may hold before it reads as a sentence |
@@ -545,6 +561,7 @@ it is shown, so it never waits. *Re-run… › References* reads the whole list 
   numbered.
 - **An entry broken by the page** can lose a part: a hyphen lost at a line's end breaks a DOI, and
   a journal set in the title's own italics stays in the title.
+- **A marked list needs words on the page.** A scan has none, and other formats have no page.
 - **A link follows an index run or a metadata re-run**, not an edit of a title by hand.
 
 ## 11. The record and its warnings
@@ -556,7 +573,7 @@ all the warnings are in the spec, [`ingestion-record.md`](specs/ingestion-record
 
 | Constant | Value | What it is for |
 |---|---|---|
-| `record.RECORD_VERSION` | 8 | Shape of the row |
+| `record.RECORD_VERSION` | 9 | Shape of the row |
 | `record.RECORDS_KEPT` | 5 | Rows kept for each document |
 | `record.REFERENCES_FEW` | 5 | A shorter reference list is *partial* |
 | `record.EMPTY_PAGES_SHARE` | 0.2 | Share of empty pages that warns |

@@ -25,6 +25,7 @@ from apps.api.routers.library import (
     in_library,
     keywords,
     needs_a_look,
+    reference_list,
     spacing,
     summary,
     text_checks,
@@ -51,6 +52,8 @@ router.include_router(document_health.router)
 router.include_router(in_library.router)
 # ROADMAP 127: the documents a person should look at, and the older ones to read again.
 router.include_router(needs_a_look.router)
+# ADR-077: marking a paper's reference list on its pages, under /documents/{id}/reference-list.
+router.include_router(reference_list.router)
 
 __all__ = [
     "abstract",
@@ -61,6 +64,7 @@ __all__ = [
     "in_library",
     "keywords",
     "needs_a_look",
+    "reference_list",
     "router",
     "spacing",
     "summary",

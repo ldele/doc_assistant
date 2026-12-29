@@ -8,6 +8,7 @@ import { noteIngestStarted } from '../core/ingest.svelte'
 import type { LookedDocument, LookFinding } from '../core/types/needsALook'
 import { openEditMetadata } from './documents.svelte'
 import { lookKey, looksLeft, offerShown } from './needsALook'
+import { startMarking } from './marking.svelte'
 import { showOnPage } from './pageJump.svelte'
 import { openRerunReport } from './reingest.svelte'
 
@@ -116,6 +117,9 @@ export async function settleBy(
     // A re-run stopped before its end has no report to open: its page says so.
     if (report?.finished_at) openRerunReport({ name, finishedAt: report.finished_at, outcomes: report.outcomes })
     else open(documentId)
+  } else if (f.action === 'mark') {
+    open(documentId)
+    void startMarking(documentId)
   } else {
     open(documentId)
     showOnPage({ docId: documentId, block: f.action === 'check' ? 'doc-textcheck' : 'doc-found' })

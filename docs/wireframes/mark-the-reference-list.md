@@ -1,11 +1,13 @@
-<!-- status: active · updated: 2026-12-29 (revision 2 drawn on the app's real layout, with a clickable mock; waiting for the owner's markup) · class: living -->
+<!-- status: active · updated: 2026-12-29 (built as drawn, ADR-077 accepted) · class: living -->
 
 # Wireframe: mark the reference list (ROADMAP 104)
 
 The scene is `mark-the-reference-list.excalidraw` beside this file. Open it on the canvas with
 `excalidraw-canvas import docs/wireframes/mark-the-reference-list.excalidraw`, mark it up, and export it
 back over the same file. The decision behind it is
-[ADR-077](../decisions/ADR-077-the-reader-marks-the-reference-list.md), proposed. Nothing is built.
+[ADR-077](../decisions/ADR-077-the-reader-marks-the-reference-list.md), accepted. Built 2026-12-29:
+`MarkList.svelte`, `PageEntries.svelte`, `EditMenu.svelte` and `SourceNav.svelte` in
+`apps/desktop/src/screens/document-page/`.
 
 Four screens, with a public paper where the app runs entries 8 and 9 together today:
 
@@ -35,20 +37,28 @@ Four screens, with a public paper where the app runs entries 8 and 9 together to
 - **Moving in *Source*:** first page, last page, a page number to type, and the PDF's own contents
   (`[s2-first]` to `[s2-contents]`), from the 0.9.0 plan. A PDF without contents says so.
 
-## Open, for the markup
+## Open, to see in use
 
 - Is *Mark the list…* clear before it has been pressed once?
 - On `[s2]`, is one page at a time enough for a list of several pages?
-- After the last entry is pressed, should *Source* stay on that page or go back to the first one?
+- After the last entry is pressed, should *Source* stay on that page or go back to the first one? Built:
+  it stays.
 
 Each screen's last text (`-why`) explains the proposal and is not part of the screen.
 
 ## Mock
 
 A clickable mock covers the four screens, on the paper's real pages, with the entries and counts measured
-on it: 76 entries as 2 columns, 2 as 1 column, 51 as 3. It is kept out of the repository, because it
+on it: 76 entries as 2 columns. (Its counts for 1 and 3 columns, 2 and 51, are the trial script's; the
+app gives 27 and 67.) It is kept out of the repository, because it
 holds the paper's page pictures. Checked against the reading below:
 `screens 4/4, flows 8/8, extra 0, states 0 on 0 screens`.
+
+## Built, and not on the drawing
+
+- *Show the page* on the card, when *Source* was closed meanwhile.
+- A page that is a picture says it has no words to press; for a whole scan *Mark the list…* is off.
+- On a narrow window the card stands above the page, each with a height of its own.
 
 ## Revisions
 

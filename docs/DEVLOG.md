@@ -52,6 +52,29 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-29 (5) — A person marks the reference list, and the app reads it from the page
+
+**What.** ADR-077 is accepted, its seven points as recommended, and built. *Edit › Mark the list…* on
+*References*: two presses on the page, the count before anything is kept, the place read again after every
+re-run. `ingest/marked_list.py` reads the page, `library/reference_marks.py` keeps the mark (`place_marks`), record
+version 9 says where the list came from. Every section of the document page has its *Edit* menu, *Source* has
+first, last, a typed page and the PDF's contents, and a list that skips a number says so.
+
+**Why.** No rule reads every list, and a person had no way to mend one.
+
+**Measured.** 50 of the 50 counted lists within tolerance from the page, 2,615 of 2,616 entries (the parser: 48,
+2,612), on the set the reader was written on (`evals/ingestion/references.md`).
+
+**Found by using it, missed by the first measure.** An end marked in the middle of a list ran on for several
+entries (8 of 150 right, now 144 of 146). Another number of columns started from the last reading's place, not
+the person's, so 2, then 1, then 2 gave 51 in place of 76. A lost mark still chose the page to open.
+
+**Rejected.** Running a scan's pages through text recognition to mark them: later, if asked for. A question before *Use
+the app's own list*: two presses bring the mark back.
+
+**Opens.** KI-122 (a re-run's record can count the old text). Figures and tables through the same table and
+menu. Nobody but the builder has marked a list yet.
+
 ## 2026-12-29 (4) — One *Edit* menu per section, chosen
 
 **What.** The owner chose the *Edit* menu as the way in to every correction on the document page. The two

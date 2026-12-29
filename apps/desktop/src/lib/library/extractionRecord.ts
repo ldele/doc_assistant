@@ -96,6 +96,7 @@ export function factLines(r: ExtractionRecord): { label: string; text: string }[
     const parts = [`${n(refs.entries, 'reference', 'references')} found`]
     if (refs.without_year) parts.push(`${refs.without_year} without a year`)
     if (refs.matched) parts.push(`${refs.matched} of them in your library`)
+    if (refs.mark === 'read') parts.push('from the place you marked')
     out.push({ label: 'References', text: parts.join(' · ') })
   } else if (rs === 'none_found') {
     out.push({ label: 'References', text: refs.heading ? 'a references heading, but no entries' : 'none found' })

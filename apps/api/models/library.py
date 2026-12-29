@@ -425,6 +425,14 @@ class PageMarkPayload(BaseModel):
     top: float | None
 
 
+class ContentsLinePayload(BaseModel):
+    """One line of the PDF's own contents. Mirrors ``source_view.ContentsLine``."""
+
+    title: str
+    level: int
+    page: int
+
+
 class PassagePlacePayload(BaseModel):
     """Every page a cited passage is printed on, in order; none when it cannot be said."""
 

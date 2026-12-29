@@ -25,6 +25,7 @@ from doc_assistant.db.models import (
     DocumentMeta,
     DocumentTextCheck,
     Folder,
+    PlaceMark,
     RerunReport,
     SettledLook,
 )
@@ -127,17 +128,24 @@ def test_each_finding_says_what_it_changes(lib: Path) -> None:
     part = _doc(lib, "part", empty=4, extraction_health="marginal")
     thin = _doc(lib, "thin", extraction_health="marginal")
     bare = _doc(lib, "bare", title=None)
+    moved = _doc(lib, "moved")
     ai = _doc(lib, "ai")
     with session_scope() as session:
         check = session.get(DocumentTextCheck, ai)
         assert check is not None
         check.n_marked = 2
+        session.add(
+            PlaceMark(
+                document_id=moved, kind="reference_list", place_json="{}", lost_at=looks_now()
+            )
+        )
     got = looks.needs_a_look().documents
     assert {d: [f.kind for f in fs] for d, fs in got.items()} == {
         scan: ["no_text"],
         ai: ["addressed_to_ai"],
         part: ["pages"],  # not also "hard to read": the pages say why
         thin: ["hard_to_read"],
+        moved: ["mark_lost"],
         bare: ["details"],
     }
     assert [fs[0].kind for fs in got.values()] == [k for k in looks.KINDS if k != "rerun_failed"]

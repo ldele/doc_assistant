@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-28 (KI-121 filed and closed); 2026-12-27 (KI-118 and KI-119 closed); 2026-12-24 · class: living -->
+<!-- status: active · updated: 2026-12-29 (KI-122 filed); 2026-12-28 (KI-121 filed and closed); 2026-12-27 (KI-118 and KI-119 closed); 2026-12-24 · class: living -->
 
 # KNOWN ISSUES
 
@@ -22,6 +22,19 @@ size, document name or subject of a private library, no personal path, no accoun
 "Measured on a private library" means the figures are kept locally. A measurement of the app that a
 file in `tests/eval/baselines/` already publishes may be quoted, with its path. An unfixed security
 hole is not described here until its fix is released.
+
+## KI-122 — *Text* and *References* re-run together on a changed file: the page shows the old count — OPEN, low (filed 2026-12-29)
+
+**What happens.** A re-run takes its parts in a fixed order, *Text & chunks* last. When the PDF was
+replaced and both parts are ticked, the references (and figures) are first read from the old text. The
+text part then reads the new file and replaces the list, and the re-run writes its record from the first
+reading. *What indexing found* said 75 references beside a list of 71.
+
+**Impact.** Counts and warnings on the document page can be about the old file. The list itself is right.
+**Workaround.** *Re-run… › References* once more.
+
+**The real fix.** Leave out of the record what was read before the text changed, or run the text first.
+*Text last* is held by a test (`test_text_runs_last_whatever_order_it_was_asked_in`), so its reason comes first.
 
 ## KI-117 — the token estimate is low on tables and digits, so a prompt can pass the model's window — OPEN (filed 2026-12-24)
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   // What indexing found, on one line above the abstract (ROADMAP 121,
-  // docs/wireframes/document-page.md): the text check's word, what was found, and *Re-run…*. The
+  // docs/wireframes/document-page.md): the text check's word and what was found; *Re-run…* is in the *Edit* menu above. The
   // details keep their block below (`WhatIndexingFound`), which *Details* jumps to, so the abstract
   // is not pushed down. It also follows this document's re-run: the dialog closes when it starts,
   // so waiting, running, and one that could not start are said here, and *Report…* opens what each
@@ -15,7 +15,7 @@
   import { foundLine } from '../../lib/library/documentpage'
   import type { RecordView } from '../../lib/library/extractionRecord'
   import { rerunLabel, rerunLine } from '../../lib/library/reingest'
-  import { openRerun, openRerunReport } from '../../lib/library/reingest.svelte'
+  import { openRerunReport } from '../../lib/library/reingest.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
   import Icon from '../../shell/Icon.svelte'
 
@@ -92,9 +92,6 @@
     {#if report && !rerun?.busy}
       <button class="btn" type="button" onclick={showReport} use:tooltip={'Open what each part of the last re-run did'}>Report…</button>
     {/if}
-    <button class="btn" type="button" onclick={() => openRerun([docId], rerunLabel(doc))} use:tooltip={'Choose what to read again in this document'}>
-      <Icon name="rotate-ccw" size={13} /> Re-run…
-    </button>
   </span>
 </div>
 

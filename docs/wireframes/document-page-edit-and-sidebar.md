@@ -1,10 +1,10 @@
-<!-- status: active · updated: 2026-12-29 (revision 2: one *Edit* menu per section, chosen by the owner; the sidebar waits for markup) · class: living -->
+<!-- status: active · updated: 2026-12-29 (the *Edit* menu is built; the sidebar waits for markup) · class: living -->
 
 # Wireframe: edit buttons on the document page, and documents in the sidebar (ROADMAP 133, 134)
 
 The scene is `document-page-edit-and-sidebar.excalidraw` beside this file. Open it on the canvas with
 `excalidraw-canvas import docs/wireframes/document-page-edit-and-sidebar.excalidraw`, mark it up, and
-export it back over the same file. Nothing is built.
+export it back over the same file. Screen 1 is built (2026-12-29, `EditMenu.svelte`); 2 and 3 are not.
 
 1. **Document page: one *Edit* menu on every section** (`[e2]`), chosen
 2. **Sidebar: the documents inside a folder** (`[b1]`)

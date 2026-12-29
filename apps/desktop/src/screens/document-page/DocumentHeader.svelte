@@ -1,6 +1,6 @@
 <script lang="ts">
   // The document page's header (docs/wireframes/document-page.md): what the document is, before how
-  // it was indexed. Title, authors and year with *Edit metadata…* beside them (ROADMAP 120), what
+  // it was indexed. Title, authors and year, with the *Edit* menu beside the title, what
   // indexing found on one line (ROADMAP 121), the abstract it prints, its keywords on one line, then
   // the file. It is the block the page's index calls *About*, and carries that block's `doc-about`
   // anchor; the other anchors stay with the block order in DocumentPage.
@@ -15,9 +15,12 @@
   import { openEditMetadata } from '../../lib/library/documents.svelte'
   import type { RecordView } from '../../lib/library/extractionRecord'
   import { metaLine } from '../../lib/library/library'
+  import { rerunLabel } from '../../lib/library/reingest'
+  import { openRerun } from '../../lib/library/reingest.svelte'
   import type { SourceMode } from '../../lib/library/sourceviewer'
   import { tooltip } from '../../lib/shell/tooltip'
   import Icon from '../../shell/Icon.svelte'
+  import EditMenu from './EditMenu.svelte'
   import IndexingLine from './IndexingLine.svelte'
   import LookHere from './LookHere.svelte'
 
@@ -82,17 +85,21 @@
 </script>
 
 <header class="dochead" id="doc-about" bind:clientWidth={width}>
-  <h2>{doc?.title ?? doc?.filename ?? 'Document'}</h2>
-  <div class="byrow">
-    {#if by.full}
-      <p class="by" use:tooltip={by.full}>{by.text}</p>
-    {:else}
-      <p class="by" class:muted={!by.text}>{by.text || 'No authors or year known'}</p>
-    {/if}
-    {#if doc}
-      <button class="btn" type="button" onclick={() => openEditMetadata(docId)} use:tooltip={'Write the title, authors or year yourself; a re-run keeps what you write'}>Edit metadata…</button>
-    {/if}
+  <div class="titlerow">
+    <h2>{doc?.title ?? doc?.filename ?? 'Document'}</h2>
+    <EditMenu
+      section="About"
+      items={[
+        { label: 'Edit metadata…', tip: 'Write the title, authors or year yourself; a re-run keeps what you write', run: () => openEditMetadata(docId), off: doc === null },
+        { label: 'Re-run…', tip: 'Choose what to read again in this document', run: () => openRerun([docId], rerunLabel(doc)), off: false },
+      ]}
+    />
   </div>
+  {#if by.full}
+    <p class="by" use:tooltip={by.full}>{by.text}</p>
+  {:else}
+    <p class="by" class:muted={!by.text}>{by.text || 'No authors or year known'}</p>
+  {/if}
   {#if edited}<p class="muted small">{edited}</p>{/if}
   <LookHere {docId} name={doc?.title ?? doc?.filename ?? 'Document'} />
   <IndexingLine {docId} {doc} {record} {onRerunDone} />
@@ -165,15 +172,13 @@
     font-size: var(--text-sm);
     color: var(--fg-2);
   }
-  .byrow {
+  .titlerow {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.2rem var(--space-3);
-    margin-top: 0.35rem;
+    align-items: flex-start;
+    gap: var(--space-3);
   }
   .by {
-    margin: 0;
+    margin: 0.35rem 0 0;
     font-size: var(--text-md);
   }
   /* About 90 characters a line on a wide window without the page beside it. */

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-29 (lists cut short or run together); 2026-12-24 (the fields, checked once); 2026-12-07 (created: the reference parser measured at ac1715f with the scorer and truth moved into the repository) · class: living -->
+<!-- status: active · updated: 2026-12-29 (lists marked by a person); 2026-12-29 (lists cut short or run together); 2026-12-24 (the fields, checked once); 2026-12-07 (created: the reference parser measured at ac1715f with the scorer and truth moved into the repository) · class: living -->
 
 # References
 
@@ -82,6 +82,29 @@ number, a heading or a logo inside the list, *Reference List*, entries ending on
 identical entry by entry. The set could not show the faults, so it says only that nothing got worse.
 They were found on papers outside it, and fixed on the papers they were found on: no blind test.
 
+## Lists marked by a person
+
+**2026-12-29** (ADR-077). A person can press the first and the last entry of a list, and the app reads
+what is printed between them from the page, not from the stored text. `measure/marked_lists.py` scores
+that reader on the same 50 papers and truth. The two places come from the list the parser found, since
+nobody pressed 50 papers; the count then comes from the page alone.
+
+| Reader | Within tolerance | Entries recovered |
+|---|---|---|
+| the parser, stored text | 48 of 50 | 2,612 of 2,616 |
+| between two marks, the page | **50 of 50** | **2,615 of 2,616** |
+
+**Stopped early:** the same list marked from its first entry to one a quarter, half and three quarters
+down. 144 of 146 readings are, entry for entry, the beginning of the whole one (4 of the 150 places could
+not be told from another entry's). Of the other two, one differs by a hyphen at a line's end
+(bge_cpack); the other is the measure's: rag_lewis prints the same paper twice in a row, and the first of
+the two was pressed. The first version of the reader had 8 of 150; whole
+lists alone had hidden it.
+
+**What it does not say.** The reader was written on this set. The places are exact, where a person's
+press is not; the unit tests cover a press on an entry's second line. The number of columns is the one
+the app proposes. It does not say the page is the better reading for every paper, only for a marked one.
+
 ## Limitations
 
 **Of the parser**, by what the scores show:
@@ -128,6 +151,7 @@ uv run python -m evals.ingestion.measure fetch pdf                              
 uv run python -m evals.ingestion.measure index-home local/homes/eval-<commit>       # about 15 minutes
 uv run python -m evals.ingestion.measure references local/homes/eval-<commit> <label>
 uv run python -m evals.ingestion.measure references local/homes/eval-<commit> <label> --compare <earlier label>
+uv run python -m evals.ingestion.measure marked-lists local/homes/eval-<commit> <label>   # under a minute
 ```
 
 `index-home` builds a new scratch data home with the app's own indexer (never the repository's

@@ -16,17 +16,21 @@
   import { openRerun } from '../../lib/library/reingest.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
   import Icon from '../../shell/Icon.svelte'
+  import EditMenu from './EditMenu.svelte'
   import HealthCheck from './HealthCheck.svelte'
 
   let {
     docId,
     listed,
+    markList,
     record = $bindable(),
   }: {
     docId: string
     /** This document's row in the library list. A new one means the list was refetched, which a
      *  finished re-run does, so the record may have changed. */
     listed: LibraryDocument | null
+    /** *Mark the list…*, offered beside what is wrong with the references. */
+    markList: { label: string; tip: string; run: () => void; off: boolean }
     /** What there is to show; null when it could not be read. */
     record: RecordView | null
   } = $props()
@@ -70,7 +74,13 @@
 </script>
 
 <section class="found" aria-labelledby="found-h">
-    <h3 id="found-h">What indexing found</h3>
+    <div class="head">
+      <h3 id="found-h">What indexing found</h3>
+      <EditMenu
+        section="What indexing found"
+        items={[{ label: 'Re-run…', tip: 'Choose what to read again in this document', run: () => rerun([]), off: false }]}
+      />
+    </div>
     <HealthCheck {docId} {listed} />
     {#if failed}
       <p class="muted lead">What indexing found is unavailable right now.</p>
@@ -83,11 +93,16 @@
             {@const f = fixFor(w)}
             <li>
               <span class="wtext"><Icon name="triangle-alert" size={13} /> {w.text}</span>
+              <span class="wacts">
+              {#if w.id.startsWith('references_')}
+                <button class="btn" type="button" disabled={markList.off} onclick={markList.run} use:tooltip={markList.tip}>{markList.label}</button>
+              {/if}
               {#if f?.kind === 'rerun'}
                 <button class="btn" type="button" onclick={() => fix(w)} use:tooltip={'Open Re-run… with this part ticked'}>Re-run…</button>
               {:else if f?.kind === 'metadata'}
                 <button class="btn" type="button" onclick={() => fix(w)} use:tooltip={'Fill in the missing details yourself'}>Edit metadata…</button>
               {/if}
+              </span>
             </li>
           {/each}
         </ul>
@@ -107,6 +122,17 @@
     padding: 0.6rem 0.85rem;
     border: 1px solid var(--border);
     border-radius: 10px;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .wacts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-1);
   }
   h3 {
     margin: 0 0 0.25rem;

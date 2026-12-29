@@ -249,6 +249,33 @@ def get_source_view(document_id: str) -> SourceDocumentView | None:
     )
 
 
+@dataclass(frozen=True)
+class ContentsLine:
+    """One line of the PDF's own table of contents: ``level`` 1 is a chapter."""
+
+    title: str
+    level: int
+    page: int
+
+
+def get_contents(document_id: str) -> list[ContentsLine] | None:
+    """The contents the PDF carries, or None for an unknown document. Empty when it carries none,
+    has no pages, or is not on disk: the pages can still be turned."""
+    view = get_source_view(document_id)
+    if view is None:
+        return None
+    if not view.pageable or view.path is None:
+        return []
+    import pymupdf
+
+    with pymupdf.open(view.path) as doc:  # type: ignore[no-untyped-call]
+        return [
+            ContentsLine(title=" ".join(str(title).split()), level=int(level), page=int(page))
+            for level, title, page in doc.get_toc()
+            if 1 <= page <= doc.page_count and str(title).strip()
+        ]
+
+
 class PageUnavailable(RuntimeError):
     """The page cannot be rendered, with a reason meant for a person to read."""
 

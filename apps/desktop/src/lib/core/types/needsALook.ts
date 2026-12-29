@@ -1,6 +1,6 @@
 // *Needs a look* and the older documents (ROADMAP 127). Mirrors apps/api/models/needs_a_look.py.
 
-export type LookAction = 'pages' | 'metadata' | 'report' | 'check' | 'health'
+export type LookAction = 'pages' | 'metadata' | 'report' | 'check' | 'health' | 'mark'
 
 export interface LookFinding {
   kind: string

@@ -1267,6 +1267,28 @@ class SettledLook(Base):
     settled_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
 
 
+class PlaceMark(Base):
+    """A place on a document's pages that a person showed the app (ADR-077).
+
+    ``kind`` says what is there; ``reference_list`` is the only one so far, and a figure's or a
+    table's area can follow with another. ``place_json`` holds the two entries pressed (page,
+    share of its width and height, opening words) and the number of columns: the place, never what
+    was read there, so a re-read reads it again. ``lost_at`` is set when those words are no longer
+    at their place, and the mark is then kept but not used. The user's own word, so it is never
+    regenerated. Additive: ``create_all`` makes the table.
+    """
+
+    __tablename__ = "place_marks"
+
+    document_id: Mapped[str] = mapped_column(
+        String, ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String, primary_key=True)
+    place_json: Mapped[str] = mapped_column(Text, nullable=False)
+    marked_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+    lost_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
 class ExternalMetadata(Base):
     """What an outside catalogue said about a file, recorded when it was imported (ADR-049).
 

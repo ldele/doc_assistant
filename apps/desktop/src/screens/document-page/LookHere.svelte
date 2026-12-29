@@ -21,8 +21,7 @@
     {:else}
       <p><Icon name="triangle-alert" size={14} /> <span>{f.text} {f.effect}</span></p>
       <span class="look-acts">
-        <!-- Its title, authors and year have their own button, just above. -->
-        {#if f.action !== 'metadata'}<button class="btn" type="button" onclick={() => void settleBy(docId, name, f, () => {})} use:tooltip={LOOK_BUTTONS[f.action].tip}>{LOOK_BUTTONS[f.action].label}</button>{/if}
+        <button class="btn" type="button" onclick={() => void settleBy(docId, name, f, () => {})} use:tooltip={LOOK_BUTTONS[f.action].tip}>{LOOK_BUTTONS[f.action].label}</button>
         <button class="btn" type="button" onclick={() => void sayFine(docId, f, true)} use:tooltip={'Do not say this again, unless something else is found'}>It’s fine</button>
       </span>
     {/if}

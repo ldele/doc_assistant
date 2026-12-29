@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (the fields, checked once); 2026-12-07 (created: the reference parser measured at ac1715f with the scorer and truth moved into the repository) · class: living -->
+<!-- status: active · updated: 2026-12-29 (lists cut short or run together); 2026-12-24 (the fields, checked once); 2026-12-07 (created: the reference parser measured at ac1715f with the scorer and truth moved into the repository) · class: living -->
 
 # References
 
@@ -75,6 +75,12 @@ truth against Crossref then found the eLife lists far short (90, 55 and 41 read 
 **The quick home** (`index-home --quick`, 12 papers, about 4 minutes to index): 10 of 12 within
 tolerance, 683 of 686 entries. It holds both lists outside tolerance (V04, V07), author-year
 lists (mpnn among them) and V12's list with no heading.
+
+**2026-12-29**, five rules for lists cut short or run together (a page number read as an entry's
+number, a heading or a logo inside the list, *Reference List*, entries ending on `]`). On the text of
+`24de2a3` this set does not move: 48 of 50 and 2,612 of 2,616 before and after, all 52 lists
+identical entry by entry. The set could not show the faults, so it says only that nothing got worse.
+They were found on papers outside it, and fixed on the papers they were found on: no blind test.
 
 ## Limitations
 

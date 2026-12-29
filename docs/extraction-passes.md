@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-28 (a misnamed list entry, a DOI low on page 1); 2026-12-27 (columns, joined letters, tables with no caption, turned pages); 2026-12-24 (files that moved, and when a stored text is good; the year's rules; turned pages); 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2026-12-29 (references: page numbers, headings inside a list); 2026-12-28 (a misnamed list entry, a DOI low on page 1); 2026-12-27 (columns, joined letters, tables with no caption, turned pages); 2026-12-24 (files that moved, and when a stored text is good; the year's rules; turned pages); 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -495,14 +495,17 @@ searchable the next time its document is indexed, which today takes a full rebui
 its number and place in the list, authors, year, title, DOI) and, where one matches, the document in
 the library it names.
 
-1. **Find the list:** under a *References* or *Bibliography* heading, up to the next heading. The
-   heading may sit in a table cell (KI-101). With no heading, the longest run of `[1] [2] [3]…` or
+1. **Find the list:** under a *References*, *Reference List* or *Bibliography* heading, up to the
+   next heading that holds a word (a logo read as `ll` does not end it). The heading may sit in a
+   table cell (KI-101). With no heading, the longest run of `[1] [2] [3]…` or
    `1 2 3…` that reads as a list.
 2. **Split it.** A numbered list by its own numbers: a missing number is looked for in the entry
-   before it, then after the section, and one the text never prints is not invented. An author-year
-   list by its bullets and by paragraphs that open like an author list.
-3. **Look outside the section** for the part of an author-year list that a column or an appendix
-   heading cut off.
+   before it, then after the section, and one the text never prints is not invented. Numbers inside
+   a line split it only when they count up, so the page number that ends an entry (*Sensors 18,
+   873.*) does not open the next one. An author-year list by its bullets and by paragraphs that open like an author list.
+3. **Look outside the section** for the rest of an author-year list, past any number of sections set
+   inside it. What is taken is a run of entries in alphabetical order that carries on from the last
+   one, so a second list in an appendix is left alone.
 4. **Read each entry** (`reference_entry.py`): take off its own number, then the DOI, the arXiv id
    and the year. Authors end where the text stops reading as names; the title is the next sentence
    or the quoted text; where it was published is what follows, up to the volume and pages. A part

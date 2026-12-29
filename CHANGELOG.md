@@ -199,6 +199,10 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **More tables are read:** those under a caption such as *TABLE I* or *Supplementary Table 6*, those with
   no caption whose columns all have a heading, those whose cells run over several lines with no line under
   the table, and those on a page saved turned (KI-119).
+- **Fewer reference lists are lost or cut short.** Some papers showed no references, or three or four of a
+  hundred: the page number that ends an entry was taken for the number of the next one, a heading or a
+  journal's logo inside the list ended it, and *Reference List* was not known as its heading.
+  **On updating:** a paper's list is read again with its text, or with *Re-run… › References*.
 - **Two letters printed as one sign are both read** (KI-118). In some papers *Query* was stored as *Qery*
   and *This* as *Tis*, so a search for the right word missed them.
 - **Indexing PDFs no longer takes over the computer.** One PDF being read kept about half the processor busy

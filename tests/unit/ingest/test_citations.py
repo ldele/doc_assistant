@@ -3,6 +3,8 @@
 Pure-logic tests — no DB. Matching is tested separately as an integration test.
 """
 
+import pytest
+
 from doc_assistant.ingest.citations import (
     _first_author_surname,
     _split_refs,
@@ -735,3 +737,116 @@ def test_a_table_at_the_foot_of_a_page_does_not_join_two_entries():
     found = [c.raw_text for c in extract_from_markdown("d", md).citations]
     assert len(found) == 2
     assert not any("Suarez" in entry or "table" in entry for entry in found)
+
+
+# ============================================================
+# Lists cut short or run together (2026-12-29)
+# ============================================================
+
+_SURNAMES = (
+    "Abel",
+    "Bohr",
+    "Curie",
+    "Dirac",
+    "Euler",
+    "Fermi",
+    "Gauss",
+    "Hertz",
+    "Ising",
+    "Jones",
+)
+
+
+def _author_year(names: tuple[str, ...], *, last_page: int = 60) -> list[str]:
+    """Made-up entries that end on a page number, as many styles print them."""
+    return [
+        f"{n}, A., and Other, B. ({1990 + i}). A study of things number {n}. J. Tests {i + 3}, "
+        f"{40 + 7 * i}. {last_page + 13 * i}."
+        for i, n in enumerate(names)
+    ]
+
+
+def _surnames_read(markdown: str) -> list[str]:
+    result = extract_from_markdown("d", markdown)
+    return [c.raw_text.split(",")[0].split(" ")[0] for c in result.citations]
+
+
+def test_a_page_number_that_ends_an_entry_does_not_number_the_next_one():
+    entries = _author_year(_SURNAMES)
+    md = "# T\n\nBody.\n\n## References\n\n" + "\n\n".join(entries) + "\n"
+    result = extract_from_markdown("d", md)
+    assert _surnames_read(md) == list(_SURNAMES)
+    assert not result.numbered
+
+
+def test_a_numbered_list_run_onto_one_line_is_still_split_past_the_page_numbers_in_it():
+    line = " ".join(f"{i}. {e}" for i, e in enumerate(_author_year(_SURNAMES[:5]), start=1))
+    result = extract_from_markdown("d", f"# T\n\n## References\n\n{line}\n")
+    assert [c.number for c in result.citations] == ["1", "2", "3", "4", "5"]
+
+
+def test_a_heading_with_no_word_in_it_does_not_end_the_list():
+    e = _author_year(_SURNAMES)
+    md = (
+        "# T\n\n## References\n\n" + "\n\n".join(e[:4]) + "\n\n<!-- page:9 -->\n\n## **ll**\n\n"
+        "" + "\n\n".join(e[4:]) + "\n\n## Appendix\n\nMore text.\n"
+    )
+    assert _surnames_read(md) == list(_SURNAMES)
+
+
+def test_an_author_year_list_goes_on_past_whole_sections_set_inside_it():
+    e = _author_year(_SURNAMES)
+    prose = "The method was tried on several samples and it behaved as expected in each of them."
+    md = (
+        "# T\n\n## References\n\n" + "\n\n".join(e[:1]) + f"\n\n## What comes next\n\n{prose}\n\n"
+        f"{prose}\n\n{prose}\n\n## Closing words\n\n{prose}\n\n" + "\n\n".join(e[1:]) + "\n"
+    )
+    assert _surnames_read(md) == list(_SURNAMES)
+
+
+def test_one_odd_paragraph_does_not_stop_a_list_that_goes_on_past_a_heading():
+    e = _author_year(_SURNAMES)
+    odd = "the committee on standards. Rules for tests, third printing, 1994."
+    md = (
+        "# T\n\n## References\n\n" + "\n\n".join(e[:3]) + "\n\n## Closing words\n\nSome prose.\n\n"
+        "" + "\n\n".join([*e[3:6], odd, *e[6:]]) + "\n"
+    )
+    names = _surnames_read(md)
+    assert [n for n in names if n in _SURNAMES] == list(_SURNAMES)
+
+
+def test_a_second_list_that_starts_again_from_a_is_not_joined_to_the_first():
+    first, second = _author_year(_SURNAMES), _author_year(("Aston", "Bragg", "Compton", "Debye"))
+    md = (
+        "# T\n\n## References\n\n" + "\n\n".join(first) + "\n\n## Appendix\n\nProofs.\n\n"
+        "" + "\n\n".join(second) + "\n"
+    )
+    assert _surnames_read(md) == list(_SURNAMES)
+
+
+def test_entries_past_a_heading_that_are_in_no_order_are_another_list():
+    # Given names first: a letter past the list's last proves nothing when the run has no order.
+    first = [f"{n} Other. A study of {n}. J. Tests, {1990 + i}." for i, n in enumerate(_SURNAMES)]
+    second = ["Yann Late", "Kai Early", "Dora Middle"]
+    appendix = [f"{n}, and Some One. Another study. J. Tests, 2001." for n in second]
+    md = (
+        "# T\n\n## References\n\n" + "\n\n".join(first) + "\n\n## Appendix\n\nProofs.\n\n"
+        "" + "\n\n".join(appendix) + "\n"
+    )
+    assert _surnames_read(md) == list(_SURNAMES)
+
+
+@pytest.mark.parametrize("heading", ["Reference List", "**Reference List**", "List of References"])
+def test_reference_list_is_a_references_heading(heading: str):
+    md = f"# T\n\n## {heading}\n\n" + "\n\n".join(_author_year(_SURNAMES)) + "\n"
+    assert _surnames_read(md) == list(_SURNAMES)
+
+
+def test_split_parts_entries_that_end_on_a_bracketed_identifier():
+    entries = [
+        f"{n} AB, Other C. A study of {n} things. J Tests {1990 + i};4:10-19. [PubMed: 10{i}22{i}]"
+        for i, n in enumerate(_SURNAMES)
+    ]
+    block = "\n\n".join(entries[:6]) + "\n\n" + "\n\n".join(f"- {e}" for e in entries[6:])
+    assert _split_refs(block)[:6] == entries[:6]
+    assert len(_split_refs(block)) == len(entries)

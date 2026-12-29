@@ -45,7 +45,8 @@ ENTRY_GAP_MAX_CHARS = 300
 #: reader usually writes; a first rule without the emphasis fired on 25 of 97 documents.
 _REFERENCE_HEADING = re.compile(
     r"^[ \t]*#{0,6}[ \t]*(?:\d+\.?[ \t]*)?[*_]{0,2}[ \t]*"
-    r"(?:references(?:[ \t]+cited)?|bibliography|works[ \t]+cited|literature[ \t]+cited)"
+    r"(?:references(?:[ \t]+cited)?|reference[ \t]+list|list[ \t]+of[ \t]+references|bibliography|"
+    r"works[ \t]+cited|literature[ \t]+cited)"
     r"[ \t]*[.:]?[ \t]*[*_]{0,2}[ \t]*:?[ \t]*$",
     re.IGNORECASE | re.MULTILINE,
 )

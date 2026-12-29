@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-28 · class: append-only -->
+<!-- status: active · updated: 2026-12-29 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -51,6 +51,41 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-29 (2) — Reference lists cut short or run together are read whole
+
+**What.** Five rules in `ingest/citations.py`. Numbers inside a line split a list only when they count up. A heading
+with no word in it does not end a list. An author-year list is followed past whole sections set inside it, as long as
+what follows is in alphabetical order and carries on. *Reference List* and *List of References* are headings, here and
+in `knowledge/reference_section.py`. An entry may end on `]`.
+
+**Why.** Papers outside the public set showed 0 to 4 references of a full list. The page number that ends an entry
+(*Sensors 18, 873.*) was read as the number of the next.
+
+**Checked.** Nine tests: seven failed first, two guard what already worked. The 52 public papers give
+the same entries as before, one by one. Papers outside the set, compared one by one: no list got shorter.
+
+**Rejected.** Taking every entry after the list whatever its order: it pulled three entries of an appendix's own list
+into `vlae`'s. A cut on the number's size: it would be fitted to these papers.
+
+**Opens.** A list stored as a table, and a scan, still read badly: ADR-077. Stored lists change at the next re-read of
+the text, or with *Re-run… › References*.
+
+## 2026-12-29 — Marking the reference list: proposed and drawn, nothing built
+
+**What.** ADR-077 (proposed) and its wireframe, `docs/wireframes/mark-the-reference-list.md`: a person presses the
+first and the last entry of a reference list on the page, sees how many entries that gives, and saves the place.
+
+**Why.** Reading a list again gives the same list, so a person has no way to mend a wrong one (ROADMAP 104).
+
+**Found on the way.** Showing the app the right span of its stored text is not enough: the text itself is often what
+is broken. Reading the PDF's page, column by column, counts 27 of the 28 public lists numbered at a line start
+exactly, with the right number of columns, and 17 of 28 when read as one column. One trial script, not kept.
+
+**Rejected, for now.** Marking a span of the stored text; typing the missing entries; rules alone.
+
+**Opens.** The owner's answers to the ADR's seven points and the markup. Author-year lists read from the page are not
+measured.
 
 ## 2026-12-28 (4) — The next run finishes what a killed run had read
 

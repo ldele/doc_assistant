@@ -32,6 +32,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
+from itertools import pairwise
 
 import numpy as np
 import structlog
@@ -55,7 +56,8 @@ log = structlog.get_logger(__name__)
 # mark before or after it, as OCR leaves around a scan's heading (`## \ **References** )`).
 _SECTION_HEADING = re.compile(
     r"^#{1,6}\s*(?:[^\w\s#*]\s+)?\*{0,2}\s*"
-    r"(references?(?:\s+cited)?|bibliography|works\s+cited|literature\s+cited)"
+    r"(references?(?:\s+(?:cited|list))?|list\s+of\s+references|bibliography|works\s+cited|"
+    r"literature\s+cited)"
     r"\s*[.:]?\s*\*{0,2}\s*(?:[^\w\s]\s*)?$",
     re.IGNORECASE | re.MULTILINE,
 )
@@ -68,6 +70,8 @@ _TERMINATING_HEADING = re.compile(
     r"\s*\*{0,2}\s*\b",
     re.IGNORECASE | re.MULTILINE,
 )
+
+_HEADING_LINE = re.compile(r"^#{1,6}\s+(\S.*)$", re.MULTILINE)
 
 # An entry's opening at a line start: a bullet, a number (`12.`, `[12]`, `**12.**`), or both
 # (`- [12]`). The reader indents some entries (`   - [25]`) and bolds some numbers.
@@ -100,10 +104,11 @@ _AUTHOR_OPENING = re.compile(rf"{_AUTHOR_OPENING_BASE}|^{_BOLD_AUTHOR}")
 # The last characters of an entry cut off mid-sentence (`Survive and Resist: The`): an entry
 # itself ends on a full stop, a bracket or a number.
 _MID_SENTENCE_END = tuple("abcdefghijklmnopqrstuvwxyz,;:-\u2013&")
-# How an entry itself ends: a full stop, a bracket, a number (`PMID: 32048687`), or a link or DOI
-# as its last word (`https://doi.org/10.1016/s1046-2023(03)00029-x`, `cran.r-project.org/web/x`).
+# How an entry itself ends: a full stop, a bracket (`[PubMed: 8856656]`), a number, or a link or
+# DOI as its last word (`https://doi.org/10.1016/s1046-2023(03)00029-x`,
+# `cran.r-project.org/web/x`).
 _ENTRY_END = re.compile(
-    r"(?:[.)\d]|(?:https?://|doi:\s*|\b10\.)\S+|[\w.-]+\.[a-z]{2,}/\S*)$", re.IGNORECASE
+    r"(?:[.)\]\d]|(?:https?://|doi:\s*|\b10\.)\S+|[\w.-]+\.[a-z]{2,}/\S*)$", re.IGNORECASE
 )
 # A bold first author inside a line (`PMID: 30287514 **Nässel DR** , Enell LE`): the reader ran two
 # entries of a bold-author list together. The split before it is then judged as any other; a
@@ -126,7 +131,7 @@ _FIRST_BRACKET = re.compile(r"^[ \t]*(?:[-*]\s+)?\[1\]\s+\S", re.MULTILINE)
 
 _YEAR_LOOSE = re.compile(r"\b(19\d{2}|20\d{2})\b")
 
-_INLINE_REF_BREAK = re.compile(r"(?<=\s)(\d{1,3}\.\s+)(?=[A-ZÀ-Ÿ])")
+_INLINE_REF_BREAK = re.compile(r"(?<!\S)(\d{1,3})\.\s+(?=[A-ZÀ-Ÿ])")
 
 
 # ============================================================
@@ -181,6 +186,25 @@ class ExtractionResult:
 # ============================================================
 
 
+def _is_furniture_heading(title: str) -> bool:
+    """Whether a heading holds no word: a journal's logo read as ``ll``, a page number. It is set
+    at the head of a page, inside whatever the page carries on (`knowledge.reference_section` has
+    the same rule)."""
+    return re.search(r"[^\W\d_]{3}", title) is None
+
+
+def _next_heading(markdown: str, pos: int) -> int | None:
+    """Where the next heading that holds a word starts, or None."""
+    return next(
+        (
+            m.start()
+            for m in _HEADING_LINE.finditer(markdown, pos)
+            if not _is_furniture_heading(m.group(1))
+        ),
+        None,
+    )
+
+
 def detect_references_section(markdown: str) -> tuple[int, int] | None:
     """Return (start, end) character offsets of the References section body.
 
@@ -193,13 +217,13 @@ def detect_references_section(markdown: str) -> tuple[int, int] | None:
 
     body_start = match.end()
     terminator = _TERMINATING_HEADING.search(markdown, pos=body_start)
-    next_heading = re.search(r"^#{1,6}\s+\S", markdown[body_start:], re.MULTILINE)
+    next_heading = _next_heading(markdown, body_start)
 
     candidate_ends: list[int] = []
     if terminator is not None:
         candidate_ends.append(terminator.start())
     if next_heading is not None:
-        candidate_ends.append(body_start + next_heading.start())
+        candidate_ends.append(next_heading)
 
     body_end = min(candidate_ends) if candidate_ends else len(markdown)
     return (body_start, body_end)
@@ -319,7 +343,7 @@ def _entry_paragraph(paragraph: str) -> str | None:
     """A paragraph as an author-year entry would read (its bullet and page furniture taken off), or
     None when it does not open like an author list with a year near its start."""
     p = _PAGE_NUMBER_LINE.sub("", _PAGE_MARKER.sub("", paragraph)).strip()
-    p = re.sub(r"^[-*]\s+", "", p)
+    p = re.sub(r"^[-*>]\s+", "", p)
     if p and len(p) < ENTRY_MAX_CHARS and _AUTHOR_OPENING.match(p) and _YEAR_LOOSE.search(p[:300]):
         return p
     return None
@@ -327,9 +351,9 @@ def _entry_paragraph(paragraph: str) -> str | None:
 
 def _surname_key(entry: str) -> str:
     """The first letter an alphabetical list sorts an entry by (surname particles skipped)."""
-    text = re.sub(r"^[-*]\s+", "", entry.strip())
+    text = re.sub(r"^[-*>]\s+", "", entry.strip())
     text = re.sub(rf"^(?:\*\*)?(?:(?:{_PARTICLES})\s)*", "", text)
-    return text[:1].upper()
+    return unicodedata.normalize("NFKD", text[:1])[:1].upper()
 
 
 #: A paragraph break, or a line that opens with a bullet: outside the section, a bulleted entry can
@@ -373,29 +397,50 @@ def _entries_before(markdown: str, heading_start: int) -> list[str]:
     return [e for p in reversed(run) for e in _split_unbulleted(p)]
 
 
+def _in_order(run: Sequence[str]) -> bool:
+    """Whether a run's entries are in alphabetical order, one pair in ten allowed out of it (a name
+    read wrong). By chance half the pairs are. A paragraph that does not open like an entry has no
+    name to sort by."""
+    entries = [e for e in run if _entry_paragraph(e) is not None]
+    keys = [k for e in entries if (k := _surname_key(e)).isalpha()]
+    return 10 * sum(a > b for a, b in pairwise(keys)) <= len(keys)
+
+
 def _entries_past_heading(markdown: str, end: int, chunks: list[str]) -> list[str]:
-    """The author-year entries set after a heading that ended the section (`APPENDIX A`) when they
-    carry the list on: up to two other paragraphs first (the appendix's own opening), then a run of
-    entries whose first sorts at or after the list's last, read up to the first paragraph that is
-    not one or the next heading."""
-    if not chunks or end >= len(markdown):
+    """The author-year entries set after a heading that ended the section, when they carry the
+    list on: reading order can put an appendix's opening, or the paper's last sections whole,
+    between a list's first entries and the rest.
+
+    Taken in runs, each inside one section: at least `OUTSIDE_RUN_MIN` entries, in alphabetical
+    order, whose first sorts at or after the last entry so far, so a second list is left alone. One
+    paragraph that does not open like an entry is allowed between two that do (an organisation's
+    name, a dash for a repeated author), and is kept when it holds a year.
+    """
+    key = next((k for c in reversed(chunks) if (k := _surname_key(c)).isalpha()), None)
+    if key is None or end >= len(markdown):
         return []
-    body = markdown[end:].split("\n", 1)[1] if "\n" in markdown[end:] else ""
-    nxt = re.search(r"^#{1,6}\s+\S", body, re.MULTILINE)
+    out: list[str] = []
     run: list[str] = []
-    skipped = 0
-    for paragraph in _outside_paragraphs(body[: nxt.start()] if nxt else body):
-        if _entry_paragraph(paragraph) is not None:
+    odd: str | None = None
+    opened = 0  # the run's paragraphs that open like an entry
+    # The section's own terminator first, then every paragraph; a last heading closes the last run.
+    for paragraph in [*_outside_paragraphs(markdown[end:]), "# End"]:
+        heading = _HEADING_LINE.match(paragraph)
+        if heading is not None and _is_furniture_heading(heading.group(1)):
+            continue
+        if heading is None and _entry_paragraph(paragraph) is not None:
+            if odd is not None and _YEAR_LOOSE.search(odd):
+                run.append(odd)
             run.append(paragraph)
-        elif run:
-            break
+            odd, opened = None, opened + 1
+        elif heading is None and run and odd is None and len(paragraph) < ENTRY_MAX_CHARS:
+            odd = paragraph
         else:
-            skipped += 1
-            if skipped > 2:
-                return []
-    if len(run) < OUTSIDE_RUN_MIN or _surname_key(run[0]) < _surname_key(chunks[-1]):
-        return []
-    return [e for p in run for e in _split_unbulleted(p)]
+            if opened >= OUTSIDE_RUN_MIN and _surname_key(run[0]) >= key and _in_order(run):
+                out += run
+                key = _surname_key(run[-1])
+            run, odd, opened = [], None, 0
+    return [e for p in out for e in _split_unbulleted(p)]
 
 
 def _skipped_entries(
@@ -506,6 +551,29 @@ def _headless_bare_list(markdown: str) -> tuple[int, list[str]] | None:
 # ============================================================
 
 
+def _counted_breaks(block: str) -> list[int]:
+    """Where the entries of a numbered list run onto one line start: the longest run of numbers
+    that count up, one number at most missing between two, each within an entry's length of the
+    one before. Empty under three.
+
+    The counting is what tells an entry's number from the page number that ends the entry before
+    it (`Sensors 18, 873. Cao, Z.`), which reads the same.
+    """
+    marks = [(m.start(), int(m.group(1))) for m in _INLINE_REF_BREAK.finditer(block)]
+    best: list[int] = []
+    for i, (start, number) in enumerate(marks):
+        run, at, n = [start], start, number
+        for pos, value in marks[i + 1 :]:
+            if pos - at > ENTRY_MAX_CHARS:
+                break
+            if 0 < value - n <= 2:
+                run.append(pos)
+                at, n = pos, value
+        if len(run) > len(best):
+            best = run
+    return best if len(best) >= 3 else []
+
+
 def _split_refs(refs_block: str) -> list[str]:
     """Split a references-section block into individual reference strings."""
     starts = [m.start() for m in _REF_START.finditer(refs_block)]
@@ -523,20 +591,12 @@ def _split_refs(refs_block: str) -> list[str]:
             raw.insert(0, head.strip())
         return [p for c in _join_indented_continuations(raw) for p in _split_unbulleted(c)]
 
-    pieces = _INLINE_REF_BREAK.split(refs_block)
-    if len(pieces) >= 5:
-        out: list[str] = []
-        head = pieces[0].strip()
-        if head:
-            out.append(head)
-        for i in range(1, len(pieces) - 1, 2):
-            marker = pieces[i]
-            body = pieces[i + 1] if i + 1 < len(pieces) else ""
-            combined = (marker + body).strip()
-            if combined:
-                out.append(combined)
-        if len(out) >= 3:
-            return out
+    breaks = _counted_breaks(refs_block)
+    if breaks:
+        bounds = [*breaks, len(refs_block)]
+        out = [refs_block[a:b].strip() for a, b in pairwise(bounds)]
+        head = refs_block[: breaks[0]].strip()
+        return [head, *out] if head else out
 
     # Entries the reader ran together on a line are split first, as in a bulleted list.
     block = _INLINE_AUTHOR_YEAR.sub("\n\n", _INLINE_BOLD_AUTHOR.sub("\n\n", refs_block))
@@ -632,7 +692,7 @@ def _split_unbulleted(chunk: str) -> list[str]:
 
 
 def _strip_marker(s: str) -> str:
-    return re.sub(r"^(?:[-*]\s+|\d{1,3}\.\s+|\[\d{1,3}\]\s+|\*\*\d{1,3}\.\*\*\s+)", "", s).strip()
+    return re.sub(r"^(?:[-*>]\s+|\d{1,3}\.\s+|\[\d{1,3}\]\s+|\*\*\d{1,3}\.\*\*\s+)", "", s).strip()
 
 
 def score_confidence(c: ParsedCitation) -> float:

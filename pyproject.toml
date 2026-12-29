@@ -182,6 +182,7 @@ module = [
     "chromadb.*",
     "sentence_transformers.*",
     "pymupdf4llm.*",
+    "onnxruntime.*",
     "pymupdf.*",
     "pdfplumber.*",
     "fitz.*",

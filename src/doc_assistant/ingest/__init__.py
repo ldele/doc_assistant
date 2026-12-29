@@ -93,7 +93,7 @@ from .store import (
     repoint_figures,
     upsert_document_in_sqlite,
 )
-from .workers import resolve_workers, warm_extraction_cache
+from .workers import limit_layout_threads, resolve_workers, warm_extraction_cache
 
 log = structlog.get_logger(__name__)
 
@@ -744,6 +744,12 @@ def main(
         excluded_skipped=excluded_skipped,
     )
     budget = _worker_count(workers) if to_process else 1
+    if to_process or get_document_row_hashes():
+        # Before anything here can read a PDF: the moved-file check, the clean-up, a re-read and
+        # the loop all may, in this process. The installed app reads every PDF this way. A walk
+        # that finds nothing is not enough to skip it: the clean-up and a rebuild also read the
+        # documents added from another folder.
+        limit_layout_threads()
     if clean_up or force_rebuild:
         # Before the clean-up, which reads a moved file as a deleted one.
         follow_moved_files(to_process, (db, pc_db), workers=budget)
@@ -881,15 +887,19 @@ def main(
 
     _assign_demo_folder(get_document_row_hashes() - rows_before)
     _apply_imported_metadata()
+    produced = indexed - indexed_before
+    # A run that died before these steps left them to this one (KI-121). Not to a re-run of one
+    # document, which is about that document only.
+    to_finish = produced | (_left_by_a_killed_run(produced) if reread is None else set())
     # After the catalogue's pass, never before it: a catalogue's answer outranks the extractor's
     # (ADR-049 D3), and this step writes only what is still blank.
-    _fill_missing_metadata(indexed - indexed_before)
-    _check_document_text(indexed - indexed_before)
+    _fill_missing_metadata(to_finish)
+    _check_document_text(to_finish)
     # Last: the record says what the document has *after* metadata was filled (spec, § the record).
-    _read_whole_documents(indexed - indexed_before, run)
+    _read_whole_documents(to_finish, run)
 
     if force_rebuild:
-        _sweep_rebuild_rows(rebuild_known_hashes, indexed - indexed_before)
+        _sweep_rebuild_rows(rebuild_known_hashes, produced)
 
     log.info(
         "ingest_complete",
@@ -898,6 +908,24 @@ def main(
         errors=stats["error"],
     )
     return stats
+
+
+def _left_by_a_killed_run(produced: set[str]) -> set[str]:
+    """The documents an earlier run stored and died before finishing (`ingest.unfinished`).
+
+    Read after the loop, so what the clean-up removed is not in it, and what this run stored is:
+    ``produced`` is taken out. Same rule as the steps it feeds: **it must never fail an ingest.**
+    """
+    from . import unfinished
+
+    try:
+        left = unfinished.left_over() - produced
+    except Exception as e:  # the documents of this run still get their last steps
+        log.warning("unfinished_documents_not_read", error=str(e))
+        return set()
+    if left:
+        log.info("finishing_an_interrupted_run", documents=len(left))
+    return left
 
 
 def _apply_imported_metadata() -> None:
@@ -936,9 +964,10 @@ def _fill_missing_metadata(produced: set[str]) -> None:
     user's own edits (`DocumentMeta`, ADR-013) win at read time whatever is stored here. KI-54
     still applies: about one extracted title in sixteen is a journal's name.
 
-    ``produced`` is the hashes this run indexed: new documents, and documents re-read because
-    their text changed. A document the run skipped is not looked at, so a Re-index does not
-    re-read the whole library. Same rule as the step before it: **it must never fail an ingest.**
+    ``produced`` is the hashes this run indexed: new documents, documents re-read because their
+    text changed, and those a killed run left (`_left_by_a_killed_run`). A document the run
+    skipped is not looked at, so a Re-index does not re-read the whole library. Same rule as the
+    step before it: **it must never fail an ingest.**
     """
     if not produced:
         return

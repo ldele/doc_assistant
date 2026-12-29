@@ -281,14 +281,14 @@ def read_as_the_page_shows(original: Path, markdown: str) -> tuple[str, dict[str
     if not pages:
         return markdown, record
     try:
-        import pymupdf
+        from .pdf_fonts import open_pdf
 
-        doc = pymupdf.open(str(original))  # type: ignore[no-untyped-call]
+        doc = open_pdf(original)
         try:
             pages = _read_again(doc, pages, record)
             pages = _keep_hyphens(doc, pages, head, record)
         finally:
-            doc.close()  # type: ignore[no-untyped-call]
+            doc.close()
         pages = _take_out_figure_text(pages, record)
         pages = _take_out_running_lines(pages, record)
     except Exception as e:

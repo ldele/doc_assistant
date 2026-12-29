@@ -6,18 +6,26 @@ engineering cannot answer for the user, because it depends on what else they are
 to decide whether a knob is safe to expose, and it is resolved **per run** so a server can pass its
 own number rather than inheriting a desktop preference.
 
-Measured before choosing the default (16 documents, 28 logical cores): serial 367.7 s, 2 workers
-250.1 s (1.47x), 4 → 1.68x, 7 → 1.73x, 14 → 1.74x. Two workers buy 85% of the achievable gain for
-2 cores instead of 14, which is why `light` is the default rather than a compromise.
+A budget counts processes, so what one process may take is bounded here too: the page-layout model
+gets one thread, and a process that only indexes runs below normal priority (2026-12-27: before
+that, one reader used 14 of 28 logical processors).
 """
 
 from __future__ import annotations
 
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
+from doc_assistant.ingest import workers as workers_module
 from doc_assistant.ingest.workers import (
     BUDGETS,
     DEFAULT_BUDGET,
+    LAYOUT_THREADS,
+    limit_layout_threads,
+    lower_process_priority,
     resolve_workers,
     warm_extraction_cache,
 )
@@ -151,7 +159,9 @@ class _StubPool:
     pool does once a child has died while jobs are still being handed out (KI-92).
     """
 
-    def __init__(self, *, max_workers, mp_context=None, break_at=None, seen=None):
+    def __init__(
+        self, *, max_workers, mp_context=None, initializer=None, break_at=None, seen=None
+    ):
         self.break_at = break_at
         self.calls = 0
         if seen is not None:
@@ -215,8 +225,9 @@ def test_the_pool_spawns_and_never_forks(monkeypatch, tmp_path):
     seen: dict[str, object] = {}
 
     class _Pool:
-        def __init__(self, *, max_workers, mp_context=None):
+        def __init__(self, *, max_workers, mp_context=None, initializer=None):
             seen["method"] = mp_context.get_start_method() if mp_context else None
+            seen["initializer"] = initializer
 
         def __enter__(self):
             return self
@@ -234,6 +245,7 @@ def test_the_pool_spawns_and_never_forks(monkeypatch, tmp_path):
     monkeypatch.setattr("doc_assistant.ingest.workers.ProcessPoolExecutor", _Pool)
     result = warm_extraction_cache([tmp_path / "a.pdf", tmp_path / "b.pdf"], workers=2)
     assert seen["method"] == "spawn"
+    assert seen["initializer"] is lower_process_priority, "a worker must start behind the user"
     assert result == {"extracted": 2, "failed": 0, "workers": 2}
 
 
@@ -245,3 +257,144 @@ def test_an_unreadable_file_is_reported_not_raised(tmp_path):
     result = warm_extraction_cache(files, workers=2)
     assert result["failed"] == 3
     assert result["extracted"] == 0
+
+
+# ============================================================
+# What one process may take
+# ============================================================
+
+
+def _layout_model():
+    """The model PyMuPDF4LLM reads page layouts with, found the way PyMuPDF holds it."""
+    import pymupdf
+    import pymupdf4llm  # noqa: F401
+
+    return pymupdf._get_layout.__closure__[0].cell_contents
+
+
+def _unlimited(session):
+    """The same model as PyMuPDF opens it: no thread limit."""
+    import onnxruntime
+
+    return onnxruntime.InferenceSession(session._model_path, providers=session.get_providers())
+
+
+def _threads(session) -> int:
+    return session.get_session_options().intra_op_num_threads
+
+
+def test_the_layout_model_is_held_to_one_thread_and_reads_the_same(monkeypatch):
+    """⚠ The real model, so a PyMuPDF that moves it fails here and not on a user's machine.
+
+    Left alone it takes a thread per core and keeps them spinning between two pages."""
+    import pymupdf
+
+    model = _layout_model()
+    monkeypatch.setattr(model, "session", _unlimited(model.session))
+    monkeypatch.setattr(model, "feature_extractor", _unlimited(model.feature_extractor))
+    assert _threads(model.session) != LAYOUT_THREADS
+
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 90), "A Heading", fontsize=20)
+    page.insert_textbox((72, 120, 500, 400), "Some running text of a paragraph. " * 30)
+    before = model.predict(page)
+
+    assert limit_layout_threads() is True
+    assert _threads(model.session) == _threads(model.feature_extractor) == LAYOUT_THREADS == 1
+    assert before, "the page must have a layout for this to compare anything"
+    assert model.predict(page) == before
+
+    held = (model.session, model.feature_extractor)
+    assert limit_layout_threads() is True
+    assert (model.session, model.feature_extractor) == held, "held already: nothing is reopened"
+
+
+def test_a_reader_that_keeps_its_model_elsewhere_is_still_used(monkeypatch):
+    """Reading then costs more of the machine; it must not fail."""
+    import pymupdf
+    import pymupdf4llm  # noqa: F401
+
+    monkeypatch.setattr(pymupdf, "_get_layout", lambda page: [])
+    assert limit_layout_threads() is False
+
+
+@pytest.mark.parametrize(("name", "limited"), [("a.pdf", True), ("a.html", False)])
+def test_a_worker_limits_the_model_before_it_reads_a_pdf(monkeypatch, name, limited):
+    calls: list[str] = []
+    monkeypatch.setattr(workers_module, "limit_layout_threads", lambda: calls.append("limit"))
+    monkeypatch.setattr(
+        "doc_assistant.ingest.cache.load_or_extract", lambda path: calls.append(path.name)
+    )
+    assert workers_module._extract_one(name) == (name, None)
+    assert calls == (["limit", name] if limited else [name])
+
+
+_PRIORITY = """
+import os, sys
+from doc_assistant.ingest.workers import lower_process_priority
+
+def priority():
+    if sys.platform != "win32":
+        return os.nice(0)
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL("kernel32")
+    k.GetCurrentProcess.restype = wintypes.HANDLE
+    k.GetPriorityClass.argtypes = (wintypes.HANDLE,)
+    return k.GetPriorityClass(k.GetCurrentProcess())
+
+before = priority()
+lower_process_priority()
+print("PRIORITY", before, priority())
+"""
+
+
+def _priorities(started_at: int = 0) -> list[int]:
+    """A child's priority before and after it lowers itself, asked of the system: lowering this
+    process would slow the rest of the suite. ``started_at`` is a Windows creation flag."""
+    out = subprocess.run(
+        [sys.executable, "-c", _PRIORITY],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=120,
+        creationflags=started_at,
+    ).stdout
+    return [int(p) for p in out.split("PRIORITY", 1)[1].split()]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows priority classes")
+def test_an_indexing_process_goes_behind_the_users_work():
+    """The start is set, since a child has its parent's: this suite may itself run at idle."""
+    normal, below_normal = 0x20, 0x4000
+    assert _priorities(normal) == [normal, below_normal]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows priority classes")
+def test_a_process_started_lower_still_is_not_raised():
+    """Windows sets a class, not a step: a run started at idle priority must stay there."""
+    idle = 0x40
+    assert _priorities(idle) == [idle, idle]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="niceness is not Windows'")
+def test_an_indexing_process_is_nicer_elsewhere():
+    before, after = _priorities()
+    assert after == min(before + 10, 19)
+
+
+def test_the_engine_is_never_lowered():
+    """⚠ PyMuPDF keeps Python's lock while it reads: a starved low-priority reader froze the
+    thread answering a question for 5.5 s. Only the command line and the workers are lowered."""
+    root = Path(__file__).resolve().parents[3]
+    callers = {
+        path.relative_to(root).as_posix()
+        for top in ("src", "apps/api")
+        for path in (root / top).rglob("*.py")
+        if "lower_process_priority" in path.read_text(encoding="utf-8")
+    }
+    assert callers == {
+        "src/doc_assistant/ingest/workers.py",
+        "src/doc_assistant/ingest/__main__.py",
+    }

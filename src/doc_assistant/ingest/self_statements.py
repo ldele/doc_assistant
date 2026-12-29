@@ -81,6 +81,11 @@ _EDGE_LINES = 2
 _PAGE_NUMBER = re.compile(r"\W*\d{1,4}(?:\s*(?:of|/)\s*\d{1,4})?\W*")
 # A footnote opens with its mark; a journal's line never does.
 _FOOTNOTE = re.compile(r"\W{0,3}\d{1,3}\W{0,2}\s*[A-Z]")
+_LABELLED_DOI = re.compile(
+    r"\b(?:doi|digital\s+object\s+identifier)\s*:?\s*(?:https?://(?:dx\.)?doi\.org/)?"
+    r"(10\.\d{4,9}/[-._;()/:A-Z0-9]+)",
+    re.IGNORECASE,
+)
 
 
 def _lines(page: str) -> list[str]:
@@ -115,6 +120,26 @@ def running_doi(text: str) -> str | None:
     on_pages = Counter(doi for page in pages for doi in _dois(page))
     repeated = [doi for doi, n in on_pages.items() if n > 1 and n * 2 >= len(pages)]
     return repeated[0] if len(repeated) == 1 else None
+
+
+def labelled_doi(text: str) -> str | None:
+    """The DOI the first page prints after a label (``doi:``, *Digital Object Identifier*), or
+    None: when the page prints another DOI too, or in a footnote, it may be a cited paper's. An
+    author's numbered address opens like a footnote; its e-mail tells it apart."""
+    page = first_page(text)
+    if len(_dois(page)) != 1:
+        return None
+    for line in _lines(page):
+        if (m := _LABELLED_DOI.search(line)) and ("@" in line or not _FOOTNOTE.match(line)):
+            return m.group(1).rstrip(DOI_TAIL)
+    return None
+
+
+def first_page(text: str) -> str:
+    """The first page's text, or the first :data:`HEAD_CHARS` characters when those run further or
+    the document has no pages. A journal's sidebar of dates is read last on its page."""
+    pages = _pages(text)
+    return max(pages[0] if pages else "", text[:HEAD_CHARS], key=len)
 
 
 def record_year(head: str) -> int | None:
@@ -156,7 +181,7 @@ class SelfStatements:
 
 def self_statements(text: str) -> SelfStatements:
     """Everything a document states about itself in the places above."""
-    head = text[:HEAD_CHARS]
+    head = first_page(text)
     pages = _pages(text)
     first = _lines(pages[0] if pages else head)
     years: dict[str, int] = {}

@@ -1,4 +1,4 @@
-<!-- status: built · updated: 2026-12-24 (the one line above the abstract); 2026-12-22 (the document page folds a missing or stale record into one line); 2026-12-19 (record version 8: year, authors and DOI against what the document states); 2026-12-05 (a page names a table by the finder's caption test); 2026-12-04 (a DOCX records the tables its text carries); 2026-12-03 (record version 7: a re-run that stores fewer references than it replaced is named); 2026-12-02 (a title that is page text is named); 2026-12-02 (record version 6: the title checked against the first page); 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
+<!-- status: built · updated: 2026-12-28 (a killed run's last steps go to the next run); 2026-12-24 (the one line above the abstract); 2026-12-22 (the document page folds a missing or stale record into one line); 2026-12-19 (record version 8: year, authors and DOI against what the document states); 2026-12-05 (a page names a table by the finder's caption test); 2026-12-04 (a DOCX records the tables its text carries); 2026-12-03 (record version 7: a re-run that stores fewer references than it replaced is named); 2026-12-02 (a title that is page text is named); 2026-12-02 (record version 6: the title checked against the first page); 2026-12-02 (record version 5: the year checked against the newest references); 2026-12-02 (record version 4: the body's citations checked against the list); 2026-11-30 (record version 3, ADR-071 accepted); 2026-11-29 (the dropped-descriptions warning); 2026-11-28 (built in 0.9.0 session 3: the backend, then the three screens after the wireframe was approved as drawn; the installed-build cost measured 2026-11-28) · class: living -->
 
 # Spec: indexing reads the whole document, and says what it found
 
@@ -112,6 +112,11 @@
   an old wrong one, once the document has been indexed or re-run with this version. A record
   written before version 8 has no `stated` and never warns. Scores:
   `evals/ingestion/metadata-and-warnings.md`.
+- **A killed run** (2026-12-28, KI-121): the passes run after every file is read, so a run that died
+  before them left its documents without a record for good. Each document is marked in the commit that
+  stores its row (`unfinished_documents`, `ingest/unfinished.py`), the mark goes with its record, and
+  the next index run takes what is still marked, twice at most. A document with neither a mark nor a
+  record was indexed before 0.9.0 and is processed only when the user asks.
 
 ## Goal
 

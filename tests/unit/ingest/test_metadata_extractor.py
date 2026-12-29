@@ -54,6 +54,19 @@ def test_doi_bare():
     assert _extract_doi("DOI: 10.1038/nrn3901") == "10.1038/nrn3901"
 
 
+def test_a_labelled_doi_low_on_the_first_page_is_found_when_it_is_the_only_one():
+    """A sidebar of addresses is read after the text beside it, past the head."""
+    text = "x " * 3000 + "\n\n"
+    address = "_4Metro North, Herston. Correspondence to A.F. e-mail: a.f@example.org_"
+    page = "<!-- page:1 -->\n" + text + address + " doi:10.1038/nrn3901 \n\nREVIEWS\n\n9\n"
+    rest = "<!-- page:2 -->\nmore, and a cited 10.1000/other-paper\n"
+    assert _extract_doi(page[:2000], page + rest) == "10.1038/nrn3901"
+    cites = page + "see also doi:10.1000/another-paper \n"
+    assert _extract_doi(page[:2000], cites + rest) is None, "one of the two is a cited paper's"
+    note = "<!-- page:1 -->\n" + text + "3 Roe R. On other things. doi:10.1000/cited \n\nA\n\nB\n"
+    assert _extract_doi(page[:2000], note + rest) is None, "a footnote cites another work"
+
+
 def test_doi_none():
     assert _extract_doi("no doi here") is None
 
@@ -811,3 +824,12 @@ def test_a_title_with_a_large_number_is_not_a_journal_line() -> None:
     assert extract_metadata(
         "# J. Physiol. (1952) 117, 500-544\n\n# **Of Nerves in Squid**\n"
     ).title == ("Of Nerves in Squid")
+
+
+def test_an_orcid_mark_read_as_letters_is_not_part_of_a_name() -> None:
+    """The mark's glyphs come out as ``fc)`` in some Frontiers papers."""
+    text = (
+        "## A title about trust in the workplace\n\n"
+        "Amanda Vega \u00a9 1*, Alexander Haro fc) 2 and Erika Cercado \u00a9 3\n\n## Abstract\n"
+    )
+    assert extract_metadata(text).authors == "Amanda Vega, Alexander Haro, Erika Cercado"

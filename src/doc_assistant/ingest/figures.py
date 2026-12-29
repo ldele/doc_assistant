@@ -623,7 +623,7 @@ def detect_figure_regions(pdf_path: str) -> list[FigureRegion]:
     with no figure page yields ``[]``. A page that cannot be read is logged and
     passed over; when that leaves nothing at all, its error is raised.
     """
-    import pymupdf
+    from .pdf_fonts import open_pdf
 
     classifications = analyze_pages(pdf_path)
     kind_by_page = {c.page: c.kind for c in classifications}
@@ -633,7 +633,7 @@ def detect_figure_regions(pdf_path: str) -> list[FigureRegion]:
 
     out: list[FigureRegion] = []
     failed: Exception | None = None
-    doc = pymupdf.open(pdf_path)  # type: ignore[no-untyped-call]
+    doc = open_pdf(pdf_path)
     try:
         for page_no in figure_pages:
             try:

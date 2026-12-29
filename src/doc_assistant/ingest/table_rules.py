@@ -44,30 +44,42 @@ Box = tuple[float, float, float, float]
 
 _DASHES = "".join(chr(c) for c in range(0x2010, 0x2016)) + "-"
 _MINUS = chr(0x2212)
-_APPENDIX = r"(?:appendix\s+[A-Z0-9]+\s*[" + _DASHES + r"]\s*)?"
+#: What may stand before the word: *Appendix 1—table 2*, *Supplementary Table 6*, *Extended Data
+#: Table 1*.
+_BEFORE = (
+    r"(?:appendix\s+[A-Z0-9]+\s*[" + _DASHES + r"]\s*|supplement(?:ary|al)\s+|extended\s+data\s+)?"
+)
+#: *TABLE I* in capitals with nothing after it on its line, its title set below (IEEE).
+_ALONE = r"(?-i:TABLE\s+(?:[IVXL]+|[A-Z]?\.?\d+))\s*$"
 #: After the number: punctuation, or a space and a capital or a bracket. *Table 2 Sociodemographic*
 #: and *Table 1 | Overview* are captions; *Table 13 reports…* is a sentence.
 _AFTER_NUMBER = r"(?:\s*[.:|]|\s+(?-i:[A-Z(\[]))"
 #: A table caption: *Table 3.*, *TABLE S1:*, *Table C.1*, *TABLE I.* (Roman only before
-#: punctuation), *Appendix 1—table 2.*, *Key resources table*.
+#: punctuation, or alone on its line in capitals), *Appendix 1—table 2.*, *Supplementary Table 6.*,
+#: *Key resources table*.
 TABLE_CAPTION_PATTERN = (
     r"(?i)^\s*\**\s*"
-    + _APPENDIX
+    + _BEFORE
     + r"(?:table\s*(?:(?-i:[IVXL]+)(?=\s*[.:|])|[A-Z]?\.?\d+)"
     + _AFTER_NUMBER
+    + r"|"
+    + _ALONE
     + r"|key\s+resources\s+table\b)"
 )
 #: Any caption, figure or table: a caption between two rules means two things, not one table.
 CAPTION_PATTERN = (
     r"(?i)^\s*\**\s*"
-    + _APPENDIX
+    + _BEFORE
     + r"(?:(?:table|figure|fig\.)\s*[A-Z]?\.?\d+"
     + _AFTER_NUMBER
+    + r"|"
+    + _ALONE
     + r"|key\s+resources\s+table\b)"
 )
 #: A cell that is a number: 12, 3.5, 1,024, <0.001, 42%.
 NUMERIC_PATTERN = r"^[<>~]?\d[\d.,]*%?$"
-#: A page is read when one of its text lines starts with a table caption.
+#: A page is read when one of its text lines starts with a table caption (and see
+#: :func:`_needs_no_caption`).
 PAGE_GATE_PATTERN = "(?im)^" + TABLE_CAPTION_PATTERN[len("(?i)^") :]
 
 _TABLE_CAPTION = re.compile(TABLE_CAPTION_PATTERN)
@@ -427,7 +439,8 @@ def _open_foot(
     them is its note (`Detailed results: ...`), so the box ends at the last row, unless a rule
     of ``across`` crosses the box's width among those rows, as an outer table's foot under an
     inner box does. Rows of words are left out: a table of example passages starts the same way
-    and runs on as text."""
+    and runs on as text. A line that starts under a head after the first is that column's cell
+    running on (*CNS | stands for central nervous / system*), however long it is."""
     x0, top, x1, bottom = box
     last = [
         ws
@@ -437,7 +450,8 @@ def _open_foot(
     ]
     if not last or len(last) > HEAD_LINES:
         return box
-    heads = len(_split_cells([w for w in last[-1] if x0 - 4 <= w[0] and w[2] <= x1 + 4], down))
+    head_cells = _split_cells([w for w in last[-1] if x0 - 4 <= w[0] and w[2] <= x1 + 4], down)
+    heads = len(head_cells)
     edge, rows, aligned = bottom, 0, heads >= 2
     for t, b, ws in lines:
         if (t + b) / 2 <= bottom:
@@ -450,6 +464,11 @@ def _open_foot(
         t, b = min(w[1] for w in inside), max(w[3] for w in inside)
         if t - edge > OPEN_FOOT_GAP * (b - t) or _CAPTION.match(" ".join(w[4] for w in inside)):
             break
+        cells = _split_cells(inside, down)
+        if len(cells) == 1 and any(abs(cells[0][0] - c[0]) < RULE_ALIGN for c in head_cells[1:]):
+            # A long cell's next line, under its own head: running text starts at the left.
+            edge = b
+            continue
         if _prose_between([inside], x0, x1, down):
             crossed = any(
                 bottom < y < edge and a <= x0 + RULE_ALIGN and x1 - RULE_ALIGN <= b
@@ -458,7 +477,6 @@ def _open_foot(
             if rows >= 2 and aligned and not crossed:
                 break
             return box
-        cells = _split_cells(inside, down)
         if len(rules) > 2 and len(cells) < 2:
             break
         figure = any(_FIGURE.match(c[2]) for c in cells[1:])
@@ -749,20 +767,49 @@ def _continues_from(
     return len(aligned) >= 2
 
 
+def _needs_no_caption(p: _Page, box: Box, rows: Sequence[Sequence[str]]) -> bool:
+    """Whether a box on a page that names no table is one all the same: heads between its first two
+    rules, every column headed and no head a figure, rows below them that mostly fill two cells or
+    more, and no more rules than one a row. Strict, because nothing on the page says there is a
+    table: a plot's grid, a code listing between two rules and a contents box all fail it."""
+    rules = sorted(
+        y
+        for y, x0, x1 in _ink(p).across
+        if abs(x0 - box[0]) < RULE_ALIGN
+        and abs(x1 - box[2]) < RULE_ALIGN
+        and box[1] - 1 <= y <= box[3] + 1
+    )
+    if not 2 <= len(rules) <= len(rows) + 1:
+        return False
+    middles = [
+        (t + b) / 2 for t, b, ws in p.lines if any(box[0] - 4 <= w[0] <= box[2] for w in ws)
+    ]
+    heads = sum(rules[0] < y < rules[1] for y in middles)
+    if not 1 <= heads <= HEAD_LINES or not any(rules[1] < y <= box[3] + 1 for y in middles):
+        return False
+    if not all(c.strip() for c in rows[0]):
+        return False
+    if any(_FIGURE.match(c.strip()) for c in rows[0]):
+        return False
+    filled = [sum(bool(c.strip()) for c in r) >= 2 for r in rows[1:]]
+    return sum(filled) * 2 > len(filled)
+
+
 def find_on_page(page: Any, *, gated: bool = True, previous: Any = None) -> PageTables:
     """Every table on ``page``. With ``gated``, a page that sets no table caption is not read,
-    unless its first table carries on one from ``previous`` (the page before, when given).
+    unless its first table carries on one from ``previous`` (the page before, when given); of such
+    a page only the tables that need no caption are kept (:func:`_needs_no_caption`).
 
     A box inside another box is the same table seen twice and is dropped."""
     result = PageTables()
     p = _read(page)
     boxes = None
     if gated and not _names_a_table(p):
-        if previous is None:
-            return result
         boxes = _boxes(p)
-        if not _continues_from(p, boxes, previous):
-            return result
+        if previous is None or not _continues_from(p, boxes, previous):
+            boxes = [x for x in boxes if _needs_no_caption(p, x[0], grid(x[1], x[2]))]
+            if not boxes:
+                return result
     result.read = True
     boxes = _boxes(p) if boxes is None else boxes
     boxes = [

@@ -618,12 +618,18 @@ def run_index_passes(
     other documents that name these ones are linked to them (KI-45). ``on_found`` is told each
     document's source path, its one-line summary and its first warning, for the indexing screen's
     row. Returns the records written.
+
+    A program that ends in here leaves the rest to the next run (`ingest.unfinished`): each
+    document's mark goes with its record, and the links still to make are written down first.
     """
+    from doc_assistant.ingest import unfinished
     from doc_assistant.library import reingest
 
     written = 0
     indexed = list(document_ids)
+    _write_down(indexed)
     for doc in reingest._load_docs(indexed):
+        unfinished.trying(doc.id)
         passes: dict[str, tuple[str, dict[str, Any]]] = {}
         for name, fn in (
             ("figures", reingest._rerun_figures),
@@ -640,6 +646,7 @@ def run_index_passes(
             passes[name] = (status, facts)
         try:
             row = write_record(doc.id, "index", passes)
+            unfinished.done(doc.id)
             if row is not None:
                 written += 1
                 rec = current_record(doc.id) if on_found is not None else None

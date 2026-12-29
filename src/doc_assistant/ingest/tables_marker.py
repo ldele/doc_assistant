@@ -37,7 +37,12 @@ _SEP_ROW_RE = re.compile(r"^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)+\|?\s*$")
 # A table caption begins a line with "Table N" (optionally headed/bolded). The splice
 # anchors the grid right after it so the caption — the natural query magnet — and the
 # numeric grid stay in one retrievable parent (see ``_place_block_in_span``).
-_CAPTION_RE = re.compile(r"(?im)^[ \t]{0,3}(?:#{1,6}[ \t]*)?(?:\*+[ \t]*)?Table[ \t]+\d+\b")
+# *Supplementary Table 6* and a *TABLE II* in capitals are captions too.
+_CAPTION_RE = re.compile(
+    r"(?im)^[ \t]{0,3}(?:#{1,6}[ \t]*)?(?:\*+[ \t]*)?"
+    r"(?:Table[ \t]+\d+|(?-i:TABLE[ \t]+[IVXL]+)"
+    r"|(?:supplement(?:ary|al)|extended[ \t]+data)[ \t]+Table[ \t]+[A-Z]?\.?\d+)\b"
+)
 
 # Idempotent splice-block wrapper (per page).
 _BLOCK_BEGIN = "<!-- table:{engine}:page={page}:begin -->"

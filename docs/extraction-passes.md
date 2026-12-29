@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (files that moved, and when a stored text is good; the year's rules; turned pages); 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2026-12-28 (a misnamed list entry, a DOI low on page 1); 2026-12-27 (columns, joined letters, tables with no caption, turned pages); 2026-12-24 (files that moved, and when a stored text is good; the year's rules; turned pages); 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -17,9 +17,9 @@ the numbers each pass uses, and what it is known to get wrong.
 | # | Pass | Code (`src/doc_assistant/`) | Runs on | Writes |
 |---|---|---|---|---|
 | 1 | [Is the stored text still good?](#1-is-the-stored-text-still-good) | `ingest/cache.py` | every file | nothing |
-| 2 | [File to text](#2-file-to-text) | `ingest/extractors.py` | every new or changed file | (handed on) |
+| 2 | [File to text](#2-file-to-text) | `ingest/extractors.py`; for a PDF also `ingest/column_order.py`, `ingest/pdf_fonts.py` | every new or changed file | (handed on) |
 | 3 | [Read as the page shows](#3-read-as-the-page-shows) | `ingest/reading.py` | PDF | `.reading.json` |
-| 4 | [Tables](#4-tables) | `ingest/tables.py`, `ingest/table_rules.py` | PDF | `.tables.json`, then the stored text |
+| 4 | [Tables](#4-tables) | `ingest/tables.py`, `ingest/table_rules.py`, `ingest/tables_marker.py` | PDF | `.tables.json`, then the stored text |
 | 5 | [Passages](#5-passages) | `ingest/chunking.py` | new text only | both search stores |
 | 6 | [Health](#6-health) | `ingest/health.py` | new text only | the document's row |
 | 7 | [Metadata](#7-metadata) | `ingest/metadata_extractor.py`, `ingest/self_statements.py` | new text only | the document's blank fields |
@@ -91,7 +91,7 @@ reused when it is not older than the file, and is then given one.
 
 The fingerprint is a hash of the code that reads this format, its constants, and the versions of the
 libraries it calls. A change to the EPUB reader re-reads EPUBs and nothing else. A change anywhere in
-passes 3 and 4 re-reads every PDF, comments aside.
+passes 3 and 4, or in the two PDF modules of pass 2, re-reads every PDF, comments aside.
 
 Before a file is read it can be refused, with a sentence for the person who added it:
 
@@ -118,7 +118,7 @@ other formats have no pages.
 
 ### PDF
 
-Each page goes through PyMuPDF4LLM on its own, with three additions:
+Each page goes through PyMuPDF4LLM on its own, with five additions:
 
 1. **OCR, only if Tesseract is installed** (`tesseract_data`). Provenote does not ship it. When a
    scan's own text layer is drawn over the page image, that text is painted out first, so OCR does
@@ -129,6 +129,18 @@ Each page goes through PyMuPDF4LLM on its own, with three additions:
    the PDF shows no real space between the letters. Runs in formulas, pictures and tables are left
    alone, and so are scans, whose letter positions are estimates. Each run is recorded, and a user
    can choose to keep one.
+4. **Columns are read one after the other** (`column_order`). PyMuPDF4LLM cuts a page at every blank
+   strip as wide as the page, and read a two-column page top left, top right, bottom left, bottom
+   right. Parts that share a gutter are now one part. Each column is ordered by the same steps, so a
+   logo in the margin does not count as a column. A formula beside its label is a row, and so is a
+   line of a grid of authors, centred or not. A caption set in two columns is read whole, and a journal's sidebar
+   comes after the title, before the page's last heading, where it cuts no paragraph. A reference list
+   that starts in two new columns under the end of the text is read after it, in one piece, also when
+   the layout model calls its first entry a caption. Only the order changes, never a letter.
+5. **Two letters printed as one glyph are both read** (`pdf_fonts`, KI-118). Some fonts name such a
+   glyph `Q_u` and do not say which text it stands for; MuPDF then keeps the *Q*. The font is given
+   the map it lacks, in memory. The search inside a paper and the mark on a cited passage open the
+   PDF the same way, so they find the same words.
 
 A page that raises in step 3 keeps its spacing; the rest of the file goes on.
 
@@ -141,6 +153,12 @@ A page that raises in step 3 keeps its spacing; the rest of the file goes on.
 | `extractors._TOUCH_EM` | 0.05 | Letters closer than this touch, in em |
 | `extractors._BASELINE_EM` | 0.1 | Letters further than this off the line are sub- or superscript, in em |
 | `extractors._SCANNED_PAGE_MIN` | 0.8 | A page one image covers this much of is a scan |
+| `column_order.GUTTER_MIN` | 3.0 | Boxes further apart than this, side to side, are in two columns (points; the library's own) |
+| `column_order.SIDEBAR_SHARE` | 0.5 | A left column narrower than this share of the widest is a sidebar… |
+| `column_order.SIDEBAR_BOXES` | 2 | …when it holds this many boxes; one alone is a mark in the margin |
+| `column_order.STRIP_MIN` | 12.0 | A blank strip across the page this high can part it (points; the library's own) |
+| `column_order.LEVEL` | 3.0 | Boxes whose tops and bottoms differ by no more are one row (points) |
+| `pdf_fonts.CMAP_LINES` | 100 | Most glyphs one font's map can name (the PDF format's limit) |
 
 **Known limits** ([measured](../evals/ingestion/pdf-text.md))
 
@@ -148,7 +166,9 @@ A page that raises in step 3 keeps its spacing; the rest of the file goes on.
 - **A page PyMuPDF4LLM cannot read fails the whole file**, not just the page.
 - **OCR text looks like any other text** once stored (ADR-039 would mark it; not built).
 - **Formulas** come out glyph by glyph.
-- **First-page matter** (e-mail addresses, side columns, banners) lands inside the abstract.
+- **First-page matter** (e-mail addresses, banners) can land inside the abstract.
+- **A page whose boxes no straight line parts** (a table reaching into the next column) is still
+  read in the library's order.
 - A PDF that holds no space characters at all keeps its spaced words.
 
 ### HTML and EPUB
@@ -246,13 +266,19 @@ Nothing is removed without being recorded.
 **In:** the PDF and its text. **Out:** each table as a grid on its own page, right after its
 caption, and a file listing what was found, left out or not found (ADR-071).
 
-A page is read only when a line on it is a table caption, or when it opens with a table carried
-over from the page before. On such a page:
+A page is read when a line on it is a table caption (*Table 3.*, *Supplementary Table 6.*, *TABLE I*
+alone on its line), or when it opens with a table carried over from the page before. On any other
+page only a table that needs no caption is kept: its heads stand between its first two rules and fill
+every column, none of them a number; most rows below fill two cells or more; and it has no more rules
+than one a row. A page saved turned is stood upright first (KI-119).
+
+On a page that is read:
 
 1. **Rules.** Horizontal lines whose ends line up bound a table.
 2. **Not a table:** a stretch holding running text, a caption, a picture, or a chart's curves.
 3. **Rows outside the rules.** Heads just above the top rule are taken in, and a table with no rule
-   at its foot is followed down over its rows.
+   at its foot is followed down over its rows. There, a line that starts under a head after the
+   first is a cell running on, not running text.
 4. **Cells.** Each line is cut at wide gaps, at drawn verticals, and between two numbers. Wrapped
    lines are folded into the cell above.
 5. **Checks.** A table with running text or a caption inside it is *uncertain*: it is recorded and
@@ -287,7 +313,8 @@ over from the page before. On such a page:
 
 **Known limits** ([measured](../evals/ingestion/pdf-tables.md))
 
-- **Not found:** a table with no caption, no horizontal rules, printed sideways, or in a scan.
+- **Not found:** a table with no horizontal rules, printed sideways on an upright page, or in a scan;
+  and one with no caption when a column has no head.
 - **A table's text is stored twice.** The reader's own flat copy stays above the grid.
 - **A merged cell** lands in one column. Heads set at an angle are left out.
 - **A table dropped for its shape or a long cell is not recorded as dropped.** The page is still
@@ -381,7 +408,8 @@ edit always wins (ADR-013, ADR-049).
   paper's. A year in the file's name replaces the ones that
   are guesses: the month and year, the loose year, and an arXiv number that is not arXiv's own
   stamp above the abstract (`arXiv:1706.03762v7 [cs.CL]`), since it may be a cited paper's.
-- **DOI:** the head's, else the one the journal prints on its pages.
+- **DOI:** the head's, else the one the journal prints on its pages, else the one the first page
+  labels (*doi:*, *Digital Object Identifier*), when it prints no other and not in a footnote.
 
 | Constant | Value | What it is for |
 |---|---|---|

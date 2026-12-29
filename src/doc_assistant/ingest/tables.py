@@ -204,18 +204,24 @@ def splice_tables(markdown: str, tables: list[ExtractedTable]) -> str:
 def find_tables(pdf_path: str, pages: list[int] | None = None) -> TableFindings:
     """Every table in the PDF, with what the record needs to say about them.
 
-    With ``pages`` None, every page that sets a table caption is read. With a list, exactly
-    those (1-based) pages are read, caption or not. A page that raises is logged and skipped.
-    """
-    import pymupdf
+    With ``pages`` None, every page that sets a table caption is read, and any other for a table
+    that needs none (`table_rules.find_on_page`). With a list, exactly those (1-based) pages are
+    read, caption or not. A page that raises is logged and skipped.
 
+    A page saved turned is stood upright first, as the text extractor does (KI-119): its words
+    and rules are stored sideways, and a table's rows would be read as columns.
+    """
+    from .pdf_fonts import open_pdf
     from .table_rules import find_on_page
 
     out = TableFindings()
     wanted = None if pages is None else set(pages)
     if wanted is not None and not wanted:
         return out
-    with pymupdf.open(pdf_path) as doc:  # type: ignore[no-untyped-call]
+    with open_pdf(pdf_path) as doc:
+        for page in doc:
+            if page.rotation:
+                page.remove_rotation()
         for number, page in enumerate(doc, start=1):
             if wanted is not None and number not in wanted:
                 continue

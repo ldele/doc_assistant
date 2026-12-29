@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-10 (a table is no longer cut at its header rule: U09 and U08 re-measured); 2026-12-07 (created: the table finder measured at 5ef6ae4 with the scorers and truth moved into the repository) · class: living -->
+<!-- status: active · updated: 2026-12-27 (more captions, tables with none); 2026-12-10 (a table is no longer cut at its header rule: U09 and U08 re-measured); 2026-12-07 (created: the table finder measured at 5ef6ae4 with the scorers and truth moved into the repository) · class: living -->
 
 # PDF tables
 
@@ -10,9 +10,10 @@ on the 18 of them whose publishers' XML gives every cell.
 
 The table finder (`ingest/table_rules.py`, ADR-071) is geometry over the PDF page, with no model:
 
-- **Which pages.** Indexing reads a page when it sets a table caption (*Table 3*, *TABLE IV.*), or
-  when its first table carries on one from the page before. A sentence such as *Table 3 shows…*
-  is not a caption.
+- **Which pages.** Indexing reads a page when it sets a table caption (*Table 3*, *TABLE IV.*,
+  *Supplementary Table 6*, *TABLE I* alone on its line), or when its first table carries on one from
+  the page before. A sentence such as *Table 3 shows…* is not a caption. On any other page only a table
+  whose heads fill every column, between its first two rules, is kept.
 - **What a table is.** The stretch between horizontal rules of one width with no caption between
   them. A stretch holding curves, slanted strokes or a picture is a chart. Lines just above the
   top rule that look like column heads are taken in. A table with no rule at its foot is read
@@ -76,6 +77,13 @@ papers in about 10 seconds:
 precision 0.95; shape equal on 79 of 85 tables found in one piece; no kept table shares no cell
 with an XML table.
 
+**More captions, and tables with none, 2026-12-27** (against `0cde9f8`'s run, identical papers).
+Pieces 128 to 129 of 130 (U10 p. 108, a page of a long notation table). No table read before was lost
+or changed; the 15 grids and the XML cells are the same. *False* went from 0 to 4 and *stray* from 0 to
+3: the funding tables of U04, U05 and U06 and a small table of U12. All four are tables, seen on the
+page; the truth, written from the pages that say *table*, does not count them, and is left as it was.
+The table above is the run of 2026-12-10.
+
 **The header-rule fix, 2026-12-10** (against `5ef6ae4`'s run, identical papers). Two changes:
 a single wide line among a table's rows, with rows as its neighbours, is the table's own label and
 no longer ends the table at its header rule; and rows of figures lined up with the heads, with no
@@ -111,8 +119,8 @@ eval pages, 163 of 163 cells, 60 of 61 XML tables, cell recall 0.96.
 - **A table in two pieces on one page.** U08's Tables 7 and 9 are each a table and a sub-table
   of detailed results, one table in the XML: the finder boxes both, as two tables. U08's Table 5
   still loses most of its cells across a page (0.40).
-- **Missed pieces:** the table printed sideways (V08); a long table's middle page (U10 p. 108);
-  on the eval pages, a table of example passages (DPR p. 13) and a table of image questions
+- **Missed pieces:** the table printed sideways (V08); a long table's middle page (U10 p. 108,
+  read since 2026-12-27); on the eval pages, a table of example passages (DPR p. 13) and a table of image questions
   (relation networks p. 14), both with sentence-sized cells.
 - **Too many boxes** (7 extra): V05 pp. 8 and 9 hold two table pieces each and get four boxes
   each; U07 p. 10 gets one box too many; U08 pp. 9 and 10 (above).

@@ -17,6 +17,9 @@ from bs4 import BeautifulSoup
 from bs4.dammit import EncodingDetector
 from bs4.element import NavigableString
 
+from .column_order import read_pages_column_by_column
+from .pdf_fonts import mended_copy
+
 log = structlog.get_logger(__name__)
 
 # PyMuPDF4LLM emits a textual placeholder line for every inline image / vector graphic it
@@ -265,14 +268,20 @@ def extract_pdf_pymupdf(
     import pymupdf4llm
 
     _keep_ligature_letters_in_table_cells()
+    read_pages_column_by_column()
     doc = pymupdf.open(str(pdf_path))  # type: ignore[no-untyped-call]
+    # Two letters printed as one glyph (KI-118). A PDF that has some is read from a mended copy in
+    # memory; any other from its file, as always.
+    mended = mended_copy(doc)
     parts: list[str] = []
     found: list[dict[str, Any]] = []
     ocr = _ocr_options()
     for page_num in range(len(doc)):
         # Mark the start of each page so chunks can be tagged
         parts.append(f"\n<!-- page:{page_num + 1} -->\n")
-        page_md = pymupdf4llm.to_markdown(str(pdf_path), pages=[page_num], **ocr)
+        # Opened again for each page: OCR draws on the page it reads.
+        source: Any = str(pdf_path) if mended is None else pymupdf.open("pdf", mended)  # type: ignore[no-untyped-call]
+        page_md = pymupdf4llm.to_markdown(source, pages=[page_num], **ocr)
         page_md = _recover_lost_page(doc, page_num, page_md)
         try:
             runs = letter_spacing_page_runs(doc[page_num])

@@ -308,6 +308,24 @@ def _extraction_closure(
 _EXTRACTORS_IDENTITY = "doc_assistant.extractors"
 
 
+def _code_identity(code: CodeType) -> str:
+    """What a function does, as text that is the same in every process: its bytecode, the names it
+    uses, its constants, and the same of every code object nested in it.
+
+    A lambda, a generator expression or an inner function is a constant of the function that holds
+    it, and its `repr()` carries a memory address. Hashing the constants as one value therefore
+    dropped them all, and an edit inside such a function was not seen (30 functions of the table
+    and reading modules, 2026-12-27). A docstring is left out: it cannot change what is read."""
+    parts = [code.co_code.hex(), repr(code.co_names)]
+    documented = not code.co_name.startswith("<")  # a lambda has no docstring to leave out
+    for i, const in enumerate(code.co_consts):
+        if isinstance(const, CodeType):
+            parts.append(_code_identity(const))
+        elif not (i == 0 and documented and isinstance(const, str)):
+            parts.append(_stable_repr(const))
+    return "|".join(parts)
+
+
 def _stable_repr(obj: object) -> str:
     """A representation that is identical across processes. Addresses are the trap.
 
@@ -501,24 +519,34 @@ def extraction_fingerprint(suffix: str | None = None) -> str:
 
 @cache
 def _table_fingerprint() -> str:
-    """Identity of what runs on a PDF's text after the extractor: the reading (`reading`,
-    ADR-068) and the table splice (`tables`, its finder `table_rules`, ADR-071, and `regions`),
-    whole-module, plus PyMuPDF, which the finder reads the page with.
+    """Identity of what a PDF's text goes through outside `extractors`: the order of a page's boxes
+    (`column_order`), its fonts (`pdf_fonts`, KI-118), then the reading (`reading`, ADR-068) and
+    the table splice (`tables`, its finder `table_rules`, ADR-071, its place in the page
+    `tables_marker`, and `regions`), whole-module, plus PyMuPDF, which the finder reads the page
+    with.
 
     Whole-module rather than a call-graph walk because these modules serve those two passes and
     nothing else, so over-invalidating here costs nothing a narrower scope would save. Functions
-    by their bytecode, module-level constants by value (``MIN_ROWS`` changes output), the
-    dependency by its version.
+    by what they do (:func:`_code_identity`), module-level constants by value (``MIN_ROWS``
+    changes output), the dependency by its version.
     """
-    from doc_assistant.ingest import reading, regions, table_rules, tables
+    from doc_assistant.ingest import (
+        column_order,
+        pdf_fonts,
+        reading,
+        regions,
+        table_rules,
+        tables,
+        tables_marker,
+    )
 
     h = hashlib.sha256()
-    for module in (tables, table_rules, regions, reading):
+    modules = (tables, table_rules, regions, reading, column_order, pdf_fonts, tables_marker)
+    for module in modules:
         for name, obj in sorted(vars(module).items()):
             if inspect.isfunction(obj) and obj.__module__ == module.__name__:
                 h.update(f"{module.__name__}.{name}".encode())
-                h.update(obj.__code__.co_code)
-                h.update(_stable_repr(obj.__code__.co_consts).encode())
+                h.update(_code_identity(obj.__code__).encode())
             elif name.isupper() and isinstance(obj, int | float | str | tuple | frozenset):
                 h.update(f"{module.__name__}.{name}={_stable_repr(obj)}".encode())
     h.update(f"pymupdf={_module_version('pymupdf')}".encode())

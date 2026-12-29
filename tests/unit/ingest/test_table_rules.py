@@ -150,7 +150,7 @@ def test_what_reads_as_a_table_caption(line: str, caption: bool) -> None:
 
 def test_a_page_naming_a_table_only_in_a_sentence_is_not_read(page: pymupdf.Page) -> None:
     page.insert_text((X0, 80), "Table 3 shows the results of the second run.", fontsize=9)
-    _table(page, 100, [["A", "B", "C"], ["1", "2", "3"]])
+    _table(page, 100, [["A", "", "C"], ["1", "2", "3"]])  # a head missing: it needs a caption
     found = table_rules.find_on_page(page)
     assert not found.read and found.tables == []
     assert table_rules.find_on_page(page, gated=False).tables != []
@@ -334,6 +334,8 @@ def test_a_far_sentence_does_not_take_the_box_of_the_caption_beside_it(
 # --- a table carried over from the page before -------------------------------------------- #
 
 ROWS = [["Model", "Score", "Error"], ["Alpha", "0.91", "0.03"], ["Beta", "0.87", "0.05"]]
+#: The same with a column that has no head: read only under a caption, or as a table carried on.
+CARRIED = [["Model", "", "Error"], *ROWS[1:]]
 
 
 def _pages() -> tuple[pymupdf.Document, pymupdf.Page, pymupdf.Page]:
@@ -356,7 +358,7 @@ def test_a_table_carried_onto_a_page_with_no_caption_is_read() -> None:
     _doc, first, second = _two_pages()
     second.insert_text((X0, 50), "Research article", fontsize=8)  # running head
     second.insert_text((X0, 64), "Continued", fontsize=8)
-    _table(second, 72, ROWS)
+    _table(second, 72, CARRIED)
     assert not table_rules.find_on_page(second).read
     found = table_rules.find_on_page(second, previous=first)
     assert found.read and len(found.tables) == 1
@@ -368,7 +370,7 @@ def test_a_table_under_a_heading_and_a_paragraph_is_not_a_continuation() -> None
     second.insert_text(
         (X0, 80), "This part lists the notation of the paper, grouped by theme.", fontsize=9
     )
-    _table(second, 100, ROWS)
+    _table(second, 100, CARRIED)
     assert not table_rules.find_on_page(second, previous=first).read
 
 
@@ -376,7 +378,7 @@ def test_a_table_with_other_edges_than_the_page_before_is_not_a_continuation() -
     _doc, first, second = _two_pages()
     _rule(second, 72, 150, 560)
     y = 72
-    for i, row in enumerate(ROWS):
+    for i, row in enumerate(CARRIED):
         y += 16
         _row(second, y - 4, row, (160.0, 300.0, 440.0))
         if i == 0:
@@ -392,7 +394,7 @@ def test_header_rules_of_a_table_running_off_the_page_before_count() -> None:
     _rule(first, 88)  # no foot rule: the table runs on
     for k in range(5):
         _row(first, 104 + 16 * k, ROWS[1 + k % 2])
-    _table(second, 72, ROWS)
+    _table(second, 72, CARRIED)
     assert table_rules.find_on_page(second, previous=first).read
 
 
@@ -554,3 +556,105 @@ def test_rows_of_figures_running_into_a_note_end_the_table_at_the_last_row(
     rows = found.tables[0].rows
     assert rows[-1] == ["SAD", "1.31 (1.12-1.54)", "0.0008"]
     assert not any("stratification" in c for r in rows for c in r)
+
+
+# --- captions the finder did not know, and tables with none ------------------------------------ #
+
+HEADS = ["Model", "Score", "Error"]
+
+
+@pytest.mark.parametrize(
+    ("line", "caption"),
+    [
+        ("TABLE I", True),
+        ("TABLE IV", True),
+        ("TABLE 2", True),
+        ("Table I", False),  # a sentence's last words, wrapped onto a line
+        ("TABLE I shows the results", False),
+        ("Supplementary Table 6. Related to Fig. 5.", True),
+        ("Supplemental Table S2: Doses", True),
+        ("Extended Data Table 1 | Cohorts", True),
+        ("Supplementary Table 6 reports the tests", False),
+    ],
+)
+def test_a_caption_alone_in_capitals_or_supplementary_is_one(line: str, caption: bool) -> None:
+    assert bool(table_rules._TABLE_CAPTION.match(line)) is caption
+    assert bool(table_rules._PAGE_GATE.search("Some text\n" + line + "\nMore")) is caption
+
+
+def test_a_table_under_a_caption_in_capitals_is_read_and_owned(page: pymupdf.Page) -> None:
+    """IEEE sets *TABLE I* on a line of its own and the title under it."""
+    page.insert_text((200, 90), "TABLE I", fontsize=9)
+    page.insert_text((170, 101), "SUMMARY OF METHODS", fontsize=9)
+    _table(page, 110, ROWS)
+    found = table_rules.find_on_page(page)
+    assert [t.rows for t in found.tables] == [ROWS]
+    assert found.captions_without_table == []
+
+
+def test_two_tables_with_captions_in_capitals_stay_two(page: pymupdf.Page) -> None:
+    page.insert_text((200, 90), "TABLE I", fontsize=9)
+    foot = _table(page, 100, ROWS)
+    page.insert_text((200, foot + 16), "TABLE II", fontsize=9)
+    _table(page, foot + 24, ROWS)
+    assert len(table_rules.find_on_page(page).tables) == 2
+
+
+def test_a_table_with_no_caption_is_read_when_its_heads_say_so(page: pymupdf.Page) -> None:
+    _table(page, 110, ROWS)
+    found = table_rules.find_on_page(page)
+    assert found.read and [t.rows for t in found.tables] == [ROWS]
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [["Model", "", "Error"], *ROWS[1:]],  # a column with no head
+        [["0.5", "0.4", "0.3"], *ROWS[1:]],  # a plot's scale
+        [HEADS, ["Alpha", "", ""], ["Beta", "", ""]],  # a list under three words
+    ],
+)
+def test_what_only_looks_like_a_table_needs_a_caption(
+    page: pymupdf.Page, rows: list[list[str]]
+) -> None:
+    _table(page, 110, rows)
+    assert not table_rules.find_on_page(page).read
+    page.insert_text((X0, 100), "Table 1: Results.", fontsize=9)
+    assert table_rules.find_on_page(page).read
+
+
+def test_a_code_listing_between_two_rules_is_not_a_table(page: pymupdf.Page) -> None:
+    _rule(page, 100)
+    for i, row in enumerate((["def", "f(x):", "# add"], ["return", "x", "+ y"], ["f", "(1)", ""])):
+        _row(page, 114 + 14 * i, row)
+    _rule(page, 150)
+    assert not table_rules.find_on_page(page).read
+
+
+def test_a_plots_grid_has_more_rules_than_rows(page: pymupdf.Page) -> None:
+    _table(page, 100, [["Public", "Private", "Mixed"], ["a", "b", "c"]])
+    for i in range(12):
+        _rule(page, 118 + i)
+    assert not table_rules.find_on_page(page).read
+
+
+def test_a_definitions_wrapped_lines_do_not_end_the_table(page: pymupdf.Page) -> None:
+    """*Term | Definition* with no foot rule: a cell's next line is as long as running text, and
+    starts under its own head."""
+    _rule(page, 100)
+    _row(page, 112, ["Term", "Definition"])
+    _rule(page, 116)
+    wide = (80.0, 170.0)
+    for i, (term, text) in enumerate(
+        [
+            ("CNS", "the central nervous system and it"),
+            ("", "holds the brain and the spinal cord in a man or"),
+            ("Neuron", "a nerve cell, the unit of all nerves"),
+            ("", "and each nerve is made up of many of them so"),
+            ("PNS", "the nerves outside of the CNS"),
+        ]
+    ):
+        _row(page, 128 + 11 * i, [term, text], xs=wide)
+    rows = table_rules.find_on_page(page, gated=False).tables[0].rows
+    assert rows[0] == ["Term", "Definition"]
+    assert rows[-1][0] == "PNS"

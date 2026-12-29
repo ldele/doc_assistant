@@ -1209,6 +1209,25 @@ class ExtractionRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, index=True)
 
 
+class UnfinishedDocument(Base):
+    """A document whose last indexing steps are still to run: metadata, text check, figures,
+    references, record (KI-121). A regenerable sidecar, and empty between two runs.
+
+    Written in the transaction that stores the document's row and removed when its steps are done,
+    so a row left here is a document a run died on. A library made before 0.9.0 has no such row,
+    which is what tells its documents, never processed, from an interrupted run's.
+    ``tries_left`` goes down before each try: a file that ends the program must not end every later
+    run (`ingest.unfinished`). Additive: ``create_all`` makes the table.
+    """
+
+    __tablename__ = "unfinished_documents"
+
+    document_id: Mapped[str] = mapped_column(
+        String, ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    tries_left: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
 class RerunReport(Base):
     """What a document's last *Re-run…* did, part by part (ROADMAP 121). A regenerable sidecar.
 

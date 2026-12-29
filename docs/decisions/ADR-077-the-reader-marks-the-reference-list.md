@@ -39,20 +39,21 @@
 (Schlehuber et al., 2026, open access, V07 of the public PDF set) prints 76 numbered references in two
 columns, from page 12 to page 14.
 
-**Today** the *References* list shows 75. It goes from entry 7 to entry 9. Entry 8, *Gerten, D. &
-Kummu, M. Feeding the world in a narrowing safe operating space*, is printed on page 12 and is
-nowhere in the app. No warning fires, and no button would help: *Re-run… › References* reads the same
+**Today** the *References* list shows 75, and its numbers go from 7 to 9. Two entries were run
+together: *Gerten, D. & Kummu, M.*, printed as 8, is shown as 9, and the real entry 9, *Fischer, K.
+et al. Progress towards sustainable agriculture hampered by siloed scientific discourses*, is hidden
+inside it. No warning fires, and no button would help: *Re-run… › References* reads the same
 stored text and loses the same entry.
 
 **With this decision:**
 
 1. In *References*, the person presses *Mark the list…*. *Source* opens beside it at page 12.
 2. They press entry 1 on page 12, go to the last page, and press entry 76.
-3. The app shades the list and says *76 entries, 1 to 76. 1 is new: 8. Gerten, D. & Kummu, M.*
+3. The app shades the list and says *76 entries, 1 to 76. 1 is new: 9. Fischer, K. et al.*
 4. *Use this list* saves it. The block says *From the place you marked, pages 12 to 14*.
 
-**With the wrong columns** the same paper gives 2 entries in place of 76. The person sees the 2,
-presses *2 columns*, and sees 76.
+**With the wrong columns** the same paper gives 2 entries read as one column, and 51 as three. The
+person sees the wrong count and the broken words, presses *2*, and sees 76.
 
 **What is stored** is one row: this paper, *reference list*, the two pages and points, 2 columns, and
 the opening words of entries 1 and 76. **Undo** is *Use the app's own list*: the row goes and the 75

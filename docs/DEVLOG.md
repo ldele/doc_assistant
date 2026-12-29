@@ -52,6 +52,25 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-29 (3) — Edit buttons, folders that unfold, and the marking screens redrawn (drawings only)
+
+**What.** A new wireframe, `document-page-edit-and-sidebar`: three ways to put a correction beside every
+section of a document, the sidebar with a folder's documents under it, and a sketch of *similar papers* for
+later. `mark-the-reference-list` is redrawn on the app's real layout, with a clickable mock beside it, kept out
+of the repository. ROADMAP rows 133 and 134.
+
+**Why.** The owner asked for the edit buttons and the document list, and wanted to see the marking as it
+would look in the app.
+
+**Corrected.** ADR-077's example said the app loses entry 8 of its paper. It does not: entries 8 and 9 are
+run together, 8 is shown as 9, and 9 is the lost one. The line about a skipped number now says an entry *may*
+be missing. The ADR now gives both wrong counts: 2 entries as one column, 51 as three.
+
+**Rejected.** Named buttons on every section, because a marked reference list would hold four. A switch for
+the whole page, because it hides the way to mend a wrong list. Both stay drawn for the owner to choose.
+
+**Opens.** The owner's choice of layout, and the seven points of ADR-077.
+
 ## 2026-12-29 (2) — Reference lists cut short or run together are read whole
 
 **What.** Five rules in `ingest/citations.py`. Numbers inside a line split a list only when they count up. A heading

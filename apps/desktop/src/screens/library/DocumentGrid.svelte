@@ -353,7 +353,7 @@
           <span class="rowmeta">
             {#if missing.kinds[d.id]}<span class="nofile">{missingLabel(missing.kinds[d.id])}</span>{/if}
             {#if authorLabel(d)}<span class="rowauthor">{authorLabel(d)}</span>{/if}
-            <span
+            <span class="rowfacts"
               >{metaLine([
                 d.format,
                 d.year != null && String(d.year),
@@ -688,11 +688,32 @@
     font-size: var(--text-xs);
     color: var(--fg-2);
     display: flex;
-    flex-wrap: wrap;
     gap: 0.3rem;
+    white-space: nowrap;
+    overflow: hidden;
   }
+  /* One line whatever is stored as the authors (it can be a sentence of the text): `virtual.ts`
+     counts on rows of one height, and rows that differed made the window fail on the way back. */
   .rowauthor {
     color: var(--fg);
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rowfacts {
+    flex: none;
+  }
+  @media (max-width: 720px) {
+    .rowauthor {
+      flex: none;
+      max-width: 45%;
+    }
+    .rowfacts {
+      flex: 0 1 auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
   .rowact {
     top: 50%;

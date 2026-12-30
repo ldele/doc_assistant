@@ -1,11 +1,11 @@
-<!-- status: active · updated: 2026-12-29 (the *Edit* menu built, tried and taken out; the sidebar waits for markup) · class: living -->
+<!-- status: active · updated: 2026-12-30 (the sidebar built); 2026-12-29 (the *Edit* menu built, tried and taken out) · class: living -->
 
 # Wireframe: edit buttons on the document page, and documents in the sidebar (ROADMAP 133, 134)
 
 The scene is `document-page-edit-and-sidebar.excalidraw` beside this file. Open it on the canvas with
 `excalidraw-canvas import docs/wireframes/document-page-edit-and-sidebar.excalidraw`, mark it up, and
 export it back over the same file. Screen 1 was built, tried on a real
-library and taken out the same day (revision 3); 2 and 3 are not built.
+library and taken out the same day (revision 3). Screen 2 is built as drawn (revision 4); 3 is not built.
 
 1. **Document page: one *Edit* menu on every section** (`[e2]`), dropped after use
 2. **Sidebar: the documents inside a folder** (`[b1]`)
@@ -37,13 +37,14 @@ In the Library, *Metadata to check* above the documents lists the papers with a 
   documents in the main area.
 - **Opening a paper unfolds the folder it was opened from** and marks the paper.
 - **A large folder** shows the open paper, a few more, then *Show all*, which opens the folder's page.
-  Folders of thousands of documents must stay usable (the robustness contract).
+  Folders of thousands of documents must stay usable (the robustness contract). As built: up to ten
+  documents all show; past that, six, the open paper and the ones after it in the Library's order.
+- **What you fold or unfold stays so,** also after a restart. A folder nobody touched follows the paper.
+- **A paper opened from a search, a chat or *All documents* unfolds nothing;** it is marked in the folders
+  that are already unfolded (the owner, 2026-12-30).
 - **Moving inside one paper stays as it is** (the owner, 2026-12-29).
 
-## Open, for the markup
-
-- A paper in two folders is listed in both. Which one unfolds when it is opened from a search?
-- A paper in no folder is only under *All documents*. Is that enough?
+A paper in two folders is listed, and marked, in both. A paper in no folder is only under *All documents*.
 
 ## Later: similar papers
 
@@ -57,6 +58,8 @@ Each screen's `-why` texts explain the proposal and are not part of the screen.
 
 ## Revisions
 
+- **4, 2026-12-30.** The owner accepted screen 2 as drawn; opening from a search unfolds none. The scene is
+  unchanged.
 - **3, 2026-12-29.** Used on a copy of the owner's library, the menus felt empty and all led to the same
   re-run. Taken out; the metadata got its own block and a list in the Library. The scene still shows screen 1
   as it was chosen.

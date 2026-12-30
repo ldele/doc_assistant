@@ -52,6 +52,21 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-30 (3) — A folder in the sidebar unfolds to its documents
+
+**What.** ROADMAP 133, screen 2 of its wireframe. Each folder row has an arrow. `folderTree.ts` holds the rules: a fold made by hand is
+kept (`localStorage`), any other folder is unfolded only while a paper opened from it is on screen. Past ten documents, six rows: the
+open paper, the ones after it in the list's order, then *Show all*. Back and Forward keep the folder a paper came from.
+
+**Why.** With a paper open, going to the next one meant leaving it.
+
+**Rejected.** The first documents of a large folder after the open paper: the rows never move on, so most of the folder is out of
+reach. Guessing a folder for a paper opened from a search: it may be in several.
+
+**Measured.** Made-up folder of 10,000: unfolding 33 ms by title, 87 ms by author; the next paper 0.05 ms.
+
+**Opens.** Similar papers (ROADMAP 134), once this has been used.
+
 ## 2026-12-30 (2) — A marked reference list survives a merge and a missing file
 
 **What.** When two rows of one file are merged, in a run or a rebuild, `hand_over` carries the marked places too, and the row that

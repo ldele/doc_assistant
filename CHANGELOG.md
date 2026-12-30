@@ -23,6 +23,9 @@ The engineering record is finer-grained than this file: per-change entries live 
   found; *Put back* returns one. To put a word on several papers at once, select them and press *Add
   keyword…*. While you type, the words other papers already have are offered. Your words come first in
   *Filter by keyword*, the Library's box finds them, and nothing the app does later removes them.
+- **Folders unfold in the Library's sidebar.** The arrow beside a folder lists its papers, and a press opens one:
+  you go from paper to paper without leaving the page. The folder you opened a paper from unfolds by itself; one
+  opened from a search unfolds none. A folder of more than ten shows the open paper, the next ones and *Show all*.
 - **Press a keyword on a paper's page** to see every paper that has it.
 - **The page has one *Re-run…*,** beside the title. *What indexing found* moved to the foot of the page,
   folded, and the *Details* button that led to it is gone.

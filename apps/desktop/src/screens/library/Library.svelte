@@ -26,6 +26,8 @@
   import { shell } from '../../lib/shell/shell.svelte'
   import { libPrefs } from '../../lib/library/prefs.svelte'
   import { library, pickDocument } from '../../lib/library/documents.svelte'
+  import { folderOf } from '../../lib/library/folderTree'
+  import { folderTree } from '../../lib/library/folderTree.svelte'
   import { onWindowBack, refreshMissing } from '../../lib/library/missing.svelte'
   import { toCheckLeft } from '../../lib/library/needsALook'
   import { looks, olderOffered, refreshLooks } from '../../lib/library/needsALook.svelte'
@@ -129,6 +131,11 @@
     const list = listKey
     onOpenDocument(id)
     library.openedFrom = { id, list }
+    folderTree.from = folderOf(libraryCollection)
+  }
+  function openFromSummary(id: string): void {
+    onOpenDocument(id)
+    folderTree.from = folderOf(libraryCollection)
   }
   // A document opened from another's page still goes back to the tile the reading started from.
   function openFromDocument(id: string): void {
@@ -233,7 +240,7 @@
               libPrefs.summaryOpen = false
               onSelectCollection(c)
             }}
-            {onOpenDocument}
+            onOpenDocument={openFromSummary}
             onOpenLibrary={() => onSelectCollection({ kind: 'all' })}
             onShowFiles={openFilesInSettings}
           />

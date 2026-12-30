@@ -58,6 +58,8 @@ export const library = $state({
   anchor: null as string | null,
   /** The select bar's *Add to folder…* menu. */
   addMenuOpen: false,
+  /** *Add a keyword* (ADR-078) is open on the selection. */
+  addKeywordOpen: false,
 })
 
 export async function refreshDocuments(): Promise<void> {
@@ -158,4 +160,5 @@ export function exitSelectMode(): void {
   library.selected = []
   library.anchor = null
   library.addMenuOpen = false
+  library.addKeywordOpen = false
 }

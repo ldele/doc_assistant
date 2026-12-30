@@ -23,6 +23,7 @@ from apps.api.routers.library import (
     extraction_record,
     folders,
     in_library,
+    keyword_edits,
     keywords,
     needs_a_look,
     reference_list,
@@ -54,6 +55,8 @@ router.include_router(in_library.router)
 router.include_router(needs_a_look.router)
 # ADR-077: marking a paper's reference list on its pages, under /documents/{id}/reference-list.
 router.include_router(reference_list.router)
+# ADR-078: a person's keywords, under /documents/{id}/keywords and /keywords.
+router.include_router(keyword_edits.router)
 
 __all__ = [
     "abstract",
@@ -62,6 +65,7 @@ __all__ = [
     "extraction_record",
     "folders",
     "in_library",
+    "keyword_edits",
     "keywords",
     "needs_a_look",
     "reference_list",

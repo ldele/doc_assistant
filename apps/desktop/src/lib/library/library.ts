@@ -199,7 +199,8 @@ export function sortDocs(docs: LibraryDocument[], sort: LibrarySort): LibraryDoc
   }
 }
 
-// Search filter (Decision 5a): same fields the old rail search matched.
+// Search filter (Decision 5a): the title, the file name, the authors, and the words a person put on
+// the paper (ADR-078). Not the app's words: many are wrong, and the filter lists them.
 export function filterDocs(documents: LibraryDocument[], query: string): LibraryDocument[] {
   const q = query.trim().toLowerCase()
   if (q === '') return documents
@@ -207,7 +208,8 @@ export function filterDocs(documents: LibraryDocument[], query: string): Library
     (d) =>
       docLabel(d).toLowerCase().includes(q) ||
       d.filename.toLowerCase().includes(q) ||
-      (d.authors ?? '').toLowerCase().includes(q),
+      (d.authors ?? '').toLowerCase().includes(q) ||
+      d.own_keywords.some((k) => k.toLowerCase().includes(q)),
   )
 }
 
@@ -428,6 +430,26 @@ export function splitRareFacets(
   // keyword can be a 1-doc keyword, and collapsing all of them would look broken rather than
   // informative — so when nothing survives, nothing is demoted either.
   return common.length === 0 ? { common: facets, rare: [] } : { common, rare }
+}
+
+// *Filter by keyword* with a person's own words on top, however few papers have them (ADR-078).
+// Without any it is `splitRareFacets`. With some the list is never empty, so the app's words on one
+// paper are always the folded ones.
+export function splitOwnFacets(
+  facets: KeywordFacet[],
+  own: ReadonlySet<string>,
+  docCounts: Map<string, number>,
+): { own: KeywordFacet[]; common: KeywordFacet[]; rare: KeywordFacet[] } {
+  const mine = facets.filter((f) => own.has(f.value))
+  if (mine.length === 0) return { own: [], ...splitRareFacets(facets, docCounts) }
+  const common: KeywordFacet[] = []
+  const rare: KeywordFacet[] = []
+  for (const f of facets) {
+    if (own.has(f.value)) continue
+    const rareEnough = !f.selected && (docCounts.get(f.value) ?? 0) <= RARE_MAX_DOCS
+    ;(rareEnough ? rare : common).push(f)
+  }
+  return { own: mine, common, rare }
 }
 
 // Split a list of rows into those that filter something today and those that do not: a row with

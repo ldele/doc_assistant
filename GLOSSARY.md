@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-29 (U-015); 2026-12-25 (U-014); 2026-12-24 (U-004: Settings has eight pages, *Letter spacing* is part of *Documents*); 2026-12-24 (U-013: *In your library?* and its outcomes); 2026-12-24 (U-004: the *search window*); 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2026-12-30 (U-017, C-002: a person's keywords); 2026-12-29 (U-015); 2026-12-25 (U-014); 2026-12-24 (U-004: Settings has eight pages, *Letter spacing* is part of *Documents*); 2026-12-24 (U-013: *In your library?* and its outcomes); 2026-12-24 (U-004: the *search window*); 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -38,7 +38,8 @@ nobody read.
 **Definition:** A per-document mined candidate term (`source="extracted"`); a candidate **only** —
 never auto-promoted; the user promotes one into a `Concept` row (`promote_keyword`), which is a
 *term* (C-014) until it is taken on. The 2026-07-05 `--promote-all` incident (ADR-018) is why this
-boundary is load-bearing.
+boundary is load-bearing. The words a *person* puts on a document are not these rows (U-017): on screen
+both are keywords, in code the person's are `Tag` rows.
 **Forbidden:** —
 **Authoritative in:** `src/doc_assistant/knowledge/keywords.py` + `db/models.py::Keyword`
 
@@ -401,6 +402,17 @@ person wrote. *Needs a look* is the other list: what can make an answer wrong.
 **Forbidden:** `Details` for the metadata · `invalid` or `wrong` for a field to check
 **Authoritative in:** `src/doc_assistant/library/needs_a_look.py` (`metadata_checks`) +
 `src/doc_assistant/library/metadata_doubts.py`
+
+## U-017 — Keywords, yours and found by the app
+
+**Canonical:** `Keywords` (the block on a document's page) · `Yours` · `Found by the app` · `Edit keywords…` ·
+`Add keyword…` (the select bar) · `Removed` · `Put back`
+**Definition:** *Yours* are the words a person put on a document: never changed by the app, and one spelling
+in the whole library. *Found by the app* are the mined ones (C-002) less those the person removed. A
+removal is for one document. Pressing a word filters the Library by it.
+**Forbidden:** `tag` or `label` on screen · `Found at indexing` (indexing finds none, ROADMAP 109)
+**Authoritative in:** `docs/decisions/ADR-078-a-readers-keywords-are-kept-apart.md` +
+`src/doc_assistant/library/keyword_edits.py`
 
 ## U-011 — healthy, marginal, broken, and the re-run report
 

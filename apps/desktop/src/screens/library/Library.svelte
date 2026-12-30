@@ -64,6 +64,8 @@
     // --- navigation
     onLibraryBack: () => void
     onOpenDocument: (id: string) => void
+    /** A keyword of the open document was pressed. */
+    onFilterKeyword: (word: string) => void
     onSearchAll: () => void
     onSelectCollection: (c: LibraryCollection) => void
     onSetDocId: (id: string | null) => void
@@ -77,7 +79,7 @@
     documents, documentsLoaded, visibleDocs, facetList, keywordsOf, openDoc,
     libraryCollection, libraryDocId, libraryQuery, libraryKeywords, folders,
     folderNames,
-    onLibraryBack, onOpenDocument, onSearchAll,
+    onLibraryBack, onOpenDocument, onFilterKeyword, onSearchAll,
     onSelectCollection, onSetDocId,
     onToggleKeywordFacet, onClearKeywordFacets, onOpenKeywordFilter,
   }: Props = $props()
@@ -219,6 +221,7 @@
         docId={libraryDocId}
         doc={openDoc}
         onOpenDocument={openFromDocument}
+        {onFilterKeyword}
         {sourceJump}
       />
     {:else}

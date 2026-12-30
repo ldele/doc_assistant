@@ -24,7 +24,7 @@ export interface LibraryDocument {
   page_count: number | null
   folders: string[] // display names
   folder_ids: string[] // the key — a root folder name is not unique (ADR-025 F1, spec D2)
-  tags: string[]
+  own_keywords: string[] // the words the user put on it (ADR-078); they open `keywords` too
   keywords: string[]
   added_at: string | null // ISO 8601
   // No file path: the delete dialog asks `/source` for the file a delete would bin (ADR-046 §2).

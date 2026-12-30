@@ -19,6 +19,11 @@ The engineering record is finer-grained than this file: per-change entries live 
   missing or does not read like names, and *Edit metadata…* beside it. *It's fine* takes a mark off.
 - ***Metadata to check*** above the Library's documents lists every paper with such a mark, in the whole
   library or in one folder, with *Edit…* on each line. What you typed yourself is never marked.
+- **Your own keywords.** On a paper's page, *Edit keywords…* adds words of yours and removes wrong ones the app
+  found; *Put back* returns one. To put a word on several papers at once, select them and press *Add
+  keyword…*. While you type, the words other papers already have are offered. Your words come first in
+  *Filter by keyword*, the Library's box finds them, and nothing the app does later removes them.
+- **Press a keyword on a paper's page** to see every paper that has it.
 - **The page has one *Re-run…*,** beside the title. *What indexing found* moved to the foot of the page,
   folded, and the *Details* button that led to it is gone.
 - **A numbered reference list that skips a number says so,** between the two entries.

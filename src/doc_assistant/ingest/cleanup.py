@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from doc_assistant.checks.stored_paths import SourceFiles
 from doc_assistant.chroma_read import get_all
 from doc_assistant.db.models import Document as DBDocument
-from doc_assistant.db.models import DocumentField, DocumentMeta, Figure
+from doc_assistant.db.models import DocumentField, DocumentMeta, Figure, RemovedKeyword
 from doc_assistant.db.session import session_scope
 
 from .cache import (
@@ -194,8 +194,8 @@ _TYPED = ("title_override", "authors_override", "year_override")
 
 
 def touched_by_a_person(session: Session, row: DBDocument) -> bool:
-    """Whether somebody typed or filed something on this document: a folder, a tag, a corrected
-    title, author or year, a note, a field they chose, or the archive."""
+    """Whether somebody typed or filed something on this document: a folder, a keyword added or
+    removed, a corrected title, author or year, a note, a field they chose, or the archive."""
     meta = session.get(DocumentMeta, row.id)
     return bool(
         row.folders
@@ -204,6 +204,7 @@ def touched_by_a_person(session: Session, row: DBDocument) -> bool:
         or row.is_archived
         or (meta is not None and any(getattr(meta, name) is not None for name in _TYPED))
         or _chosen_fields(session, row.id)
+        or _removed_keywords(session, row.id)
     )
 
 
@@ -218,6 +219,13 @@ def _chosen_fields(session: Session, document_id: str) -> list[DocumentField]:
     )
 
 
+def _removed_keywords(session: Session, document_id: str) -> list[RemovedKeyword]:
+    """The app's keywords a person took off the document (ADR-078)."""
+    return list(
+        session.scalars(select(RemovedKeyword).where(RemovedKeyword.document_id == document_id))
+    )
+
+
 def hand_over(session: Session, row: DBDocument, kept: DBDocument) -> None:
     """Give ``kept`` what a person typed or filed on ``row``, a second row of the same file that is
     about to go. Where both say something, ``kept`` keeps its own; the notes are joined."""
@@ -226,6 +234,19 @@ def hand_over(session: Session, row: DBDocument, kept: DBDocument) -> None:
     notes = [n for n in (kept.notes, row.notes) if n and n.strip()]
     kept.notes = "\n\n".join(dict.fromkeys(notes)) or None
     kept.is_archived = kept.is_archived or row.is_archived
+    for gone in _removed_keywords(session, row.id):
+        if session.get(RemovedKeyword, (kept.id, gone.word_key)) is None:
+            session.add(
+                RemovedKeyword(
+                    document_id=kept.id,
+                    word_key=gone.word_key,
+                    name=gone.name,
+                    score=gone.score,
+                    rank=gone.rank,
+                    removed_at=gone.removed_at,
+                )
+            )
+        kept.keywords = [k for k in kept.keywords if k.name.casefold() != gone.word_key]
     typed = session.get(DocumentMeta, row.id)
     if typed is not None:
         meta = session.get(DocumentMeta, kept.id)

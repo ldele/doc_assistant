@@ -40,6 +40,7 @@
   import Icon from './shell/Icon.svelte'
   import AddDocumentsReview from './screens/library/AddDocumentsReview.svelte'
   import AddDocumentsChooser from './screens/library/AddDocumentsChooser.svelte'
+  import AddKeyword from './screens/library/AddKeyword.svelte'
   import FilterByKeyword from './screens/library/FilterByKeyword.svelte'
   import ManageKeywords from './screens/manage-keywords/ManageKeywords.svelte'
   import ManageFolders from './screens/library/ManageFolders.svelte'
@@ -73,6 +74,7 @@
     sortDocs,
     sameCollection,
   } from './lib/library/library'
+  import { ownUnits } from './lib/library/keywordEdits'
   import { type FoundAt, searchEverything } from './lib/shell/search'
   import { rememberSearch, useAskedSearches } from './lib/shell/searchWindow.svelte'
   import { forgetWords, showTurn } from './lib/chat/showTurn'
@@ -432,6 +434,7 @@
   // shift as the user toggles keywords, and `KeywordFacet.count` is relative to the faceted
   // pool, so it cannot be reused for this.
   const facetDocCounts = $derived(unitDocCounts(searchedDocs, keywordsOf))
+  const ownFacets = $derived(ownUnits(searchedDocs, familyCanonicalOf))
   // The Manage view's pool lists *raw* keyword names (a family's members), so its rare split
   // counts raw keywords over the whole library rather than family units over a collection.
   const rawKeywordDocCounts = $derived(unitDocCounts(library.list))
@@ -1200,6 +1203,14 @@
     }
   }
 
+  // The families' counts include a person's keywords (ADR-078), so *Manage keywords* reads them again
+  // when one was added or removed since.
+  $effect(() => {
+    if (!keywords.manageOpen || !keywords.countsStale) return
+    keywords.countsStale = false
+    void refreshFamilies()
+  })
+
   // Glue over `folders.svelte.ts`: a deleted folder can't stay the Library's open collection
   // (navigation); the module then drops it as the Manage selection and writes.
   function leaveAndDeleteFolder(folderId: string): void {
@@ -1448,6 +1459,14 @@
       ? libraryKeywords.filter((k) => k !== value)
       : [...libraryKeywords, value]
   }
+  /** A keyword pressed on a document's page: every document that has it. A form of a concept opens
+   *  the concept, which is what the filter counts it under. */
+  function showKeyword(word: string): void {
+    libraryKeywords = [familyCanonicalOf.get(word.toLowerCase()) ?? word]
+    libraryQuery = ''
+    libPrefs.summaryOpen = false
+    selectCollection({ kind: 'all' })
+  }
   function clearKeywordFacets(): void {
     libraryKeywords = []
   }
@@ -1681,6 +1700,7 @@
           folders={folders.list}
           onLibraryBack={libraryBack}
           onOpenDocument={openDocument}
+          onFilterKeyword={showKeyword}
           onSearchAll={searchAll}
           onSelectCollection={selectCollection}
           onSetDocId={(id) => (libraryDocId = id)}
@@ -1862,9 +1882,14 @@
   />
 {/if}
 
+{#if library.addKeywordOpen}
+  <AddKeyword />
+{/if}
+
 {#if keywordFilterOpen}
   <FilterByKeyword
     facets={facetList}
+    own={ownFacets}
     docCounts={facetDocCounts}
     previewDocs={visibleDocs}
     selectedCount={libraryKeywords.length}

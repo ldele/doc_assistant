@@ -1,10 +1,10 @@
-<!-- status: active · updated: 2026-12-29 (all four screens chosen for the first version, a fifth added; the decision is ADR-078) · class: living -->
+<!-- status: active · updated: 2026-12-30 (built; ADR-078 accepted) · class: living -->
 
 # Wireframe: a paper's keywords, yours and the app's (ROADMAP 133)
 
 The scene is `keywords.excalidraw` beside this file. Open it on the canvas with
 `excalidraw-canvas import docs/wireframes/keywords.excalidraw`, mark it up, and export it back over the same
-file. Nothing here is built.
+file. Built 2026-12-30, all five screens.
 
 1. **Paper page: keywords have their own block** (`[k1]`)
 2. **Paper page: editing the keywords** (`[k2]`)
@@ -40,7 +40,9 @@ A script finds 15 words for each paper, by how rare they are in the library; the
 - The app's row stays in view beside yours, and your words stand first in the filter even on one paper: as drawn, not
   commented on.
 - How it is kept, spelling, concepts and what the words change: the seven points of
-  [ADR-078](../decisions/ADR-078-a-readers-keywords-are-kept-apart.md), proposed.
+  [ADR-078](../decisions/ADR-078-a-readers-keywords-are-kept-apart.md), accepted.
+- **In the build:** *Enter* takes the word as typed; the arrows or a press take one that is offered. *Esc* drops a half-typed word,
+  *Done* keeps it. The app's row shows eight words before *N more*.
 
 Each screen's `-why` text explains the proposal and is not part of the screen.
 

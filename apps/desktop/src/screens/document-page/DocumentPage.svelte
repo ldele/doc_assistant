@@ -41,12 +41,14 @@
     docId,
     doc,
     onOpenDocument,
+    onFilterKeyword,
     sourceJump = null,
   }: {
     docId: string | null
     /** The open document's list summary — the metadata block's source. */
     doc: LibraryDocument | null
     onOpenDocument?: (id: string) => void
+    onFilterKeyword: (word: string) => void
     /** A request from elsewhere in the app — a chat citation — to open the source pane at a
      *  page, with the cited `passage` (a `chunk_key`) marked on it. `nonce` is what lets the same document+page be asked for twice in a row. */
     sourceJump?: { docId: string; page: number | null; passage: string; nonce: number } | null
@@ -280,7 +282,7 @@
       bind:shown={pageBeside}
       bind:gone={fileGone}
     />
-    <DocumentHeader {docId} {doc} {source} {pageBeside} {fileGone} {record} {onRerunDone} bind:abstractState />
+    <DocumentHeader {docId} {doc} {source} {pageBeside} {fileGone} {record} {onRerunDone} {onFilterKeyword} bind:abstractState />
     <!-- A2b: paragraphs of this document written to an AI rather than a reader. Renders nothing
          for a document with nothing found, which is nearly every document. -->
     <div class="beside" class:under={!large}>

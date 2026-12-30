@@ -39,7 +39,9 @@ class DocumentSummary:
     edited_fields: list[str] = field(default_factory=list)
     folders: list[str] = field(default_factory=list)
     folder_ids: list[str] = field(default_factory=list)
-    tags: list[str] = field(default_factory=list)
+    #: The words a person put on it (ADR-078); they come first in ``keywords`` too.
+    own_keywords: list[str] = field(default_factory=list)
+    #: Every keyword it shows: the person's, then the ones the app found.
     keywords: list[str] = field(default_factory=list)
     added_at: datetime | None = None
     #: Where the file actually is, verbatim from ``Document.source_original``.
@@ -97,7 +99,6 @@ class DocumentDetails:
     added_at: datetime | None
     updated_at: datetime | None
     folders: list[str] = field(default_factory=list)
-    tags: list[str] = field(default_factory=list)
     keywords: list[str] = field(default_factory=list)
     ingestion_history: list[dict[str, Any]] = field(default_factory=list)
 

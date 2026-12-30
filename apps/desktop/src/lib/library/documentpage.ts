@@ -1,4 +1,4 @@
-// The top of the document page (docs/wireframes/document-page.md): how many keywords fit one line,
+// The top of the document page (docs/wireframes/document-page.md): what its metadata lines say,
 // what indexing found, and what to say when there is no abstract. Pure, so it is tested
 // under node:test; the components in `screens/document-page/` only render what this returns.
 
@@ -8,22 +8,6 @@ import type { LibraryDocument } from '../core/types/library.ts'
 import type { FieldCheck } from '../core/types/needsALook.ts'
 import type { RecordView } from './extractionRecord.ts'
 import type { SourceMode } from './sourceviewer.ts'
-
-/** The average width of a character of the keyword line (0.78rem), on the wide side, so the line
- *  comes out short rather than wrapped. Structural: it follows the type size. */
-const KEYWORD_CHAR = 6.6
-/** Room kept at the end of the line for the "12 more" button. */
-const MORE_ROOM = 84
-
-/** How many whole keywords fit one line `width` px wide; at least one, so the line is never only a
- *  button. All of them when they fit without it. */
-export function keywordsThatFit(keywords: string[], width: number): number {
-  const wide = (count: number) => keywords.slice(0, count).join(' · ').length * KEYWORD_CHAR
-  if (wide(keywords.length) <= width) return keywords.length
-  let count = keywords.length - 1
-  while (count > 1 && wide(count) > width - MORE_ROOM) count--
-  return Math.max(1, count)
-}
 
 /** The authors take about two lines at most: a long list of them, or a whole citation stored as the
  *  authors, would push the abstract off the first screen. Structural. */

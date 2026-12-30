@@ -27,6 +27,7 @@ from doc_assistant.db.models import (
     document_tags,
 )
 from doc_assistant.db.session import session_scope
+from doc_assistant.library.keyword_edits import in_order, shown_keywords, spellings
 from doc_assistant.library.models import DocumentDetails, DocumentSummary, ListedDocument
 
 log = structlog.get_logger(__name__)
@@ -167,7 +168,8 @@ def list_documents(
         # The links of the documents listed, grouped by document. Through the query as a
         # subquery, not `IN` the ids, which at 10,000 would meet SQLite's variable limit. The
         # orders are the ones the relationships gave: keywords by rank then name
-        # (`Document.keywords`), folders and tags as their link table's key reads them.
+        # (`Document.keywords`), folders as their link table's key reads them. The person's own
+        # keywords (`tags`, ADR-078) are put in order below.
         listed = query.with_only_columns(Document.id).order_by(None).scalar_subquery()
         folders = _grouped(
             conn.execute(
@@ -182,7 +184,7 @@ def list_documents(
                 select(document_tags.c.document_id, Tag.name)
                 .join(Tag, Tag.id == document_tags.c.tag_id)
                 .where(document_tags.c.document_id.in_(listed))
-                .order_by(document_tags.c.document_id, document_tags.c.tag_id)
+                .order_by(document_tags.c.document_id)
             ).all()
         )
         keywords = _grouped(
@@ -198,11 +200,14 @@ def list_documents(
             ).all()
         )
 
+        spelled = spellings(session)
+
         summaries: list[DocumentSummary] = []
         for d in docs:
             m = overrides.get(d.id)
             title, authors, year = _merged(d.title, d.authors, d.year, m)
             filed_in = folders.get(d.id, [])
+            own = [r[0] for r in tags.get(d.id, [])]
             summaries.append(
                 DocumentSummary(
                     id=d.id,
@@ -219,8 +224,8 @@ def list_documents(
                     edited_fields=edited_fields(m),
                     folders=[f[1] for f in filed_in],
                     folder_ids=[f[0] for f in filed_in],
-                    tags=[r[0] for r in tags.get(d.id, [])],
-                    keywords=[r[0] for r in keywords.get(d.id, [])],
+                    own_keywords=in_order(own),
+                    keywords=shown_keywords(own, (r[0] for r in keywords.get(d.id, [])), spelled),
                     added_at=d.added_at,
                     source_path=d.source_original,
                 )
@@ -234,7 +239,7 @@ def newest_documents(
     """The ``limit`` documents added last that match, and how many match in all.
 
     For a short list: one page of rows, however large the library is (`list_documents` builds
-    every row with its folders, tags and keywords)."""
+    every row with its folders and keywords)."""
     where: list[ColumnElement[bool]] = [Document.is_archived.is_(False)]
     if health:
         where.append(Document.extraction_health == health)
@@ -423,8 +428,9 @@ def get_document_details(doc_id: str) -> DocumentDetails | None:
             added_at=doc.added_at,
             updated_at=doc.updated_at,
             folders=[f.name for f in doc.folders],
-            tags=[t.name for t in doc.tags],
-            keywords=[k.name for k in doc.keywords],
+            keywords=shown_keywords(
+                [t.name for t in doc.tags], [k.name for k in doc.keywords], spellings(session)
+            ),
             ingestion_history=history,
         )
 

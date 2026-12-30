@@ -26,6 +26,7 @@ export type { Accepts, AddVerdict, CatalogueScan, FileVerdict, InspectResponse }
 export type { ChunkContext, ChunkLocation, CloseDocument, ContentsLine, DocumentRerun, LibraryChild, LibraryDocument, LibraryDocumentChunks, LibraryDocumentFigures, LibraryFigure, LibraryParent, MissingFiles, PageMark, PassagePlace, ReingestOptions, ReingestOutcome, ReingestPart, SourceDocumentView } from './library'
 export type { LibraryFolder } from './folders'
 export type { KeywordFamily, KeywordFamilyDeletion, KeywordFamilyProposal, MemberBreadth } from './keywords'
+export type { KeywordAdded, PaperKeywords } from './keywordEdits'
 export type { CitedByDoc, DocConnections, RelatedDoc } from './connections'
 export type { DocReferences, DocumentReference } from './references'
 export type { Box, EntrySpot, MarkedPlace, PageEntries, PagePress, TriedEntry, TriedList } from './referenceList'

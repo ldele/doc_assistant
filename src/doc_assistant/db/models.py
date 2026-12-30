@@ -99,7 +99,7 @@ class Folder(Base):
 
 
 # ============================================================
-# Tag — user-applied organizational labels
+# Tag — the keywords a person puts on a document (ADR-078). The screens say *keyword*, never *tag*
 # ============================================================
 
 
@@ -118,8 +118,8 @@ class Tag(Base):
 
 # ============================================================
 # Keyword — content-derived subject terms
-# Distinct from tags: tags are user-applied for organization,
-# keywords describe what the document is about.
+# Found by the app. The ones a person writes are tags, kept apart so that finding these again
+# never undoes them (ADR-078, library/keyword_edits.py).
 # ============================================================
 
 
@@ -1265,6 +1265,28 @@ class SettledLook(Base):
     kind: Mapped[str] = mapped_column(String, primary_key=True)
     finding: Mapped[str] = mapped_column(String, nullable=False)
     settled_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+
+
+class RemovedKeyword(Base):
+    """One of the app's keywords that a person took off a document (ADR-078).
+
+    The link itself is deleted, so nothing that reads a document's keywords has to know; this row
+    is what keeps the word away when the keywords are found again. ``name``, ``score`` and
+    ``rank`` are the link's, so that *Put back* returns it to its place. ``word_key`` is the word
+    without its capitals. The words a person *adds* are ``tags``. Additive: ``create_all`` makes
+    the table.
+    """
+
+    __tablename__ = "removed_keywords"
+
+    document_id: Mapped[str] = mapped_column(
+        String, ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    word_key: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    removed_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
 
 
 class PlaceMark(Base):

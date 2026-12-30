@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-29 · class: append-only -->
+<!-- status: active · updated: 2026-12-30 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -51,6 +51,26 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-30 — A person's keywords are built
+
+**What.** ADR-078, accepted. A paper's page has a *Keywords* block, edited in place; the select bar has *Add keyword…*; *Filter by
+keyword* lists *Yours* first; a keyword pressed on a page filters the Library. `library/keyword_edits.py` keeps a person's words in
+`tags` and what they removed in a new table, `removed_keywords`, which `knowledge/keywords.py` skips. One function,
+`shown_keywords`, puts the two lists together. The wire's `tags` field is now `own_keywords`.
+
+**Measured.** On a copy of the 28 public papers, the app's words found again: *alignment* and *LSTM* kept, *wsj* away, *lstm*
+shown as *LSTM* on 3 papers. At 10,000 made-up papers: 23 ms to keep a word, 6 ms a letter typed. That was 436 ms while every match
+was sorted; now the best six are kept on the way.
+
+**Found while driving.** A button that leaves with its word took the focus along, so a second *Esc* left the page. Every change
+now returns to the box.
+
+**Decided here.** The Library's box finds a person's words, not the app's. The page's old one-line keyword list is gone.
+
+**Rejected.** A shared word box in `shell/`: screens take three parts from there, by test. It lives with the Library.
+
+**Opens.** `hand_over` does not carry a marked reference list (`place_marks`) when two rows of one file are merged. Older than this.
 
 ## 2026-12-29 (7) — Keywords a person can edit: the drawing and the decision to take
 

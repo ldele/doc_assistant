@@ -2,20 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import type { FieldCheck } from '../core/types/needsALook.ts'
-import { checkText, foundLine, keywordsThatFit, metadataRows, noAbstractLine } from './documentpage.ts'
-
-test('keywords: all when they fit, else whole ones with room for the button', () => {
-  const words = ['assistant', 'judge', 'benchmark', 'battles', 'verdicts']
-  assert.equal(keywordsThatFit(words, 2000), 5)
-  const some = keywordsThatFit(words, 260)
-  assert.ok(some >= 1 && some < 5)
-  assert.ok(words.slice(0, some).join(' · ').length * 6.6 <= 260 - 84)
-})
-
-test('keywords: at least one, however narrow, and none for none', () => {
-  assert.equal(keywordsThatFit(['a very long keyword indeed', 'b'], 40), 1)
-  assert.equal(keywordsThatFit([], 400), 0)
-})
+import { checkText, foundLine, metadataRows, noAbstractLine } from './documentpage.ts'
 
 test('no abstract: "beside" only when the page is beside', () => {
   assert.equal(noAbstractLine('none', true, 'pages'), 'No abstract could be read from the text. The first page is beside.')

@@ -71,7 +71,8 @@ class LibraryDocumentPayload(BaseModel):
     page_count: int | None
     folders: list[str]
     folder_ids: list[str]
-    tags: list[str]
+    #: The words the user put on it (ADR-078), which open ``keywords`` too.
+    own_keywords: list[str]
     keywords: list[str]
     added_at: datetime | None
     # No file path: it was a fifth of the list at 10,000 documents and only the delete dialog read
@@ -94,7 +95,7 @@ class LibraryDocumentPayload(BaseModel):
             page_count=s.page_count,
             folders=list(s.folders),
             folder_ids=list(s.folder_ids),
-            tags=list(s.tags),
+            own_keywords=list(s.own_keywords),
             keywords=list(s.keywords),
             added_at=_as_utc(s.added_at) if s.added_at is not None else None,
         )

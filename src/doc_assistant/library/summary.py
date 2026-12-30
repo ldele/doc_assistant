@@ -49,6 +49,7 @@ from doc_assistant.db.models import (
     SourceRoot,
     document_folders,
     document_keywords,
+    document_tags,
 )
 from doc_assistant.db.session import session_scope
 from doc_assistant.library.citations import plausible_year
@@ -449,6 +450,7 @@ def _facts(session: Session, document_ids: set[str] | None, *, spacing: bool) ->
         ).all()
     }
     keywords = _per_document(session, document_keywords.c.document_id)
+    own_keywords = _per_document(session, document_tags.c.document_id)
     folders = _per_document(session, document_folders.c.document_id)
     checks = check_states(session)
     from doc_assistant.ingest.record import latest_records
@@ -483,7 +485,7 @@ def _facts(session: Session, document_ids: set[str] | None, *, spacing: bool) ->
                 references=references.get(doc_id, 0),
                 figures=figures.get(doc_id, 0),
                 figures_described=described.get(doc_id, 0),
-                keywords=keywords.get(doc_id, 0),
+                keywords=keywords.get(doc_id, 0) + own_keywords.get(doc_id, 0),
                 folders=folders.get(doc_id, 0),
                 letter_spaced=(
                     _letter_spaced(d.source_original, d.source_cache)

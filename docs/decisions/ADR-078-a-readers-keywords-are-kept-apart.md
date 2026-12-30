@@ -1,11 +1,11 @@
-<!-- status: active · updated: 2026-12-29 (proposed) · class: append-only -->
+<!-- status: active · updated: 2026-12-30 (accepted and built) · class: append-only -->
 
 # ADR-078 — A person's keywords are kept apart from the ones the app finds
 
-- **Status:** proposed (2026-12-29)
+- **Status:** accepted (2026-12-29, all seven points as recommended); built 2026-12-30
 - **Date:** 2026-12-29
 - **Deciders:** owner + Claude Code
-- **Updates once accepted:** `GLOSSARY.md` (C-002), `docs/architecture.md`, `docs/features/FEATURE-020`
+- **Updates:** `GLOSSARY.md` (C-002), `docs/architecture.md`, `docs/features/FEATURE-020`
 - **Builds on:** ADR-013 (what a person writes about a paper is kept beside what the app read), ADR-015 and
   ADR-054 (concepts and their forms), [ADR-058](ADR-058-a-model-proposes-each-documents-keywords-with-evidence.md)
   (proposed: a better way to find the app's words). ROADMAP 133.
@@ -13,7 +13,7 @@
 - **In one sentence:** a person can add words to a paper, or to several at once, and remove wrong ones; both are
   kept apart from the app's own list, so that finding the app's words again never undoes them.
 
-**To decide.** Each has a recommendation; "accept all" is enough.
+**Decided**, each as recommended.
 
 1. **Where your words are kept.** *Recommended:* in the table of labels a person puts on a paper. It exists, nothing uses
    it, and everything that rebuilds or merges papers already keeps it. The screen says *Keywords*, never *tags*.
@@ -73,7 +73,7 @@ the translation paper, so the person's link to it is cleared with the app's.
 
 ## Decision
 
-Proposed: option 1, with the seven points as recommended.
+Option 1, with the seven points as recommended.
 
 - `library/keyword_edits.py` holds the four actions: add to one or more papers, remove, put back, and make one of the app's words
   yours (an add; the word then shows once, under *Yours*).
@@ -82,16 +82,16 @@ Proposed: option 1, with the seven points as recommended.
 - A paper's row sends its two lists apart. The filter, the tiles, the search, the summary, *Manage keywords*' counts
   and the `/doc` answer read yours first, then the app's.
 - Suggestions come from the list the Library already holds, so typing asks the server nothing.
+- The box above the Library's documents finds a person's words, beside titles and authors. It leaves the app's words to the
+  filter, as before: too many of them are wrong. *Ctrl+K* finds both.
 
 ## Enforced by
 
-To be written with the build:
-
-- a test that finds the app's words again and expects the table above, all kept;
-- a test that a removal survives when two rows of one file are merged (`ingest/cleanup.py` hands over what a person did;
-  the new table joins that list);
-- tests for spelling, a word on several papers, one that has it already, and a paper with no word from the app;
-- the filter's tests, with *Yours* first and a word that is a form of a concept.
+- `tests/integration/library/test_keyword_edits.py`: the app's words found again with the table above all kept; a removal on two
+  rows of one file that are merged; spelling, with accents; several papers, one of which has the word; a paper with no word from
+  the app; a concept's count.
+- `apps/desktop/src/lib/library/keywordEdits.test.ts`: what is offered while typing; the filter with *Yours* first, and a word
+  that is a form of a concept.
 
 ## Consequences
 
@@ -106,6 +106,8 @@ To be written with the build:
 - ✓ Today's storage loses an added word and brings back a removed one: run on a copy of the 28 public papers.
 - ✓ The label table survives it, in the same run. It is empty in the demo library, and no code writes it.
 - ⚠ That people will put the same word on several papers often enough to make the filter useful. Nobody has yet.
-- ⚠ Typing suggestions at 10,000 papers: to be timed in the build, on a made-up library.
+- ✓ With the build, the table above is all kept: run on a copy of the 28 public papers.
+- ✓ At 10,000 papers, made up, with 15 words each: 6 ms for a letter typed, 23 ms to keep a word, and the list of papers takes as
+  long as before.
 
 **What would reverse it:** finding that people want the app's words fixed for them, not by hand; ADR-058 would then come first.

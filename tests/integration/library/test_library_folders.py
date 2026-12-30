@@ -169,7 +169,7 @@ def test_the_list_keeps_each_collections_order_in_a_fixed_number_of_queries(env:
     """The list reads columns and link rows, not objects (interface review 2026-12-20, item 7).
 
     Its collections come in the orders the relationships gave: keywords by rank, unranked ones
-    after them by name; folders and tags by their link table's key. And the statement count does
+    after them by name; folders by their link table's key. And the statement count does
     not grow with the documents, which is what made 10,000 of them take 7 s.
     """
     from doc_assistant.db.models import (
@@ -198,7 +198,6 @@ def test_the_list_keeps_each_collections_order_in_a_fixed_number_of_queries(env:
                 document_keywords.insert().values(document_id=ids[0], keyword_id=kw.id, rank=rank)
             )
         session.add(DocumentMeta(document_id=ids[1], title_override="Mine"))
-        tag_order = [t.name for t in sorted(tags, key=lambda t: t.id)]
 
     statements: list[str] = []
 
@@ -215,8 +214,9 @@ def test_the_list_keeps_each_collections_order_in_a_fixed_number_of_queries(env:
 
     assert len(docs) == 30
     first = docs[ids[0]]
-    assert first.keywords == ["mango", "zebra", "apple", "kiwi"]
-    assert first.tags == tag_order
+    # The person's own keywords first, by name (ADR-078), then the app's.
+    assert first.keywords == ["alpha", "beta", "mango", "zebra", "apple", "kiwi"]
+    assert first.own_keywords == ["alpha", "beta"]
     assert first.folder_ids == sorted(folders)
     names = dict(zip(folders, ("Zeta", "Alpha", "Mid"), strict=True))
     assert first.folders == [names[f] for f in sorted(folders)]

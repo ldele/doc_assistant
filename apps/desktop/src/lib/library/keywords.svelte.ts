@@ -31,6 +31,8 @@ import type {
 
 export const keywords = $state({
   families: [] as KeywordFamily[],
+  /** A person's keyword was added or removed since the families' counts were read (ADR-078). */
+  countsStale: false,
 
   /** *Manage keywords* is open. */
   manageOpen: false,

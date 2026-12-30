@@ -17,8 +17,8 @@
   const rows = $derived(metadataRows(doc, checks))
 </script>
 
-<section class="metadata" aria-labelledby="metadata-h">
-  <div class="top">
+<section class="doc-block" aria-labelledby="metadata-h">
+  <div class="doc-block-top">
     <h3 id="metadata-h">Metadata</h3>
     {#if checks.length > 0}<span class="tocheck">{checks.length} to check</span>{/if}
     <button class="btn" type="button" onclick={() => openEditMetadata(doc.id)} use:tooltip={'Write the title, authors or year yourself; a re-run keeps what you write'}>Edit metadata…</button>
@@ -41,26 +41,6 @@
 </section>
 
 <style>
-  .metadata {
-    max-width: 52rem;
-    margin-top: var(--space-3);
-    padding: 0.6rem 0.85rem;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-  }
-  .top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .top .btn {
-    margin-left: auto;
-  }
-  h3 {
-    margin: 0;
-    font-size: var(--text-md);
-  }
   dl {
     display: grid;
     align-items: baseline;

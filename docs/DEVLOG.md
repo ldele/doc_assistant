@@ -52,6 +52,18 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-30 (2) — A marked reference list survives a merge and a missing file
+
+**What.** When two rows of one file are merged, in a run or a rebuild, `hand_over` carries the marked places too, and the row that
+stays reads its references again from the mark. A paper with a mark whose file is gone stays in the library, as one with a note does.
+
+**Why.** `place_marks` (ADR-077) had not joined the list of what a person did, so the mark went with the row.
+
+**Rejected.** Carrying the mark only: the row that stays had read its list without it, so the screen would name a mark and show
+another list until the next re-run.
+
+**Opens.** *It's fine* on a finding is not carried over either; the question is then asked once more.
+
 ## 2026-12-30 — A person's keywords are built
 
 **What.** ADR-078, accepted. A paper's page has a *Keywords* block, edited in place; the select bar has *Add keyword…*; *Filter by

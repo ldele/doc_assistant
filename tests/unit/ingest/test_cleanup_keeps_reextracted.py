@@ -319,6 +319,7 @@ def _type_on(doc_id: str, what: str) -> None:
         DocumentField,
         DocumentMeta,
         Folder,
+        PlaceMark,
         Tag,
     )
     from doc_assistant.db.session import session_scope
@@ -335,6 +336,8 @@ def _type_on(doc_id: str, what: str) -> None:
             row.notes = "Read the methods again."
         elif what == "archive":
             row.is_archived = True
+        elif what == "marked list":
+            s.add(PlaceMark(document_id=doc_id, kind="reference_list", place_json="{}"))
         else:
             s.add(Concept(id="c1", label="Neuroscience"))
             s.flush()
@@ -342,7 +345,7 @@ def _type_on(doc_id: str, what: str) -> None:
             s.add(DocumentField(document_id=doc_id, concept_id="c1", origin=origin))
 
 
-_TYPED = ["folder", "tag", "title", "note", "archive", "field"]
+_TYPED = ["folder", "tag", "title", "note", "archive", "field", "marked list"]
 
 
 @pytest.mark.parametrize("what", _TYPED)

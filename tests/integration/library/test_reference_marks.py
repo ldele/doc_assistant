@@ -273,3 +273,38 @@ def test_a_deleted_paper_takes_its_mark_along(home: Path, paper: str) -> None:
     with session_mod.session_scope() as s:
         assert s.scalar(select(func.count()).select_from(PlaceMark)) == 0
         assert s.scalar(select(func.count()).select_from(Citation)) == 0
+
+
+@pytest.mark.parametrize("merged_by", ["a run", "a rebuild"])
+def test_a_mark_on_a_second_row_of_the_file_goes_to_the_one_kept(
+    home: Path, paper: str, merged_by: str
+) -> None:
+    """The mark is carried over, and the kept row's list is read from it: it was read without."""
+    assert reference_marks.keep(paper, FIRST, LAST, 1)
+    with session_mod.session_scope() as s:
+        kept = s.get_one(Document, paper)
+        old = Document(
+            id="second",
+            filename=kept.filename,
+            source_original=kept.source_original,
+            doc_hash="h-old",
+            format="pdf",
+            chunk_count=0,
+        )
+        s.add(old)
+        s.flush()
+        place = s.get_one(PlaceMark, (paper, reference_marks.KIND)).place_json
+        s.add(PlaceMark(document_id="second", kind=reference_marks.KIND, place_json=place))
+        now = str(kept.doc_hash)
+    assert reference_marks.drop(paper)
+    assert _listed(paper) == []
+
+    if merged_by == "a run":
+        ingest.main()
+    else:
+        ingest._sweep_rebuild_rows({"h-old", now}, {now})
+
+    with session_mod.session_scope() as s:
+        assert [str(i) for i in s.scalars(select(Document.id))] == [paper]
+    assert reference_marks.saved_place(paper) is not None
+    assert _listed(paper) == list(NAMES)

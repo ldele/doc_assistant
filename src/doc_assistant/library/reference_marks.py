@@ -362,7 +362,7 @@ def keep(document_id: str, first: Press, last: Press, columns: int) -> bool:
         row.place_json = _place(found)
         row.marked_at = datetime.now(UTC).replace(tzinfo=None)
         row.lost_at = None
-    _read_references(document_id)
+    read_references(document_id)
     log.info("reference_list_marked", document_id=document_id, entries=len(found.citations))
     return True
 
@@ -375,12 +375,12 @@ def drop(document_id: str) -> bool:
         if row is None:
             return False
         session.delete(row)
-    _read_references(document_id)
+    read_references(document_id)
     log.info("reference_mark_dropped", document_id=document_id)
     return True
 
 
-def _read_references(document_id: str) -> None:
+def read_references(document_id: str) -> None:
     """*Re-run… > References* for one document, with its extraction record but no re-run report:
     the person asked for a list, not for a re-run."""
     from doc_assistant.library import reingest

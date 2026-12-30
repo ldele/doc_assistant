@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-29 (the metadata block); 2026-12-24 (references linked when the cited paper arrives); 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
+<!-- status: active · updated: 2026-12-30 (the metadata block); 2026-12-24 (references linked when the cited paper arrives); 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
 
 # FEATURE-017 — Read a document's page: connections, figures, references
 

@@ -17,10 +17,10 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > T-003), and check a new archive's title (cpc 1.12.0 titles every new one "archive 001"). A day may
 > be split across two files at the cut. Every archived heading is listed in
 > [`docs/archive/DEVLOG-INDEX.md`](archive/DEVLOG-INDEX.md). Older entries, newest-first, unedited:
-> **2026-12-20 (3) → 2026-12-25** in [`docs/archive/DEVLOG-archive-013.md`](archive/DEVLOG-archive-013.md)
+> **2026-12-20 (3) → 2026-12-29 (2)** in [`docs/archive/DEVLOG-archive-013.md`](archive/DEVLOG-archive-013.md)
 > (rotated 2026-12-22: 18 entries, when this branch met `main`. Both had numbered their entries of
 > 2026-12-20 to 2026-12-22, so a few numbers appear twice: the title tells them apart; 2026-12-24:
-> 25 more; 2026-12-28: 11 more) ·
+> 25 more; 2026-12-28: 11 more; 2026-12-30: 12 more) ·
 > **2026-12-04 (7) → 2026-12-20 (7)** in [`docs/archive/DEVLOG-archive-012.md`](archive/DEVLOG-archive-012.md)
 > (last rotated 2026-12-21: 11 entries) ·
 > **2026-11-20 (3) → 2026-12-04 (6)** in [`docs/archive/DEVLOG-archive-011.md`](archive/DEVLOG-archive-011.md)
@@ -51,6 +51,35 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-30 (5) — A folder in the sidebar lists all its documents and stays still
+
+**What.** The owner tried (3) and called the short list super bad design: the open paper went on top and the rest reordered under it.
+`FolderPapers.svelte` now lists every document in the Library's order, drawn as the grid is (`virtual.ts`), with the folder's row kept
+on top. A folder that unfolded for a paper stays unfolded; `NavEntry` and the folder a paper came from are out again. New signs: *folder-open*
+and *book* (an EPUB, or more than 100 pages), here and in the grid and list; a box with the file type when it is not a PDF.
+
+**Why.** A list that moves when it is pressed reads as a ranking. Similar papers will be a list of their own.
+
+**Rejected.** Six rows were compared on real titles at 260 px. The type on every row left 153 px of 184 for the title and, in a library of
+PDFs, says the same on each. Author and year below: the stored names are often wrong. Two-line titles: half as many rows. Calling a long document a *book*
+in words: a thesis is long too, so the hover text gives the pages.
+
+**Measured.** 10,000 made-up documents in one folder: 21 ms to unfold, 10 ms a scroll step (median), 12 ms to open one; a press moves nothing.
+
+**Opens.** A kind set by hand (paper, book, thesis…) needs a stored field; Zotero's `item_type` could fill it.
+
+## 2026-12-30 (4) — The Library's list layout no longer fails on the way back
+
+**What.** A row's second line stays on one line, and long authors end in "…".
+
+**Why.** Since `f699ecd1` (2026-12-21) the list draws only the rows near the view and counts on one height. A sentence stored
+as the authors (KI-89) wrapped, to twice the height. Going back near the end of the list then measured one height, drew other
+rows, measured another, and Svelte stopped the window (*effect_update_depth_exceeded*). No published version has it.
+
+**Rejected.** Measuring once and keeping it: the rows would still not be where the list thinks they are.
+
+**Opens.** Nothing.
 
 ## 2026-12-30 (3) — A folder in the sidebar unfolds to its documents
 
@@ -194,249 +223,3 @@ be missing. The ADR now gives both wrong counts: 2 entries as one column, 51 as 
 the whole page, because it hides the way to mend a wrong list. Both stay drawn for the owner to choose.
 
 **Opens.** The owner's choice of layout, and the seven points of ADR-077.
-
-## 2026-12-29 (2) — Reference lists cut short or run together are read whole
-
-**What.** Five rules in `ingest/citations.py`. Numbers inside a line split a list only when they count up. A heading
-with no word in it does not end a list. An author-year list is followed past whole sections set inside it, as long as
-what follows is in alphabetical order and carries on. *Reference List* and *List of References* are headings, here and
-in `knowledge/reference_section.py`. An entry may end on `]`.
-
-**Why.** Papers outside the public set showed 0 to 4 references of a full list. The page number that ends an entry
-(*Sensors 18, 873.*) was read as the number of the next.
-
-**Checked.** Nine tests: seven failed first, two guard what already worked. The 52 public papers give
-the same entries as before, one by one. Papers outside the set, compared one by one: no list got shorter.
-
-**Rejected.** Taking every entry after the list whatever its order: it pulled three entries of an appendix's own list
-into `vlae`'s. A cut on the number's size: it would be fitted to these papers.
-
-**Opens.** A list stored as a table, and a scan, still read badly: ADR-077. Stored lists change at the next re-read of
-the text, or with *Re-run… › References*.
-
-## 2026-12-29 — Marking the reference list: proposed and drawn, nothing built
-
-**What.** ADR-077 (proposed) and its wireframe, `docs/wireframes/mark-the-reference-list.md`: a person presses the
-first and the last entry of a reference list on the page, sees how many entries that gives, and saves the place.
-
-**Why.** Reading a list again gives the same list, so a person has no way to mend a wrong one (ROADMAP 104).
-
-**Found on the way.** Showing the app the right span of its stored text is not enough: the text itself is often what
-is broken. Reading the PDF's page, column by column, counts 27 of the 28 public lists numbered at a line start
-exactly, with the right number of columns, and 17 of 28 when read as one column. One trial script, not kept.
-
-**Rejected, for now.** Marking a span of the stored text; typing the missing entries; rules alone.
-
-**Opens.** The owner's answers to the ADR's seven points and the markup. Author-year lists read from the page are not
-measured.
-
-## 2026-12-28 (4) — The next run finishes what a killed run had read
-
-**What.** A run that dies after reading its files no longer leaves them without title, authors, year, DOI, figures,
-references and record (KI-121). The commit that stores a document's row also marks it (`unfinished_documents`,
-`ingest/unfinished.py`); the mark goes with its record. The last steps of the next run take what is still marked,
-also when there is nothing new to read.
-
-**Why.** Those steps run once, at the end. After a power cut the documents were in both stores with a row, so every
-later run skipped them.
-
-**Older libraries.** One made before 0.9.0 has no marks, so its documents are left alone until the user asks.
-
-**Two tries.** A file a native reader dies on would otherwise end every later run at the same place. After the second,
-the document is left as it is and *Re-run…* still works on it. A *Re-run…* of one document does not start on the
-others.
-
-**Checked.** Seven tests; on the code before, those with a killed run failed. A process killed for real in the middle
-of the passes, then a second run. The PDF fingerprint is the same value, so no library is read again.
-
-**Rejected.** Taking every document without a record: an older library has none, and a document read again keeps the
-record of its old text. The steps file by file: the one in flight is still lost, and every stored reference would be
-linked again for each file.
-
-**Opens.** Documents a run left before this change have no mark: *Re-run…* fills them. A demo paper whose run died is
-not put in the demo folder. Two runs at the same time on one library could both finish the same document.
-
-## 2026-12-28 (3) — field-offset 0.3.8: the locked version was withdrawn
-
-**What.** `field-offset` goes from 0.3.6 to 0.3.8 in the desktop shell's `Cargo.lock`. No other package moves.
-
-**Why.** Its author withdrew 0.3.2 to 0.3.7 on 2026-12-27: safe code could use memory already freed. The weekly run
-on `main` failed on it (`cargo_audit_gate`), and so would the first push of any branch.
-
-**Checked.** The gate passes. The package comes with GTK, on Linux only: the Windows build's packages are the same
-269 before and after, so the installed app does not change. The Linux shell was not compiled.
-
-**Rejected.** A reviewed ignore: a fixed release exists.
-
-## 2026-12-28 (2) — The one-core limit also holds when the library folder is empty
-
-**What.** A run sets the page-layout model's thread limit when it found files **or the library has documents**
-(`ingest.main`). Before, a run whose walk found nothing skipped it.
-
-**Why.** Documents added from another folder are not in the walk. The clean-up reads them again when their stored
-text is out of date, and `--rebuild` adds them to its list only after the limit was decided, so either could take
-the whole machine. Found reading the change below before it was joined to this branch.
-
-**Checked.** One test, for the clean-up and for the rebuild: both failed before the change. A library with no
-document still loads no reader.
-
-**Rejected.** The limit inside the function that reads a file: it would be asked again for each one.
-
-## 2026-12-28 — Three papers of a private library lost something in the re-read
-
-**What.** Four fixes to the change below, found by indexing a private library before and after it:
-
-1. **A reference list is not split by a misnamed entry** (`column_order`). The rule for a list that starts in new
-   columns refused when the layout model called the right column's first entry a *caption*: the list's heading was
-   read before the closing statements, and one paper kept 6 of its 338 references. A caption followed by text now
-   counts as text; one over a table or a figure does not.
-2. **A DOI low on page 1 is found** (`self_statements.labelled_doi`). With the sidebar read after the text, a DOI
-   printed under the addresses fell outside the head. It needs its label, no other DOI on the page and no footnote.
-3. **A table inside the reference list is left out of it** (`citations`). A table with no caption is stored last on
-   its page, there between two entries: they were joined, or an entry kept the table's text.
-
-4. **Centred rows of authors are read across** (`column_order`), not down: one paper's fourth author came second.
-
-**Checked.** The order changes on 2 of 4,055 saved pages, the two at fault. Over every stored text of the public
-papers and the private library, no title, author or year changes and no DOI is lost; three papers gain theirs, read
-on the page. Nine entries lose a table's text and one more reference is read.
-
-**Private eval, before and after both entries** (one local model, five repeats before, three after: the last two
-lost the model's server and are not counted). After reranking, the right papers rank as before on every question; one
-question's paper now reaches the first ten before reranking. Answers stay within run-to-run noise.
-
-**Rejected.** Taking the only DOI of page 1 without its label: an existing test shows a footnote's cited work.
-
-**Opens.** KI-121: a run that dies before its last step leaves documents without title and references.
-
-## 2026-12-27 — Every fix that re-reads the PDFs, in one go
-
-**What.** Five changes to how a PDF is read (ROADMAP rows 104 and 27), together because each makes every PDF be
-read again:
-
-1. **Columns are read one after the other** (`ingest/column_order.py`; its rules: `docs/extraction-passes.md`).
-2. **Three kinds of table the finder missed** (`table_rules`; ADR-071, amended).
-3. **Two letters printed as one glyph** are both read (KI-118, `ingest/pdf_fonts.py`), also by the search inside
-   a paper and the mark on a passage.
-4. **A table on a page saved turned** is read (KI-119).
-5. **The PDF fingerprint sees more.** 30 functions hashed as one unstable value, so an edit to a number inside them
-   would not have re-read anything. Not asked for; done later it would cost a second re-read.
-
-**Why.** On some two-column pages a passage mixed the columns, so a quote could join halves of two sentences.
-
-**Checked, on the 52 public papers.** Badly ordered two-column pages 15 to 2 of 188, none worse; tables 293 to 299,
-none lost or changed; references 2,612 of 2,616 (2,611 before); titles, years and DOIs as before. Letters differ on
-ten pages only, whose joined letters are now whole. A little worse: words of a sidebar inside a paragraph, 626 to
-767. Turned pages are tested on pages the test turns: neither set has a real one.
-
-**Faults found on the way, in this change.** The order score assumes one run of columns a page, so it missed these;
-a full index before and after showed them: a reference list cut from 52 entries to 3, a grid of authors read down
-its columns, a year lost with the sidebar, and a damaged font object that raised.
-
-**For next time.** A change to the order of a page is checked by what is read from it, not by an order score alone.
-
-**Rejected.** A simpler ordering rule that scored better: it cut captions in two. Reading every ruled box on a page
-with no caption: code listings, algorithm boxes and plots' grids came with the tables.
-
-**Opens.** Two public pages stay badly ordered.
-
-## 2026-12-27 — Reading a PDF takes one core, not the machine
-
-**What.** (1) PyMuPDF4LLM's page-layout model gets one thread in every process that indexes
-(`ingest.workers.limit_layout_threads`), the installed app's engine included. (2) Extraction workers and
-`python -m doc_assistant.ingest` run below normal priority (`lower_process_priority`); one started lower still
-stays there. (3) The comments that called two workers "2 cores" are corrected.
-
-**Why.** Indexing slowed the whole computer. The budget counted processes and nothing bounded one: PyMuPDF
-opens its two ONNX sessions with no thread limit, and their threads spin while they wait.
-
-**Measured** on 31 public pages: a serial read 14 cores and 394-400 s of CPU before, 1 core and 25-28 s after; two
-workers 8-12 cores before, about 2 after. Wall time shows no clear change on a busy machine. Table and conditions:
-`docs/performance.md` § What one reader takes.
-
-**Checked.** The PDF reader's text with and without the limit is the same on all 1,057 pages of the 52 public papers
-(4.0 million characters, OCR on), and so is the letter-spacing record; the whole stored text on four of them. The PDF
-fingerprint is the same value, so no library is read again.
-
-**Rejected.** Low priority for the engine's indexing thread: PyMuPDF keeps Python's lock while it reads, and on two
-busy cores the thread that answers waited 5.5 s. Turning only the spinning off: as quick on four pages, but a reader
-could still take every core. The limit inside `extractors`: it is part of the fingerprint, so every PDF would be
-read again for the same text.
-
-**Opens.** Workers in the installed build (ROADMAP row 77) would give it low priority too, and keep reading out of
-the process that answers. The gain from 2, 4 and more workers was measured before the cap. Embedding on the
-processor keeps PyTorch's own thread count.
-
-## 2026-12-26 — What the first Windows run on GitHub found
-
-**What.** (1) `test_orphan_sweep_keeps_an_override_with_its_document` put its missing file in `/tmp`. The sweep
-judges a file only when its folder can be seen, and `C:\tmp` exists on the dev machine and not on GitHub's: the
-test now uses its own folder. The app was right. (2) `tests/conftest.py` closes the vector stores after each test.
-(3) It also fails a test that leaves more than 50 files open, under its own name.
-
-**Why.** In one of the two runs a test process reached *Too many open files* (Windows stops at 512), and nine
-unrelated tests failed: one that saves a PDF, and eight that share a small search index made after that point.
-Looking for the cause showed that every indexing test left its two stores open until the process ended, about 31
-threads each here: 687 threads after one file of tests.
-
-**Checked.** The full suite here: 5,047 passed, 4 skipped, so no test comes near the 50. The file of tests that
-reached 687 threads now ends at 79. The guard on a test that leaks 80 files on purpose: that test is named, the
-next one passes. Reading a 60-page PDF holds one more file open at most, so the app's own reading is not what
-filled it.
-
-**Rejected.** Raising the limit to 2,048, or running the tests again on failure: both would hide the cause.
-
-**Opens.** What filled the 512 is not known: the open stores are a real pile-up, but they do not show in the file
-count here. The next time it happens, the guard names the test.
-
-## 2026-12-25 (4) — Four flaws from the walk
-
-**What.** (1) `ingest/registry.py` has a fifth status, `outdated`, shown as *to read again*: the file is the one that
-was indexed and its stored text is out of date. *changed* is now said only of the file itself. The *Re-index* plan
-counts the two apart; a run still reads both. (2) A concept's row in *Manage keywords* gives the Graph's document
-count (`familyCount`), and *not in the graph yet* for one taken on since the last build; a term keeps *keyword in
-N docs*. The view loads the graph if its tab was not opened. (3) The links on the definition card have the card's
-text size; they inherited the page's. (4) The dot before a tile's year is its own piece, so the row's gap is on both
-its sides.
-
-**Why.** The owner's walk of 2026-12-22, stops 7 and 8. The 2026-12-21 fix had only labelled the keyword count;
-"keyword in 0 docs" beside the Graph's 19 still read as a fault.
-
-**Checked.** On the 28 public papers: 26 were *changed* with none edited, now 0 changed and 26 to read again; the 18
-concepts' counts equal the Graph's; links, their neighbours and the buttons at 13.9 px; 5.09 px on each side of the
-dot on 15 tiles. Dark, light, 375 px. The two new status checks fail on the code before.
-
-**Rejected.** *Read by an older version* as the word: letter-spacing entries and a lost cached text put a file there
-too, so the hover text says it. Both counts on a concept's row: two numbers for one thing is what was reported.
-
-## 2026-12-25 (3) — The roadmap drops the second extractor
-
-**What.** The roadmap and the README no longer promise an in-depth reading mode for 0.9.0. Row 104 now has
-the order of two-column pages and the user's corrections, row 27 the three table cases left.
-**Why.** The owner's call of 2026-12-22: a count of what a second, layout-aware extractor could still fix
-found too little. Tables are found (99 of 102 against the publishers' files), and most pages stored out of
-order come right with a rule in the extractor we have: on 188 two-column pages of public papers, 15 bad
-before, 3 after. No other extractor was run, so this says nothing about how good one is.
-**Opens.** The rule itself. It re-reads every PDF, so it goes with KI-118 and KI-119, which do too.
-
-## 2026-12-25 (2) — What needs a look, and one search box for the open paper
-
-**What.** (ROADMAP 127.) `library/needs_a_look.py` lists the papers where only a person can say whether something is
-wrong, each finding with its effect on an answer and one action; `settled_looks` keeps *It's fine* against the
-finding's own fingerprint. `need_attention` is gone from the summary: its tile counts that list and opens it. Papers
-an older version read are one offer for the library, sent to the indexing list as re-runs, and the status bar says
-*Reading papers again… 12 of 28*. `library/find_in_document.py` finds typed words in one document, a line a page,
-and gives their places for the page's picture; the sidebar's box uses it when a paper is open. `NotDoneYet` is removed.
-
-**Why.** The owner could not tell what *Not done yet for this document…* was for. It said three things in one line:
-nothing is wrong, something may be, and more could be added.
-
-**Checked.** On copies of the public papers: the list, both answers, the offer, a real re-read stopped part-way, the
-search on a PDF and on a paper whose file is gone, light and dark, 700 px. A search takes 1 to 2 ms once the paper
-is prepared (27 ms, a 15-page paper).
-
-**Rejected.** A second search box on the paper's page (drawn, found complicated). One line a match: 97 lines for one
-word. Starting the re-read alone: 2 to 4 minutes a paper here, without a graphics card, that nobody asked for. A paper without authors or year on
-the list: many print none.
-
-**Opens.** *Add more…* waits for row 109. Row 128: words lost at line ends in one public paper.

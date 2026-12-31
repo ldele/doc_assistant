@@ -260,7 +260,7 @@ screen takes only `Icon`, `Dialog` and `ConfirmDialog` from `shell/`.
 | a citation's source: a column beside the answer from 1,100 px, a side panel below (ADR-063, amended 2026-12-20); its passage as formatted text | an answer's [n] | `SourcePanel`, `SourceCard`, `Passage`, `ChunkContextView` |
 | **Library tab** | top bar | `screens/library/` |
 | the tab, the empty Library · the header bar and the select bar · the grid or list · the keyword filter strip · the library summary | *Library* · *Select* · · · the layout toggle's *Summary* | `Library.svelte` · `HeaderBar.svelte` · `DocumentGrid.svelte` · `FilterStrip.svelte` · `Summary.svelte` |
-| Library navigation (the sidebar rail; its folders unfold to their documents, `folderTree.ts`) | sidebar, Library | inside `shell/Sidebar.svelte`: its styles are the frame's tree rows and filter (ADR-064 choice 6) |
+| Library navigation (the sidebar rail; its folders unfold to their documents, `folderTree.ts`, `FolderPapers.svelte`) | sidebar, Library | inside `shell/Sidebar.svelte`: its styles are the frame's tree rows and filter (ADR-064 choice 6) |
 | what the search box finds with a paper open · *Needs a look* · the offer to read older papers again | the sidebar's box, *Ctrl+F* · the sidebar's row, the Summary's first tile · above the documents, the Summary | `SearchResults.svelte` · `NeedsALook.svelte` · `ReadAgain.svelte` |
 | *Metadata to check* | the filter strip, over the library or a folder | `MetadataToCheck.svelte` |
 | *Filter by keyword* | the filter strip | `FilterByKeyword.svelte` |

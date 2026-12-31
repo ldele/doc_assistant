@@ -35,6 +35,8 @@ import {
   termFamilies,
   unitDocCounts,
   withoutKey,
+  bookLength,
+  rowFacts,
 } from './library.ts'
 import type {
   KeywordFamily,
@@ -490,4 +492,19 @@ test('a concept leads with the documents the Graph finds, a term with the ones i
   assert.equal(familyCount(concept, null).text, 'keyword in 0 docs')
   const term = { ...family('beta', [], 1), graph_include: false }
   assert.equal(familyCount(term, new Map([[term.id, 5]])).text, 'keyword in 1 doc')
+})
+
+test('a long document or an EPUB gets the book; one of unknown length does not', () => {
+  assert.equal(bookLength({ format: 'pdf', page_count: 328 }), true)
+  assert.equal(bookLength({ format: 'epub', page_count: null }), true)
+  assert.equal(bookLength({ format: 'pdf', page_count: 100 }), false)
+  assert.equal(bookLength({ format: 'docx', page_count: null }), false)
+})
+
+test('the hover text gives the pages and a type that is not PDF, never a kind it guessed', () => {
+  assert.equal(rowFacts({ format: 'pdf', page_count: 1328 }), '1,328 pages')
+  assert.equal(rowFacts({ format: 'pdf', page_count: 1 }), '1 page')
+  assert.equal(rowFacts({ format: 'epub', page_count: null }), 'EPUB')
+  assert.equal(rowFacts({ format: 'docx', page_count: 12 }), '12 pages, DOCX')
+  assert.equal(rowFacts({ format: 'pdf', page_count: null }), '')
 })

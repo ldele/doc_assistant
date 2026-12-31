@@ -1,4 +1,4 @@
-<!-- status: archived · updated: 2026-12-28 · class: living -->
+<!-- status: archived · updated: 2026-12-30 · class: living -->
 
 # DEVLOG archive index
 
@@ -9,6 +9,18 @@ is off; docs_check rule 17 fails while any archived entry is missing here.
 
 ## DEVLOG-archive-013.md
 
+- **2026-12-29** (2) — Reference lists cut short or run together are read whole
+- **2026-12-29** — Marking the reference list: proposed and drawn, nothing built
+- **2026-12-28** (4) — The next run finishes what a killed run had read
+- **2026-12-28** (3) — field-offset 0.3.8: the locked version was withdrawn
+- **2026-12-28** (2) — The one-core limit also holds when the library folder is empty
+- **2026-12-28** — Three papers of a private library lost something in the re-read
+- **2026-12-27** — Every fix that re-reads the PDFs, in one go
+- **2026-12-27** — Reading a PDF takes one core, not the machine
+- **2026-12-26** — What the first Windows run on GitHub found
+- **2026-12-25** (4) — Four flaws from the walk
+- **2026-12-25** (3) — The roadmap drops the second extractor
+- **2026-12-25** (2) — What needs a look, and one search box for the open paper
 - **2026-12-25** — Papers renumbered outside the app keep their own notes
 - **2026-12-24** (18) — Six findings of a second review, and corrections that count
 - **2026-12-24** (17) — Two gates measured: a document's other details, citations in words

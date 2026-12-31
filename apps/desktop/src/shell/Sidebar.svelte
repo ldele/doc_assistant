@@ -6,14 +6,13 @@
   // → Types → Added; a folder unfolds to its documents, ROADMAP 133), or the graph rail (the concept
   // index, App-composed too, with the Taxonomy footer). The library tree stays here, not in
   // `screens/library/`: its styles are this frame's tree rows and filter box (ADR-064 choice 6).
-  import { type Snippet, tick } from 'svelte'
+  import type { Snippet } from 'svelte'
   import type { LibraryDocument, LibraryFolder } from '../lib/core/types'
   import {
     type LibraryCollection,
     DATE_BUCKET_LABELS,
     collectionLabel,
     dateGroups,
-    docLabel,
     docsFor,
     folderNameMap,
     sameCollection,
@@ -21,10 +20,11 @@
     typeGroups,
   } from '../lib/library/library'
   import { openManageFolders } from '../lib/library/folders.svelte'
-  import { folderRows, isUnfolded } from '../lib/library/folderTree'
+  import { isUnfolded } from '../lib/library/folderTree'
   import { folderTree, pressFolderArrow } from '../lib/library/folderTree.svelte'
   import { looksCount } from '../lib/library/needsALook.svelte'
   import { libPrefs } from '../lib/library/prefs.svelte'
+  import FolderPapers from './FolderPapers.svelte'
   import Icon from './Icon.svelte'
   import { tooltip } from '../lib/shell/tooltip'
 
@@ -80,10 +80,9 @@
   const lookCount = $derived(looksCount())
   const paperOpen = $derived(paperId !== null)
 
-  // The unfolded folders and their documents, in the list's order. Sorted apart from the rows, so
-  // going from paper to paper sorts nothing again: the ids are one string, which stays the same.
-  const from = $derived(paperOpen ? folderTree.from : null)
-  const unfolded = $derived(folders.filter((f) => isUnfolded(folderTree.hand, f.id, from)).map((f) => f.id).join(' '))
+  // The unfolded folders and their documents, in the list's order. The ids are one string, so going
+  // from paper to paper changes nothing here and sorts nothing again.
+  const unfolded = $derived(folders.filter((f) => isUnfolded(folderTree.folds, f.id)).map((f) => f.id).join(' '))
   const inFolder = $derived(
     new Map(
       unfolded.split(' ').filter(Boolean).map((id) => [
@@ -92,23 +91,15 @@
       ]),
     ),
   )
-
-  // The open paper's row is brought into view, once per paper: its folder may be far down the list.
   let tree = $state<HTMLElement | null>(null)
-  $effect(() => {
-    if (paperId !== null) void showPaper()
-  })
-  async function showPaper(): Promise<void> {
-    await tick()
-    tree?.querySelector('.paper[aria-current]')?.scrollIntoView({ block: 'nearest' })
-  }
 
-  // The rows of a large folder move when one is pressed; the keyboard stays on the pressed paper.
-  async function openPaper(folderId: string, id: string): Promise<void> {
-    onOpenPaper(folderId, id)
-    await tick()
-    tree?.querySelector<HTMLElement>(`[data-folder="${CSS.escape(folderId)}"] .paper[aria-current]`)?.focus()
-  }
+  // The unfolded folder that brings the open paper into view: the one the Library is in, else the
+  // first that has the paper.
+  const follows = $derived.by(() => {
+    const has = documents.find((d) => d.id === paperId)?.folder_ids.filter((id) => inFolder.has(id)) ?? []
+    const here = libraryCollection.kind === 'folder' ? libraryCollection.value : null
+    return here !== null && has.includes(here) ? here : (folders.find((f) => has.includes(f.id))?.id ?? null)
+  })
 
   const searching = $derived(paperOpen && librarySearch !== null && libraryQuery.trim() !== '')
   const placeholder = $derived(
@@ -219,62 +210,47 @@
         {:else}
           {#each folders as f (f.id)}
             {@const members = inFolder.get(f.id) ?? null}
-            {@const shown = members && folderRows(members, paperId)}
             <!-- One mark at a time: the open paper's row, when it shows, stands for its folder. -->
             {@const here =
               sameCollection(libraryCollection, { kind: 'folder', value: f.id }) &&
-              !shown?.rows.some((d) => d.id === paperId)}
-            <div class="folderrow">
-              <button
-                class="arrow"
-                aria-expanded={shown !== null}
-                aria-label={`Documents in ${f.name}`}
-                onclick={() => pressFolderArrow(f.id, from)}
-                type="button"
-                use:tooltip={shown ? 'Fold this folder' : 'List this folder’s documents here'}
-              >
-                <Icon name={shown ? 'chevron-down' : 'chevron-right'} size={14} />
-              </button>
-              <button
-                class="treerow"
-                class:active={here}
-                aria-current={here ? 'true' : undefined}
-                onclick={() => onSelectCollection({ kind: 'folder', value: f.id })}
-                type="button"
-                use:tooltip={'Show the documents in this folder'}
-              >
-                <span class="treelabel">{f.name}</span>
-                <span class="count">{f.doc_count.toLocaleString('en-US')}</span>
-              </button>
-            </div>
-            {#if members && shown}
-              <div class="papers" role="group" aria-label={`Documents in ${f.name}`} data-folder={f.id}>
-                {#each shown.rows as d (d.id)}
-                  <button
-                    class="treerow paper"
-                    class:active={d.id === paperId}
-                    aria-current={d.id === paperId ? 'page' : undefined}
-                    onclick={() => void openPaper(f.id, d.id)}
-                    type="button"
-                    use:tooltip={`Open “${docLabel(d)}”`}
-                  >
-                    <span class="treelabel">{d.title ?? d.filename}</span>
-                  </button>
-                {:else}
-                  <p class="tree-empty">No documents in it yet.</p>
-                {/each}
-                {#if !shown.all}
-                  <button
-                    class="treerow paper more"
-                    onclick={() => onSelectCollection({ kind: 'folder', value: f.id })}
-                    type="button"
-                    use:tooltip={'Show the documents in this folder'}
-                  >
-                    Show all {members.length.toLocaleString('en-US')}
-                  </button>
-                {/if}
+              !members?.some((d) => d.id === paperId)}
+            <div class="folder">
+              <div class="folderrow" class:unfolded={members !== null}>
+                <button
+                  class="arrow"
+                  aria-expanded={members !== null}
+                  aria-label={`Documents in ${f.name}`}
+                  onclick={() => pressFolderArrow(f.id)}
+                  type="button"
+                  use:tooltip={members ? 'Fold this folder' : 'List this folder’s documents here'}
+                >
+                  <Icon name={members ? 'chevron-down' : 'chevron-right'} size={14} />
+                </button>
+                <button
+                  class="treerow"
+                  class:active={here}
+                  aria-current={here ? 'true' : undefined}
+                  onclick={() => onSelectCollection({ kind: 'folder', value: f.id })}
+                  type="button"
+                  use:tooltip={'Show the documents in this folder'}
+                >
+                  <span class="treeicon"><Icon name={members ? 'folder-open' : 'folder'} size={14} /></span>
+                  <span class="treelabel">{f.name}</span>
+                  <span class="count">{f.doc_count.toLocaleString('en-US')}</span>
+                </button>
               </div>
-            {/if}
+              {#if members}
+                <FolderPapers
+                  documents={members}
+                  name={f.name}
+                  {paperId}
+                  follow={follows === f.id}
+                  scroller={tree}
+                  layout={unfolded}
+                  onOpen={(id) => onOpenPaper(f.id, id)}
+                />
+              {/if}
+            </div>
           {/each}
         {/if}
 
@@ -486,10 +462,17 @@
     background: var(--surface-2);
     border-color: var(--border);
   }
-  /* A folder: the arrow where the other rows have their icon, then the row itself. */
+  /* A folder: the arrow where the other rows have their icon, then the row itself. Unfolded, it stays
+     at the top while its documents scroll by, so they can be folded away from anywhere in them. */
   .folderrow {
     display: flex;
     align-items: center;
+  }
+  .folderrow.unfolded {
+    position: sticky;
+    top: -0.4rem;
+    z-index: 1;
+    background: var(--bg);
   }
   .arrow {
     font: inherit;
@@ -514,22 +497,6 @@
   .folderrow .treerow {
     flex: 1;
     padding-left: 0.2rem;
-  }
-  .papers {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    margin-left: 1.55rem;
-  }
-  .treerow.paper {
-    font-size: var(--text-sm);
-    padding: 0.3rem 0.5rem;
-  }
-  .treerow.paper.active {
-    border-color: var(--accent);
-  }
-  .treerow.more {
-    color: var(--fg-2);
   }
   .treeicon {
     color: var(--fg-2);

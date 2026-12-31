@@ -178,6 +178,21 @@ export function tileFormat(d: Pick<LibraryDocument, 'format'>): string {
   return d.format.toLowerCase() === 'pdf' ? '' : d.format
 }
 
+/** Past this many pages a document gets the book's icon. Its length is all the app knows: a thesis or
+ *  a long report gets it too, and the hover text gives the pages, not a kind. */
+export const BOOK_PAGES = 100
+
+export function bookLength(d: Pick<LibraryDocument, 'format' | 'page_count'>): boolean {
+  return d.format.toLowerCase() === 'epub' || (d.page_count ?? 0) > BOOK_PAGES
+}
+
+/** What a row's hover text adds to the title: the pages, and the file type when it is not a PDF. */
+export function rowFacts(d: Pick<LibraryDocument, 'format' | 'page_count'>): string {
+  const pages = d.page_count ? `${d.page_count.toLocaleString('en-US')} ${d.page_count === 1 ? 'page' : 'pages'}` : ''
+  const type = d.format.toLowerCase() === 'pdf' ? '' : d.format.toUpperCase()
+  return [pages, type].filter(Boolean).join(', ')
+}
+
 // Library sort order — a client-side sort over the already-filtered collection. Directions match
 // the useful default per key (dates newest-first, names A→Z).
 export type LibrarySort = 'title-az' | 'author-az' | 'pub-desc' | 'added-desc'

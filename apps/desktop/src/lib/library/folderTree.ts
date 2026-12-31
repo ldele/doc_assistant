@@ -1,28 +1,28 @@
 // The folders of the Library's sidebar, unfolded to their documents (ROADMAP 133): which are
-// unfolded, and which rows an unfolded one shows. The state is `folderTree.svelte.ts`.
+// unfolded. The state is `folderTree.svelte.ts`; the rows are
+// `shell/FolderPapers.svelte`. Nothing folds, unfolds or moves by itself but one thing: a folder
+// nobody touched unfolds when a paper is opened from it, and then stays unfolded.
 
-import type { LibraryDocument } from '../core/types'
 import type { LibraryCollection } from './library'
 
-/** The folders a person folded or unfolded with the arrow, by id. One not in here follows the
- *  paper: unfolded while a paper opened from it is on screen. */
-export type HandFolds = Readonly<Record<string, boolean>>
+/** Folder id → unfolded or folded. A folder not in here is folded, and was never touched. */
+export type Folds = Readonly<Record<string, boolean>>
 
-/** `from` is the folder the open paper was opened from; null with no paper open. */
-export function isUnfolded(hand: HandFolds, id: string, from: string | null): boolean {
-  return hand[id] ?? id === from
+export function isUnfolded(folds: Folds, id: string): boolean {
+  return folds[id] === true
 }
 
-/** The arrow was pressed. Only what differs from following the paper is kept, so a folder put back
- *  as it would be by itself follows the paper again. */
-export function pressArrow(hand: HandFolds, id: string, from: string | null): HandFolds {
-  const next = !isUnfolded(hand, id, from)
-  const { [id]: _, ...rest } = hand
-  return next === (id === from) ? rest : { ...rest, [id]: next }
+export function pressArrow(folds: Folds, id: string): Folds {
+  return { ...folds, [id]: !isUnfolded(folds, id) }
+}
+
+/** A paper was opened from this folder: it unfolds, unless a person folded it. */
+export function openedFrom(folds: Folds, id: string | null): Folds {
+  return id === null || id in folds ? folds : { ...folds, [id]: true }
 }
 
 /** What was kept from the last session; anything unreadable is nothing. */
-export function readFolds(stored: string | null): HandFolds {
+export function readFolds(stored: string | null): Folds {
   try {
     const got: unknown = JSON.parse(stored ?? '{}')
     if (typeof got !== 'object' || got === null || Array.isArray(got)) return {}
@@ -36,22 +36,4 @@ export function readFolds(stored: string | null): HandFolds {
 export function folderOf(c: LibraryCollection): string | null {
   if (c.kind === 'folder') return c.value
   return 'folder' in c ? c.folder : null
-}
-
-/** A folder of up to this many documents shows them all. */
-export const WHOLE_FOLDER = 10
-/** A larger one shows this many, then *Show all*. */
-export const LARGE_FOLDER_ROWS = 6
-
-/** The rows of an unfolded folder, whose documents come in the list's order. In a large folder the
- *  open paper stands first and the ones after it follow, round to the start: pressing the next row
- *  goes through the whole folder. */
-export function folderRows(
-  ordered: readonly LibraryDocument[],
-  paperId: string | null,
-): { rows: LibraryDocument[]; all: boolean } {
-  if (ordered.length <= WHOLE_FOLDER) return { rows: [...ordered], all: true }
-  const at = Math.max(0, ordered.findIndex((d) => d.id === paperId))
-  const rows = Array.from({ length: LARGE_FOLDER_ROWS }, (_, i) => ordered[(at + i) % ordered.length])
-  return { rows, all: false }
 }

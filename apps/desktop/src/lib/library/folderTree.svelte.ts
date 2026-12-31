@@ -1,7 +1,7 @@
-// The Library sidebar's unfolded folders (ROADMAP 133). What the arrows were set to is kept on this
-// computer, like the sidebar's width; the rules are `folderTree.ts`.
+// The Library sidebar's unfolded folders (ROADMAP 133), kept on this computer like the sidebar's
+// width; the rules are `folderTree.ts`.
 
-import { type HandFolds, pressArrow, readFolds } from './folderTree'
+import { type Folds, openedFrom, pressArrow, readFolds } from './folderTree'
 
 const KEY = 'libraryFolds'
 
@@ -13,19 +13,22 @@ function stored(): string | null {
   }
 }
 
-export const folderTree = $state({
-  hand: readFolds(stored()) as HandFolds,
-  /** The folder the open paper was opened from, which unfolds for it. Null when it was opened from
-   *  a search, a chat or another list: those unfold nothing. Read only while a paper is open. */
-  from: null as string | null,
-})
+export const folderTree = $state({ folds: readFolds(stored()) as Folds })
 
-/** `from` as it counts now: null with no paper open. */
-export function pressFolderArrow(id: string, from: string | null): void {
-  folderTree.hand = pressArrow($state.snapshot(folderTree.hand), id, from)
+function keep(next: Folds): void {
+  folderTree.folds = next
   try {
-    localStorage.setItem(KEY, JSON.stringify(folderTree.hand))
+    localStorage.setItem(KEY, JSON.stringify(next))
   } catch {
-    /* ignore: the folders just start as they are by themselves */
+    /* ignore: the folders start folded next time */
   }
+}
+
+export function pressFolderArrow(id: string): void {
+  keep(pressArrow($state.snapshot(folderTree.folds), id))
+}
+
+/** A paper was opened from a list of this folder; null for a list of the whole library. */
+export function unfoldFor(id: string | null): void {
+  keep(openedFrom($state.snapshot(folderTree.folds), id))
 }

@@ -28,6 +28,8 @@
     | 'layout-grid'
     | 'list'
     | 'folder'
+    | 'folder-open'
+    | 'book'
     | 'file-text'
     | 'calendar'
     | 'tag'
@@ -131,6 +133,17 @@
   {:else if name === 'folder'}
     <path
       d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+    />
+  {:else if name === 'folder-open'}
+    <path
+      d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"
+    />
+  {:else if name === 'book'}
+    <!-- Filled, unlike the rest: at 14 px a closed book and a page have the same outline. -->
+    <path
+      fill="currentColor"
+      fill-opacity="0.55"
+      d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"
     />
   {:else if name === 'file-text'}
     <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path

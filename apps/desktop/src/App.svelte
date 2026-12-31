@@ -127,7 +127,6 @@
     renameLibraryFolder,
     restoreFolders,
   } from './lib/library/folders.svelte'
-  import { folderTree } from './lib/library/folderTree.svelte'
   import {
     addFamilyMemberKeyword,
     closeManageKeywords,
@@ -553,8 +552,6 @@
     mode: 'chat' | 'library' | 'graph'
     collection: LibraryCollection
     docId: string | null
-    /** The folder the paper was opened from, which is unfolded in the sidebar for it. */
-    from: string | null
     graphId: string | null
     /** The term off the graph that was on screen. Kept whole, so Back shows it again: without it
      *  the Graph would fill in a concept there, and Back could never pass that stop. */
@@ -624,7 +621,6 @@
       mode: shell.mode,
       collection: libraryCollection,
       docId: libraryDocId,
-      from: folderTree.from,
       graphId: graph.selectedId,
       term: graph.offGraph,
     }
@@ -647,7 +643,6 @@
     selectMode(e.mode)
     libraryCollection = e.collection
     libraryDocId = e.docId
-    folderTree.from = e.from
     graph.selectedId = e.graphId
     graph.offGraph = e.term
   }
@@ -1259,8 +1254,6 @@
   }
 
   function openDocument(id: string): void {
-    // By itself this unfolds no folder in the sidebar; from paper to paper, what is unfolded stays.
-    if (libraryDocId === null) folderTree.from = null
     libraryDocId = id
     library.openedFrom = null // the Library sets it, when a tile was the way in
     shell.sidebarOpen = false
@@ -1272,7 +1265,6 @@
     libraryCollection = { kind: 'folder', value: folderId }
     libraryQuery = ''
     openDocument(id)
-    folderTree.from = folderId
   }
 
   // A8b: a records answer's row opens what it names: a document or a folder in the Library, a

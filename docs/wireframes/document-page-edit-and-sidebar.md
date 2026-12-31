@@ -5,7 +5,8 @@
 The scene is `document-page-edit-and-sidebar.excalidraw` beside this file. Open it on the canvas with
 `excalidraw-canvas import docs/wireframes/document-page-edit-and-sidebar.excalidraw`, mark it up, and
 export it back over the same file. Screen 1 was built, tried on a real
-library and taken out the same day (revision 3). Screen 2 is built as drawn (revision 4); 3 is not built.
+library and taken out the same day (revision 3). Screen 2 is built, with a
+plain scrolling list in place of the short one it draws (revision 5); 3 is not built.
 
 1. **Document page: one *Edit* menu on every section** (`[e2]`), dropped after use
 2. **Sidebar: the documents inside a folder** (`[b1]`)
@@ -36,10 +37,12 @@ In the Library, *Metadata to check* above the documents lists the papers with a 
 - **The arrow folds and unfolds a folder; the folder's name does what it does today** and shows its
   documents in the main area.
 - **Opening a paper unfolds the folder it was opened from** and marks the paper.
-- **A large folder** shows the open paper, a few more, then *Show all*, which opens the folder's page.
-  Folders of thousands of documents must stay usable (the robustness contract). As built: up to ten
-  documents all show; past that, six, the open paper and the ones after it in the Library's order.
-- **What you fold or unfold stays so,** also after a restart. A folder nobody touched follows the paper.
+- **An unfolded folder lists every document, in the Library's order, and scrolls.** The open one is marked
+  where it stands; no row moves. The folder's own row stays on top while its documents scroll by.
+- **What you fold or unfold stays so,** also after a restart, and a folder that unfolded for a paper stays
+  unfolded when the paper is closed.
+- **Signs:** a folder, open or closed; a page, or a book for an EPUB or more than 100 pages; the file type in a
+  box when it is not a PDF.
 - **A paper opened from a search, a chat or *All documents* unfolds nothing;** it is marked in the folders
   that are already unfolded (the owner, 2026-12-30).
 - **Moving inside one paper stays as it is** (the owner, 2026-12-29).
@@ -58,6 +61,9 @@ Each screen's `-why` texts explain the proposal and are not part of the screen.
 
 ## Revisions
 
+- **5, 2026-12-30.** The owner, after use: the open paper on top with the next ones under it is bad design; show all
+  of them and scroll, with signs for what each one is. The scene still draws the short list. Six rows were
+  compared on real titles: the type on every row left 153 px of 184 for the title and said *PDF* each time.
 - **4, 2026-12-30.** The owner accepted screen 2 as drawn; opening from a search unfolds none. The scene is
   unchanged.
 - **3, 2026-12-29.** Used on a copy of the owner's library, the menus felt empty and all led to the same

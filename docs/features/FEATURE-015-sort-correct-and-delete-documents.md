@@ -18,8 +18,10 @@ if they choose.
 |-----------|-------|-------------|
 | Folders are created, renamed and deleted; deleting a folder never deletes its documents | shipped | `tests/integration/library/test_library_folders.py::test_routes_create_list_rename_delete`, `::test_deleting_a_folder_never_deletes_documents` |
 | A document can live in two folders | shipped | `tests/integration/library/test_library_folders.py::test_a_document_can_live_in_two_folders` |
-| A folder in the sidebar unfolds to its documents: by its arrow, which is kept, or while a paper opened from it is on screen; a search unfolds none | building | `apps/desktop/src/lib/library/folderTree.test.ts` |
-| A folder of more than ten shows the open paper, the next ones in the list's order, then *Show all* | building | the same file, `pressing the next row goes through the whole of a large folder` |
+| A folder in the sidebar unfolds to its documents: by its arrow, or when a paper is first opened from it; it stays as it is until its arrow is pressed. A search unfolds none | building | `apps/desktop/src/lib/library/folderTree.test.ts` |
+| An unfolded folder lists every document in the Library's order, and none moves when one is opened | building | by hand, and on a made-up 10,000 documents (DEVLOG 2026-12-30 (4)); `apps/desktop/src/lib/library/virtual.test.ts` for the rows drawn |
+| An EPUB or a document of more than 100 pages has the book's sign; it says *long*, not a kind | building | `apps/desktop/src/lib/library/library.test.ts` |
+| A row of the list layout is one height whatever is stored as the authors | building | `apps/desktop/src/ui-rules.test.ts` |
 | A hand edit is stored only where it differs, and a blank field reverts | shipped | `tests/integration/library/test_document_meta.py::test_set_meta_stores_override_only_when_it_differs`, `::test_blank_string_reverts_a_field` |
 | *Metadata to check* lists the papers whose title, authors or year is missing or does not read right; a value the person wrote is never on it | building | `tests/unit/library/test_needs_a_look.py::test_metadata_to_check_is_missing_or_does_not_read_right`, `::test_what_the_person_wrote_is_never_questioned` |
 | *It's fine* on a field lasts until its value changes | building | `::test_fine_on_a_field_lasts_until_its_value_changes` |

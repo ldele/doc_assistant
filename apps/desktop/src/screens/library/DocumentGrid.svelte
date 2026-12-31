@@ -13,7 +13,7 @@
   import { tick, untrack } from 'svelte'
   import { gridStep, listWindow, scrollToShow } from '../../lib/library/virtual'
   import type { LibraryDocument } from '../../lib/core/types'
-  import { authorLabel, docLabel, metaLine, orderedUnits, tileFormat } from '../../lib/library/library'
+  import { authorLabel, bookLength, docLabel, metaLine, orderedUnits, tileFormat } from '../../lib/library/library'
   import { openDeleteDocument, openEditMetadata, revealDoc } from '../../lib/library/documents.svelte'
   import { openManageFoldersForDoc } from '../../lib/library/folders.svelte'
   import { missingLabel, missingWhy } from '../../lib/library/missing'
@@ -277,7 +277,7 @@
         >
           <!-- The title leads (interface review item 12, docs/wireframes/library-tile.md): what the
                list and the document page say (pages, passages) is not repeated here. -->
-          <span class="name">{d.title ?? d.filename}</span>
+          <span class="name">{#if bookLength(d)}<span class="kind"><Icon name="book" size={14} /></span> {/if}{d.title ?? d.filename}</span>
           <!-- Reserved even when empty, so every tile is one height. -->
           <span class="byrow">
             {#if missing.kinds[d.id]}<span class="nofile">{missingLabel(missing.kinds[d.id])}</span>{/if}
@@ -345,7 +345,7 @@
             </span>
           {/if}
           <span class="name"
-            >{d.title ?? d.filename}{#if d.customized}<span
+            ><span class="kind"><Icon name={bookLength(d) ? 'book' : 'file-text'} size={14} /></span> {d.title ?? d.filename}{#if d.customized}<span
                 class="editmark inline"
                 title="Edited metadata"
               ></span>{/if}</span
@@ -714,6 +714,10 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+  }
+  .kind {
+    color: var(--fg-2);
+    margin-right: 0.15rem;
   }
   .rowact {
     top: 50%;

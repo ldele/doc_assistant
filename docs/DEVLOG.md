@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-30 · class: append-only -->
+<!-- status: active · updated: 2026-12-31 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -51,6 +51,17 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2026-12-31 — What kind of document it is: the drawing and the decision to take
+
+**What.** ADR-079, proposed, and three screens in `document-kind.excalidraw`. Nothing is built.
+
+**Why.** The book's sign goes by the length, and a thesis got it. Only a person, or Zotero, knows.
+
+**Rejected.** A sign of its own for a report: at 14 px it looks like the page. Letting the text decide: the rule tried found one thesis and
+nothing false, which is one case.
+
+**Opens.** The six points of the ADR, for the owner.
 
 ## 2026-12-30 (5) — A folder in the sidebar lists all its documents and stays still
 

@@ -74,6 +74,12 @@ test('metadata: what is missing is said, and what the user wrote is named', () =
   assert.deepEqual(rows.map((r) => r.yours), [false, true, false])
 })
 
+test('metadata: the kind stands last, and only when there is something to say', () => {
+  assert.equal(metadataRows(paper, [], null).at(-1)?.name, 'DOI')
+  const row = metadataRows(paper, [], { value: 'Thesis', none: false, yours: false, from: 'from Zotero' }).at(-1)
+  assert.deepEqual([row?.name, row?.value, row?.from, row?.check], ['Kind', 'Thesis', 'from Zotero', null])
+})
+
 test('metadata: a long author list is cut at a word, and the whole of it stays reachable', () => {
   const long = Array.from({ length: 40 }, (_, i) => `A. Author${i}`).join(', ')
   const [authors] = metadataRows({ ...paper, authors: long }, [])

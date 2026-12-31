@@ -190,14 +190,14 @@ def _dead_rows_without_passages(stored_hashes: set[str]) -> tuple[list[str], dic
     return gone, replaced
 
 
-#: The columns of `DocumentMeta` a person types into.
-_TYPED = ("title_override", "authors_override", "year_override")
+#: The columns of `DocumentMeta` a person fills in.
+_TYPED = ("title_override", "authors_override", "year_override", "kind_override")
 
 
 def touched_by_a_person(session: Session, row: DBDocument) -> bool:
     """Whether somebody typed or filed something on this document: a folder, a keyword added or
-    removed, a corrected title, author or year, a note, a field they chose, a marked reference
-    list, or the archive."""
+    removed, a corrected title, author, year or kind, a note, a field they chose, a marked
+    reference list, or the archive."""
     meta = session.get(DocumentMeta, row.id)
     return bool(
         row.folders

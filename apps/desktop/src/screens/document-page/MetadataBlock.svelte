@@ -7,6 +7,7 @@
   // written here, so a missing one is said and not marked.
   import type { LibraryDocument } from '../../lib/core/types'
   import { metadataRows } from '../../lib/library/documentpage'
+  import { kindLine } from '../../lib/library/library'
   import { openEditMetadata } from '../../lib/library/documents.svelte'
   import { checksOf, sayFine } from '../../lib/library/needsALook.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -14,14 +15,14 @@
   let { doc }: { doc: LibraryDocument } = $props()
 
   const checks = $derived(checksOf(doc.id))
-  const rows = $derived(metadataRows(doc, checks))
+  const rows = $derived(metadataRows(doc, checks, kindLine(doc)))
 </script>
 
 <section class="doc-block" aria-labelledby="metadata-h">
   <div class="doc-block-top">
     <h3 id="metadata-h">Metadata</h3>
     {#if checks.length > 0}<span class="tocheck">{checks.length} to check</span>{/if}
-    <button class="btn" type="button" onclick={() => openEditMetadata(doc.id)} use:tooltip={'Write the title, authors or year yourself; a re-run keeps what you write'}>Edit metadata…</button>
+    <button class="btn" type="button" onclick={() => openEditMetadata(doc.id)} use:tooltip={'Write the title, authors, year or kind yourself; a re-run keeps what you write'}>Edit metadata…</button>
   </div>
   <dl>
     {#each rows as row (row.name)}
@@ -34,6 +35,8 @@
           <button class="btn btn-quiet" type="button" onclick={() => void sayFine(doc.id, check, true)} use:tooltip={'It is right as it is: do not mark it again'}>It’s fine</button>
         {:else if row.yours}
           <span class="muted yours">written by you</span>
+        {:else if row.from}
+          <span class="muted yours">{row.from}</span>
         {/if}
       </dd>
     {/each}

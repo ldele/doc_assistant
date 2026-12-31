@@ -379,7 +379,7 @@ def test_no_re_run_replaces_what_the_user_wrote(env: Path) -> None:
     from doc_assistant.library import list_documents, set_document_meta
 
     doc_id, before = _ingest_one(env)
-    set_document_meta(doc_id, title="My own title", authors="Me, M.", year=1984)
+    set_document_meta(doc_id, title="My own title", authors="Me, M.", year=1984, kind="thesis")
     (env / "paper.md").write_text(
         _BODY.replace("A short paper", "A renamed paper"), encoding="utf-8"
     )
@@ -390,7 +390,8 @@ def test_no_re_run_replaces_what_the_user_wrote(env: Path) -> None:
     [shown] = list_documents()
     assert shown.id == doc_id
     assert (shown.title, shown.authors, shown.year) == ("My own title", "Me, M.", 1984)
-    assert shown.edited_fields == ["title", "authors", "year"]
+    assert shown.kind == "thesis"
+    assert shown.edited_fields == ["title", "authors", "year", "kind"]
     from doc_assistant.db.session import session_scope
 
     with session_scope() as session:

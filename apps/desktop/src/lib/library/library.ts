@@ -3,6 +3,7 @@
 // (Decision 5: Phase A filters client-side) — no backend involvement; Phase B wires
 // server-side folders + the folder-tree endpoint.
 import type {
+  DocKind,
   KeywordFamily,
   KeywordFamilyDeletion,
   LibraryDocument,
@@ -178,19 +179,57 @@ export function tileFormat(d: Pick<LibraryDocument, 'format'>): string {
   return d.format.toLowerCase() === 'pdf' ? '' : d.format
 }
 
-/** Past this many pages a document gets the book's icon. Its length is all the app knows: a thesis or
- *  a long report gets it too, and the hover text gives the pages, not a kind. */
+/** The kinds a person can choose, with the word each is shown as (ADR-079). */
+export const KIND_NAMES: Record<DocKind, string> = {
+  paper: 'Paper',
+  book: 'Book',
+  thesis: 'Thesis',
+  report: 'Report',
+  other: 'Other',
+}
+
+/** Past this many pages a document nobody gave a kind gets the book's icon. Its length is all the app
+ *  knows then: a thesis or a long report gets it too, so it stays a sign and is never put in words. */
 export const BOOK_PAGES = 100
 
 export function bookLength(d: Pick<LibraryDocument, 'format' | 'page_count'>): boolean {
   return d.format.toLowerCase() === 'epub' || (d.page_count ?? 0) > BOOK_PAGES
 }
 
-/** What a row's hover text adds to the title: the pages, and the file type when it is not a PDF. */
-export function rowFacts(d: Pick<LibraryDocument, 'format' | 'page_count'>): string {
+/** The icon beside a title. A report and *other* keep the page: at 14 px a sign of their own looks
+ *  like it, and the hover text has the word. */
+export function kindSign(d: Pick<LibraryDocument, 'kind' | 'format' | 'page_count'>): 'book' | 'graduation-cap' | 'file-text' {
+  if (d.kind === 'thesis') return 'graduation-cap'
+  if (d.kind === 'book' || (d.kind === null && bookLength(d))) return 'book'
+  return 'file-text'
+}
+
+export interface KindLine {
+  value: string
+  /** Nobody said it: `value` gives the reason for the sign. */
+  none: boolean
+  yours: boolean
+  from: string | null
+}
+
+/** The *Kind* line of a paper's *Metadata* block, or null: a short document nobody gave a kind has
+ *  none, as it would stand on nearly every paper. A guess is a sign and its reason, never a kind. */
+export function kindLine(d: Pick<LibraryDocument, 'kind' | 'format' | 'page_count' | 'edited_fields'>): KindLine | null {
+  if (d.kind !== null) {
+    const yours = d.edited_fields.includes('kind')
+    return { value: KIND_NAMES[d.kind], none: false, yours, from: yours ? null : 'from Zotero' }
+  }
+  if (!bookLength(d)) return null
+  const why = d.format.toLowerCase() === 'epub' ? 'it is an EPUB' : `it has ${d.page_count?.toLocaleString('en-US')} pages`
+  return { value: `Not set. It has the book sign because ${why}`, none: true, yours: false, from: null }
+}
+
+/** What a row's hover text adds to the title: the kind when somebody said it, the pages, and the file
+ *  type when it is not a PDF. */
+export function rowFacts(d: Pick<LibraryDocument, 'kind' | 'format' | 'page_count'>): string {
   const pages = d.page_count ? `${d.page_count.toLocaleString('en-US')} ${d.page_count === 1 ? 'page' : 'pages'}` : ''
   const type = d.format.toLowerCase() === 'pdf' ? '' : d.format.toUpperCase()
-  return [pages, type].filter(Boolean).join(', ')
+  return [d.kind && KIND_NAMES[d.kind], pages, type].filter(Boolean).join(', ')
 }
 
 // Library sort order — a client-side sort over the already-filtered collection. Directions match

@@ -23,7 +23,7 @@ export type {
   SourceFile,
 } from './sources'
 export type { Accepts, AddVerdict, CatalogueScan, FileVerdict, InspectResponse } from './documents'
-export type { ChunkContext, ChunkLocation, CloseDocument, ContentsLine, DocumentRerun, LibraryChild, LibraryDocument, LibraryDocumentChunks, LibraryDocumentFigures, LibraryFigure, LibraryParent, MissingFiles, PageMark, PassagePlace, ReingestOptions, ReingestOutcome, ReingestPart, SourceDocumentView } from './library'
+export type { ChunkContext, ChunkLocation, CloseDocument, ContentsLine, DocKind, DocumentRerun, LibraryChild, LibraryDocument, LibraryDocumentChunks, LibraryDocumentFigures, LibraryFigure, LibraryParent, MissingFiles, PageMark, PassagePlace, ReingestOptions, ReingestOutcome, ReingestPart, SourceDocumentView } from './library'
 export type { LibraryFolder } from './folders'
 export type { KeywordFamily, KeywordFamilyDeletion, KeywordFamilyProposal, MemberBreadth } from './keywords'
 export type { KeywordAdded, PaperKeywords } from './keywordEdits'

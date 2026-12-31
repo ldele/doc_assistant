@@ -52,6 +52,21 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2026-12-31 (2) — A document's kind is set in *Edit metadata…*
+
+**What.** ADR-079 built. `DocumentMeta.kind_override` holds what a person chose, `library/kinds.py` puts it before Zotero's type, and the
+Library's list carries the result. A cap for a thesis, a book, or the page; the *Metadata* block says who gave the kind, or why a long
+document has the book's sign.
+
+**Why.** The owner accepted the six points as recommended.
+
+**Rejected.** Filling the dropdown with Zotero's kind: saving a year would then have made it the person's, and a later correction in
+Zotero would no longer show. *Not set (Zotero says book)* says it instead.
+
+**Measured.** 10,000 made-up papers with a Zotero record each: the list takes 160 ms, and 100 ms with no import.
+
+**Opens.** A kind on several documents at once; listing one kind only. No real Zotero library has been read yet.
+
 ## 2026-12-31 — What kind of document it is: the drawing and the decision to take
 
 **What.** ADR-079, proposed, and three screens in `document-kind.excalidraw`. Nothing is built.

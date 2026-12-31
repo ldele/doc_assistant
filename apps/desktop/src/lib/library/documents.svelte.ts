@@ -18,7 +18,7 @@ import {
   updateDocumentMeta,
 } from '../core/api'
 import { loadSnapshot, saveSnapshot, windowStorage } from '../core/lastSession'
-import type { LibraryDocument } from '../core/types'
+import type { DocKind, LibraryDocument } from '../core/types'
 import { pick } from '../shell/selection'
 
 // The list is held raw, behind the accessors below: as a deep `$state` every keyword read went
@@ -97,6 +97,7 @@ export async function saveMetadata(patch: {
   title: string
   authors: string
   year: number | null
+  kind: DocKind | null
 }): Promise<void> {
   if (library.editingId === null) return
   try {

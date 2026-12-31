@@ -1,11 +1,11 @@
-<!-- status: active · updated: 2026-12-31 (first drawing) · class: living -->
+<!-- status: active · updated: 2026-12-31 (built; ADR-079 accepted) · class: living -->
 
 # Wireframe: what kind of document it is (ROADMAP 133)
 
 The scene is `document-kind.excalidraw` beside this file. Open it on the canvas with
 `excalidraw-canvas import docs/wireframes/document-kind.excalidraw`, mark it up, and export it back over the same
-file. Nothing here is built. The choices are in
-[ADR-079](../decisions/ADR-079-a-person-says-what-a-document-is.md), proposed.
+file. Built 2026-12-31, as drawn. The choices are in
+[ADR-079](../decisions/ADR-079-a-person-says-what-a-document-is.md), accepted.
 
 1. **Paper page: what the app shows before you say** (`[n1]`)
 2. **Edit metadata: choosing the kind** (`[n2]`)
@@ -17,13 +17,14 @@ file. Nothing here is built. The choices are in
 - **A short document with no kind set has no *Kind* line:** it would stand on nearly every paper.
 - **One new field in *Edit metadata…*,** a dropdown.
 - **Three signs:** a page, a filled book, a cap. Four were tried at 14 px, light and dark: a clipboard for a report looks like the page.
-- **From Zotero** (not drawn): the line reads *Thesis (from Zotero)*.
+- **From Zotero** (not drawn): the line reads *Thesis from Zotero*, and the dropdown *Not set (Zotero says thesis)*, so that saving another
+  field does not make Zotero's kind yours.
 
 The thesis and its author are made up. Each screen's `-why` text explains the proposal and is not part of the screen.
 
 ## Revisions
 
-- **1, 2026-12-31.** First drawing. No markup on it yet.
+- **1, 2026-12-31.** First drawing. No markup on it; accepted and built.
 
 ## The reading
 

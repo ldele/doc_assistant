@@ -5,7 +5,7 @@
   // costs what a small one does.
   import { tick, untrack } from 'svelte'
   import type { LibraryDocument } from '../lib/core/types'
-  import { bookLength, docLabel, rowFacts, tileFormat } from '../lib/library/library'
+  import { docLabel, kindSign, rowFacts, tileFormat } from '../lib/library/library'
   import { gridStep, listWindow } from '../lib/library/virtual'
   import { tooltip } from '../lib/shell/tooltip'
   import Icon from './Icon.svelte'
@@ -143,7 +143,7 @@
       type="button"
       use:tooltip={hover(d)}
     >
-      <Icon name={bookLength(d) ? 'book' : 'file-text'} size={14} />
+      <Icon name={kindSign(d)} size={14} />
       <span class="title">{d.title ?? d.filename}</span>
       {#if tileFormat(d)}<span class="type">{tileFormat(d)}</span>{/if}
     </button>

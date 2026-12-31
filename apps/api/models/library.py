@@ -63,7 +63,9 @@ class LibraryDocumentPayload(BaseModel):
     year: int | None
     doi: str | None
     customized: bool
-    #: Which of ``title``, ``authors``, ``year`` the user wrote.
+    #: paper, book, thesis, report or other (ADR-079). None = nobody said.
+    kind: str | None
+    #: Which of ``title``, ``authors``, ``year``, ``kind`` the user wrote.
     edited_fields: list[str]
     format: str
     health: str | None
@@ -87,6 +89,7 @@ class LibraryDocumentPayload(BaseModel):
             authors=s.authors,
             year=s.year,
             doi=s.doi,
+            kind=s.kind,
             customized=s.customized,
             edited_fields=list(s.edited_fields),
             format=s.format,
@@ -105,11 +108,13 @@ class LibraryDocumentMetaUpdate(BaseModel):
     """PATCH body for a document's user metadata overrides (ADR-013).
 
     The editor sends the whole small form; each field is the desired *effective* value. A blank
-    string (or a value equal to the auto-extracted default) clears that field's override."""
+    string (or a value equal to the auto-extracted default) clears that field's override. ``kind``
+    is the one the user chose; null is *Not set* (ADR-079)."""
 
     title: str | None = None
     authors: str | None = None
     year: int | None = None
+    kind: Literal["paper", "book", "thesis", "report", "other"] | None = None
 
 
 class DeleteResultPayload(BaseModel):

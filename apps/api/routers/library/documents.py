@@ -179,7 +179,7 @@ def get_document_references(doc_id: str) -> DocReferencesPayload:
 def patch_library_document(
     doc_id: str, body: LibraryDocumentMetaUpdate, after: BackgroundTasks
 ) -> dict[str, bool]:
-    """Set a document's user metadata overrides (title/authors/year). ADR-013 — first
+    """Set a document's user metadata overrides (title/authors/year/kind). ADR-013 — first
     browse-time write path. 404 if the document is unknown; effective values are
     override ?? auto-extracted default. The references that name it are linked again after the
     answer: it takes seconds in a large library."""
@@ -188,7 +188,9 @@ def patch_library_document(
 
     if get_document_details(doc_id) is None:
         raise HTTPException(status_code=404, detail="document not found")
-    set_document_meta(doc_id, title=body.title, authors=body.authors, year=body.year)
+    set_document_meta(
+        doc_id, title=body.title, authors=body.authors, year=body.year, kind=body.kind
+    )
     after.add_task(link_references_to, [doc_id])
     return {"ok": True}
 

@@ -28,6 +28,9 @@ The engineering record is finer-grained than this file: per-change entries live 
   marked where it stands. The folder you opened a paper from unfolds by itself; a search unfolds none.
 - **A sign for long documents.** In the sidebar and the Library, an EPUB or a document of more than 100 pages
   has a book beside its title, the others a page. A file that is not a PDF says its type in a small box.
+- **Say what a document is.** *Edit metadata…* has a *Kind*: paper, book, thesis, report or other. A thesis gets a
+  cap beside its title, a book a book. What you choose is kept by every re-run. Papers added from Zotero take
+  their kind from it until you choose one.
 - **Press a keyword on a paper's page** to see every paper that has it.
 - **The page has one *Re-run…*,** beside the title. *What indexing found* moved to the foot of the page,
   folded, and the *Details* button that led to it is gone.

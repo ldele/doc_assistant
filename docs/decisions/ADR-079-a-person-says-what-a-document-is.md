@@ -1,17 +1,17 @@
-<!-- status: active · updated: 2026-12-31 (proposed) · class: append-only -->
+<!-- status: active · updated: 2026-12-31 (accepted and built) · class: append-only -->
 
 # ADR-079 — A person says what a document is; until then the app shows a sign, not a claim
 
-- **Status:** proposed (2026-12-31)
+- **Status:** accepted (2026-12-31, all six points as recommended); built the same day
 - **Date:** 2026-12-31
 - **Deciders:** owner + Claude Code
-- **Updates, once accepted:** `GLOSSARY.md` (*kind* of a document), `docs/architecture.md`, `docs/features/FEATURE-015`
+- **Updates:** `GLOSSARY.md` (*kind* of a document), `docs/architecture.md`, `docs/features/FEATURE-015`
 - **Builds on:** ADR-013 (what a person writes about a paper is kept beside what the app read), ADR-049 (what Zotero says is recorded).
   ROADMAP 133. Drawing: [`document-kind.md`](../wireframes/document-kind.md).
 - **In one sentence:** a document can be set as a paper, a book, a thesis, a report or other in *Edit metadata…*; what a
   person sets wins over Zotero, and Zotero over the app's guess from the length.
 
-**To decide**, each with what is recommended.
+**Decided**, each as recommended.
 
 1. **Which kinds.** *Recommended:* a fixed list: *Paper*, *Book* (a chapter too), *Thesis*, *Report*, *Other*, and *Not set*. It is called *Kind*,
    because *Types* in the sidebar already means PDF or EPUB. Kinds of your own are what keywords are for (ADR-078).
@@ -56,9 +56,9 @@
 3. **Keywords.** *Thesis* as a keyword works today. It gives no sign, and mixes what a paper is with what it is about.
 4. **Leave it.** The sign stays wrong on a thesis.
 
-## Decision, as proposed
+## Decision
 
-Option 1.
+Option 1, with the six points as recommended.
 
 - One new column, `document_meta.kind_override`, beside the title, the authors and the year a person writes. It is added to an
   existing library the way earlier columns were, empty.
@@ -68,10 +68,12 @@ Option 1.
 - The kind joins the list of what a person typed, so it is carried over when two rows of one file are merged, and keeps a document whose
   file is gone. A marked reference list had been left off that list.
 
-## Enforced by (planned)
+## Enforced by
 
-- Tests: yours over Zotero's over the guess; kept by a re-run and a merge; *Not set* and *Reset*; an unknown Zotero type; a
-  library from before the column.
+- `tests/integration/library/test_document_kind.py`: yours over Zotero's, and none when nobody said; *Not set* and *Reset*; each Zotero
+  type, and one that is not known.
+- `tests/integration/ingest/test_reingest_parts.py` for a re-run, `tests/unit/ingest/test_cleanup_keeps_reextracted.py` for a merge and a
+  file that is gone, `tests/integration/db/test_migrations.py` for a library from before the column.
 - `apps/desktop/src/lib/library/library.test.ts`: the sign for each kind, and that a guess is never put in words.
 
 ## Consequences
@@ -84,7 +86,8 @@ Option 1.
 ## Confidence
 
 - ✓ The three signs can be told apart at 14 px, light and dark; a clipboard for a report cannot be told from the page.
-- ✓ What a person writes in *Edit metadata…* survives a re-run today, with tests.
+- ✓ What a person sets survives a re-run, a merge and an older library's upgrade, with tests.
+- ✓ At 10,000 papers, made up, all with a Zotero record, the list takes 160 ms, and 100 ms without any.
 - ⚠ Zotero's types follow its documented names. No real Zotero library has been read yet (ADR-049).
 - ⚠ 100 pages is a round number, not a measured one.
 

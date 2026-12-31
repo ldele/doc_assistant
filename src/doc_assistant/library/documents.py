@@ -28,6 +28,7 @@ from doc_assistant.db.models import (
 )
 from doc_assistant.db.session import session_scope
 from doc_assistant.library.keyword_edits import in_order, shown_keywords, spellings
+from doc_assistant.library.kinds import KINDS, catalogue_kinds, chosen_kind
 from doc_assistant.library.models import DocumentDetails, DocumentSummary, ListedDocument
 
 log = structlog.get_logger(__name__)
@@ -75,6 +76,7 @@ def edited_fields(meta: DocumentMeta | None) -> list[str]:
         "title": meta.title_override,
         "authors": meta.authors_override,
         "year": meta.year_override,
+        "kind": meta.kind_override,
     }
     return [name for name, value in values.items() if value]
 
@@ -82,7 +84,13 @@ def edited_fields(meta: DocumentMeta | None) -> list[str]:
 def is_customized(meta: DocumentMeta | None) -> bool:
     """Whether the user has overridden any field — what a Reset affordance keys off."""
     return meta is not None and any(
-        v is not None for v in (meta.title_override, meta.authors_override, meta.year_override)
+        v is not None
+        for v in (
+            meta.title_override,
+            meta.authors_override,
+            meta.year_override,
+            meta.kind_override,
+        )
     )
 
 
@@ -201,6 +209,7 @@ def list_documents(
         )
 
         spelled = spellings(session)
+        kinds = catalogue_kinds(session, ((d.id, d.source_original) for d in docs))
 
         summaries: list[DocumentSummary] = []
         for d in docs:
@@ -220,6 +229,7 @@ def list_documents(
                     authors=authors,
                     year=year,
                     doi=d.doi,
+                    kind=chosen_kind(m) or kinds.get(d.id),
                     customized=is_customized(m),
                     edited_fields=edited_fields(m),
                     folders=[f[1] for f in filed_in],
@@ -454,6 +464,7 @@ def set_document_meta(
     title: str | None = None,
     authors: str | None = None,
     year: int | None = None,
+    kind: str | None = None,
 ) -> None:
     """Replace a document's user metadata overrides with the given *effective* values (ADR-013).
 
@@ -465,8 +476,13 @@ def set_document_meta(
     A value the user wrote earlier and sends again stays theirs even when a re-run has since found
     the same one: dropped, the next re-run could replace it with something else. Blank removes it.
 
+    ``kind`` is what the user chose, never the catalogue's shown back, so it is stored as sent;
+    None is *Not set*, and anything outside ``kinds.KINDS`` raises ``ValueError`` (ADR-079).
+
     The references that name the document follow its title: ``record.link_references_to``.
     """
+    if kind is not None and kind not in KINDS:
+        raise ValueError(f"unknown kind: {kind!r}")
     with session_scope() as session:
         doc = session.get(Document, document_id)
         if doc is None:
@@ -483,7 +499,7 @@ def set_document_meta(
                 a_over = meta.authors_override
             if meta.year_override and year == meta.year_override:
                 y_over = meta.year_override
-        if t_over is None and a_over is None and y_over is None:
+        if t_over is None and a_over is None and y_over is None and kind is None:
             if meta is not None:
                 session.delete(meta)
             return
@@ -493,6 +509,7 @@ def set_document_meta(
         meta.title_override = t_over
         meta.authors_override = a_over
         meta.year_override = y_over
+        meta.kind_override = kind
 
 
 def clear_document_meta(document_id: str) -> None:

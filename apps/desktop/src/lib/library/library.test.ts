@@ -36,6 +36,8 @@ import {
   unitDocCounts,
   withoutKey,
   bookLength,
+  kindLine,
+  kindSign,
   rowFacts,
 } from './library.ts'
 import type {
@@ -502,9 +504,32 @@ test('a long document or an EPUB gets the book; one of unknown length does not',
 })
 
 test('the hover text gives the pages and a type that is not PDF, never a kind it guessed', () => {
-  assert.equal(rowFacts({ format: 'pdf', page_count: 1328 }), '1,328 pages')
-  assert.equal(rowFacts({ format: 'pdf', page_count: 1 }), '1 page')
-  assert.equal(rowFacts({ format: 'epub', page_count: null }), 'EPUB')
-  assert.equal(rowFacts({ format: 'docx', page_count: 12 }), '12 pages, DOCX')
-  assert.equal(rowFacts({ format: 'pdf', page_count: null }), '')
+  assert.equal(rowFacts({ kind: null, format: 'pdf', page_count: 1328 }), '1,328 pages')
+  assert.equal(rowFacts({ kind: null, format: 'pdf', page_count: 1 }), '1 page')
+  assert.equal(rowFacts({ kind: null, format: 'epub', page_count: null }), 'EPUB')
+  assert.equal(rowFacts({ kind: null, format: 'docx', page_count: 12 }), '12 pages, DOCX')
+  assert.equal(rowFacts({ kind: null, format: 'pdf', page_count: null }), '')
+  assert.equal(rowFacts({ kind: 'thesis', format: 'pdf', page_count: 210 }), 'Thesis, 210 pages')
+})
+
+test('a kind says who gave it; a guess gives its reason, and a short document has no line', () => {
+  const said = (d: Partial<Parameters<typeof kindLine>[0]>) => {
+    const line = kindLine({ kind: null, format: 'pdf', page_count: 12, edited_fields: [], ...d })
+    return line && [line.value, line.yours, line.from]
+  }
+  assert.equal(said({}), null)
+  assert.deepEqual(said({ page_count: 1210 }), ['Not set. It has the book sign because it has 1,210 pages', false, null])
+  assert.deepEqual(said({ format: 'epub', page_count: null }), ['Not set. It has the book sign because it is an EPUB', false, null])
+  assert.deepEqual(said({ kind: 'thesis', edited_fields: ['kind'] }), ['Thesis', true, null])
+  assert.deepEqual(said({ kind: 'report' }), ['Report', false, 'from Zotero'])
+})
+
+test('the sign is the kind somebody said, and the length only when nobody did', () => {
+  const long = { format: 'pdf', page_count: 210 }
+  const short = { format: 'pdf', page_count: 12 }
+  assert.equal(kindSign({ ...long, kind: null }), 'book')
+  assert.equal(kindSign({ ...short, kind: null }), 'file-text')
+  assert.equal(kindSign({ ...long, kind: 'thesis' }), 'graduation-cap')
+  assert.equal(kindSign({ ...short, kind: 'book' }), 'book')
+  for (const kind of ['paper', 'report', 'other'] as const) assert.equal(kindSign({ ...long, kind }), 'file-text')
 })

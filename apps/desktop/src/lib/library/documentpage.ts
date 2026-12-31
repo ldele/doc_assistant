@@ -7,6 +7,7 @@ import type { ExtractionRecord } from '../core/types/extractionRecord.ts'
 import type { LibraryDocument } from '../core/types/library.ts'
 import type { FieldCheck } from '../core/types/needsALook.ts'
 import type { RecordView } from './extractionRecord.ts'
+import type { KindLine } from './library.ts'
 import type { SourceMode } from './sourceviewer.ts'
 
 /** The authors take about two lines at most: a long list of them, or a whole citation stored as the
@@ -54,16 +55,19 @@ export interface MetadataRow {
   /** Nothing is known: `value` says so. */
   none: boolean
   yours: boolean
+  /** Who said it, when it is neither the document nor the user. */
+  from: string | null
   check: FieldCheck | null
 }
 
 const FIELD_NAMES = { title: 'Title', authors: 'Authors', year: 'Year' } as const
 
 /** The lines of a paper's *Metadata* block. The title is the page's heading, so it is a line only
- *  when it is to check. */
+ *  when it is to check. `kind` is what `kindLine` says, last, or null for no line. */
 export function metadataRows(
   doc: Pick<LibraryDocument, 'title' | 'authors' | 'year' | 'doi' | 'edited_fields'>,
   checks: FieldCheck[],
+  kind: KindLine | null = null,
 ): MetadataRow[] {
   const rows: MetadataRow[] = []
   for (const field of ['title', 'authors', 'year'] as const) {
@@ -78,11 +82,13 @@ export function metadataRows(
       full: shown.full,
       none,
       yours: doc.edited_fields.includes(field),
+      from: null,
       check,
     })
   }
   const doi = doc.doi || 'None found in the document'
-  rows.push({ name: 'DOI', value: doi, full: null, none: !doc.doi, yours: false, check: null })
+  rows.push({ name: 'DOI', value: doi, full: null, none: !doc.doi, yours: false, from: null, check: null })
+  if (kind) rows.push({ name: 'Kind', full: null, check: null, ...kind })
   return rows
 }
 

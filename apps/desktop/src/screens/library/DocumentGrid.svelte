@@ -13,7 +13,7 @@
   import { tick, untrack } from 'svelte'
   import { gridStep, listWindow, scrollToShow } from '../../lib/library/virtual'
   import type { LibraryDocument } from '../../lib/core/types'
-  import { authorLabel, bookLength, docLabel, metaLine, orderedUnits, tileFormat } from '../../lib/library/library'
+  import { authorLabel, docLabel, KIND_NAMES, kindSign, metaLine, orderedUnits, tileFormat } from '../../lib/library/library'
   import { openDeleteDocument, openEditMetadata, revealDoc } from '../../lib/library/documents.svelte'
   import { openManageFoldersForDoc } from '../../lib/library/folders.svelte'
   import { missingLabel, missingWhy } from '../../lib/library/missing'
@@ -232,12 +232,12 @@
   }
   function hover(d: LibraryDocument, selected: boolean): string {
     const act = selectMode ? `${selected ? 'Deselect' : 'Select'} ${d.filename}` : `Open ${d.filename}`
-    const kind = missing.kinds[d.id]
-    return kind ? `${act}. ${missingWhy(kind)}` : act
+    const lost = missing.kinds[d.id]
+    return [act, d.kind && KIND_NAMES[d.kind], lost && missingWhy(lost)].filter(Boolean).join('. ')
   }
   function spoken(d: LibraryDocument): string {
-    const kind = missing.kinds[d.id]
-    return kind ? `${docLabel(d)} · ${missingLabel(kind)}` : docLabel(d)
+    const lost = missing.kinds[d.id]
+    return [docLabel(d), d.kind && KIND_NAMES[d.kind], lost && missingLabel(lost)].filter(Boolean).join(' · ')
   }
   // Close on Esc or any scroll/wheel (the fixed menu would otherwise detach from its tile).
   $effect(() => {
@@ -277,7 +277,7 @@
         >
           <!-- The title leads (interface review item 12, docs/wireframes/library-tile.md): what the
                list and the document page say (pages, passages) is not repeated here. -->
-          <span class="name">{#if bookLength(d)}<span class="kind"><Icon name="book" size={14} /></span> {/if}{d.title ?? d.filename}</span>
+          <span class="name">{#if kindSign(d) !== 'file-text'}<span class="kind"><Icon name={kindSign(d)} size={14} /></span> {/if}{d.title ?? d.filename}</span>
           <!-- Reserved even when empty, so every tile is one height. -->
           <span class="byrow">
             {#if missing.kinds[d.id]}<span class="nofile">{missingLabel(missing.kinds[d.id])}</span>{/if}
@@ -345,7 +345,7 @@
             </span>
           {/if}
           <span class="name"
-            ><span class="kind"><Icon name={bookLength(d) ? 'book' : 'file-text'} size={14} /></span> {d.title ?? d.filename}{#if d.customized}<span
+            ><span class="kind"><Icon name={kindSign(d)} size={14} /></span> {d.title ?? d.filename}{#if d.customized}<span
                 class="editmark inline"
                 title="Edited metadata"
               ></span>{/if}</span
@@ -383,7 +383,7 @@
 {#if openMenuFor && menuDoc}
   <div class="menu-backdrop" onclick={closeMenu} role="presentation"></div>
   <div class="menu" style="left: {menuPos.x}px; top: {menuPos.y}px" role="menu" use:menuKeys={closeMenu}>
-    <button class="menuitem" role="menuitem" onclick={menuEdit} type="button" use:tooltip={'Change the title, authors or year shown for this document'}>
+    <button class="menuitem" role="menuitem" onclick={menuEdit} type="button" use:tooltip={'Change the title, authors, year or kind shown for this document'}>
       <Icon name="pencil" size={14} /> Edit metadata…
     </button>
     <button

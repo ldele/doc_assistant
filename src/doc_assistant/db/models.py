@@ -1149,6 +1149,8 @@ class DocumentMeta(Base):
     title_override: Mapped[str | None] = mapped_column(Text, nullable=True)
     authors_override: Mapped[str | None] = mapped_column(Text, nullable=True)
     year_override: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # ADR-079: what a person says the document is (`library.kinds.KINDS`). NULL = not set.
+    kind_override: Mapped[str | None] = mapped_column(String, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, onupdate=_utcnow)
 
 

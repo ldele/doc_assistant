@@ -221,7 +221,8 @@ def test_the_list_keeps_each_collections_order_in_a_fixed_number_of_queries(env:
     names = dict(zip(folders, ("Zeta", "Alpha", "Mid"), strict=True))
     assert first.folders == [names[f] for f in sorted(folders)]
     assert docs[ids[1]].title == "Mine" and docs[ids[1]].customized
-    assert len(statements) <= 6, statements
+    # The seventh asks what the imported catalogue says (ADR-079, `library.kinds`).
+    assert len(statements) <= 7, statements
 
 
 def test_doc_count_and_membership_exclude_archived(env: Path) -> None:

@@ -52,7 +52,7 @@ class ExternalDocument:
     authors: str | None = None
     year: int | None = None
     doi: str | None = None
-    #: The catalogue's own type name (`journalArticle`, `book`, …). Recorded, not yet acted on.
+    #: The catalogue's own type name (`journalArticle`, `book`, …), read by `library.kinds`.
     item_type: str | None = None
     #: Collection / shelf / folder names the item sits in, outermost first.
     collections: tuple[str, ...] = ()

@@ -8,6 +8,8 @@
 // Library browser (feature-library-browser.md, L1 — read-only). GET /api/library/documents lists
 // ingested docs; GET /api/library/documents/{id} returns its chunks as parent blocks. Mirrors
 // apps/api/models/library.py::Library*Payload. NULL metadata (title/authors/year, health) stays null.
+/** What a document is (ADR-079, `library/kinds.py`), in the order the editor lists them. */
+export type DocKind = 'paper' | 'book' | 'thesis' | 'report' | 'other'
 export interface LibraryDocument {
   id: string
   filename: string
@@ -15,9 +17,10 @@ export interface LibraryDocument {
   authors: string | null // effective
   year: number | null // effective
   doi: string | null // as read from the document
+  kind: DocKind | null // effective: the user's, else Zotero's; null = nobody said
   customized: boolean // a user metadata override is in force
-  /** Which of the three the user wrote; a re-run never replaces them. */
-  edited_fields: ('title' | 'authors' | 'year')[]
+  /** Which of the four the user wrote; a re-run never replaces them. */
+  edited_fields: ('title' | 'authors' | 'year' | 'kind')[]
   format: string
   health: string | null
   chunk_count: number | null

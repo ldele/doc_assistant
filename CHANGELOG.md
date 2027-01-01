@@ -28,6 +28,11 @@ The engineering record is finer-grained than this file: per-change entries live 
   marked where it stands. The folder you opened a paper from unfolds by itself; a search unfolds none.
 - **A sign for long documents.** In the sidebar and the Library, an EPUB or a document of more than 100 pages
   has a book beside its title, the others a page. A file that is not a PDF says its type in a small box.
+- **Similar papers, in the sidebar.** With a paper open, a list of its own colour under the folders names the papers that stand out as close to
+  it, closest first, with a mark on those that cite it or that it cites. Press one and it opens, while the list stays, so you can go through
+  it. When none stands out the app says so and names the three nearest. New documents have their list as soon as they are indexed; an
+  older library is compared once, by itself, from what is already stored. *Folder…* makes a folder of the list: you name it and untick
+  what does not belong. The ten related papers that *Connections* always named are gone; it keeps *Cited by*.
 - **Say what a document is.** *Edit metadata…* has a *Kind*: paper, book, thesis, report or other. A thesis gets a
   cap beside its title, a book a book. What you choose is kept by every re-run. Papers added from Zotero take
   their kind from it until you choose one.

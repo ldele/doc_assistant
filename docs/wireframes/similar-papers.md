@@ -1,10 +1,10 @@
-<!-- status: active · updated: 2027-01-01 (first drawing; ADR-080 accepted) · class: living -->
+<!-- status: active · updated: 2027-01-01 (built); 2027-01-01 (first drawing; ADR-080 accepted) · class: living -->
 
 # Wireframe: similar papers, a list of their own (ROADMAP 134)
 
 The scene is `similar-papers.excalidraw` beside this file. Open it on the canvas with
 `excalidraw-canvas import docs/wireframes/similar-papers.excalidraw`, mark it up, and export it back over the same
-file. Nothing is built. The choices are in
+file. Built 2027-01-01. The choices are in
 [ADR-080](../decisions/ADR-080-similar-papers-are-those-that-stand-out.md), accepted.
 
 1. **A paper with close ones** (`[p1]`)
@@ -27,6 +27,8 @@ title, as in the folders; they are not drawn. Each screen's `-why` text explains
 
 - **1, 2027-01-01.** First drawing. No markup on it; accepted. The owner had compared two versions on real results and chosen this one over marks in the folder list, where
   most similar papers were out of view.
+- **2, 2027-01-01.** As built, in the app: the *to:* line is always there, under the heading, and *List this paper's* stands at its end, in
+  place of *List those of the open paper* at the foot. Both used to come and go, and the rows moved under the pointer. The scene is unchanged.
 
 ## The reading
 

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-30 (the metadata block); 2026-12-24 (references linked when the cited paper arrives); 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
+<!-- status: active · updated: 2027-01-01 (similar papers in the sidebar; *Connections* is *Cited by*); 2026-12-30 (the metadata block); 2026-12-24 (references linked when the cited paper arrives); 2026-12-20 (module paths, ADR-067); 2026-12-16 · class: living · tags: f2-library · template: 2.0.0 -->
 
 # FEATURE-017 — Read a document's page: connections, figures, references
 
@@ -15,8 +15,8 @@ missing.
 
 | Behaviour | State | Verified by |
 |-----------|-------|-------------|
-| Connections list related and cited documents, and are empty, not an error, for a bare document | shipped | `tests/integration/api/test_api_library.py::test_document_connections_route_returns_bundle`, `::test_document_connections_route_empty_bundle_for_bare_doc`; `apps/desktop/src/lib/library/connections.test.ts` |
-| Related documents come from the embedding model in use | shipped | `tests/unit/library/test_library.py::test_document_connections_related_scoped_to_embedding_model` |
+| Connections list the documents that cite this one, and are empty, not an error, for a bare document | shipped | `tests/integration/api/test_api_library.py::test_document_connections_route_returns_bundle`, `::test_document_connections_route_empty_bundle_for_bare_doc`; `apps/desktop/src/lib/library/connections.test.ts` |
+| The sidebar lists the papers that stand out as similar, or the three nearest, and keeps the list while its papers are opened | shipped | `tests/integration/library/test_similar_papers.py`, `apps/desktop/src/lib/library/similar.test.ts` |
 | The references block lists the whole bibliography | shipped | `tests/integration/api/test_api_library.py::test_document_references_route_lists_the_whole_bibliography` |
 | The metadata has its own block, with a mark on what is missing or doubtful; a missing DOI is said, not marked | building | `apps/desktop/src/lib/library/documentpage.test.ts` |
 | The keywords have their own block, edited in place (FEATURE-020) | building | driven, `docs/release-ux-checklist.md` |

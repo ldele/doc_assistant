@@ -39,12 +39,12 @@ import {
   kindLine,
   kindSign,
   rowFacts,
+  folderNamed,
 } from './library.ts'
 import type {
   KeywordFamily,
   KeywordFamilyDeletion,
-  LibraryDocument,
-} from '../core/types/index.ts'
+  LibraryDocument, LibraryFolder } from '../core/types/index.ts'
 
 const family = (
   canonical: string,
@@ -532,4 +532,11 @@ test('the sign is the kind somebody said, and the length only when nobody did', 
   assert.equal(kindSign({ ...long, kind: 'thesis' }), 'graduation-cap')
   assert.equal(kindSign({ ...short, kind: 'book' }), 'book')
   for (const kind of ['paper', 'report', 'other'] as const) assert.equal(kindSign({ ...long, kind }), 'file-text')
+})
+
+test('a folder that has the name already is found as the engine finds it', () => {
+  const folders = [{ id: '1', name: 'Retrieval' }, { id: '2', name: 'Bats' }] as LibraryFolder[]
+  assert.equal(folderNamed(folders, '  retrieval ')?.id, '1')
+  assert.equal(folderNamed(folders, 'Retrieval 2'), null)
+  assert.equal(folderNamed(folders, '  '), null)
 })

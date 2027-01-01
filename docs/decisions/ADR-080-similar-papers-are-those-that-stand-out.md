@@ -1,11 +1,11 @@
-<!-- status: active · updated: 2027-01-01 (accepted) · class: append-only -->
+<!-- status: active · updated: 2027-01-01 (accepted and built) · class: append-only -->
 
 # ADR-080 — Similar papers are the ones that stand out from the rest of the library
 
-- **Status:** accepted (2027-01-01, all six points as recommended). Nothing is built yet.
+- **Status:** accepted (2027-01-01, all six points as recommended); built the same day.
 - **Date:** 2027-01-01
 - **Deciders:** owner + Claude Code
-- **Updates, once built:** `GLOSSARY.md` (*similar*), `docs/architecture.md`, `docs/knowledge-layer.md`
+- **Updates:** `GLOSSARY.md` (*similar*), `docs/architecture.md`, `docs/knowledge-layer.md`
 - **Builds on:** ADR-027 (a document's connections). ROADMAP 134.
   Drawing: [`similar-papers.md`](../wireframes/similar-papers.md). The owner chose a list of their own over marks in the folder list (2027-01-01).
 - **In one sentence:** with a paper open, the sidebar lists the papers that are closer to it than the rest of the library is, the closest
@@ -87,12 +87,12 @@ Option 1, with the six points as recommended.
 
 ## Enforced by
 
-To be written with the code:
-
-- a paper with a close one, one with none, a library of 0, 1, 2 and 3 documents, and a library about one subject;
-- a document that is read again, removed, or indexed with another search model;
-- the list stays when one of its papers is opened, and changes when another paper is;
-- the words *no similar paper* appear nowhere.
+- `tests/integration/library/test_similar_papers.py`: a paper with a close one and one with none, a library of 0 to 3 documents, one about a
+  single subject, and a document read again, removed, or indexed with another search model.
+- `tests/integration/ingest/test_ingest_keeps_averages.py`: an index run keeps the average of what it indexed.
+- `apps/desktop/src/lib/library/similar.test.ts`: the list stays when one of its papers is opened and changes when another is, and no line
+  says that nothing is similar.
+- `apps/desktop/src/theme-contrast.test.ts`: the block's colours read in both themes.
 
 ## Consequences
 

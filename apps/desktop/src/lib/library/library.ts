@@ -158,6 +158,13 @@ export function docLabel(d: LibraryDocument): string {
   return first ? `${d.title} · ${first}` : d.title
 }
 
+/** The folder that has this name already, as the engine compares names: spaces around it and capitals
+ *  do not count, and making it again gives that one back. */
+export function folderNamed(folders: readonly LibraryFolder[], name: string): LibraryFolder | null {
+  const key = name.trim().toLowerCase()
+  return key === '' ? null : (folders.find((f) => f.name.trim().toLowerCase() === key) ?? null)
+}
+
 // Just the author part, or '' when unknown. Up to three authors show in full (books, small
 // collaborations); four or more collapse to "First Author et al." The tile renders this on its
 // own byline (the breadcrumb/search still use docLabel). Space-only author strings that don't

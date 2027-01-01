@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-31 (U-018: a document's kind); 2026-12-30 (U-017, C-002: a person's keywords); 2026-12-29 (U-015); 2026-12-25 (U-014); 2026-12-24 (U-004: Settings has eight pages, *Letter spacing* is part of *Documents*); 2026-12-24 (U-013: *In your library?* and its outcomes); 2026-12-24 (U-004: the *search window*); 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2027-01-01 (U-019: similar papers); 2026-12-31 (U-018: a document's kind); 2026-12-30 (U-017, C-002: a person's keywords); 2026-12-29 (U-015); 2026-12-25 (U-014); 2026-12-24 (U-004: Settings has eight pages, *Letter spacing* is part of *Documents*); 2026-12-24 (U-013: *In your library?* and its outcomes); 2026-12-24 (U-004: the *search window*); 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -422,6 +422,16 @@ removal is for one document. Pressing a word filters the Library by it.
 book's sign on a long document is a sign with its reason, never a kind (ADR-079).
 **Forbidden:** `type` for this: a document's type is its file's, PDF or EPUB.
 **Authoritative in:** `src/doc_assistant/library/kinds.py` + `apps/desktop/src/lib/library/library.ts` (`KIND_NAMES`)
+
+## U-019 — Similar papers, and the nearest
+
+**Canonical:** `Similar papers` (the block under the folders in the Library's sidebar) · `cited` (its mark) · `None stands out. The nearest:` ·
+`The nearest others, less close` · `List this paper's` · `Make a folder` (the window of *Folder…*)
+**Definition:** A paper is *similar* to another when it is closer to it than the rest of the library is: what all the documents have in
+common is taken away first, then one line is drawn, the same for every library. The list can change when documents are added. *Nearest* is
+only an order, for the papers under the line.
+**Forbidden:** `related papers` for this list · `no similar paper` · a score or a percentage beside a name
+**Authoritative in:** `docs/decisions/ADR-080-similar-papers-are-those-that-stand-out.md` + `src/doc_assistant/library/similarity.py`
 
 ## U-011 — healthy, marginal, broken, and the re-run report
 

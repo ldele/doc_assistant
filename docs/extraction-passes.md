@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-29 (a reference list marked by a person); 2026-12-29 (references: page numbers, headings inside a list); 2026-12-28 (a misnamed list entry, a DOI low on page 1); 2026-12-27 (columns, joined letters, tables with no caption, turned pages); 2026-12-24 (files that moved, and when a stored text is good; the year's rules; turned pages); 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2027-01-01 (the average kept for similar papers); 2026-12-29 (a reference list marked by a person); 2026-12-29 (references: page numbers, headings inside a list); 2026-12-28 (a misnamed list entry, a DOI low on page 1); 2026-12-27 (columns, joined letters, tables with no caption, turned pages); 2026-12-24 (files that moved, and when a stored text is good; the year's rules; turned pages); 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -590,6 +590,9 @@ all the warnings are in the spec, [`ingestion-record.md`](specs/ingestion-record
 
 ## Not part of indexing
 
-Keywords, concepts, document similarity and figure descriptions are made later, by their own
-commands, from the stored text or the passages. They are described in
+Keywords, concepts, the stored pairs of similar documents and figure descriptions are made later, by
+their own commands, from the stored text or the passages. They are described in
 [`knowledge-layer.md`](knowledge-layer.md) and [`architecture.md`](architecture.md).
+
+One thing is made at the end of an index run and is not an extraction: the average of each document's
+passages, which *Similar papers* compares (ADR-080, `library/averages.py`).

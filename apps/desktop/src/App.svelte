@@ -43,6 +43,7 @@
   import AddKeyword from './screens/library/AddKeyword.svelte'
   import FilterByKeyword from './screens/library/FilterByKeyword.svelte'
   import ManageKeywords from './screens/manage-keywords/ManageKeywords.svelte'
+  import MakeFolder from './screens/library/MakeFolder.svelte'
   import ManageFolders from './screens/library/ManageFolders.svelte'
   import EditMetadata from './screens/library/EditMetadata.svelte'
   import DeleteDocument from './screens/library/DeleteDocument.svelte'
@@ -1959,6 +1960,10 @@
     onSelect={(id) => (folders.manageId = id)}
     onClose={closeManageFolders}
   />
+{/if}
+
+{#if folders.makeOf !== null}
+  <MakeFolder />
 {/if}
 
 {#if rerun.targets !== null}

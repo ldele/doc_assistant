@@ -52,6 +52,21 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2027-01-01 (4) — Similar papers in the sidebar, and a folder of them
+
+**What.** ADR-080, built. One average per document is kept at the end of an index run (`library/averages.py`, table `document_averages`); an
+older library gets them once in the background. `GET …/similar` and `/similar` in the chat read them (`library/similarity.py`). In the app:
+`shell/SimilarPapers.svelte` under the folders, `screens/library/MakeFolder.svelte`. *Connections* keeps *Cited by*, now with titles.
+
+**Why.** The page always named ten papers, and only a script worked them out, so a document added in the app had none.
+
+**Measured** on a copy of a real library: the averages take seconds, once, and a list about 20 ms.
+
+**Rejected.** The drawing's *to:* line and its button that appear when a paper of the list is opened: the rows moved under the pointer. The
+line is always there and holds the button. Refusing a folder name that is taken: the window says the papers are added to that folder.
+
+**Opens.** Ideas from Graph in the folder. Only one search model was measured.
+
 ## 2027-01-01 (3) — docs: a list of similar papers, decided
 
 **What.** ADR-080 and a wireframe of four screens (ROADMAP 134). No code. **Why.** With a paper open, the owner wants the papers on the

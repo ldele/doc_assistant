@@ -5,6 +5,7 @@
   import { untrack } from 'svelte'
   import type { LibraryDocument } from '../lib/core/types'
   import { docLabel, kindSign, rowFacts, tileFormat } from '../lib/library/library'
+  import { openMakeFolder } from '../lib/library/folders.svelte'
   import { type SimilarRow, citedWords, noListWords, rowsOf } from '../lib/library/similar'
   import {
     foldSimilar,
@@ -76,6 +77,10 @@
       .map((s) => s.replace(/\.$/, ''))
       .join('. ')
   }
+
+  function makeFolder(): void {
+    if (shown) openMakeFolder([shown.of, ...close.map((r) => r.doc.id)])
+  }
 </script>
 
 {#snippet row(r: SimilarRow, far: boolean)}
@@ -114,6 +119,11 @@
         <span class="count">{shown.list.n_close.toLocaleString('en-US')}</span>
       {/if}
     </button>
+    {#if !similar.folded && close.length > 0}
+      <button class="make" onclick={makeFolder} type="button" use:tooltip={'Make a folder of these papers'}>
+        <Icon name="plus" size={13} /> Folder…
+      </button>
+    {/if}
   </div>
 
   {#if !similar.folded}
@@ -207,6 +217,7 @@
     font-size: var(--text-sm);
     font-weight: 400;
   }
+  .make,
   .own {
     font: inherit;
     font-size: var(--text-sm);
@@ -238,6 +249,7 @@
     min-width: 0;
   }
   .fold:hover,
+  .make:hover,
   .own:hover,
   .others:hover,
   .similar :global(.paper-row:hover) {

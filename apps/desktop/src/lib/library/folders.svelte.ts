@@ -37,6 +37,8 @@ export const folders = $state({
   manageOpen: false,
   manageId: null as string | null,
   manageQuery: '',
+  /** *Make a folder* of these documents, or null while it is closed. */
+  makeOf: null as string[] | null,
   /** A write's 400 (a blank or taken name), shown in Manage folders without blocking anything
    *  else. */
   error: null as string | null,
@@ -116,6 +118,22 @@ export function openManageFoldersForDoc(id: string): void {
   const doc = library.list.find((d) => d.id === id)
   openManageFolders()
   folders.manageQuery = doc ? docLabel(doc) : ''
+}
+
+/** *Folder…* beside *Similar papers*: a folder of these documents, each of which can be unticked. */
+export function openMakeFolder(documentIds: string[]): void {
+  folders.makeOf = documentIds
+  shell.sidebarOpen = false
+}
+
+/** Make the folder (or take the one that has this name) and put the documents in it. Throws what
+ *  went wrong: the window says it and stays. */
+export async function makeFolderOf(name: string, documentIds: string[]): Promise<void> {
+  const made = await createFolder(name)
+  await addDocumentsToFolder(made.id, documentIds)
+  folders.makeOf = null
+  await refreshFolders()
+  await refreshDocuments()
 }
 
 export function closeManageFolders(): void {

@@ -26,6 +26,7 @@
   import { libPrefs } from '../lib/library/prefs.svelte'
   import FolderPapers from './FolderPapers.svelte'
   import Icon from './Icon.svelte'
+  import SimilarPapers from './SimilarPapers.svelte'
   import { tooltip } from '../lib/shell/tooltip'
 
   let {
@@ -42,6 +43,7 @@
     graphRail = null,
     onSelectCollection,
     onOpenPaper,
+    onOpenSimilar,
     onOpenTaxonomy,
     onClose,
   }: {
@@ -64,6 +66,8 @@
     onSelectCollection: (c: LibraryCollection) => void
     /** A paper's row under a folder was pressed. */
     onOpenPaper: (folderId: string, id: string) => void
+    /** A paper of *Similar papers* was pressed. */
+    onOpenSimilar: (id: string) => void
     /** Opens Taxonomy; `null` unless it has fields, which hides its row (interface review item 9). */
     onOpenTaxonomy: (() => void) | null
     onClose?: () => void
@@ -296,6 +300,9 @@
 
       {/if}
     </nav>
+    {#if paperId !== null && documents.length > 1}
+      <SimilarPapers {documents} {paperId} onOpen={onOpenSimilar} />
+    {/if}
   {:else if mode === 'graph'}
     <nav class="list graphrail" aria-label="Concept index">
       <!-- The concept index itself is App-composed (ConceptIndex) — the graph data + selection live

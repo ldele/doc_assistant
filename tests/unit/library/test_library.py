@@ -216,23 +216,6 @@ def _seed_document(filename: str, *, title: str | None = None) -> str:
         return str(doc.id)
 
 
-def _seed_similarity(
-    source_id: str, target_id: str, score: float, model: str = "bge-base"
-) -> None:
-    from doc_assistant.db.models import DocSimilarity
-    from doc_assistant.db.session import session_scope
-
-    with session_scope() as session:
-        session.add(
-            DocSimilarity(
-                source_document_id=source_id,
-                target_document_id=target_id,
-                embedding_model=model,
-                score=score,
-            )
-        )
-
-
 def _seed_citation(
     source_id: str,
     *,
@@ -280,21 +263,7 @@ def test_document_connections_empty_sidecars_degrade_to_empty_lists(temp_databas
     doc = _seed_document("a.pdf")
     bundle = document_connections(doc)
     assert bundle is not None
-    assert bundle.related == []
     assert bundle.cited_by == []
-
-
-def test_document_connections_related_scoped_to_embedding_model(temp_database):
-    # The similarity read is scoped to the embedder in use — edges computed under another
-    # model must not leak into the panel (they describe a different geometry).
-    from doc_assistant.library import document_connections
-
-    a, b = _seed_document("a.pdf"), _seed_document("b.pdf")
-    _seed_similarity(a, b, 0.91, model="bge-base")
-    scoped = document_connections(a, embedding_model="bge-base")
-    other = document_connections(a, embedding_model="specter2")
-    assert scoped is not None and [r.target_document_id for r in scoped.related] == [b]
-    assert other is not None and other.related == []
 
 
 def test_document_connections_carries_no_outgoing_citations(temp_database):
@@ -319,7 +288,10 @@ def test_document_connections_dedupes_cited_by_with_count(temp_database):
     # documents, not raw citation rows.
     from doc_assistant.library import document_connections
 
-    a, c = _seed_document("subject.pdf", title="Subject paper"), _seed_document("citer.pdf")
+    a, c = (
+        _seed_document("subject.pdf", title="Subject paper"),
+        _seed_document("citer.pdf", title="C"),
+    )
     for _ in range(3):
         _seed_citation(c, target_id=a, title="Subject paper")
 
@@ -328,6 +300,7 @@ def test_document_connections_dedupes_cited_by_with_count(temp_database):
     assert len(bundle.cited_by) == 1
     assert bundle.cited_by[0].document_id == c
     assert bundle.cited_by[0].n_citations == 3
+    assert bundle.cited_by[0].title == "C"  # the page names it by its title
 
 
 # ============================================================

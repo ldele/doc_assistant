@@ -46,6 +46,7 @@
     | 'info'
     | 'play'
     | 'pause'
+    | 'blend'
     | 'square'
 
   /** `size` is in pixels at the default text size; it grows with the text (app.css's 17 px root). */
@@ -203,6 +204,8 @@
     <polygon points="6 3 20 12 6 21 6 3" />
   {:else if name === 'pause'}
     <rect x="14" y="4" width="4" height="16" rx="1" /><rect x="6" y="4" width="4" height="16" rx="1" />
+  {:else if name === 'blend'}
+    <circle cx="9" cy="9" r="7" /><circle cx="15" cy="15" r="7" />
   {:else if name === 'square'}
     <rect width="18" height="18" x="3" y="3" rx="2" />
   {/if}

@@ -47,8 +47,7 @@ log = structlog.get_logger(__name__)
 
 # Persisted tag for `DocSimilarity.embedding_model` rows. Defaults to the
 # active model's registry key; PR 1 wrote the literal HF id ("bge-base-en-v1.5"),
-# so existing rows under that tag stay queryable via the kwarg on
-# `library.similar_docs(embedding_model=...)`.
+# so existing rows under that tag are still told apart.
 EMBEDDING_MODEL_NAME = get_active_model_name()
 DEFAULT_TOP_K = 10
 DEFAULT_THRESHOLD = 0.5

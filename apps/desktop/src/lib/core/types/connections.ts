@@ -11,18 +11,12 @@
 // This document's NEIGHBOURHOOD — not its bibliography. What the paper cites lives in
 // `references.ts` / the References block; keeping the resolved half here too made the two
 // blocks disagree about the same document.
-export interface RelatedDoc {
-  document_id: string
-  filename: string
-  title: string | null
-  score: number
-}
 export interface CitedByDoc {
   document_id: string
   filename: string
+  title: string | null
   n_citations: number
 }
 export interface DocConnections {
-  related: RelatedDoc[]
   cited_by: CitedByDoc[]
 }

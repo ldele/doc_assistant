@@ -148,22 +148,11 @@ def test_library_endpoints(temp_db: None) -> None:
 
 
 def test_document_connections_route_returns_bundle(temp_db) -> None:
-    from doc_assistant.db.models import Citation, DocSimilarity
-    from doc_assistant.providers.embeddings import get_active_model_name
+    from doc_assistant.db.models import Citation
 
     a = _seed_doc("subject.pdf", title="The subject paper")
-    b = _seed_doc("neighbour.pdf")
-    c = _seed_doc("citer.pdf")
+    c = _seed_doc("citer.pdf", title="The citing paper")
     with session_scope() as session:
-        session.add(
-            DocSimilarity(
-                source_document_id=a,
-                target_document_id=b,
-                embedding_model=get_active_model_name(),  # what the route scopes to
-                score=0.93,
-            )
-        )
-        session.add(Citation(source_document_id=a, target_document_id=b, target_title="Nb"))
         session.add(
             Citation(source_document_id=c, target_document_id=a, target_title="The subject paper")
         )
@@ -173,10 +162,10 @@ def test_document_connections_route_returns_bundle(temp_db) -> None:
     r = client.get(f"/api/library/documents/{a}/connections")
     assert r.status_code == 200
     body = r.json()
-    assert [x["document_id"] for x in body["related"]] == [b]
-    assert body["related"][0]["filename"] == "neighbour.pdf"
+    assert "related" not in body  # the sidebar's *Similar papers*, /similar (ADR-080)
     assert [x["document_id"] for x in body["cited_by"]] == [c]
     assert body["cited_by"][0]["n_citations"] == 1
+    assert body["cited_by"][0]["title"] == "The citing paper"
     # The neighbourhood, not the bibliography: what `a` cites is /references (2026-08-10).
     assert "cites" not in body
     assert "external_refs" not in body
@@ -194,7 +183,7 @@ def test_document_connections_route_empty_bundle_for_bare_doc(temp_db) -> None:
     r = client.get(f"/api/library/documents/{a}/connections")
     assert r.status_code == 200
     body = r.json()
-    assert body["related"] == [] and body["cited_by"] == []
+    assert body["cited_by"] == []
 
 
 # ============================================================

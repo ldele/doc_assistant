@@ -47,6 +47,10 @@
   --mark-bg: #fbeecb;
   --warn-border: #e6c987;
   --ok-fg: #2f6b3d;
+  /* Similar papers (ADR-080, shell/SimilarPapers.svelte): a colour nothing else in the app has, so
+     the list is not taken for a folder. Pinned by src/theme-contrast.test.ts. */
+  --similar-fg: #16666f;
+  --similar-bg: #e3f2f2;
   --ok-border: #9cc9a6;
   /* The backdrop behind a dialog (shell/Dialog.svelte, ADR-063 choice 8): it dims the screen in
      both themes. Until 2026-11-06 the centred dialogs mixed --fg into it, which in the dark theme
@@ -180,6 +184,8 @@
   --mark-bg: #54421a;
   --warn-border: #5a4a22;
   --ok-fg: #79c98d;
+  --similar-fg: #6fc7cf;
+  --similar-bg: #17302f;
   --ok-border: #345f3f;
   --scrim: rgb(0 0 0 / 0.5);
 
@@ -224,6 +230,8 @@
   --mark-bg: #fbeecb;
   --warn-border: #e6c987;
   --ok-fg: #2f6b3d;
+  --similar-fg: #16666f;
+  --similar-bg: #e3f2f2;
   --ok-border: #9cc9a6;
   --scrim: rgb(35 32 27 / 0.32);
 
@@ -272,6 +280,8 @@
     --mark-bg: #54421a;
     --warn-border: #5a4a22;
     --ok-fg: #79c98d;
+    --similar-fg: #6fc7cf;
+    --similar-bg: #17302f;
     --ok-border: #345f3f;
     --scrim: rgb(0 0 0 / 0.5);
 

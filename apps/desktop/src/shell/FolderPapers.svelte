@@ -50,7 +50,7 @@
     if (!outer || !scroller) return
     viewTop = scroller.getBoundingClientRect().top - outer.getBoundingClientRect().top
     viewHeight = scroller.clientHeight
-    const row = outer.querySelector('.paper')?.getBoundingClientRect().height ?? 0
+    const row = outer.querySelector('.paper-row')?.getBoundingClientRect().height ?? 0
     if (row > 0 && (pitch === null || Math.abs(row - pitch) > 0.1)) pitch = row
   }
   $effect(() => {
@@ -133,7 +133,7 @@
 >
   {#each shown as d (d.id)}
     <button
-      class="paper"
+      class="paper-row"
       class:active={d.id === paperId}
       data-paper={d.id}
       aria-current={d.id === paperId ? 'page' : undefined}
@@ -160,49 +160,8 @@
     padding-left: 0.35rem;
     overflow-anchor: none;
   }
-  .paper {
-    font: inherit;
-    font-size: var(--text-sm);
-    cursor: pointer;
-    text-align: left;
-    border: 1px solid transparent;
-    background: none;
-    color: var(--fg);
-    border-radius: 7px;
-    padding: 0.3rem 0.4rem;
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    width: 100%;
-    min-width: 0;
+  .paper-row {
     scroll-margin-top: 2.6rem;
-  }
-  .paper :global(.icon) {
-    color: var(--fg-2);
-  }
-  .paper:hover {
-    background: var(--surface);
-  }
-  .paper.active {
-    background: var(--surface-2);
-    border-color: var(--accent);
-  }
-  .title {
-    flex: 1;
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .type {
-    flex: none;
-    font-size: var(--text-xs);
-    line-height: 1.3;
-    text-transform: uppercase;
-    color: var(--fg-2);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 0 0.25rem;
   }
   .none {
     color: var(--fg-2);

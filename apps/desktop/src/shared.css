@@ -363,3 +363,49 @@
 .doc-block-top .btn {
   margin-left: auto;
 }
+
+/* One document in the Library's sidebar: under its folder (shell/FolderPapers.svelte), or among the
+   papers similar to the open one (shell/SimilarPapers.svelte). */
+.paper-row {
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  text-align: left;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--fg);
+  border-radius: 7px;
+  padding: 0.3rem 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+}
+.paper-row .icon {
+  color: var(--fg-2);
+}
+.paper-row:hover {
+  background: var(--surface);
+}
+.paper-row.active {
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+.paper-row .title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paper-row .type {
+  flex: none;
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--fg-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 0.25rem;
+}

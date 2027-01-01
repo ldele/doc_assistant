@@ -59,7 +59,6 @@ from apps.api.models.concepts import (
 from apps.api.models.connections import (
     CitedByPayload,
     DocConnectionsPayload,
-    RelatedDocPayload,
 )
 from apps.api.models.conversations import (
     ConversationBulkResult,
@@ -175,7 +174,6 @@ __all__ = [
     "ReingestOutcomePayload",
     "ReingestPartPayload",
     "ReingestRequest",
-    "RelatedDocPayload",
     "ScopePayload",
     "SettingsUpdate",
     "SourceEpistemicsPayload",

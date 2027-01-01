@@ -1,6 +1,6 @@
 """Library documents — the browser's read + write paths (feature-library-browser.md, L1).
 
-List, drill in to chunks, the E4 connections bundle (ADR-027 D1), the reference list, the
+List, drill in to chunks, the documents that cite one (ADR-027 D1), the reference list, the
 ADR-013 metadata override + reset, reveal-in-file-manager, and the ADR-014 safe delete.
 
 Reads use lazy ``doc_assistant.library`` imports; chunk/delete reads go through the live Chroma
@@ -43,7 +43,6 @@ from apps.api.models.similar import SimilarPapersPayload
 from apps.api.services import rerun_outcomes
 from doc_assistant.chat_controller import ChatController
 from doc_assistant.library.source_view import PAGE_RENDER_DPI
-from doc_assistant.providers.embeddings import get_active_model_name
 
 if TYPE_CHECKING:  # the ingest package pulls the torch chain
     from doc_assistant.ingest.queue import IngestQueue
@@ -138,19 +137,11 @@ def get_document_figures(doc_id: str) -> LibraryDocumentFiguresPayload:
 
 @router.get("/api/library/documents/{doc_id}/connections")
 def get_document_connections(doc_id: str) -> DocConnectionsPayload:
-    """One document's exploration bundle (ADR-027 D1, ROADMAP E4): related papers
-    (``doc_similarities``, scoped to the active embedder), resolved in-corpus citation
-    edges both directions, and the extracted-but-unresolved external references.
-
-    A pure sidecar read — no model, no Chroma, no LLM. 404 for an unknown document; a
-    known document with empty sidecars returns empty lists (honest degrade, 0-doc
-    contract). List-shaped by design: a later graph/navigation iteration reads the same
-    bundle (recorded open gate, E4 DEVLOG).
-
-    The document's *own* reference list is ``/references``, not this bundle."""
+    """The library's documents that cite this one (ADR-027 D1). A pure read; an empty list when
+    nothing does, 404 for an unknown document. What it cites is ``/references``."""
     from doc_assistant.library import document_connections
 
-    bundle = document_connections(doc_id, embedding_model=get_active_model_name())
+    bundle = document_connections(doc_id)
     if bundle is None:
         raise HTTPException(status_code=404, detail="document not found")
     return DocConnectionsPayload.from_bundle(bundle)

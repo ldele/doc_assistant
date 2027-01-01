@@ -78,6 +78,20 @@ for (const t of THEMES) {
   })
 }
 
+// The sidebar's *Similar papers* has a ground of its own (ADR-080): its text, its quiet names, its
+// marks and the outline of its two buttons, which is its own colour.
+for (const t of THEMES) {
+  test(`${t.name}: the similar papers read on their own ground`, () => {
+    const v = tokens(t.selector)
+    assert.ok(contrastRatio(v['--fg'], v['--similar-bg']) >= 7, '--fg on --similar-bg below 7:1')
+    for (const c of ['--fg-2', '--similar-fg']) {
+      const r = contrastRatio(v[c], v['--similar-bg'])
+      assert.ok(r >= 4.5, `${c} on --similar-bg is ${r.toFixed(2)}:1, below 4.5:1`)
+    }
+    assert.ok(contrastRatio(v['--similar-fg'], v['--bg']) >= 3, 'the line above it is below 3:1 on the page')
+  })
+}
+
 // On a dark page the eye reads a fill by its lightness alone; on white a pale amber carries its
 // hue, so the off-the-page bar is asked of the dark themes only.
 for (const t of THEMES.filter((x) => x.dark)) {

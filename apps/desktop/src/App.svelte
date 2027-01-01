@@ -116,6 +116,7 @@
     saveMetadata,
   } from './lib/library/documents.svelte'
   import { useFindInPaper } from './lib/library/findInPaper.svelte'
+  import { similarOpenedElsewhere, similarPressed } from './lib/library/similar.svelte'
   import {
     addDocsToFolder,
     closeManageFolders,
@@ -1253,10 +1254,17 @@
     shell.sidebarOpen = false
   }
 
-  function openDocument(id: string): void {
+  function openDocument(id: string, fromSimilar = false): void {
+    if (fromSimilar) similarPressed(id)
+    else similarOpenedElsewhere(id)
     libraryDocId = id
     library.openedFrom = null // the Library sets it, when a tile was the way in
     shell.sidebarOpen = false
+  }
+
+  // A paper of the sidebar's *Similar papers*: it opens, and the list stays (ADR-080).
+  function openSimilar(id: string): void {
+    openDocument(id, true)
   }
 
   // A paper's row under a folder in the sidebar. The Library is then in that folder, so going back
@@ -1673,6 +1681,7 @@
     {graphRail}
     onSelectCollection={selectCollection}
     onOpenPaper={openFromFolder}
+    onOpenSimilar={openSimilar}
     onOpenTaxonomy={taxonomyDoors() ? () => openTaxonomyView() : null}
     onClose={() => (shell.sidebarOpen = false)}
   />

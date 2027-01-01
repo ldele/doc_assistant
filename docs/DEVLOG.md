@@ -52,6 +52,21 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2027-01-01 (2) — The priority test loads before it goes to idle
+
+**What.** In `test_ingest_workers.py` the child process loads at normal priority, sets itself to the class under test, runs the check and
+goes back to normal to exit.
+
+**Why.** It was started at idle priority and then had to import the package, about 14 s of processor time (torch). A busy machine gives an
+idle process almost none, so it ran past its 120 s, twice on GitHub's Windows runner.
+
+**Measured.** On one core shared with a busy program: 50 s and the right answer; the old form had not finished after 90 s. With the guard
+for idle taken out of a copy of the code, the test still fails.
+
+**Rejected.** A longer timeout: how long an idle process waits has no bound.
+
+**Opens.** Nothing.
+
 ## 2027-01-01 — A start test no longer depends on which tests ran before it
 
 **What.** `test_a_failed_migration_never_reaches_the_index_or_a_route` opens a folder of its own.

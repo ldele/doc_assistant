@@ -12,6 +12,7 @@ export { closestDocuments, deleteDocument, getChunkContext, getDocumentFigures, 
 export type { DeleteResult } from './library'
 export { getPageEntries, keepReferenceList, tryReferenceList, useOwnReferenceList } from './referenceList'
 export { getDocConnections } from './connections'
+export { getSimilarPapers } from './similar'
 export { getCollectionSummary, listIssueDocuments } from './summary'
 export { getDocumentAbstract } from './abstract'
 export { findInDocument, findOnPage, getNeedsALook, readOlderAgain, settleLook } from './needsALook'

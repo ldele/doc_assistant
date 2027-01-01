@@ -74,7 +74,7 @@ def _row(doc: Document, meta: DocumentMeta | None) -> _Row:
     )
 
 
-def _baseline_store() -> Any | None:
+def baseline_store() -> Any | None:
     """The baseline passages' store, opened to read, or ``None`` when there is none."""
     from langchain_chroma import Chroma
 
@@ -149,7 +149,7 @@ def document_health(document_id: str) -> DocumentHealth | None:
         if doc is None:
             return None
         row = _row(doc, session.get(DocumentMeta, document_id))
-    return _check(row, _baseline_store() if row.chunk_count > 0 else None)
+    return _check(row, baseline_store() if row.chunk_count > 0 else None)
 
 
 def flagged_health(folder_id: str | None = None, limit: int = FLAGGED_SHOWN) -> FlaggedHealth:
@@ -173,5 +173,5 @@ def flagged_health(folder_id: str | None = None, limit: int = FLAGGED_SHOWN) -> 
         worst_first = case((Document.extraction_health == "broken", 0), else_=1)
         docs = session.scalars(flagged.order_by(worst_first, Document.filename).limit(limit)).all()
         rows = [_row(d, session.get(DocumentMeta, d.id)) for d in docs]
-    store = _baseline_store() if rows else None
+    store = baseline_store() if rows else None
     return FlaggedHealth(total=total, shown=tuple(_check(r, store) for r in rows))

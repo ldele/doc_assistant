@@ -896,6 +896,7 @@ def main(
     # (ADR-049 D3), and this step writes only what is still blank.
     _fill_missing_metadata(to_finish)
     _check_document_text(to_finish)
+    _average_documents(to_finish)
     # Last: the record says what the document has *after* metadata was filled (spec, § the record).
     _read_whole_documents(to_finish, run)
 
@@ -1017,6 +1018,30 @@ def _check_document_text(produced: set[str]) -> None:
         check_documents(ids)
     except Exception as e:  # a check must not lose a completed ingest
         log.warning("document_text_check_failed", error=str(e))
+
+
+def _average_documents(produced: set[str]) -> None:
+    """Keep the average of each document this run indexed, so it has its similar papers (ADR-080).
+
+    ``produced`` is the hashes this run indexed, as for the steps before it. Same rule too: **it
+    must never fail an ingest.** A row that is not written is made when a list is asked for.
+    """
+    if not produced:
+        return
+    try:
+        from doc_assistant.library.averages import average_documents
+
+        with session_scope() as session:
+            ids = [
+                str(doc_id)
+                for doc_id, doc_hash in session.execute(
+                    select(DBDocument.id, DBDocument.doc_hash)
+                ).all()
+                if doc_hash in produced
+            ]
+        average_documents(ids)
+    except Exception as e:  # a list of similar papers must not lose a completed ingest
+        log.warning("document_averages_failed", error=str(e))
 
 
 def _read_whole_documents(produced: set[str], run: RunSink | None = None) -> None:

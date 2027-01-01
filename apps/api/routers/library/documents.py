@@ -39,6 +39,7 @@ from apps.api.models.library import (
     SourceDocumentPayload,
 )
 from apps.api.models.references import DocReferencesPayload
+from apps.api.models.similar import SimilarPapersPayload
 from apps.api.services import rerun_outcomes
 from doc_assistant.chat_controller import ChatController
 from doc_assistant.library.source_view import PAGE_RENDER_DPI
@@ -153,6 +154,19 @@ def get_document_connections(doc_id: str) -> DocConnectionsPayload:
     if bundle is None:
         raise HTTPException(status_code=404, detail="document not found")
     return DocConnectionsPayload.from_bundle(bundle)
+
+
+@router.get("/api/library/documents/{doc_id}/similar")
+def get_similar_papers(doc_id: str) -> SimilarPapersPayload:
+    """The papers that stand out as similar to one paper, closest first, and the nearest others
+    (ADR-080). ``working`` while an older library's averages are being made: ask again. No model,
+    no network. 404 for an unknown document."""
+    from doc_assistant.library import similar_papers
+
+    found = similar_papers(doc_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="document not found")
+    return SimilarPapersPayload.from_found(found)
 
 
 @router.get("/api/library/documents/{doc_id}/references")

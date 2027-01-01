@@ -38,11 +38,13 @@ from doc_assistant.library import (
     LibrarySummary,
 )
 from doc_assistant.library.citations import GraphEdge, GraphNode
-from doc_assistant.library.similarity import SimilarDoc
+from doc_assistant.library.similarity import SimilarPaper, SimilarPapers, SimilarState
 
 # ============================================================
 # Builders
 # ============================================================
+
+STATES: tuple[SimilarState, ...] = ("working", "no_text", "alone")
 
 
 def _summary(
@@ -340,43 +342,39 @@ def test_cited_by_handles_a_row_with_no_raw_text() -> None:
 # ============================================================
 
 
-def test_similar_with_no_edges_says_the_app_does_not_compute_them_yet() -> None:
-    # KI-83: the pass is a source-checkout script, so the reply says so rather than naming it.
-    out = format_similar("paper.pdf", [])
-    assert "no similar documents computed yet" in out
-    assert "python -m" not in out
+def _similar(close: int, nearest: int, n_close: int | None = None) -> SimilarPapers:
+    def paper(i: int) -> SimilarPaper:
+        return SimilarPaper(
+            f"{i:032d}", f"n{i}.pdf", "On Cortex" if i == 0 else None, i == 0, False
+        )
+
+    rows = [paper(i) for i in range(close + nearest)]
+    return SimilarPapers("ready", rows[:close], n_close or close, rows[close:])
 
 
-def test_similar_shows_the_cosine_score_to_three_decimals() -> None:
-    """The score is the only thing distinguishing a strong neighbour from a weak one; rounding
-    it to a whole number would flatten the ranking it exists to convey."""
-    out = format_similar(
-        "p.pdf",
-        [
-            SimilarDoc(
-                target_document_id="b" * 32,
-                target_filename="n.pdf",
-                target_title=None,
-                score=0.91234,
-            )
-        ],
-    )
-    assert "cosine 0.912" in out
+def test_similar_lists_the_close_ones_then_the_nearest_others() -> None:
+    out = format_similar("p.pdf", _similar(2, 1))
+    assert "## 2 documents similar to p.pdf" in out
+    assert "**n0.pdf** — *On Cortex* (cites it)" in out
+    assert out.index("n1.pdf") < out.index("less close") < out.index("n2.pdf")
 
 
-def test_similar_includes_a_neighbour_title_when_there_is_one() -> None:
-    with_title = format_similar(
-        "p.pdf",
-        [
-            SimilarDoc(
-                target_document_id="b" * 32,
-                target_filename="n.pdf",
-                target_title="On Cortex",
-                score=0.9,
-            )
-        ],
-    )
-    assert "On Cortex" in with_title
+def test_similar_never_says_that_nothing_is_similar_and_gives_no_number() -> None:
+    """In a library about one subject every paper is related and few stand out (ADR-080)."""
+    out = format_similar("p.pdf", _similar(0, 2))
+    assert "No document stands out" in out and "The nearest:" in out and "n0.pdf" in out
+    assert "cosine" not in out and "%" not in out
+
+
+def test_similar_says_how_many_it_leaves_out() -> None:
+    assert "and 3 more" in format_similar("p.pdf", _similar(2, 0, n_close=5))
+
+
+def test_similar_says_why_there_is_no_list() -> None:
+    said = {s: format_similar("p.pdf", SimilarPapers(s, [], 0, [])) for s in STATES}
+    assert "still comparing" in said["working"]
+    assert "no text" in said["no_text"]
+    assert "only document" in said["alone"]
 
 
 # ============================================================

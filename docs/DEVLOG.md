@@ -52,6 +52,16 @@ Format: What changed | Why | Rejected alternatives | What it opens
 
 ---
 
+## 2027-01-01 (3) — docs: a list of similar papers, decided
+
+**What.** ADR-080 and a wireframe of four screens (ROADMAP 134). No code. **Why.** With a paper open, the owner wants the papers on the
+same subject at hand. Today the page lists ten, always, and only a script works them out. **Measured** on the 28 public papers: every pair
+scores over the 0.5 in the code, so nothing is ever left out; with the library's average taken away, 9 pairs of 378 do, all nine on one
+subject. The order is as good before as after. **Rejected.** Marks in the folder list: most similar papers are out of view. A fixed average
+shipped with the app: wrong for a library on another subject. Saying *no similar paper*: false where every paper is related. The owner
+accepted the six points the same day. **The line** was then tried on 52
+public papers from several fields: 81 % of the pairs over it share a subject, 94 % a field, and it stays at 0.5. **Opens.** The build.
+
 ## 2027-01-01 (2) — The priority test loads before it goes to idle
 
 **What.** In `test_ingest_workers.py` the child process loads at normal priority, sets itself to the class under test, runs the check and

@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-30 (the sidebar built); 2026-12-29 (the *Edit* menu built, tried and taken out) · class: living -->
+<!-- status: active · updated: 2027-01-01 (similar papers have their own drawing); 2026-12-30 (the sidebar built); 2026-12-29 (the *Edit* menu built, tried and taken out) · class: living -->
 
 # Wireframe: edit buttons on the document page, and documents in the sidebar (ROADMAP 133, 134)
 
@@ -50,6 +50,8 @@ In the Library, *Metadata to check* above the documents lists the papers with a 
 A paper in two folders is listed, and marked, in both. A paper in no folder is only under *All documents*.
 
 ## Later: similar papers
+
+Drawn since in [`similar-papers.md`](similar-papers.md), which replaces `[l1]`.
 
 The owner wants to try versions side by side before choosing one. `[l1]` holds two: highlight the similar
 papers in the list, or give them a block of their own with a proposed folder of related papers and ideas,

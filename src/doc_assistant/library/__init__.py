@@ -128,8 +128,11 @@ from doc_assistant.library.similarity import (
     CitedByDoc,
     DocConnections,
     SimilarDoc,
+    SimilarPaper,
+    SimilarPapers,
     document_connections,
     similar_docs,
+    similar_papers,
 )
 from doc_assistant.library.source_view import (
     ChunkLocation,
@@ -201,6 +204,8 @@ __all__ = [
     "ParentBlock",
     "PassagePlace",
     "SimilarDoc",
+    "SimilarPaper",
+    "SimilarPapers",
     "SourceDocumentView",
     "SourceMatch",
     "SourcePin",
@@ -281,5 +286,6 @@ __all__ = [
     "set_keep_all",
     "set_run_spacing",
     "similar_docs",
+    "similar_papers",
     "summarise_collection",
 ]

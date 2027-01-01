@@ -18,7 +18,8 @@ from doc_assistant.library import (
     DocumentDetails,
     LibraryListing,
     LibrarySummary,
-    SimilarDoc,
+    SimilarPaper,
+    SimilarPapers,
     cited_by,
     cites_out,
     count_documents,
@@ -27,7 +28,7 @@ from doc_assistant.library import (
     graph_subgraph,
     library_summary,
     newest_documents,
-    similar_docs,
+    similar_papers,
 )
 
 # ============================================================
@@ -145,7 +146,7 @@ def help_message() -> str:
 - `/cites <title>` — citations this document makes
 - `/cited-by <title>` — documents in the library that cite this one
 - `/graph <title>` — small citation subgraph around this document
-- `/similar <title>` — top-N semantically-similar documents
+- `/similar <title>` — the documents that stand out as close to it
 - `/bibtex` — render the whole library as BibTeX (writes to `docs/library.bib` from the CLI)
 - `/export-record <id>` — export the full provenance record for one answer as JSON
 - `/export` — download this conversation as a clean markdown transcript
@@ -237,21 +238,35 @@ def format_cited_by(filename: str, rows: list[tuple[str, str, str | None]]) -> s
     return "\n".join(lines)
 
 
-def format_similar(filename: str, neighbours: list[SimilarDoc]) -> str:
-    """Build markdown for `/similar <id>`."""
-    if not neighbours:
+def format_similar(filename: str, found: SimilarPapers | None) -> str:
+    """Build markdown for `/similar <id>`: the sidebar's *Similar papers* in words (ADR-080)."""
+    if found is None or found.state == "no_text":
+        return f"**{filename}** has no text to compare with the other documents."
+    if found.state == "working":
         return (
-            f"**{filename}** — no similar documents computed yet. Similarity is a separate "
-            "pass over the whole library, which the app does not run yet."
+            f"The app is still comparing the documents, so it cannot say yet what is similar to "
+            f"**{filename}**. Ask again in a moment."
         )
-    lines = [f"## {len(neighbours)} document(s) most similar to {filename}"]
-    lines.append("")
-    for n in neighbours:
-        title = f" — *{n.target_title}*" if n.target_title else ""
-        lines.append(
-            f"- `{n.target_document_id[:8]}` **{n.target_filename}**{title}  "
-            f"(cosine {n.score:.3f})"
-        )
+    if found.state == "alone":
+        return f"**{filename}** is the only document in your library."
+
+    def line(p: SimilarPaper) -> str:
+        title = f" — *{p.title}*" if p.title else ""
+        cited = " (cites it)" if p.cites_it else " (cited by it)" if p.cited_by_it else ""
+        return f"- `{p.document_id[:8]}` **{p.filename}**{title}{cited}"
+
+    lines: list[str] = []
+    if found.close:
+        n = found.n_close
+        lines += [f"## {n} document{'' if n == 1 else 's'} similar to {filename}", ""]
+        lines += [line(p) for p in found.close]
+        if n > len(found.close):
+            lines.append(f"- and {n - len(found.close)} more")
+        if found.nearest:
+            lines += ["", "The nearest others, less close:", ""]
+    else:
+        lines += [f"No document stands out as similar to **{filename}**. The nearest:", ""]
+    lines += [line(p) for p in found.nearest]
     return "\n".join(lines)
 
 
@@ -515,6 +530,6 @@ def execute_command(
         if cmd == "graph":
             return format_graph(filename, graph_subgraph(full_id, depth=1))
         if cmd == "similar":
-            return format_similar(filename, similar_docs(full_id))
+            return format_similar(filename, similar_papers(full_id))
 
     return f"Unknown command: `/{cmd}`. Try `/help`."

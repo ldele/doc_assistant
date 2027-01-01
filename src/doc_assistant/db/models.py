@@ -18,6 +18,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Table,
     Text,
@@ -316,6 +317,28 @@ class DocSimilarity(Base):
         Index("idx_doc_sim_source", "source_document_id", "embedding_model"),
         Index("idx_doc_sim_target", "target_document_id", "embedding_model"),
     )
+
+
+class DocumentAverage(Base):
+    """The average of a document's passage vectors, one row per search model (ADR-080).
+
+    Written by `library.averages` when a document is indexed, and once for every document of an
+    older library. `library.similarity` compares them when a paper is opened. ``doc_hash`` is the
+    text it was made from: a row whose document has another hash is out of date. ``n_passages`` 0
+    with an empty ``vector`` says the document has no text, so it is not looked at again.
+    Regenerable; never mutates the passages. Additive: ``create_all`` makes the table.
+    """
+
+    __tablename__ = "document_averages"
+
+    document_id: Mapped[str] = mapped_column(
+        String, ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    embedding_model: Mapped[str] = mapped_column(String, primary_key=True)
+    doc_hash: Mapped[str] = mapped_column(String, nullable=False)
+    n_passages: Mapped[int] = mapped_column(Integer, nullable=False)
+    #: float32, as `numpy.ndarray.tobytes` writes it.
+    vector: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
 
 
 # ============================================================

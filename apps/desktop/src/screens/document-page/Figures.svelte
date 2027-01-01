@@ -130,6 +130,9 @@
     margin-top: 1.25rem;
   }
   h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     font-size: var(--text-md);
     margin: 0 0 0.5rem;
   }

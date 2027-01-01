@@ -16,6 +16,7 @@
   import DocumentPage from '../document-page/DocumentPage.svelte'
   import FilterStrip from './FilterStrip.svelte'
   import HeaderBar from './HeaderBar.svelte'
+  import MetadataToCheck from './MetadataToCheck.svelte'
   import NeedsALook from './NeedsALook.svelte'
   import ReadAgain from './ReadAgain.svelte'
   import Summary from './Summary.svelte'
@@ -25,8 +26,11 @@
   import { shell } from '../../lib/shell/shell.svelte'
   import { libPrefs } from '../../lib/library/prefs.svelte'
   import { library, pickDocument } from '../../lib/library/documents.svelte'
+  import { folderOf } from '../../lib/library/folderTree'
+  import { unfoldFor } from '../../lib/library/folderTree.svelte'
   import { onWindowBack, refreshMissing } from '../../lib/library/missing.svelte'
-  import { olderOffered, refreshLooks } from '../../lib/library/needsALook.svelte'
+  import { toCheckLeft } from '../../lib/library/needsALook'
+  import { looks, olderOffered, refreshLooks } from '../../lib/library/needsALook.svelte'
   import { accept, canAccept, openChooser, unavailableReason } from '../../lib/library/accept.svelte'
   import { formatLine, limitPhrase } from '../../lib/library/formats'
   import {
@@ -62,6 +66,8 @@
     // --- navigation
     onLibraryBack: () => void
     onOpenDocument: (id: string) => void
+    /** A keyword of the open document was pressed. */
+    onFilterKeyword: (word: string) => void
     onSearchAll: () => void
     onSelectCollection: (c: LibraryCollection) => void
     onSetDocId: (id: string | null) => void
@@ -75,7 +81,7 @@
     documents, documentsLoaded, visibleDocs, facetList, keywordsOf, openDoc,
     libraryCollection, libraryDocId, libraryQuery, libraryKeywords, folders,
     folderNames,
-    onLibraryBack, onOpenDocument, onSearchAll,
+    onLibraryBack, onOpenDocument, onFilterKeyword, onSearchAll,
     onSelectCollection, onSetDocId,
     onToggleKeywordFacet, onClearKeywordFacets, onOpenKeywordFilter,
   }: Props = $props()
@@ -91,10 +97,19 @@
         : null,
   )
   const showSummary = $derived(libPrefs.summaryOpen && summaryScope !== null)
-  // The list filters by name itself: the facets are the tiles' own.
+  // These lists filter by name themselves: the facets are the tiles' own.
   const looksDocs = $derived(
-    libraryCollection.kind === 'looks' ? docsFor(documents, libraryCollection, new Date()) : [],
+    libraryCollection.kind === 'looks' || libraryCollection.kind === 'metadata'
+      ? docsFor(documents, libraryCollection, new Date())
+      : [],
   )
+  // *Metadata to check* is offered over the whole library and over one folder, as the Summary is.
+  const toCheck = $derived.by(() => {
+    if (summaryScope === null || looks.metadata.length === 0) return 0
+    if (summaryScope.folder === null) return toCheckLeft(looks.metadata, looks.fine)
+    const ids = new Set(docsFor(documents, libraryCollection, new Date()).map((d) => d.id))
+    return toCheckLeft(looks.metadata, looks.fine, (id) => ids.has(id))
+  })
 
   // The list on show, as its scroll position is remembered: one folder in one layout and order.
   const listKey = $derived(
@@ -104,7 +119,7 @@
         ? ''
         : libraryCollection.kind === 'issue'
           ? `${libraryCollection.value} ${libraryCollection.folder ?? ''}`
-          : libraryCollection.kind === 'looks'
+          : libraryCollection.kind === 'looks' || libraryCollection.kind === 'metadata'
           ? (libraryCollection.folder ?? '')
           : libraryCollection.value,
       showSummary ? 'summary' : libPrefs.view,
@@ -116,6 +131,11 @@
     const list = listKey
     onOpenDocument(id)
     library.openedFrom = { id, list }
+    unfoldFor(folderOf(libraryCollection))
+  }
+  function openFromSummary(id: string): void {
+    onOpenDocument(id)
+    unfoldFor(folderOf(libraryCollection))
   }
   // A document opened from another's page still goes back to the tile the reading started from.
   function openFromDocument(id: string): void {
@@ -208,6 +228,7 @@
         docId={libraryDocId}
         doc={openDoc}
         onOpenDocument={openFromDocument}
+        {onFilterKeyword}
         {sourceJump}
       />
     {:else}
@@ -219,7 +240,7 @@
               libPrefs.summaryOpen = false
               onSelectCollection(c)
             }}
-            {onOpenDocument}
+            onOpenDocument={openFromSummary}
             onOpenLibrary={() => onSelectCollection({ kind: 'all' })}
             onShowFiles={openFilesInSettings}
           />
@@ -261,12 +282,16 @@
           </div>
         {:else if libraryCollection.kind === 'looks'}
           <NeedsALook documents={looksDocs} query={libraryQuery} onOpenDocument={openFromList} />
+        {:else if libraryCollection.kind === 'metadata'}
+          <MetadataToCheck documents={looksDocs} query={libraryQuery} onOpenDocument={openFromList} />
         {:else}
           {#if libraryCollection.kind === 'all' && olderOffered()}<ReadAgain canPutAway />{/if}
           <FilterStrip
             selected={libraryKeywords}
             resultCount={visibleDocs.length}
             hasKeywords={facetList.length > 0}
+            {toCheck}
+            onOpenToCheck={() => onSelectCollection({ kind: 'metadata', folder: summaryScope?.folder ?? null })}
             onOpen={onOpenKeywordFilter}
             onRemove={onToggleKeywordFacet}
             onClear={onClearKeywordFacets}

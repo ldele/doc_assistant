@@ -558,7 +558,8 @@ def _figure_dpi() -> int:
 
 
 def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tuple[str, str]:
-    """Parse the reference list again and re-match it against the library.
+    """Parse the reference list again and re-match it against the library: at the place a person
+    marked when there is one (ADR-077, `library.reference_marks`), else in the stored text.
 
     Replaces this document's `Citation` rows wholesale — a re-run that merged would keep whatever
     the previous parse got wrong, which is the thing being re-run to fix. How many it replaced is
@@ -575,6 +576,7 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
         load_library_candidates,
     )
     from doc_assistant.ingest.record import LATER_REFERENCES
+    from doc_assistant.library import reference_marks
     from doc_assistant.library.reference_links import store_references
 
     text = _cached_text(doc)
@@ -582,14 +584,28 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
         return "skipped", "no extracted text cached — re-run Text & chunks first"
 
     started = time.perf_counter()
+    mark = reference_marks.read_for(doc)
+    if mark.state == "unreachable":
+        return "skipped", "the PDF its list was marked in is not reachable; the list was kept"
     result = extract_from_markdown(doc.id, text)
+    if mark.found is not None:
+        result.citations = mark.found.citations
+        result.references_section_found = True
+        result.numbered = mark.found.numbered
+        result.notes = []
     index = LibraryIndex(load_library_candidates())
     with session_scope() as session:
+        # Only a list from the same source can come out shorter by a fault: the person saw the
+        # count before keeping a mark, and asked for the app's own list when dropping one.
+        same_source = Citation.extraction_method == "marked"
         replaced = (
             session.scalar(
                 select(func.count())
                 .select_from(Citation)
-                .where(Citation.source_document_id == doc.id)
+                .where(
+                    Citation.source_document_id == doc.id,
+                    same_source if mark.found is not None else ~same_source,
+                )
             )
             or 0
         )
@@ -608,6 +624,7 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
             ],
             notes=list(result.notes),
             replaced=replaced,
+            mark=mark.state if mark.state != "none" else None,
             seconds=round(time.perf_counter() - started, 3),
         )
     found = len(result.citations)
@@ -616,6 +633,10 @@ def _rerun_references(doc: _DocRow, facts: dict[str, Any] | None = None) -> tupl
             return "ok", f"no reference list found — the {replaced} stored before were cleared"
         return "ok", "no reference list found"
     line = f"{found} reference(s), {matched} matched in your library"
+    if mark.found is not None:
+        line += ", from the place you marked"
+    elif mark.state == "lost":
+        line += ". The list you marked is not at its place any more, so the app used its own"
     if replaced > found:
         line += f" — {replaced} were stored before"
     return "ok", line

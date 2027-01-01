@@ -1,8 +1,7 @@
 <script lang="ts">
   // What indexing found, on one line above the abstract (ROADMAP 121,
-  // docs/wireframes/document-page.md): the text check's word, what was found, and *Re-run…*. The
-  // details keep their block below (`WhatIndexingFound`), which *Details* jumps to, so the abstract
-  // is not pushed down. It also follows this document's re-run: the dialog closes when it starts,
+  // docs/wireframes/document-page.md): the text check's word and what was found; *Re-run…* is beside the title. The
+  // rest is in its own block at the foot of the page (`WhatIndexingFound`). It also follows this document's re-run: the dialog closes when it starts,
   // so waiting, running, and one that could not start are said here, and *Report…* opens what each
   // part did. A re-run that ended badly is in the page's box for what needs a look (`LookHere`).
   //
@@ -15,7 +14,7 @@
   import { foundLine } from '../../lib/library/documentpage'
   import type { RecordView } from '../../lib/library/extractionRecord'
   import { rerunLabel, rerunLine } from '../../lib/library/reingest'
-  import { openRerun, openRerunReport } from '../../lib/library/reingest.svelte'
+  import { openRerunReport } from '../../lib/library/reingest.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
   import Icon from '../../shell/Icon.svelte'
 
@@ -63,11 +62,6 @@
   const found = $derived(foundLine(doc?.health ?? null, record))
   const report = $derived(mine?.report?.finished_at ? mine.report : null)
 
-  // Instant, as the page's index jumps.
-  function toDetails(): void {
-    document.getElementById('doc-found')?.scrollIntoView({ block: 'start' })
-  }
-
   function showReport(): void {
     if (!report) return
     openRerunReport({ name: rerunLabel(doc), finishedAt: report.finished_at, outcomes: report.outcomes })
@@ -86,15 +80,10 @@
   <span class="acts">
     {#if rerun?.busy}
       <button class="btn" type="button" onclick={openIndexing} use:tooltip={'Open the indexing screen, where this re-run is in the list'}>Show the list</button>
-    {:else}
-      <button class="btn" type="button" onclick={toDetails} use:tooltip={'Go to what indexing found in this document, further down'}>Details</button>
     {/if}
     {#if report && !rerun?.busy}
       <button class="btn" type="button" onclick={showReport} use:tooltip={'Open what each part of the last re-run did'}>Report…</button>
     {/if}
-    <button class="btn" type="button" onclick={() => openRerun([docId], rerunLabel(doc))} use:tooltip={'Choose what to read again in this document'}>
-      <Icon name="rotate-ccw" size={13} /> Re-run…
-    </button>
   </span>
 </div>
 

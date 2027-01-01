@@ -27,6 +27,8 @@ from doc_assistant.db.models import (
     document_tags,
 )
 from doc_assistant.db.session import session_scope
+from doc_assistant.library.keyword_edits import in_order, shown_keywords, spellings
+from doc_assistant.library.kinds import KINDS, catalogue_kinds, chosen_kind
 from doc_assistant.library.models import DocumentDetails, DocumentSummary, ListedDocument
 
 log = structlog.get_logger(__name__)
@@ -74,6 +76,7 @@ def edited_fields(meta: DocumentMeta | None) -> list[str]:
         "title": meta.title_override,
         "authors": meta.authors_override,
         "year": meta.year_override,
+        "kind": meta.kind_override,
     }
     return [name for name, value in values.items() if value]
 
@@ -81,7 +84,13 @@ def edited_fields(meta: DocumentMeta | None) -> list[str]:
 def is_customized(meta: DocumentMeta | None) -> bool:
     """Whether the user has overridden any field — what a Reset affordance keys off."""
     return meta is not None and any(
-        v is not None for v in (meta.title_override, meta.authors_override, meta.year_override)
+        v is not None
+        for v in (
+            meta.title_override,
+            meta.authors_override,
+            meta.year_override,
+            meta.kind_override,
+        )
     )
 
 
@@ -126,6 +135,7 @@ def list_documents(
             Document.title,
             Document.authors,
             Document.year,
+            Document.doi,
             Document.format,
             Document.extraction_health,
             Document.chunk_count,
@@ -166,7 +176,8 @@ def list_documents(
         # The links of the documents listed, grouped by document. Through the query as a
         # subquery, not `IN` the ids, which at 10,000 would meet SQLite's variable limit. The
         # orders are the ones the relationships gave: keywords by rank then name
-        # (`Document.keywords`), folders and tags as their link table's key reads them.
+        # (`Document.keywords`), folders as their link table's key reads them. The person's own
+        # keywords (`tags`, ADR-078) are put in order below.
         listed = query.with_only_columns(Document.id).order_by(None).scalar_subquery()
         folders = _grouped(
             conn.execute(
@@ -181,7 +192,7 @@ def list_documents(
                 select(document_tags.c.document_id, Tag.name)
                 .join(Tag, Tag.id == document_tags.c.tag_id)
                 .where(document_tags.c.document_id.in_(listed))
-                .order_by(document_tags.c.document_id, document_tags.c.tag_id)
+                .order_by(document_tags.c.document_id)
             ).all()
         )
         keywords = _grouped(
@@ -197,11 +208,15 @@ def list_documents(
             ).all()
         )
 
+        spelled = spellings(session)
+        kinds = catalogue_kinds(session, ((d.id, d.source_original) for d in docs))
+
         summaries: list[DocumentSummary] = []
         for d in docs:
             m = overrides.get(d.id)
             title, authors, year = _merged(d.title, d.authors, d.year, m)
             filed_in = folders.get(d.id, [])
+            own = [r[0] for r in tags.get(d.id, [])]
             summaries.append(
                 DocumentSummary(
                     id=d.id,
@@ -213,12 +228,14 @@ def list_documents(
                     page_count=d.page_count,
                     authors=authors,
                     year=year,
+                    doi=d.doi,
+                    kind=chosen_kind(m) or kinds.get(d.id),
                     customized=is_customized(m),
                     edited_fields=edited_fields(m),
                     folders=[f[1] for f in filed_in],
                     folder_ids=[f[0] for f in filed_in],
-                    tags=[r[0] for r in tags.get(d.id, [])],
-                    keywords=[r[0] for r in keywords.get(d.id, [])],
+                    own_keywords=in_order(own),
+                    keywords=shown_keywords(own, (r[0] for r in keywords.get(d.id, [])), spelled),
                     added_at=d.added_at,
                     source_path=d.source_original,
                 )
@@ -232,7 +249,7 @@ def newest_documents(
     """The ``limit`` documents added last that match, and how many match in all.
 
     For a short list: one page of rows, however large the library is (`list_documents` builds
-    every row with its folders, tags and keywords)."""
+    every row with its folders and keywords)."""
     where: list[ColumnElement[bool]] = [Document.is_archived.is_(False)]
     if health:
         where.append(Document.extraction_health == health)
@@ -421,8 +438,9 @@ def get_document_details(doc_id: str) -> DocumentDetails | None:
             added_at=doc.added_at,
             updated_at=doc.updated_at,
             folders=[f.name for f in doc.folders],
-            tags=[t.name for t in doc.tags],
-            keywords=[k.name for k in doc.keywords],
+            keywords=shown_keywords(
+                [t.name for t in doc.tags], [k.name for k in doc.keywords], spellings(session)
+            ),
             ingestion_history=history,
         )
 
@@ -446,6 +464,7 @@ def set_document_meta(
     title: str | None = None,
     authors: str | None = None,
     year: int | None = None,
+    kind: str | None = None,
 ) -> None:
     """Replace a document's user metadata overrides with the given *effective* values (ADR-013).
 
@@ -457,8 +476,13 @@ def set_document_meta(
     A value the user wrote earlier and sends again stays theirs even when a re-run has since found
     the same one: dropped, the next re-run could replace it with something else. Blank removes it.
 
+    ``kind`` is what the user chose, never the catalogue's shown back, so it is stored as sent;
+    None is *Not set*, and anything outside ``kinds.KINDS`` raises ``ValueError`` (ADR-079).
+
     The references that name the document follow its title: ``record.link_references_to``.
     """
+    if kind is not None and kind not in KINDS:
+        raise ValueError(f"unknown kind: {kind!r}")
     with session_scope() as session:
         doc = session.get(Document, document_id)
         if doc is None:
@@ -475,7 +499,7 @@ def set_document_meta(
                 a_over = meta.authors_override
             if meta.year_override and year == meta.year_override:
                 y_over = meta.year_override
-        if t_over is None and a_over is None and y_over is None:
+        if t_over is None and a_over is None and y_over is None and kind is None:
             if meta is not None:
                 session.delete(meta)
             return
@@ -485,6 +509,7 @@ def set_document_meta(
         meta.title_override = t_over
         meta.authors_override = a_over
         meta.year_override = y_over
+        meta.kind_override = kind
 
 
 def clear_document_meta(document_id: str) -> None:

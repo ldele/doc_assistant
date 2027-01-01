@@ -334,39 +334,48 @@ _PRIORITY = """
 import os, sys
 from doc_assistant.ingest.workers import lower_process_priority
 
-def priority():
-    if sys.platform != "win32":
-        return os.nice(0)
+if sys.platform == "win32":
     import ctypes
     from ctypes import wintypes
     k = ctypes.WinDLL("kernel32")
     k.GetCurrentProcess.restype = wintypes.HANDLE
     k.GetPriorityClass.argtypes = (wintypes.HANDLE,)
-    return k.GetPriorityClass(k.GetCurrentProcess())
-
-before = priority()
-lower_process_priority()
-print("PRIORITY", before, priority())
+    k.SetPriorityClass.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    me = k.GetCurrentProcess()
+    k.SetPriorityClass(me, int(sys.argv[1]))
+    before = k.GetPriorityClass(me)
+    lower_process_priority()
+    after = k.GetPriorityClass(me)
+    k.SetPriorityClass(me, 0x20)
+else:
+    before = os.nice(0)
+    lower_process_priority()
+    after = os.nice(0)
+print("PRIORITY", before, after)
 """
 
 
-def _priorities(started_at: int = 0) -> list[int]:
+def _priorities(at: int = 0) -> list[int]:
     """A child's priority before and after it lowers itself, asked of the system: lowering this
-    process would slow the rest of the suite. ``started_at`` is a Windows creation flag."""
+    process would slow the rest of the suite. ``at`` is the Windows class it has when it does.
+
+    The child starts and ends at normal priority and is at ``at`` for the check alone. Its import
+    takes some 14 s of processor time (the package brings torch), which a busy machine does not
+    give an idle process within the timeout: it failed twice on GitHub's Windows runner."""
     out = subprocess.run(
-        [sys.executable, "-c", _PRIORITY],
+        [sys.executable, "-c", _PRIORITY, str(at)],
         capture_output=True,
         text=True,
         check=True,
         timeout=120,
-        creationflags=started_at,
+        creationflags=0x20 if sys.platform == "win32" else 0,
     ).stdout
     return [int(p) for p in out.split("PRIORITY", 1)[1].split()]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows priority classes")
 def test_an_indexing_process_goes_behind_the_users_work():
-    """The start is set, since a child has its parent's: this suite may itself run at idle."""
+    """The class is set, since a child has its parent's: this suite may itself run at idle."""
     normal, below_normal = 0x20, 0x4000
     assert _priorities(normal) == [normal, below_normal]
 

@@ -916,11 +916,15 @@ def _persist_keywords(document_id: str, keywords: list[ScoredKeyword], *, force:
     document's links are unranked first, so a manual keyword ranked by an earlier run that this
     run did not choose does not keep a stale place; one this run did choose is ranked like the
     rest.
+
+    A word a person took off this document is left out, and its place stays empty (ADR-078). The
+    words a person added are not here at all: they are kept apart, in ``tags``.
     """
     from sqlalchemy import select, update
 
     from doc_assistant.db.models import Document, Keyword, document_keywords
     from doc_assistant.db.session import session_scope
+    from doc_assistant.library.keyword_edits import removed_keys, word_key
 
     with session_scope() as session:
         doc = session.get(Document, document_id)
@@ -932,10 +936,11 @@ def _persist_keywords(document_id: str, keywords: list[ScoredKeyword], *, force:
         if force:
             doc.keywords = [k for k in doc.keywords if k.source != "extracted"]
 
+        removed = removed_keys(session, document_id)
         linked = {k.name for k in doc.keywords}
         added = 0
         for scored in keywords:
-            if scored.term in linked:
+            if scored.term in linked or word_key(scored.term) in removed:
                 continue
             keyword = session.execute(
                 select(Keyword).where(Keyword.name == scored.term)
@@ -956,6 +961,8 @@ def _persist_keywords(document_id: str, keywords: list[ScoredKeyword], *, force:
         )
         ids = {k.name: k.id for k in doc.keywords}
         for rank, scored in enumerate(keywords, start=1):
+            if scored.term not in ids:
+                continue
             session.execute(
                 update(document_keywords)
                 .where(link.document_id == document_id, link.keyword_id == ids[scored.term])

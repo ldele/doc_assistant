@@ -51,7 +51,26 @@ _STORAGE_PREFIX = "storage:"
 #: A linked attachment relative to Zotero's "Linked Attachment Base Directory" preference.
 _BASE_PREFIX = "attachments:"
 
+#: Zotero's item types as this app's kinds (ADR-079, `library.kinds`). Any other type is "other".
+_KINDS = {
+    "journalArticle": "paper",
+    "conferencePaper": "paper",
+    "preprint": "paper",
+    "book": "book",
+    "bookSection": "book",
+    "thesis": "thesis",
+    "report": "report",
+}
+
 _YEAR_RE = re.compile(r"(1[4-9]\d{2}|20\d{2}|21\d{2})")
+
+
+def kind_of(item_type: str | None) -> str | None:
+    """What a recorded item type says the document is, or None when it says nothing: a file with
+    no entry of its own has the type ``attachment``."""
+    if not item_type or item_type == "attachment":
+        return None
+    return _KINDS.get(item_type, "other")
 
 
 def default_data_dir() -> Path:

@@ -15,8 +15,11 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
+from apps.api.models.reference_list import MarkedPlacePayload
+
 if TYPE_CHECKING:
     from doc_assistant.library import DocumentReferences
+    from doc_assistant.library.reference_marks import SavedPlace
 
 
 class ReferencePayload(BaseModel):
@@ -57,10 +60,18 @@ class DocReferencesPayload(BaseModel):
     total: int
     in_library: int
     shown: int
+    #: Where a person marked the list (ADR-077), or null for the app's own.
+    place: MarkedPlacePayload | None
+    #: Why the list cannot be marked in this document, or null when it can.
+    cannot_mark: str | None
 
     @classmethod
-    def from_view(cls, v: DocumentReferences) -> DocReferencesPayload:
+    def from_view(
+        cls, v: DocumentReferences, place: SavedPlace | None, cannot_mark: str | None
+    ) -> DocReferencesPayload:
         return cls(
+            place=MarkedPlacePayload.from_place(place) if place is not None else None,
+            cannot_mark=cannot_mark,
             references=[
                 ReferencePayload(
                     raw_text=r.raw_text,

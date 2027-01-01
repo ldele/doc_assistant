@@ -73,6 +73,7 @@ def _seed_doc(
     archived: bool = False,
     chunk_count: int | None = None,
     title: str | None = None,
+    doi: str | None = None,
 ) -> str:
     with session_scope() as session:
         doc = Document(
@@ -83,6 +84,7 @@ def _seed_doc(
             is_archived=archived,
             chunk_count=chunk_count,
             title=title,
+            doi=doi,
         )
         session.add(doc)
         session.flush()
@@ -94,7 +96,7 @@ def _child(p: int, c: int, text: str, parent_text: str = "PARENT") -> dict[str, 
 
 
 def test_library_endpoints(temp_db: None) -> None:
-    id_a = _seed_doc("a.pdf", chunk_count=2)
+    id_a = _seed_doc("a.pdf", chunk_count=2, doi="10.1/a")
     id_b = _seed_doc("b.pdf", chunk_count=0)  # a known doc with no stored chunks
     _seed_doc("z.pdf", archived=True)  # archived -> excluded from the list
 
@@ -109,6 +111,7 @@ def test_library_endpoints(temp_db: None) -> None:
     # --- list: archived excluded, ordered by filename ---
     docs = client.get("/api/library/documents").json()
     assert [d["filename"] for d in docs] == ["a.pdf", "b.pdf"]
+    assert [d["doi"] for d in docs] == ["10.1/a", None]
     # No file path on a row: the delete dialog asks `/source`, which names the file a delete bins.
     assert all("source_path" not in d for d in docs)
 
@@ -250,7 +253,15 @@ def test_document_references_route_empty_list_for_bare_doc(temp_db) -> None:
     client = TestClient(create_app(controller=FakeController({})))
     r = client.get(f"/api/library/documents/{a}/references")
     assert r.status_code == 200
-    assert r.json() == {"references": [], "total": 0, "in_library": 0, "shown": 0}
+    # Nobody marked its list (ADR-077), and nobody can: this row has no file on disk.
+    assert r.json() == {
+        "references": [],
+        "total": 0,
+        "in_library": 0,
+        "shown": 0,
+        "place": None,
+        "cannot_mark": "The PDF is not where the library expects it.",
+    }
 
 
 def test_documents_by_meaning_come_closest_first(temp_db: None) -> None:

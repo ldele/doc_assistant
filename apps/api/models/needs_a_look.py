@@ -22,7 +22,7 @@ class LookFindingPayload(BaseModel):
     kind: str
     text: str
     effect: str
-    action: Literal["pages", "metadata", "report", "check", "health"]
+    action: Literal["pages", "metadata", "report", "check", "health", "mark"]
     finding: str
     page: int | None
 
@@ -32,11 +32,27 @@ class LookedDocumentPayload(BaseModel):
     findings: list[LookFindingPayload]
 
 
+class FieldCheckPayload(BaseModel):
+    """A title, authors or a year to check: ``label`` is the mark beside its value."""
+
+    field: Literal["title", "authors", "year"]
+    missing: bool
+    label: str
+    kind: str
+    finding: str
+
+
+class MetadataToCheckPayload(BaseModel):
+    document_id: str
+    fields: list[FieldCheckPayload]
+
+
 class NeedsALookPayload(BaseModel):
     """``older`` counts the documents an older version read. ``offer`` names the offer to read them
     again, by this version and this library, so *Not now* lasts until the next version."""
 
     documents: list[LookedDocumentPayload]
+    metadata: list[MetadataToCheckPayload]
     older: int
     offer: str
 
@@ -49,6 +65,13 @@ class NeedsALookPayload(BaseModel):
                     findings=[LookFindingPayload(**asdict(f)) for f in findings],
                 )
                 for doc_id, findings in looks.documents.items()
+            ],
+            metadata=[
+                MetadataToCheckPayload(
+                    document_id=doc_id,
+                    fields=[FieldCheckPayload(**asdict(c)) for c in checks],
+                )
+                for doc_id, checks in looks.metadata.items()
             ],
             older=len(looks.older),
             offer=offer,

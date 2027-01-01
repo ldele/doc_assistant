@@ -570,6 +570,46 @@ def test_the_keyword_index_picks_the_documents_including_hyphenated_forms(temp_d
     assert chunks_mentioning(["actor"], index_file=tmp_path / "absent.sqlite3") is None
 
 
+def test_a_page_of_mentioning_documents_reads_only_its_own_text(temp_db, tmp_path):
+    """The documents that use the word most first, each once over the pages; one a graph counted
+    and the index cannot name comes last; a figure's block neither picks nor is read."""
+    from doc_assistant.db.session import session_scope
+    from doc_assistant.knowledge.definitions import page_mentioning
+
+    with session_scope() as s:
+        for n in "1234":
+            s.add(
+                Document(
+                    id=f"d{n}",
+                    filename=f"d{n}.pdf",
+                    source_original=f"d{n}",
+                    doc_hash=f"h{n}",
+                    format="pdf",
+                )
+            )
+    index = _mini_index(
+        tmp_path,
+        {
+            "h1": ["An actor acts."],
+            "h2": ["An actor-critic.", "The actor.", "Nothing here."],
+            "h3": ["Nothing relevant."],
+            "h4": ["The a c t o r is broken."],
+        },
+    )
+
+    def page(start, **kw):
+        found = page_mentioning(["actor"], start=start, size=1, index_file=index, **kw)
+        assert found is not None and {d for _, d, _ in found.prose} == set(found.documents)
+        return found.documents, len(found.prose), found.documents_matched
+
+    assert page(0) == (["d2"], 3, 2)  # the whole document, not only its matching blocks
+    assert page(1) == (["d1"], 1, 2)
+    assert page(2) == ([], 0, 2)
+    assert page(2, also={"d4", "d1", "gone"}) == (["d4"], 1, 3)
+    assert page_mentioning([], start=0, size=5, index_file=index).documents == []
+    assert page_mentioning(["actor"], start=0, size=5, index_file=tmp_path / "absent") is None
+
+
 def test_the_keyword_index_is_asked_every_way_a_label_can_join_its_words(temp_db, tmp_path):
     """KI-63: the index keeps "SSp-bfd" whole and splits "cosine similarity" in two, so a label is
     asked with spaces and with hyphens — the same rule as the mention matcher."""

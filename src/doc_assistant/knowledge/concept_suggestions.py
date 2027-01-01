@@ -33,9 +33,10 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from functools import lru_cache
 from typing import Literal
 
 import structlog
@@ -229,22 +230,36 @@ def _usable(word: str) -> bool:
     return not any(part in STOPWORDS for part in low.split("-")[1:])
 
 
-def _phrases(text: str) -> Iterable[tuple[str, str, bool, str | None, str | None]]:
+@lru_cache(maxsize=2**16)
+def _read_word(word: str) -> tuple[bool, str]:
+    """``(usable, key)`` of one word. A library writes the same words over and over, and working
+    each one out anew was most of a search's time; the bound only holds the memory."""
+    return _usable(word), phrase_key(word)
+
+
+def _phrases(
+    text: str, wanted: Callable[[str], bool] | None = None
+) -> Iterable[tuple[str, str, bool, str | None, str | None]]:
     """Every phrase of up to four usable words in ``text``: ``(key, as written, whether it ends
-    there, the key one word longer to the left, the same to the right)``."""
+    there, the key one word longer to the left, the same to the right)``. With ``wanted``, only
+    the phrases whose key it accepts."""
     for segment in _SEGMENT.split(text):
         words = _WORD.findall(segment)
-        good = [_usable(w) for w in words]
-        stems = [phrase_key(w) for w in words]
+        read = [_read_word(w) for w in words]
+        good = [usable for usable, _ in read]
+        stems = [key for _, key in read]
         for i in range(len(words)):
             for size in range(1, _MAX_WORDS + 1):
                 end = i + size
                 if end > len(words) or not good[end - 1]:
                     break
+                key = " ".join(stems[i:end])
+                if wanted is not None and not wanted(key):
+                    continue
                 ends = end == len(words) or not good[end]
                 left = " ".join(stems[i - 1 : end]) if i > 0 and good[i - 1] else None
                 right = None if ends else " ".join(stems[i : end + 1])
-                yield " ".join(stems[i:end]), " ".join(words[i:end]), ends, left, right
+                yield key, " ".join(words[i:end]), ends, left, right
 
 
 def _reads_as_term(key: str, label: str) -> bool:
@@ -335,6 +350,11 @@ def suggest(
     phrases: dict[str, _Phrase] = defaultdict(_Phrase)
     shorts: dict[str, Counter[str]] = defaultdict(Counter)
     spelled: dict[str, Counter[str]] = defaultdict(Counter)
+
+    def wanted(key: str) -> bool:
+        # Read as the text goes: a phrase counts from where a paper first spells it out.
+        return titles.get(key, 0) >= 2 or key in named_keys or key in shorts
+
     for rows in by_document(passages):
         document_id = rows[0][1]
         for chunk_key, span, _low in document_sentences(rows).get(document_id, []):
@@ -345,9 +365,7 @@ def suggest(
                     shorts[phrase_key(long)][pair.short] += 1
                     spelled[phrase_key(long)][long] += 1
             spelled_here = {phrase_key(p.long) for p in pairs}
-            for key, written, ends, left, right in _phrases(span):
-                if titles.get(key, 0) < 2 and key not in named_keys and key not in shorts:
-                    continue
+            for key, written, ends, left, right in _phrases(span, wanted):
                 p = phrases[key]
                 p.uses += 1
                 p.complete += ends

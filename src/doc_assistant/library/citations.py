@@ -17,6 +17,7 @@ from doc_assistant.db.session import session_scope
 from doc_assistant.db.shown import shown
 from doc_assistant.ingest.citations import (
     MIN_CONTAINED_TITLE_CHARS,
+    READ_FROM_TEXT,
     resolution_is_credible,
 )
 from doc_assistant.ingest.reference_entry import Entry, read_entry
@@ -266,7 +267,7 @@ def _is_split(e: Entry) -> bool:
 def _entry(row: Any) -> Entry:
     """A stored row's parts, read from its own text, so a row an older reader wrote shows what
     today's reads. A row with no text, or not read from one, shows what was stored."""
-    if row.raw_citation_text and row.extraction_method == "regex":
+    if row.raw_citation_text and row.extraction_method in READ_FROM_TEXT:
         return read_entry(row.raw_citation_text)
     return Entry(
         number=None,

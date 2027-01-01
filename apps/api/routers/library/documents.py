@@ -9,6 +9,7 @@ handle on ``ChatController.rag.db``.
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import TYPE_CHECKING
 
 import structlog
@@ -20,6 +21,7 @@ from apps.api.models.library import (
     ChunkContextPayload,
     ChunkLocationPayload,
     CloseDocumentPayload,
+    ContentsLinePayload,
     DeleteResultPayload,
     DocumentRerunPayload,
     LibraryDocumentChunksPayload,
@@ -165,18 +167,19 @@ def get_document_references(doc_id: str) -> DocReferencesPayload:
     network. 404 for an unknown document; a document whose references were never extracted
     returns an empty list (the 0-doc contract), not an error."""
     from doc_assistant.library import document_references
+    from doc_assistant.library.reference_marks import refusal, saved_place
 
     view = document_references(doc_id)
     if view is None:
         raise HTTPException(status_code=404, detail="document not found")
-    return DocReferencesPayload.from_view(view)
+    return DocReferencesPayload.from_view(view, saved_place(doc_id), refusal(doc_id))
 
 
 @router.patch("/api/library/documents/{doc_id}")
 def patch_library_document(
     doc_id: str, body: LibraryDocumentMetaUpdate, after: BackgroundTasks
 ) -> dict[str, bool]:
-    """Set a document's user metadata overrides (title/authors/year). ADR-013 — first
+    """Set a document's user metadata overrides (title/authors/year/kind). ADR-013 — first
     browse-time write path. 404 if the document is unknown; effective values are
     override ?? auto-extracted default. The references that name it are linked again after the
     answer: it takes seconds in a large library."""
@@ -185,7 +188,9 @@ def patch_library_document(
 
     if get_document_details(doc_id) is None:
         raise HTTPException(status_code=404, detail="document not found")
-    set_document_meta(doc_id, title=body.title, authors=body.authors, year=body.year)
+    set_document_meta(
+        doc_id, title=body.title, authors=body.authors, year=body.year, kind=body.kind
+    )
     after.add_task(link_references_to, [doc_id])
     return {"ok": True}
 
@@ -285,6 +290,17 @@ def document_source(doc_id: str) -> SourceDocumentPayload:
     if view is None:
         raise HTTPException(status_code=404, detail="document not found")
     return SourceDocumentPayload.from_view(view)
+
+
+@router.get("/api/library/documents/{doc_id}/contents")
+def document_contents(doc_id: str) -> list[ContentsLinePayload]:
+    """The contents the PDF itself carries, for *Source*; empty when it carries none."""
+    from doc_assistant.library.source_view import get_contents
+
+    lines = get_contents(doc_id)
+    if lines is None:
+        raise HTTPException(status_code=404, detail="document not found")
+    return [ContentsLinePayload(**asdict(line)) for line in lines]
 
 
 @router.get("/api/library/documents/{doc_id}/page/{page}")

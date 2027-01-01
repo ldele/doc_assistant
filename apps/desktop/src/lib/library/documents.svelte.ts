@@ -18,7 +18,7 @@ import {
   updateDocumentMeta,
 } from '../core/api'
 import { loadSnapshot, saveSnapshot, windowStorage } from '../core/lastSession'
-import type { LibraryDocument } from '../core/types'
+import type { DocKind, LibraryDocument } from '../core/types'
 import { pick } from '../shell/selection'
 
 // The list is held raw, behind the accessors below: as a deep `$state` every keyword read went
@@ -58,6 +58,8 @@ export const library = $state({
   anchor: null as string | null,
   /** The select bar's *Add to folder…* menu. */
   addMenuOpen: false,
+  /** *Add a keyword* (ADR-078) is open on the selection. */
+  addKeywordOpen: false,
 })
 
 export async function refreshDocuments(): Promise<void> {
@@ -95,6 +97,7 @@ export async function saveMetadata(patch: {
   title: string
   authors: string
   year: number | null
+  kind: DocKind | null
 }): Promise<void> {
   if (library.editingId === null) return
   try {
@@ -158,4 +161,5 @@ export function exitSelectMode(): void {
   library.selected = []
   library.anchor = null
   library.addMenuOpen = false
+  library.addKeywordOpen = false
 }

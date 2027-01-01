@@ -73,6 +73,8 @@ class ReferencesSection(BaseModel):
     newest_years: list[int] = []
     #: The rows the run replaced; more than ``entries`` warns (record version 7, KI-102).
     replaced: int | None = None
+    #: The list came from the place a person marked, or that place no longer fits (version 9).
+    mark: Literal["read", "lost"] | None = None
     notes: list[str] = []
     seconds: float | None = None
     reason: str | None = None

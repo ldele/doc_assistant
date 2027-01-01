@@ -3,11 +3,11 @@
 ``mentions`` decides what each place is; this module picks the documents and the concepts to judge
 it against, and shapes the answer for the *Mentions* view. Nothing is stored.
 
-**The cost follows the word, not the library.** The keyword index names the documents that use one
-of the concept's forms, and they are read a page of documents at a time, the ones that use it most
-first. The index does not know a concept a document holds only as extraction damage (*N E U R O N*
-and nowhere *neuron*); the graph build reads every document and does, so the documents it counted
-are read as well. Before a graph is built, such a document is missed.
+**The cost is a page's, whatever the library holds.** The keyword index names and counts the
+documents that use one of the concept's forms, and only a page of them is read, the ones that use
+it most first. The index does not know a concept a document holds only as extraction damage
+(*N E U R O N* and nowhere *neuron*); the graph build reads every document and does, so the
+documents it counted are read as well. Before a graph is built, such a document is missed.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 import structlog
 
 from doc_assistant.knowledge.concept_skeleton import load_presence_inputs
-from doc_assistant.knowledge.definitions import chunks_mentioning
+from doc_assistant.knowledge.definitions import page_mentioning
 from doc_assistant.knowledge.library_text import Passage, by_document
 from doc_assistant.knowledge.mentions import (
     DocumentMention,
@@ -201,28 +201,27 @@ def concept_mentions(
     concept = next((c for c in vocabulary if c.id == concept_id), None)
     if concept is None:
         return None
-    passages = chunks_mentioning(index_names(concept), index_file=index_file)
-    if passages is None:
+    page = page_mentioning(
+        index_names(concept),
+        start=offset,
+        size=DOCUMENTS_A_PAGE,
+        also=_counted_by_the_graph(concept_id),
+        index_file=index_file,
+    )
+    if page is None:
         return ConceptMentions(concept_id, concept.label, (), (), offset, 0, index_missing=True)
-    unnamed = _counted_by_the_graph(concept_id) - {document_id for _k, document_id, _t in passages}
-    if unnamed:
-        passages = [*passages, *load_presence_inputs(sorted(unnamed))]
+    passages = page.prose
+    # A document the index was not rebuilt with yet is read from the store.
+    unread = set(page.documents) - {document_id for _k, document_id, _t in passages}
+    if unread:
+        passages = [*passages, *load_presence_inputs(sorted(unread))]
     beside = judged_beside(concept, vocabulary)
     labels = {c.id: c.label for c in vocabulary}
 
-    # Every matching document's text is in hand; only this page of them is judged. The ones with
-    # the most passages using the word first, ties by id, so a page is the same on every read.
-    first_words = [n.casefold().split()[0][:4] for n in index_names(concept) if n.strip()]
     rows = [sorted(ps, key=lambda p: int(p[0].rsplit(":p", 1)[1])) for ps in by_document(passages)]
-    rows.sort(
-        key=lambda ps: (
-            -sum(any(w in text.casefold() for w in first_words) for _k, _d, text in ps),
-            ps[0][1],
-        )
-    )
     documents: list[DocumentMentions] = []
     totals: Counter[tuple[str, str]] = Counter()
-    for ps in rows[offset : offset + DOCUMENTS_A_PAGE]:
+    for ps in rows:
         found = find_mentions(beside, [text for _k, _d, text in ps], only=concept.id)
         roles = Counter(m.role for m in found)
         totals.update((m.role, m.how) for m in found)
@@ -242,12 +241,17 @@ def concept_mentions(
                 )
             )
     documents.sort(key=lambda d: (-d.counted, -d.proposed, d.document_id))
-    log.info("concept_mentions_read", documents=len(documents), using=len(rows), offset=offset)
+    log.info(
+        "concept_mentions_read",
+        documents=len(documents),
+        using=page.documents_matched,
+        offset=offset,
+    )
     return ConceptMentions(
         concept_id=concept_id,
         label=concept.label,
         documents=tuple(documents),
         found=tuple((role, how, n) for (role, how), n in sorted(totals.items())),
         offset=offset,
-        documents_using=len(rows),
+        documents_using=page.documents_matched,
     )

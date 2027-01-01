@@ -43,7 +43,7 @@ import itertools
 import json
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -937,6 +937,84 @@ def chunks_mentioning(
 
 
 @dataclass(frozen=True)
+class MentioningPage:
+    """One page of the documents that mention a label, with their prose parents."""
+
+    prose: list[tuple[str, str, str]]  # as chunks_mentioning, the page's documents in order
+    documents: list[str]  # the page's document ids, in order
+    documents_matched: int  # all of them, this page's included
+
+
+def page_mentioning(
+    labels: Sequence[str],
+    *,
+    start: int,
+    size: int,
+    also: Collection[str] = (),
+    index_file: Path | None = None,
+) -> MentioningPage | None:
+    """``size`` of the documents :func:`chunks_mentioning` would choose, from the ``start``-th on:
+    the most matching blocks first, ties by id.
+
+    Only these documents' text is read. A common word is in thousands of documents of a large
+    library, and a page shows twenty of them. ``also`` names documents to count in whether or not
+    the index matches them (the ones a graph build found); they come last. ``None`` when the index
+    is missing or unreadable."""
+    import sqlite3
+
+    from doc_assistant.db.session import session_scope
+
+    path = index_file or _index_file()
+    if not path.exists():
+        return None
+    phrases = [phrase for label in labels for phrase in _index_phrases(label)]
+    with session_scope() as session:
+        rows = session.execute(select(Document.id, Document.doc_hash)).all()
+    id_of = {str(doc_hash): str(doc_id) for doc_id, doc_hash in rows}
+    hash_of = {doc_id: doc_hash for doc_hash, doc_id in id_of.items()}
+    try:
+        con = sqlite3.connect(str(path))
+        try:
+            counts = {i: 0 for i in also if i in hash_of}
+            if phrases:
+                matches = con.execute(
+                    "SELECT c.doc_hash, count(*) FROM chunks_fts "
+                    "JOIN chunks c ON c.rowid = chunks_fts.rowid WHERE chunks_fts MATCH ? "
+                    "AND json_extract(c.meta, '$.chunk_type') IS NOT 'figure' GROUP BY c.doc_hash",
+                    (" OR ".join(phrases),),
+                )
+                counts.update({id_of[str(h)]: int(n) for h, n in matches if str(h) in id_of})
+            page = sorted(counts, key=lambda i: (-counts[i], i))[start : start + size]
+            prose: list[tuple[str, str, str]] = []
+            for document_id in page:
+                doc_hash = hash_of[document_id]
+                figures = {
+                    int(n)
+                    for (n,) in con.execute(
+                        "SELECT json_extract(meta, '$.parent_index') FROM chunks "
+                        "WHERE doc_hash = ? AND json_extract(meta, '$.chunk_type') = 'figure'",
+                        (doc_hash,),
+                    )
+                    if n is not None
+                }
+                prose.extend(
+                    (f"{document_id}:p{int(index)}", document_id, str(text))
+                    for index, text in con.execute(
+                        "SELECT parent_index, text FROM parents WHERE doc_hash = ? "
+                        "ORDER BY parent_index",
+                        (doc_hash,),
+                    )
+                    if int(index) not in figures
+                )
+        finally:
+            con.close()
+    except sqlite3.Error as e:
+        log.warning("definitions_keyword_index_unreadable", error=str(e))
+        return None
+    return MentioningPage(prose=prose, documents=page, documents_matched=len(counts))
+
+
+@dataclass(frozen=True)
 class MentioningParents:
     """What :func:`parents_mentioning` read: every parent of the chosen documents, by kind."""
 
@@ -959,6 +1037,13 @@ def parents_mentioning(
     return _read_index(labels, index_file=index_file, top_docs=top_docs, with_figures=True)
 
 
+def _index_file() -> Path:
+    from doc_assistant.answer.sparse_index import index_path
+    from doc_assistant.config import PC_CHROMA_PATH
+
+    return index_path(PC_CHROMA_PATH)
+
+
 def _read_index(
     labels: Sequence[str], *, index_file: Path | None, top_docs: int | None, with_figures: bool
 ) -> MentioningParents | None:
@@ -975,10 +1060,7 @@ def _read_index(
     from doc_assistant.db.session import session_scope
 
     if index_file is None:
-        from doc_assistant.answer.sparse_index import index_path
-        from doc_assistant.config import PC_CHROMA_PATH
-
-        index_file = index_path(PC_CHROMA_PATH)
+        index_file = _index_file()
     if not index_file.exists():
         return None
     phrases = [phrase for label in labels for phrase in _index_phrases(label)]

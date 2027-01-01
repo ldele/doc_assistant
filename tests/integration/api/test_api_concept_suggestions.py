@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from doc_assistant.db.models import Concept, ConceptPresenceRow, Document
 from doc_assistant.db.session import session_scope
 from doc_assistant.knowledge import concept_suggestions as cs
+from doc_assistant.knowledge.definitions import MentioningPage
 
 _TEXT = {
     "a": "We study dense retrieval for search.",
@@ -50,9 +51,14 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
     )
     cited = ["Dense retrieval of passages", "A survey of dense retrieval"]
     monkeypatch.setattr(cs, "_load_titles", lambda: ({}, cited))
-    monkeypatch.setattr(
-        "doc_assistant.knowledge.mention_lookup.chunks_mentioning", lambda _n, **_kw: passages
-    )
+
+    def _page(_names: Any, *, start: int, size: int, also: Any = (), **_kw: Any) -> MentioningPage:
+        # The two documents of the index, then the ones a graph counted that it cannot name.
+        ids = [*sorted(_TEXT, reverse=True), *sorted(set(also) - set(_TEXT))]
+        page = ids[start : start + size]
+        return MentioningPage([p for p in passages if p[1] in page], page, len(ids))
+
+    monkeypatch.setattr("doc_assistant.knowledge.mention_lookup.page_mentioning", _page)
     with session_scope() as s:
         for d in _TEXT:
             s.add(Document(id=d, filename=f"{d}.pdf", source_original=d, doc_hash=d, format="pdf"))
@@ -191,7 +197,7 @@ def test_mentions_without_an_index_say_nothing_was_read(
     with session_scope() as s:
         s.add(Concept(id="d", label="dense retrieval", kind="concept", graph_include=True))
     monkeypatch.setattr(
-        "doc_assistant.knowledge.mention_lookup.chunks_mentioning", lambda _n, **_kw: None
+        "doc_assistant.knowledge.mention_lookup.page_mentioning", lambda _n, **_kw: None
     )
     body = client.get("/api/concepts/d/mentions").json()
     assert body["index_missing"] is True and body["documents"] == []

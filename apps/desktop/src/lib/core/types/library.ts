@@ -8,22 +8,26 @@
 // Library browser (feature-library-browser.md, L1 — read-only). GET /api/library/documents lists
 // ingested docs; GET /api/library/documents/{id} returns its chunks as parent blocks. Mirrors
 // apps/api/models/library.py::Library*Payload. NULL metadata (title/authors/year, health) stays null.
+/** What a document is (ADR-079, `library/kinds.py`), in the order the editor lists them. */
+export type DocKind = 'paper' | 'book' | 'thesis' | 'report' | 'other'
 export interface LibraryDocument {
   id: string
   filename: string
   title: string | null // effective: user override ?? auto-extracted (ADR-013)
   authors: string | null // effective
   year: number | null // effective
+  doi: string | null // as read from the document
+  kind: DocKind | null // effective: the user's, else Zotero's; null = nobody said
   customized: boolean // a user metadata override is in force
-  /** Which of the three the user wrote; a re-run never replaces them. */
-  edited_fields: ('title' | 'authors' | 'year')[]
+  /** Which of the four the user wrote; a re-run never replaces them. */
+  edited_fields: ('title' | 'authors' | 'year' | 'kind')[]
   format: string
   health: string | null
   chunk_count: number | null
   page_count: number | null
   folders: string[] // display names
   folder_ids: string[] // the key — a root folder name is not unique (ADR-025 F1, spec D2)
-  tags: string[]
+  own_keywords: string[] // the words the user put on it (ADR-078); they open `keywords` too
   keywords: string[]
   added_at: string | null // ISO 8601
   // No file path: the delete dialog asks `/source` for the file a delete would bin (ADR-046 §2).
@@ -170,6 +174,13 @@ export interface SourceDocumentView {
   pageable: boolean
   path: string | null
   reason: string | null
+}
+
+/** One line of the PDF's own contents. Mirrors apps/api/models/library.py::ContentsLinePayload. */
+export interface ContentsLine {
+  title: string
+  level: number
+  page: number
 }
 
 /** The documents whose file cannot be opened now, by id (ROADMAP 35).

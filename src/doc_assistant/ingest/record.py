@@ -47,8 +47,10 @@ log = structlog.get_logger(__name__)
 #: ``metadata`` gains ``opening``, the head of the first page, for the cross-check of the title.
 #: 7: ``references`` gains ``replaced``, the rows the run replaced, so a shorter list is named.
 #: 8: ``metadata`` gains ``stated``, the years, first author and DOI the document states about
-#: itself outside its title block, for the cross-checks of those three fields.
-RECORD_VERSION = 8
+#: itself outside its title block, for the cross-checks of those three fields. 9: ``references``
+#: gains ``mark``, ``read`` when the list came from the place a person marked and ``lost`` when
+#: that place no longer fits (ADR-077).
+RECORD_VERSION = 9
 
 #: The newest rows kept per document. Enough for a fix's before and after with room for a few
 #: re-runs between; a structural bound so the table grows with the library, not with its history.

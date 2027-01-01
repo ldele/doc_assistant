@@ -25,6 +25,7 @@ from doc_assistant.db.models import (
     DocumentMeta,
     DocumentTextCheck,
     Folder,
+    PlaceMark,
     RerunReport,
     SettledLook,
 )
@@ -114,12 +115,12 @@ def looks_now() -> Any:
 
 
 def test_an_empty_library_has_nothing(lib: Path) -> None:
-    assert looks.needs_a_look() == looks.Looks({}, [])
+    assert looks.needs_a_look() == looks.Looks({}, [], {})
 
 
 def test_a_good_paper_is_in_neither_list(lib: Path) -> None:
     _doc(lib, "good")
-    assert looks.needs_a_look() == looks.Looks({}, [])
+    assert looks.needs_a_look() == looks.Looks({}, [], {})
 
 
 def test_each_finding_says_what_it_changes(lib: Path) -> None:
@@ -127,17 +128,24 @@ def test_each_finding_says_what_it_changes(lib: Path) -> None:
     part = _doc(lib, "part", empty=4, extraction_health="marginal")
     thin = _doc(lib, "thin", extraction_health="marginal")
     bare = _doc(lib, "bare", title=None)
+    moved = _doc(lib, "moved")
     ai = _doc(lib, "ai")
     with session_scope() as session:
         check = session.get(DocumentTextCheck, ai)
         assert check is not None
         check.n_marked = 2
+        session.add(
+            PlaceMark(
+                document_id=moved, kind="reference_list", place_json="{}", lost_at=looks_now()
+            )
+        )
     got = looks.needs_a_look().documents
     assert {d: [f.kind for f in fs] for d, fs in got.items()} == {
         scan: ["no_text"],
         ai: ["addressed_to_ai"],
         part: ["pages"],  # not also "hard to read": the pages say why
         thin: ["hard_to_read"],
+        moved: ["mark_lost"],
         bare: ["details"],
     }
     assert [fs[0].kind for fs in got.values()] == [k for k in looks.KINDS if k != "rerun_failed"]
@@ -256,3 +264,52 @@ def test_the_summary_counts_this_list(lib: Path) -> None:
     looks.settle(other, finding.kind, finding.finding, fine=True)
     after = summarise_collection()
     assert after is not None and after.needs_a_look == 1
+
+
+def _checks() -> dict[str, dict[str, str]]:
+    return {d: {c.field: c.label for c in cs} for d, cs in looks.needs_a_look().metadata.items()}
+
+
+def test_metadata_to_check_is_missing_or_does_not_read_right(lib: Path) -> None:
+    bare = _doc(lib, "bare", authors=None, year=None)
+    odd = _doc(lib, "odd", authors="PART I. DISCUSSION OF EXPERIMENTAL RESULTS")
+    _doc(lib, "good")
+    assert _checks() == {
+        bare: {"authors": "missing", "year": "missing"},
+        odd: {"authors": "not names?"},
+    }
+    # It costs an answer little, so it is not on the list of what needs a look.
+    assert _kinds() == {}
+
+
+def test_what_the_person_wrote_is_never_questioned(lib: Path) -> None:
+    doc = _doc(lib, "odd", authors=None)
+    with session_scope() as session:
+        session.add(DocumentMeta(document_id=doc, authors_override="The Ring Society of 1901"))
+    assert _checks() == {}
+
+
+def test_fine_on_a_field_lasts_until_its_value_changes(lib: Path) -> None:
+    doc = _doc(lib, "odd", authors="Rings Institute", year=None)
+    [authors, year] = looks.needs_a_look().metadata[doc]
+    assert looks.settle(doc, authors.kind, authors.finding, fine=True)
+    assert _checks() == {doc: {"year": "missing"}}
+    with session_scope() as session:
+        row = session.get(Document, doc)
+        assert row is not None
+        row.authors = "Rings Laboratory"
+    assert _checks() == {doc: {"authors": "more than names?", "year": "missing"}}
+    assert looks.settle(doc, year.kind, year.finding, fine=True)
+    assert _checks() == {doc: {"authors": "more than names?"}}
+
+
+def test_details_called_fine_are_not_said_again_on_the_field(
+    lib: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    doc = _doc(lib, "old")
+    warned = {"year_before_references": "It cites papers newer than its year"}
+    monkeypatch.setattr(looks, "_said", lambda d: warned)
+    assert _checks() == {doc: {"year": "older than its references"}}
+    [finding] = looks.needs_a_look().documents[doc]
+    assert looks.settle(doc, finding.kind, finding.finding, fine=True)
+    assert _checks() == {}

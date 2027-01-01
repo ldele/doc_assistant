@@ -4,10 +4,12 @@
 
 import { API_BASE, apiFetch, errorDetail } from './_base'
 import type {
+  DocKind,
   DocumentRerun,
   ChunkContext,
   ChunkLocation,
   CloseDocument,
+  ContentsLine,
   PassagePlace,
   DocReferences,
   LibraryDocumentFigures,
@@ -41,11 +43,11 @@ export async function getLibraryDocument(docId: string): Promise<LibraryDocument
   if (!r.ok) throw new Error(`library document failed: ${r.status}`)
   return (await r.json()) as LibraryDocumentChunks
 }
-/** Set a document's user metadata overrides (title/authors/year). The editor sends the whole form;
+/** Set a document's user metadata overrides (title/authors/year/kind). The editor sends the whole form;
  *  each effective value blank/equal-to-default clears that field's override (ADR-013). */
 export async function updateDocumentMeta(
   docId: string,
-  patch: { title?: string; authors?: string; year?: number | null },
+  patch: { title?: string; authors?: string; year?: number | null; kind?: DocKind | null },
 ): Promise<void> {
   const r = await apiFetch(`${API_BASE}/api/library/documents/${encodeURIComponent(docId)}`, {
     method: 'PATCH',
@@ -169,6 +171,13 @@ export async function getSourceDocumentView(documentId: string): Promise<SourceD
   if (r.status === 404) return null
   if (!r.ok) throw new Error(await errorDetail(r, 'open this document'))
   return (await r.json()) as SourceDocumentView
+}
+
+/** The contents the PDF itself carries; empty when it has none. */
+export async function getSourceContents(documentId: string): Promise<ContentsLine[]> {
+  const r = await apiFetch(`${API_BASE}/api/library/documents/${encodeURIComponent(documentId)}/contents`)
+  if (!r.ok) throw new Error(await errorDetail(r, 'reading the contents'))
+  return (await r.json()) as ContentsLine[]
 }
 
 /** The URL of one rendered page. Set as an `<img src>` — the browser does the fetching, so a

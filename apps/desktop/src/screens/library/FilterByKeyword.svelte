@@ -8,7 +8,7 @@
   // *Manage keywords…* is a door to that view, so it opens it through `keywords.svelte.ts`.
   import type { KeywordFacet } from '../../lib/library/library'
   import type { KeywordFamily, LibraryDocument } from '../../lib/core/types'
-  import { authorLabel, familyByCanonical, splitRareFacets } from '../../lib/library/library'
+  import { authorLabel, familyByCanonical, splitOwnFacets } from '../../lib/library/library'
   import { openManageKeywords } from '../../lib/library/keywords.svelte'
   import Icon from '../../shell/Icon.svelte'
   import Dialog from '../../shell/Dialog.svelte'
@@ -16,6 +16,7 @@
 
   let {
     facets,
+    own,
     previewDocs,
     selectedCount,
     families,
@@ -25,6 +26,8 @@
     onClose,
   }: {
     facets: KeywordFacet[]
+    /** The facets with a word the user put on a document (ADR-078): listed first, even on one. */
+    own: Set<string>
     previewDocs: LibraryDocument[]
     selectedCount: number
     families: KeywordFamily[]
@@ -44,16 +47,25 @@
   // The 1-doc tail is half of a real corpus's keyword list and partitions nothing (PR-2.7 F4), so
   // it is collapsed behind a toggle by default. Search is the escape hatch — a specialist typing
   // `va1v` still finds it — which is why the query path searches ALL facets, demoted or not.
-  const split = $derived(splitRareFacets(facets, docCounts))
+  const split = $derived(splitOwnFacets(facets, own, docCounts))
   let showRare = $state(false)
 
   // The overlay's own search box filters the keyword list by substring. Selected keywords always
   // stay visible (so a search can't hide a chip you still need to unselect), matching Zotero.
   const shown = $derived.by(() => {
     const q = query.trim().toLowerCase()
-    if (q !== '') return facets.filter((f) => f.selected || f.value.toLowerCase().includes(q))
-    return showRare ? [...split.common, ...split.rare] : split.common
+    const rest = facets.filter((f) => !own.has(f.value))
+    const found = (list: KeywordFacet[]) =>
+      q === '' ? list : list.filter((f) => f.selected || f.value.toLowerCase().includes(q))
+    return {
+      own: found(split.own),
+      app: q !== '' ? found(rest) : showRare ? [...split.common, ...split.rare] : split.common,
+    }
   })
+  // The two headings show once the user has a word of their own; before that it is one list.
+  const appHeading = $derived(
+    query.trim() === '' && !showRare && split.rare.length > 0 ? 'Found by the app, on 2 papers or more' : 'Found by the app',
+  )
   const rareHidden = $derived(query.trim() === '' && !showRare ? split.rare.length : 0)
 
   function autofocus(node: HTMLInputElement): void {
@@ -66,6 +78,33 @@
     return a && y ? `${a} · ${y}` : a || y
   }
 </script>
+
+{#snippet row(f: KeywordFacet)}
+  {@const fam = familyMap.get(f.value)}
+  <button
+    class="kwrow"
+    class:selected={f.selected}
+    class:unavailable={!f.available}
+    type="button"
+    aria-pressed={f.selected}
+    disabled={!f.available && !f.selected}
+    use:tooltip={fam && fam.aliases.length > 0
+      ? `Also matches: ${fam.aliases.join(', ')}`
+      : !f.available && !f.selected
+        ? `No documents match “${f.value}” with the current filters`
+        : undefined}
+    onclick={() => onToggle(f.value)}
+  >
+    <span class="tick">{#if f.selected}<Icon name="check" size={13} />{/if}</span>
+    <span class="kwtext">
+      <span class="kwname">{f.value}</span>
+      {#if fam && fam.aliases.length > 0}
+        <span class="kwforms">{fam.aliases.length + 1} forms</span>
+      {/if}
+    </span>
+    {#if !f.selected}<span class="kwcount">{f.count}</span>{/if}
+  </button>
+{/snippet}
 
 <Dialog label="Filter documents by keyword" width="52rem" height="min(84vh, 620px)" gap="var(--space-3)" {onClose}>
   <div class="dialog-head">
@@ -88,34 +127,13 @@
         {/if}
       </div>
       <div class="kwlist" role="group" aria-label="Keyword filters">
-        {#each shown as f (f.value)}
-          {@const fam = familyMap.get(f.value)}
-          <button
-            class="kwrow"
-            class:selected={f.selected}
-            class:unavailable={!f.available}
-            type="button"
-            aria-pressed={f.selected}
-            disabled={!f.available && !f.selected}
-            use:tooltip={fam && fam.aliases.length > 0
-              ? `Also matches: ${fam.aliases.join(', ')}`
-              : !f.available && !f.selected
-                ? `No documents match “${f.value}” with the current filters`
-                : undefined}
-            onclick={() => onToggle(f.value)}
-          >
-            <span class="tick">{#if f.selected}<Icon name="check" size={13} />{/if}</span>
-            <span class="kwtext">
-              <span class="kwname">{f.value}</span>
-              {#if fam && fam.aliases.length > 0}
-                <span class="kwforms">{fam.aliases.length + 1} forms</span>
-              {/if}
-            </span>
-            {#if !f.selected}<span class="kwcount">{f.count}</span>{/if}
-          </button>
-        {:else}
+        {#if shown.own.length > 0}<h3 class="kwgroup">Yours</h3>{/if}
+        {#each shown.own as f (f.value)}{@render row(f)}{/each}
+        {#if split.own.length > 0 && shown.app.length > 0}<h3 class="kwgroup">{appHeading}</h3>{/if}
+        {#each shown.app as f (f.value)}{@render row(f)}{/each}
+        {#if shown.own.length + shown.app.length === 0}
           <p class="nomatch">No keywords match “{query.trim()}”.</p>
-        {/each}
+        {/if}
       </div>
       {#if rareHidden > 0 || (query.trim() === '' && split.rare.length > 0)}
         <button class="raretoggle" onclick={() => (showRare = !showRare)} type="button" use:tooltip={showRare ? 'Hide the keywords found on only one document' : 'List the keywords found on only one document too'}>
@@ -237,6 +255,12 @@
     flex-direction: column;
     gap: 0.1rem;
     padding-right: 0.2rem;
+  }
+  .kwgroup {
+    margin: 0.35rem 0.45rem 0.1rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--fg-2);
   }
   .kwrow {
     display: flex;

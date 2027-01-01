@@ -131,6 +131,9 @@ _ADDITIVE_COLUMNS: list[tuple[str, str, str, str | None]] = [
     ("citations", "position", "INTEGER", None),
     ("citations", "entry_number", "VARCHAR", None),
     ("citations", "reader_version", "INTEGER", "ix_citations_reader_version"),
+    # ADR-079 — what a person says a document is, on the (pre-existing) document_meta table. NULL
+    # on every existing row and not backfilled: nobody has said it, and NULL reads as "not set".
+    ("document_meta", "kind_override", "VARCHAR", None),
 ]
 
 

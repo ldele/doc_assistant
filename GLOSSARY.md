@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2027-01-01 (U-019, U-020); 2026-12-25 (U-014); 2026-12-24 (U-004: Settings has eight pages, *Letter spacing* is part of *Documents*); 2026-12-24 (U-013: *In your library?* and its outcomes); 2026-12-24 (U-004: the *search window*); 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2027-01-01 (U-019, U-020); 2026-12-31 (U-018: a document's kind); 2026-12-30 (U-017, C-002: a person's keywords); 2026-12-29 (U-015); 2026-12-25 (U-014); 2026-12-24 (U-004: Settings has eight pages, *Letter spacing* is part of *Documents*); 2026-12-24 (U-013: *In your library?* and its outcomes); 2026-12-24 (U-004: the *search window*); 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -38,7 +38,8 @@ nobody read.
 **Definition:** A per-document mined candidate term (`source="extracted"`); a candidate **only** —
 never auto-promoted; the user promotes one into a `Concept` row (`promote_keyword`), which is a
 *term* (C-014) until it is taken on. The 2026-07-05 `--promote-all` incident (ADR-018) is why this
-boundary is load-bearing.
+boundary is load-bearing. The words a *person* puts on a document are not these rows (U-017): on screen
+both are keywords, in code the person's are `Tag` rows.
 **Forbidden:** —
 **Authoritative in:** `src/doc_assistant/knowledge/keywords.py` + `db/models.py::Keyword`
 
@@ -369,7 +370,8 @@ what a repair does · `restart the app` as advice: the window starts the engine 
 
 **Canonical:** `Needs a look` (the list of papers where something may be wrong and only a person can
 say; its row in the sidebar, the Summary's first tile) · `It's fine` (the reader's answer to one
-finding) · `Read them again` (the re-run of every paper an older version of the app read)
+finding) · `Read them again` (the re-run of every paper an older version of the app read) · `Mark it again…` (when a marked reference
+list is not at its place any more, U-015)
 **Definition:** A *finding* on the list says what is wrong, what it changes in an answer, and has one
 button that settles it. *It's fine* is kept with the finding: it comes back only when what was found
 changes. A paper an older version read has nothing wrong with it, so it is never on the list; the
@@ -378,6 +380,48 @@ Library offers once, for all of them, to read them again.
 yet` · `outdated` or `out of date` for a paper an older version read
 **Authoritative in:** `src/doc_assistant/library/needs_a_look.py` +
 `apps/desktop/src/lib/library/needsALook.ts`
+
+## U-015 — a marked reference list
+
+**Canonical:** `Mark the list…` (show the app the first and the last entry of a reference list) · `Mark it
+again…` · `Use this list` · `Use the app's own list` (the way back)
+**Definition:** A *mark* is the place a person pressed, never the entries: the app reads the list
+there, on the page, now and at every re-run. A mark that no longer fits its page is *lost*: it is said,
+and not used.
+**Forbidden:** `span`, `selection` or `zone` for a marked place on screen · `override` for a marked list
+**Authoritative in:** `docs/decisions/ADR-077-the-reader-marks-the-reference-list.md` +
+`src/doc_assistant/library/reference_marks.py`
+
+## U-016 — Metadata, and Metadata to check
+
+**Canonical:** `Metadata` (the block on a document's page: title when it is to check, authors, year, DOI, kind) ·
+`Metadata to check` (the Library's list) · `Edit metadata…` · `It's fine`
+**Definition:** A field is *to check* when it is missing, or when what is stored does not read like what
+the field holds. It is a question, not a verdict: the app changes nothing, and never asks about a value a
+person wrote. *Needs a look* is the other list: what can make an answer wrong.
+**Forbidden:** `Details` for the metadata · `invalid` or `wrong` for a field to check
+**Authoritative in:** `src/doc_assistant/library/needs_a_look.py` (`metadata_checks`) +
+`src/doc_assistant/library/metadata_doubts.py`
+
+## U-017 — Keywords, yours and found by the app
+
+**Canonical:** `Keywords` (the block on a document's page) · `Yours` · `Found by the app` · `Edit keywords…` ·
+`Add keyword…` (the select bar) · `Removed` · `Put back`
+**Definition:** *Yours* are the words a person put on a document: never changed by the app, and one spelling
+in the whole library. *Found by the app* are the mined ones (C-002) less those the person removed. A
+removal is for one document. Pressing a word filters the Library by it.
+**Forbidden:** `tag` or `label` on screen · `Found at indexing` (indexing finds none, ROADMAP 109)
+**Authoritative in:** `docs/decisions/ADR-078-a-readers-keywords-are-kept-apart.md` +
+`src/doc_assistant/library/keyword_edits.py`
+
+## U-018 — Kind, what a document is
+
+**Canonical:** `Kind` (the field in *Edit metadata…* and the line on the page) · its values `Paper` · `Book` ·
+`Thesis` · `Report` · `Other` · `Not set`
+**Definition:** What a document is, as a person set it, else as Zotero says it. With neither it is *Not set*, and the
+book's sign on a long document is a sign with its reason, never a kind (ADR-079).
+**Forbidden:** `type` for this: a document's type is its file's, PDF or EPUB.
+**Authoritative in:** `src/doc_assistant/library/kinds.py` + `apps/desktop/src/lib/library/library.ts` (`KIND_NAMES`)
 
 ## U-011 — healthy, marginal, broken, and the re-run report
 

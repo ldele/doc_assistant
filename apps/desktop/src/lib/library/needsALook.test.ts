@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import type { LookFinding } from '../core/types/needsALook.ts'
-import { lookKey, looksLeft, LOOK_BUTTONS, offerShown, olderDetail, olderTitle } from './needsALook.ts'
+import { lookKey, looksLeft, LOOK_BUTTONS, offerShown, olderDetail, olderTitle, toCheckLeft } from './needsALook.ts'
 
 const finding = (kind: string, name = 'x'): LookFinding => ({
   kind,
@@ -42,4 +42,16 @@ test('the offer’s words, for one paper and for many', () => {
 test('a button that opens a window which asks for something ends in …', () => {
   assert.ok(LOOK_BUTTONS.metadata.label.endsWith('…'))
   assert.ok(Object.values(LOOK_BUTTONS).every((b) => b.label && b.tip))
+})
+
+test('metadata to check is counted by paper, in the open folder, until all of it is fine', () => {
+  const field = (kind: string) => ({ field: 'year' as const, missing: true, label: 'missing', kind, finding: 'x' })
+  const metadata = [
+    { document_id: 'a', fields: [field('field_year'), field('field_authors')] },
+    { document_id: 'b', fields: [field('field_year')] },
+  ]
+  assert.equal(toCheckLeft(metadata, new Set()), 2)
+  assert.equal(toCheckLeft(metadata, new Set(), (id) => id === 'b'), 1)
+  assert.equal(toCheckLeft(metadata, new Set([lookKey('b', field('field_year'))])), 1)
+  assert.equal(toCheckLeft(metadata, new Set([lookKey('a', field('field_year'))])), 2)
 })

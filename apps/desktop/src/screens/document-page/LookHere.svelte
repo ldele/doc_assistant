@@ -2,6 +2,7 @@
   // The one box on a paper's page (ROADMAP 127, docs/wireframes/needs-a-look.md S3): only when a
   // person has to look, with what it changes in an answer. The same findings, buttons and *It's
   // fine* as the Library's *Needs a look* list, so what is settled in one is settled in the other.
+  // What is wrong with its title, authors or year is on the *Metadata* block, beside the value.
   import { lookKey, LOOK_BUTTONS } from '../../lib/library/needsALook'
   import { looks, sayFine, settleBy } from '../../lib/library/needsALook.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
@@ -9,7 +10,7 @@
 
   let { docId, name }: { docId: string; name: string } = $props()
 
-  const findings = $derived(looks.documents.find((d) => d.document_id === docId)?.findings ?? [])
+  const findings = $derived((looks.documents.find((d) => d.document_id === docId)?.findings ?? []).filter((f) => f.kind !== 'details'))
 </script>
 
 {#each findings as f (f.kind)}
@@ -21,8 +22,7 @@
     {:else}
       <p><Icon name="triangle-alert" size={14} /> <span>{f.text} {f.effect}</span></p>
       <span class="look-acts">
-        <!-- Its title, authors and year have their own button, just above. -->
-        {#if f.action !== 'metadata'}<button class="btn" type="button" onclick={() => void settleBy(docId, name, f, () => {})} use:tooltip={LOOK_BUTTONS[f.action].tip}>{LOOK_BUTTONS[f.action].label}</button>{/if}
+        <button class="btn" type="button" onclick={() => void settleBy(docId, name, f, () => {})} use:tooltip={LOOK_BUTTONS[f.action].tip}>{LOOK_BUTTONS[f.action].label}</button>
         <button class="btn" type="button" onclick={() => void sayFine(docId, f, true)} use:tooltip={'Do not say this again, unless something else is found'}>It’s fine</button>
       </span>
     {/if}

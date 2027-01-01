@@ -587,3 +587,11 @@ test('a wide table or code block in an answer scrolls in its own box', () => {
   const md = styleOf(source.get('screens/chat/Markdown.svelte') ?? '')
   for (const box of ['pre', '.tablebox']) assert.match(md, new RegExp(`:global\\(\\${box}\\) \\{[^}]*overflow-x: auto`))
 })
+
+test('a row of the Library list is one height whatever is stored: its second line never wraps', () => {
+  // virtual.ts counts on it; rows that differed made the window fail (2026-12-30).
+  const css = styleOf(source.get('screens/library/DocumentGrid.svelte') ?? '')
+  const rule = css.match(/\.rowmeta\s*\{([^}]*)\}/)?.[1] ?? ''
+  assert.match(rule, /white-space:\s*nowrap/)
+  assert.doesNotMatch(rule, /flex-wrap:\s*wrap/)
+})

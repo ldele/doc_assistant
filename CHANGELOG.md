@@ -21,6 +21,31 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **The graph counts a concept in every form,** as *Mentions* does: its plural, the short form a paper gives
   it, a word broken by the PDF. Concepts are found in more papers and get more links.
   **On updating:** your graph keeps its numbers until you press *Rebuild*, and the tab says so.
+- **Show the app where a paper's reference list is.** When the *References* of a paper are wrong, open
+  *Mark the list…* beside its heading, press the first entry on the page, then the last. The app says how
+  many entries it reads there before anything is kept, and uses that place again after every re-run. *Use
+  the app's own list* goes back. Your PDF is never changed. For PDFs with words in them, not for scans.
+- **A paper's metadata has its own block on its page:** authors, year and DOI, with a mark on what is
+  missing or does not read like names, and *Edit metadata…* beside it. *It's fine* takes a mark off.
+- ***Metadata to check*** above the Library's documents lists every paper with such a mark, in the whole
+  library or in one folder, with *Edit…* on each line. What you typed yourself is never marked.
+- **Your own keywords.** On a paper's page, *Edit keywords…* adds words of yours and removes wrong ones the app
+  found; *Put back* returns one. To put a word on several papers at once, select them and press *Add
+  keyword…*. While you type, the words other papers already have are offered. Your words come first in
+  *Filter by keyword*, the Library's box finds them, and nothing the app does later removes them.
+- **Folders unfold in the Library's sidebar.** The arrow beside a folder lists all its papers, in the
+  Library's order, and a press opens one: you go from paper to paper without leaving the page. The open one is
+  marked where it stands. The folder you opened a paper from unfolds by itself; a search unfolds none.
+- **A sign for long documents.** In the sidebar and the Library, an EPUB or a document of more than 100 pages
+  has a book beside its title, the others a page. A file that is not a PDF says its type in a small box.
+- **Say what a document is.** *Edit metadata…* has a *Kind*: paper, book, thesis, report or other. A thesis gets a
+  cap beside its title, a book a book. What you choose is kept by every re-run. Papers added from Zotero take
+  their kind from it until you choose one.
+- **Press a keyword on a paper's page** to see every paper that has it.
+- **The page has one *Re-run…*,** beside the title. *What indexing found* moved to the foot of the page,
+  folded, and the *Details* button that led to it is gone.
+- **A numbered reference list that skips a number says so,** between the two entries.
+- **Moving in *Source*:** first and last page, a page number to type, and the PDF's own contents.
 - **Search inside the paper you are reading.** With a paper open, the Library's box (*Ctrl+F*) lists the
   pages where your words are, and the other papers whose title or authors have them. Press a page and it
   opens beside the paper with every match marked; the arrow keys go from one to the next.
@@ -209,6 +234,10 @@ The engineering record is finer-grained than this file: per-change entries live 
 - **More tables are read:** those under a caption such as *TABLE I* or *Supplementary Table 6*, those with
   no caption whose columns all have a heading, those whose cells run over several lines with no line under
   the table, and those on a page saved turned (KI-119).
+- **Fewer reference lists are lost or cut short.** Some papers showed no references, or three or four of a
+  hundred: the page number that ends an entry was taken for the number of the next one, a heading or a
+  journal's logo inside the list ended it, and *Reference List* was not known as its heading.
+  **On updating:** a paper's list is read again with its text, or with *Re-run… › References*.
 - **Two letters printed as one sign are both read** (KI-118). In some papers *Query* was stored as *Qery*
   and *This* as *Tis*, so a search for the right word missed them.
 - **Indexing PDFs no longer takes over the computer.** One PDF being read kept about half the processor busy

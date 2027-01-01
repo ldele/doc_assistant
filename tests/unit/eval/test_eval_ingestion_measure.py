@@ -16,6 +16,7 @@ from evals.ingestion.measure import (
     fetch,
     home,
     jats,
+    marked_lists,
     metadata_warnings,
     passages,
     pdf_figures,
@@ -408,3 +409,14 @@ def test_a_garbled_run_and_a_repeated_line_are_told_apart() -> None:
     assert not pdf_text._GARBLED.search("gggg")  # a DNA sequence
     assert pdf_text._joined("decisionmaking", {"decision", "making"})
     assert not pdf_text._joined("making", {"decision", "making"})
+
+
+def test_a_marked_list_stopped_early_is_flagged_when_it_is_not_the_beginning() -> None:
+    truth = {"count": 12, "kind": "exact"}
+    fine = {**references.score_paper(12, truth), "stored": 11, "early": [True, True], "why": None}
+    wrong = {**fine, "early": [True, False]}
+    lines = marked_lists.report({"A": fine, "B": wrong})
+    assert "<--" not in lines[1]
+    assert "<--" in lines[2]
+    assert lines[-1].startswith("stopped early: 3 of 4")
+    assert marked_lists._opening("12. Alder, A. The growth", 5) == "alder"

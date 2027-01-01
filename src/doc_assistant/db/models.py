@@ -99,7 +99,7 @@ class Folder(Base):
 
 
 # ============================================================
-# Tag — user-applied organizational labels
+# Tag — the keywords a person puts on a document (ADR-078). The screens say *keyword*, never *tag*
 # ============================================================
 
 
@@ -118,8 +118,8 @@ class Tag(Base):
 
 # ============================================================
 # Keyword — content-derived subject terms
-# Distinct from tags: tags are user-applied for organization,
-# keywords describe what the document is about.
+# Found by the app. The ones a person writes are tags, kept apart so that finding these again
+# never undoes them (ADR-078, library/keyword_edits.py).
 # ============================================================
 
 
@@ -1185,6 +1185,8 @@ class DocumentMeta(Base):
     title_override: Mapped[str | None] = mapped_column(Text, nullable=True)
     authors_override: Mapped[str | None] = mapped_column(Text, nullable=True)
     year_override: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # ADR-079: what a person says the document is (`library.kinds.KINDS`). NULL = not set.
+    kind_override: Mapped[str | None] = mapped_column(String, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, onupdate=_utcnow)
 
 
@@ -1301,6 +1303,50 @@ class SettledLook(Base):
     kind: Mapped[str] = mapped_column(String, primary_key=True)
     finding: Mapped[str] = mapped_column(String, nullable=False)
     settled_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+
+
+class RemovedKeyword(Base):
+    """One of the app's keywords that a person took off a document (ADR-078).
+
+    The link itself is deleted, so nothing that reads a document's keywords has to know; this row
+    is what keeps the word away when the keywords are found again. ``name``, ``score`` and
+    ``rank`` are the link's, so that *Put back* returns it to its place. ``word_key`` is the word
+    without its capitals. The words a person *adds* are ``tags``. Additive: ``create_all`` makes
+    the table.
+    """
+
+    __tablename__ = "removed_keywords"
+
+    document_id: Mapped[str] = mapped_column(
+        String, ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    word_key: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    removed_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+
+
+class PlaceMark(Base):
+    """A place on a document's pages that a person showed the app (ADR-077).
+
+    ``kind`` says what is there; ``reference_list`` is the only one so far, and a figure's or a
+    table's area can follow with another. ``place_json`` holds the two entries pressed (page,
+    share of its width and height, opening words) and the number of columns: the place, never what
+    was read there, so a re-read reads it again. ``lost_at`` is set when those words are no longer
+    at their place, and the mark is then kept but not used. The user's own word, so it is never
+    regenerated. Additive: ``create_all`` makes the table.
+    """
+
+    __tablename__ = "place_marks"
+
+    document_id: Mapped[str] = mapped_column(
+        String, ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String, primary_key=True)
+    place_json: Mapped[str] = mapped_column(Text, nullable=False)
+    marked_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+    lost_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class ExternalMetadata(Base):

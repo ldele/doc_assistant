@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-28 (a misnamed list entry, a DOI low on page 1); 2026-12-27 (columns, joined letters, tables with no caption, turned pages); 2026-12-24 (files that moved, and when a stored text is good; the year's rules; turned pages); 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
+<!-- status: active · updated: 2026-12-29 (a reference list marked by a person); 2026-12-29 (references: page numbers, headings inside a list); 2026-12-28 (a misnamed list entry, a DOI low on page 1); 2026-12-27 (columns, joined letters, tables with no caption, turned pages); 2026-12-24 (files that moved, and when a stored text is good; the year's rules; turned pages); 2026-12-24 (what keeps a document whose file is gone; a copied library); 2026-12-24 (a text re-run closed half-way; scans told apart by their file); 2026-12-24 (companion files, a missing library folder, RTF bytes); 2026-12-24 (references: the new reader, and links made when the cited paper arrives); 2026-12-24 (§6: where the reasons come from); 2026-12-24 (a document with no passages is cleaned up); 2026-12-22 (bold-line headings beside one styled heading; an EPUB is parsed as XML); 2026-12-21 (created) · class: living -->
 
 # The extraction passes
 
@@ -495,14 +495,17 @@ searchable the next time its document is indexed, which today takes a full rebui
 its number and place in the list, authors, year, title, DOI) and, where one matches, the document in
 the library it names.
 
-1. **Find the list:** under a *References* or *Bibliography* heading, up to the next heading. The
-   heading may sit in a table cell (KI-101). With no heading, the longest run of `[1] [2] [3]…` or
+1. **Find the list:** under a *References*, *Reference List* or *Bibliography* heading, up to the
+   next heading that holds a word (a logo read as `ll` does not end it). The heading may sit in a
+   table cell (KI-101). With no heading, the longest run of `[1] [2] [3]…` or
    `1 2 3…` that reads as a list.
 2. **Split it.** A numbered list by its own numbers: a missing number is looked for in the entry
-   before it, then after the section, and one the text never prints is not invented. An author-year
-   list by its bullets and by paragraphs that open like an author list.
-3. **Look outside the section** for the part of an author-year list that a column or an appendix
-   heading cut off.
+   before it, then after the section, and one the text never prints is not invented. Numbers inside
+   a line split it only when they count up, so the page number that ends an entry (*Sensors 18,
+   873.*) does not open the next one. An author-year list by its bullets and by paragraphs that open like an author list.
+3. **Look outside the section** for the rest of an author-year list, past any number of sections set
+   inside it. What is taken is a run of entries in alphabetical order that carries on from the last
+   one, so a second list in an appendix is left alone.
 4. **Read each entry** (`reference_entry.py`): take off its own number, then the DOI, the arXiv id
    and the year. Authors end where the text stops reading as names; the title is the next sentence
    or the quoted text; where it was published is what follows, up to the volume and pages. A part
@@ -512,6 +515,15 @@ the library it names.
    title. Surname and year alone never match (KI-45). A paper that lists itself is not linked.
 6. **After the run, link the other way** (`library/reference_links.py`): the stored references of
    every other document are matched against the documents just indexed, by the same rules.
+
+**When a person marked the list** (ADR-077, `ingest/marked_list.py`, `library/reference_marks.py`), steps
+1 to 3 are not used. The words printed on the PDF's pages are read from the first entry marked to the
+last, column by column, and cut where an entry starts: at numbers that count up or keys in brackets;
+else at lines on the column's edge, at a wider space, or at a line that opens with author names,
+whichever gives the most entries that read like one. Running heads, and text set in another size, are
+left out. The last entry ends where the next one starts, or at a space wider than the list's own. Steps
+4 to 6 are the same. If the entries at the two places do not open with the words kept with the mark,
+the mark is not used, and *Needs a look* says so.
 
 **When the reader gets better.** Each row keeps its entry's text and the version of the reader that
 read it (`reference_entry.READER_VERSION`). A row read by an older version is read again from that
@@ -526,6 +538,13 @@ it is shown, so it never waits. *Re-run… › References* reads the whole list 
 | `citations.FUZZY_TITLE_THRESHOLD` | 0.8 | How alike two titles are to be one paper… |
 | `citations.MIN_TITLE_WORD_COVERAGE` | 0.8 | …and the share of the shorter one's words in the longer |
 | `citations.MIN_CONTAINED_TITLE_CHARS` | 20 | A shorter title inside another proves nothing |
+| `marked_list.MAX_COLUMNS` | 3 | Most columns a marked page is read in |
+| `marked_list.COUNTED_MIN` | 3 | Entries that count up before the numbers are believed… |
+| `marked_list.NUMBERS_SKIPPED` | 3 | …and numbers that may be missing between two of them |
+| `marked_list.WIDER_SPACE` | 1.25 | A space this many times the usual one parts two entries… |
+| `marked_list.LIST_ENDS` | 1.9 | …and one this many times ends the list |
+| `marked_list.SIZE_APART` | 0.6 | Points between two sizes of type before one is not the list's |
+| `marked_list.OPENING_LETTERS` | 40 | Letters compared to tell that a marked entry is still at its place |
 | `reference_entry.READER_VERSION` | 1 | Raised when the reader reads differently, so old rows are read again |
 | `reference_entry.MIN_DOI_SUFFIX` | 3 | A DOI with less after its slash was cut short |
 | `reference_entry.AUTHORS_MAX_PLAIN_WORDS` | 2 | Ordinary words an author list may hold before it reads as a sentence |
@@ -542,6 +561,7 @@ it is shown, so it never waits. *Re-run… › References* reads the whole list 
   numbered.
 - **An entry broken by the page** can lose a part: a hyphen lost at a line's end breaks a DOI, and
   a journal set in the title's own italics stays in the title.
+- **A marked list needs words on the page.** A scan has none, and other formats have no page.
 - **A link follows an index run or a metadata re-run**, not an edit of a title by hand.
 
 ## 11. The record and its warnings
@@ -553,7 +573,7 @@ all the warnings are in the spec, [`ingestion-record.md`](specs/ingestion-record
 
 | Constant | Value | What it is for |
 |---|---|---|
-| `record.RECORD_VERSION` | 8 | Shape of the row |
+| `record.RECORD_VERSION` | 9 | Shape of the row |
 | `record.RECORDS_KEPT` | 5 | Rows kept for each document |
 | `record.REFERENCES_FEW` | 5 | A shorter reference list is *partial* |
 | `record.EMPTY_PAGES_SHARE` | 0.2 | Share of empty pages that warns |

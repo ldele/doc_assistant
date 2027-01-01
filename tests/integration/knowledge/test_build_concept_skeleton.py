@@ -30,7 +30,7 @@ from doc_assistant.db.models import (
     Document,
 )
 from doc_assistant.db.session import session_scope
-from doc_assistant.knowledge.concept_skeleton import build_concept_skeleton
+from doc_assistant.knowledge.concept_skeleton import ConceptNode, build_concept_skeleton
 
 
 @pytest.fixture
@@ -512,6 +512,103 @@ def test_what_a_reference_list_names_is_not_presence(
     view = load_graph_view()
     assert view is not None
     assert (view.staleness.reference_lists_apart, view.staleness.stale) == (False, False)
+
+
+def _presence(
+    env: Path, rows: list[tuple[str, str]], presence_mode: str | None = None
+) -> dict[str, ConceptNode]:
+    """``{label: node}`` of a build over ``(document, text)`` rows, one passage each."""
+    seen: dict[str, int] = {}
+    passages = []
+    for doc, text in rows:
+        n = seen[doc] = seen.get(doc, -1) + 1
+        passages.append((f"{doc}:p{n}", doc, text))
+    with session_scope() as session:
+        for doc in seen:
+            if session.get(Document, doc) is None:
+                session.add(
+                    Document(
+                        id=doc,
+                        filename=f"{doc}.pdf",
+                        source_original=f"{doc}.pdf",
+                        format="pdf",
+                        doc_hash=doc,
+                    )
+                )
+    result = build_concept_skeleton(
+        apply=True,
+        min_cooccurrence=1,
+        presence_loader=lambda document_ids=None: passages,
+        skeleton_dir=env / "skeleton",
+        presence_mode=presence_mode,
+    )
+    return {n.label: n for n in result.skeleton.nodes}
+
+
+def test_a_graph_counts_every_form_unless_told_otherwise(
+    env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-059: the plural and a paper's own short form count by default. A graph built by the
+    older rule keeps its numbers, and says so, until it is rebuilt."""
+    from doc_assistant.knowledge.concept_graph_view import load_graph_view
+
+    monkeypatch.setattr("doc_assistant.config.CONCEPT_SKELETON_DIR", env / "skeleton")
+    with session_scope() as session:
+        session.add(Concept(label="hard negative", graph_include=True))
+    rows = [("d1", "Hard negatives help."), ("d2", "A hard negative (HN) is close. The HN wins.")]
+
+    def counted() -> bool:
+        view = load_graph_view()
+        assert view is not None and view.staleness.stale is False
+        return view.staleness.every_form_counted
+
+    assert _presence(env, rows, presence_mode="boundary")["hard negative"].doc_ids == ("d2",)
+    assert counted() is False
+    assert _presence(env, rows)["hard negative"].doc_ids == ("d1", "d2")
+    assert counted() is True
+
+    # A graph built before the rule was recorded counted the forms given.
+    path = env / "skeleton" / "skeleton.json"
+    older = json.loads(path.read_text(encoding="utf-8"))
+    del older["meta"]["presence"]
+    path.write_text(json.dumps(older), encoding="utf-8")
+    assert counted() is False
+
+
+def test_the_graph_tells_two_meanings_apart_by_the_definitions(env: Path) -> None:
+    """The build reads the definitions the Mentions view reads: without them the bare word in
+    ``d1`` would count for the nerve cell too, and the two screens would disagree."""
+    rows = [
+        ("d1", "An artificial neuron sums its inputs. Each artificial neuron has a bias."),
+        ("d1", "The neuron then applies an activation."),
+    ]
+    with session_scope() as session:
+        cell = Concept(label="neuron", graph_include=True)
+        unit = Concept(label="artificial neuron", graph_include=True)
+        session.add_all([cell, unit])
+    assert _presence(env, rows)["neuron"].doc_ids == ("d1",)
+    with session_scope() as session:
+        for concept in session.execute(select(Concept)).scalars():
+            concept.definition = {
+                "neuron": "A nerve cell of the brain that fires.",
+                "artificial neuron": "A unit of an artificial neural network.",
+            }[concept.label]
+    nodes = _presence(env, rows)
+    assert (nodes["neuron"].doc_ids, nodes["artificial neuron"].doc_ids) == ((), ("d1",))
+
+
+def test_a_plural_in_a_reference_list_is_counted_apart(env: Path) -> None:
+    with session_scope() as session:
+        session.add(Concept(label="hard negative", graph_include=True))
+    cited = (
+        "## References\n\n"
+        "- Lewis, P. (2020). Hard negatives for tasks. In NeurIPS.\n\n"
+        "- Karpukhin, V. (2020). Dense passages. In EMNLP.\n\n"
+        "- Doe, A. (2019). Sleep in mice. Neuron 12, 3-9.\n"
+    )
+    prose = "The network settles into one of two states after training. " * 20
+    node = _presence(env, [("d1", prose), ("d1", cited)])["hard negative"]
+    assert (node.doc_ids, node.reference_mentions) == ((), (("d1", 1),))
 
 
 def test_a_broad_mark_on_the_name_itself_is_ignored(env: Path) -> None:

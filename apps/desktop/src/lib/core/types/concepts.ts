@@ -138,6 +138,14 @@ export interface GraphStaleness {
   form_changes?: { concept_id: string; changes: FormChange[] }[]
   /** `false` for a graph built when a mention in a reference list still counted as presence. */
   reference_lists_apart?: boolean
+  /** `false` for a graph that counted only the forms given; a rebuild counts every form (ADR-059). */
+  every_form_counted?: boolean
+  /** Documents the library gained, and documents read again, since the build. Counted against what
+   *  the build read, so a document that names no concept is not called unseen. */
+  n_documents_added?: number
+  n_documents_changed?: number
+  /** `false` for a graph built before the documents it read were recorded. */
+  documents_recorded?: boolean
 }
 export interface ConceptGraph {
   graph_version: string

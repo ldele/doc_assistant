@@ -37,6 +37,7 @@ from fastapi import FastAPI
 from apps.api.guards import add_guards, allowed_hosts
 from apps.api.routers import (
     chat,
+    concept_suggestions,
     concepts,
     conversations,
     definitions,
@@ -53,6 +54,8 @@ from apps.api.routers import (
     updates,
 )
 from apps.api.services import (
+    _BackgroundStatus,
+    _default_build_suggestions,
     _default_ingest,
     _default_rebuild_graph,
     _default_reingest,
@@ -153,6 +156,9 @@ def create_app(
     app.state.ingest_queue = None
     app.state.graph_rebuild_status = _GraphRebuildStatus()
     app.state.graph_rebuild_lock = threading.Lock()
+    app.state.suggestions_status = _BackgroundStatus()
+    app.state.suggestions_lock = threading.Lock()
+    app.state.build_suggestions_fn = _default_build_suggestions
     # Injectable for the same reason `ingest_fn` is: a test drives the route without importing
     # the heavy ingest -> torch chain.
     app.state.reingest_fn = _default_reingest
@@ -175,6 +181,7 @@ def create_app(
     app.include_router(library.router)
     app.include_router(libraries.router)
     app.include_router(concepts.router)
+    app.include_router(concept_suggestions.router)
     app.include_router(definitions.router)
     app.include_router(taxonomy.router)
     app.include_router(settings.router)

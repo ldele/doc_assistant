@@ -193,6 +193,14 @@ class _IngestStatus:
 
 
 @dataclass
+class _BackgroundStatus:
+    """A background run with nothing to report but its state (the concept suggestions' run)."""
+
+    state: str = "idle"  # idle | running | done | error
+    message: str | None = None
+
+
+@dataclass
 class _GraphRebuildStatus:
     """Background concept-skeleton rebuild progress, read by the rebuild status route.
 
@@ -346,6 +354,13 @@ def _default_ingest(
     from doc_assistant.ingest import main as ingest_main
 
     return ingest_main(scope=scope, files=files, on_progress=on_progress, run=run)
+
+
+def _default_build_suggestions() -> None:
+    """Lazy wrapper, for the reason ``_default_rebuild_graph`` is one."""
+    from doc_assistant.knowledge.concept_suggestions import build_concept_suggestions
+
+    build_concept_suggestions(apply=True)
 
 
 def _default_rebuild_graph() -> str:

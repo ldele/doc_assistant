@@ -236,6 +236,11 @@ class GraphStalenessPayload(BaseModel):
     form_changes: list[ConceptFormChangesPayload] = []
     #: False for a graph built when a mention in a reference list still counted as presence.
     reference_lists_apart: bool = True
+    #: False for a graph that counted only the forms given; a rebuild counts every form (ADR-059).
+    every_form_counted: bool = True
+    n_documents_added: int = 0
+    n_documents_changed: int = 0
+    documents_recorded: bool = True
 
     @classmethod
     def from_staleness(cls, s: GraphStaleness) -> GraphStalenessPayload:
@@ -258,6 +263,10 @@ class GraphStalenessPayload(BaseModel):
                 for cid, changes in s.form_changes
             ],
             reference_lists_apart=s.reference_lists_apart,
+            every_form_counted=s.every_form_counted,
+            n_documents_added=s.n_documents_added,
+            n_documents_changed=s.n_documents_changed,
+            documents_recorded=s.documents_recorded,
         )
 
 

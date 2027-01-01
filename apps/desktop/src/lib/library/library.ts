@@ -458,7 +458,8 @@ export function graphVocabulary(families: KeywordFamily[]): KeywordFamily[] {
  *  with the Graph's: "keyword in 0 docs" beside a concept the Graph finds in 19 read as a fault, even
  *  with its label (the walk, 2026-12-22). `graphDocs` is documents per concept in the last built
  *  graph, null when there is none; that graph holds every concept taken on when it was built, so one
- *  it lacks was taken on since. */
+ *  it lacks was taken on since. With no graph at all a concept no keyword carries says the same: a
+ *  concept taken on from *Suggested concepts* is in several documents, and "0 docs" denied it. */
 export function familyCount(
   f: KeywordFamily,
   graphDocs: ReadonlyMap<string, number> | null,
@@ -466,12 +467,12 @@ export function familyCount(
   const docs = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'doc' : 'docs'}`
   const carry = f.doc_count === 1 ? 'carries' : 'carry'
   const asKeyword = `${docs(f.doc_count)} ${carry} it as a keyword, which is what the Library’s filter finds.`
-  if (!f.graph_include || graphDocs === null)
+  if (!f.graph_include || (graphDocs === null && f.doc_count > 0))
     return {
       text: `keyword in ${docs(f.doc_count)}`,
       hint: 'Documents whose keywords carry this name or one of its forms, as the Library’s filter counts them.',
     }
-  const found = graphDocs.get(f.id)
+  const found = graphDocs?.get(f.id)
   if (found === undefined)
     return { text: 'not in the graph yet', hint: `The Graph counts it at its next Rebuild. ${asKeyword}` }
   return {

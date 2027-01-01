@@ -118,9 +118,10 @@ def main() -> int:
     )
     parser.add_argument(
         "--presence-mode",
-        choices=("boundary", "substring"),
+        choices=("boundary", "substring", "every_form"),
         default=None,
-        help="Presence match: boundary=whole-word (default), substring=raw (A/B lever)",
+        help="Presence match: every_form=the forms given, plurals, damage and a paper's own short "
+        "forms (default, ADR-059), boundary=the forms given as written, substring=raw (A/B lever)",
     )
     parser.add_argument(
         "--enrich",

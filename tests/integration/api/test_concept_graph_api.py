@@ -756,3 +756,23 @@ def test_triage_route_rejects_an_unknown_status(env: Path) -> None:
         json={"concept_id": _B, "kind": "single_source", "status": "bogus"},
     )
     assert r.status_code == 422  # the Literal enum rejects it at the wire boundary
+
+
+def test_the_view_says_which_documents_the_graph_has_not_seen(env: Path) -> None:
+    """Counted against what the build read, and not ``stale``: nothing on the graph is wrong."""
+    _seed_concepts((_A, "Embeddings"), (_B, "BM25"))
+    _seed_documents("d1", "d2", "d3")
+    skeleton = _skeleton()
+
+    def seen(documents_read: object) -> tuple[int, int, bool]:
+        skeleton.meta["documents_read"] = documents_read
+        _write_skeleton_json(env, skeleton)
+        view = load_graph_view()
+        assert view is not None and view.staleness.stale is False
+        s = view.staleness
+        return s.n_documents_added, s.n_documents_changed, s.documents_recorded
+
+    assert seen({"d1": "d1", "d2": "d2", "d3": "d3"}) == (0, 0, True)
+    assert seen({"d1": "d1", "d2": "an older reading"}) == (1, 1, True)
+    assert seen({}) == (3, 0, True)  # built on an empty library
+    assert seen(None) == (0, 0, False)  # built before this was recorded: nothing to compare

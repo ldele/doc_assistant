@@ -10,6 +10,7 @@ import {
   conceptIndexRows,
   filterGapRows,
   graphCoverage,
+  unseenDocuments,
 } from './gaps.ts'
 import type { ConceptGraphNode, Gap, GapKind } from '../core/types/index.ts'
 
@@ -230,4 +231,15 @@ test('an empty library says nothing', () => {
 
 test('one concept is not "one of the 1 concepts"', () => {
   assert.match(cov({ n_concepts_in_skeleton: 1 }), /mentions the one concept on your graph\.$/)
+})
+
+test('the graph says which documents it has not seen', () => {
+  assert.equal(unseenDocuments({}), '')
+  assert.equal(unseenDocuments({ n_documents_added: 0, n_documents_changed: 0 }), '')
+  assert.equal(unseenDocuments({ n_documents_added: 1 }), '1 document added since this graph was built.')
+  assert.equal(unseenDocuments({ n_documents_changed: 2 }), '2 documents read again since this graph was built.')
+  assert.equal(
+    unseenDocuments({ n_documents_added: 3, n_documents_changed: 2 }),
+    '3 documents added and 2 read again since this graph was built.',
+  )
 })

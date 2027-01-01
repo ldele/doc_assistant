@@ -40,6 +40,7 @@
   import DetectProposals from './DetectProposals.svelte'
   import FamilyRow from './FamilyRow.svelte'
   import NewFamily from './NewFamily.svelte'
+  import SuggestedConcepts from './SuggestedConcepts.svelte'
   import Terms from './Terms.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
@@ -64,6 +65,7 @@
     onDetect,
     onAcceptProposal,
     onDismissProposal,
+    onSuggestionAnswered,
     onClose,
   }: {
     families: KeywordFamily[]
@@ -89,6 +91,8 @@
     onDetect: () => void
     onAcceptProposal: (p: KeywordFamilyProposal) => void
     onDismissProposal: (canonical: string) => void
+    /** A suggested concept was taken on, refused or taken back: the concepts may have changed. */
+    onSuggestionAnswered: () => void
     onClose: () => void
   } = $props()
 
@@ -260,6 +264,15 @@
   </div>
 
   <div class="body">
+    <!-- First, because with no concept yet it is where the graph starts; a closed line after. -->
+    <SuggestedConcepts
+      hasConcepts={onGraph.length > 0}
+      onAnswered={() => {
+        conceptsShownOnce = true // the first concept taken on must not scroll this list away
+        onSuggestionAnswered()
+      }}
+    />
+
     <DetectProposals
       {proposals}
       {detecting}

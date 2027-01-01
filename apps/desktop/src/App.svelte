@@ -1953,6 +1953,7 @@
     onDetect={runDetectFamilies}
     onAcceptProposal={acceptProposal}
     onDismissProposal={dismissProposal}
+    onSuggestionAnswered={() => void afterFamilyWrite(Promise.resolve(true), true)}
     onClose={leaveManageKeywords}
   />
 {/if}

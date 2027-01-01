@@ -767,6 +767,42 @@ class GapTriage(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, onupdate=_utcnow)
 
 
+class ConceptSuggestion(Base):
+    """One phrase the library names, offered as a concept (ADR-080) — derived, like ``GapRow``.
+
+    Deleted and rebuilt on every ``build_concept_suggestions`` run. ``key`` is the phrase's stems,
+    so two spellings are one suggestion and an answer finds it again after a rebuild. ``position``
+    is the order to read them in; ``payload_json`` holds the rest of ``concept_suggestions.
+    Suggestion`` (sources, documents, evidence sentences). Additive via ``create_all``."""
+
+    __tablename__ = "concept_suggestions"
+
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, index=True)
+    label: Mapped[str] = mapped_column(String, nullable=False)
+    payload_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    computed_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
+
+
+class ConceptSuggestionAnswer(Base):
+    """What the user said about a suggestion — a judgment, so it is kept apart from the derived
+    list and outlives its rebuild (the shape of ``GapTriage``).
+
+    ``answer`` is ``taken`` or ``not_concept``; no row means not answered, and taking an answer
+    back deletes it. ``concept_id`` is the concept a ``taken`` made or promoted, ``created`` which
+    of the two, so the undo knows what to put back. Not a foreign key: the record outlives a
+    concept deleted elsewhere. Additive via ``create_all``."""
+
+    __tablename__ = "concept_suggestion_answers"
+
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    label: Mapped[str] = mapped_column(String, nullable=False)
+    answer: Mapped[str] = mapped_column(String, nullable=False)
+    concept_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    created: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    decided_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
+
+
 class ConceptMerge(Base):
     """One applied concept merge — the record that makes a merge inspectable and reversible
     (ROADMAP 53, ``knowledge.concept_curation.apply_merges`` / ``undo_merge``).

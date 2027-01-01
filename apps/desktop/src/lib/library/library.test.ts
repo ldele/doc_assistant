@@ -486,8 +486,10 @@ test('a concept leads with the documents the Graph finds, a term with the ones i
   assert.equal(familyCount(concept, new Map([[concept.id, 0]])).text, 'in 0 docs')
   // Taken on since the graph was built: no count to give yet, and no zero to misread.
   assert.equal(familyCount(concept, new Map()).text, 'not in the graph yet')
-  // No graph, or a term: the keyword count, named as one.
-  assert.equal(familyCount(concept, null).text, 'keyword in 0 docs')
+  // No graph: the keyword count, named as one, and again no zero to misread.
+  assert.equal(familyCount(concept, null).text, 'not in the graph yet')
+  assert.equal(familyCount({ ...concept, doc_count: 3 }, null).text, 'keyword in 3 docs')
+  // A term always has the keyword count.
   const term = { ...family('beta', [], 1), graph_include: false }
   assert.equal(familyCount(term, new Map([[term.id, 5]])).text, 'keyword in 1 doc')
 })

@@ -883,6 +883,11 @@ def test_damage_keeps_the_written_case() -> None:
     assert _damaged("colbert", "ColBERT and Col-" + NL + "BERT", "ColBERT") == 2
     assert _damaged("colbert", "the Colbert report", "ColBERT") == 0
     assert _damaged("cre", "Cre lines", "Cre") == 1
+    # A form with its own hyphen, read whole and read broken at the line's end. The hyphen was
+    # once taken out before the capitals were compared, and the first was lost.
+    lstm = "long short-term memory", "Long Short-Term Memory"
+    assert _damaged(lstm[0], "Long Short-Term Memory cells", lstm[1]) == 1
+    assert _damaged(lstm[0], "Long Short-" + NL + "Term Memory cells", lstm[1]) == 1
 
 
 def test_damage_counts_a_mention_once_beside_a_damaged_alias() -> None:
@@ -923,3 +928,23 @@ def test_a_document_with_no_reference_list_is_unchanged() -> None:
     chunks = [("d1:p0", "d1", _PROSE), ("d1:p1", "d1", "Attention."), ("x", "d2", "Dropout.")]
     assert split_reference_lists(chunks) == (chunks, [])
     assert split_reference_lists([]) == ([], [])
+
+
+def test_every_form_presence_reads_short_forms_and_plurals() -> None:
+    from doc_assistant.knowledge.concept_skeleton import (
+        _every_form_presence,
+        _every_form_vocabulary,
+    )
+
+    passages = [
+        ("a:p0", "a", "A recurrent neural network (RNN) is trained."),
+        ("a:p1", "a", "The RNN is deep."),
+        ("b:p0", "b", "Recurrent neural networks are deep."),
+    ]
+    rows = [("r", "recurrent neural network")]
+    assert {p.document_id for p in match_presence(rows, {}, passages)} == {"a"}
+    vocabulary = _every_form_vocabulary(rows, {}, {}, {})
+    (a,), _ = _every_form_presence(vocabulary, passages[:2])  # one document at a time
+    (b,), _ = _every_form_presence(vocabulary, passages[2:])
+    assert (a.document_id, set(a.chunk_keys)) == ("a", {"a:p0", "a:p1"})
+    assert (b.document_id, set(b.chunk_keys)) == ("b", {"b:p0"})

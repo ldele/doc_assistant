@@ -31,7 +31,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
@@ -39,6 +39,9 @@ from doc_assistant.chroma_read import iter_pages
 from doc_assistant.knowledge.form_index import FormIndex
 from doc_assistant.knowledge.keyword_families import stem_candidates
 from doc_assistant.knowledge.library_text import LibraryText, by_document
+
+if TYPE_CHECKING:
+    from doc_assistant.knowledge.mentions import MentionConcept
 
 log = structlog.get_logger(__name__)
 
@@ -192,6 +195,10 @@ def surface_forms(label: str, alias_list: list[str]) -> list[str]:
 PRESENCE_BOUNDARY = "boundary"
 PRESENCE_SUBSTRING = "substring"
 PRESENCE_MODES = (PRESENCE_BOUNDARY, PRESENCE_SUBSTRING)
+#: Presence by every form the finder counts (ADR-059: inflections, damage, a paper's own short
+#: forms, meanings told apart). The default of a graph build, and only a graph build has it:
+#: :func:`match_presence` matches loose texts, and this one needs a whole document.
+PRESENCE_EVERY_FORM = "every_form"
 
 
 def compile_boundary_pattern(form: str) -> re.Pattern[str]:
@@ -343,13 +350,18 @@ def _damaged_source(words: list[str]) -> str:
     return f"(?:{plain}|{spaced})"
 
 
-def _undamaged_key(spelling: str) -> str:
-    """The case key of a spelling with layer (b)'s damage taken out, for a cased form: ligatures
-    spelled out, every dash with the gap after it removed, word-initial capitals lowered
-    (:func:`word_case_key`), then letters and digits only. ``Col-`` over ``BERT`` keys as
-    ``ColBERT`` does; a letter-spaced ``C R E`` as ``Cre``."""
-    flat = _DASH_GAP_RE.sub("", unicodedata.normalize("NFKC", spelling))
-    return "".join(ch for ch in word_case_key(flat) if ch.isalnum())
+def _undamaged_keys(spelling: str) -> tuple[str, str]:
+    """The two case keys of a spelling with layer (b)'s damage taken out, for a cased form:
+    ligatures spelled out, word-initial capitals lowered (:func:`word_case_key`), then letters and
+    digits only.
+
+    Two, because a dash is read two ways. As the joiner of two words, the capital after it starts
+    a word: ``Short-Term`` is ``short-term``. As a line-end break inside one word, it belongs to
+    the word: ``Col-`` over ``BERT`` is ``ColBERT``. The first key is the joiner's, and a form is
+    known by it; a text matches when either of its two is the form's."""
+    plain = unicodedata.normalize("NFKC", spelling)
+    joined, broken = (word_case_key(t) for t in (plain, _DASH_GAP_RE.sub("", plain)))
+    return tuple("".join(ch for ch in t if ch.isalnum()) for t in (joined, broken))  # type: ignore[return-value]
 
 
 def _form_parts(form: str, *, inflect: bool, damage: bool) -> tuple[str, str]:
@@ -429,8 +441,9 @@ class FormMatcher:
 
     ``damage`` is set when the matcher also finds the form as extraction damage leaves it
     (ADR-059 layer (b), :func:`form_matcher`'s ``damage``). Its patterns carry ``base`` and
-    ``tail`` too; a cased form's key is then :func:`_undamaged_key`, and there is no probe (a
-    damaged mention need not hold any word of the form whole), so every text is scanned."""
+    ``tail`` too; a cased form's key is then the first of :func:`_undamaged_keys`, and there is
+    no probe (a damaged mention need not hold any word of the form whole), so every text is
+    scanned."""
 
     form: str
     folded: re.Pattern[str]
@@ -454,10 +467,10 @@ class FormMatcher:
         stem = last[:-1] if last.endswith("y") else last
         return _inflects(last, stem + match["tail"].casefold())
 
-    def _case_key(self, match: re.Match[str]) -> str:
+    def _case_keys(self, match: re.Match[str]) -> tuple[str, ...]:
         if self.damage:
-            return _undamaged_key(match["base"])
-        return spelling_key(match["base"] if self.inflect_last is not None else match[0])
+            return _undamaged_keys(match["base"])
+        return (spelling_key(match["base"] if self.inflect_last is not None else match[0]),)
 
     def finditer(self, text: str, low: str) -> Iterator[re.Match[str]]:
         """Every match counted, in ``low`` when the matcher is case-folded (``cased is None``),
@@ -469,7 +482,7 @@ class FormMatcher:
             return
         anycase, key = self.cased
         for m in anycase.finditer(text):
-            if self._case_key(m) == key and self._accepts(m):
+            if key in self._case_keys(m) and self._accepts(m):
                 yield m
 
     def count(self, text: str, low: str) -> int:
@@ -525,7 +538,7 @@ def form_matcher(
         f"(?<![A-Za-z0-9])(?P<base>{base})(?P<tail>{tail})(?![A-Za-z0-9])", re.IGNORECASE
     )
     written_base = written[:-1] if inflects and last.endswith("y") else written
-    key = _undamaged_key(written_base) if damage else spelling_key(written_base)
+    key = _undamaged_keys(written_base)[0] if damage else spelling_key(written_base)
     return FormMatcher(
         form=form,
         folded=folded,
@@ -1843,6 +1856,73 @@ def load_doc_years() -> dict[str, int]:
     return years
 
 
+def load_document_marks() -> dict[str, str]:
+    """Every document the library shows, with the first twelve characters of its fingerprint.
+
+    What a build records and the view compares: a document missing from the record was added
+    since, and one with another mark was read again. Twelve hexadecimal digits tell two readings
+    of one document apart, and keep the record of 10,000 documents under a megabyte."""
+    from sqlalchemy import select
+
+    from doc_assistant.db.models import Document
+    from doc_assistant.db.session import session_scope
+
+    with session_scope() as session:
+        rows = session.execute(
+            select(Document.id, Document.doc_hash).where(Document.is_archived.is_(False))
+        )
+        return {str(doc_id): str(doc_hash or "")[:12] for doc_id, doc_hash in rows}
+
+
+def _every_form_vocabulary(
+    concepts: Sequence[tuple[str, str]],
+    aliases: Mapping[str, list[str]],
+    spellings: Mapping[tuple[str, str], str],
+    meanings: Mapping[str, tuple[str, tuple[tuple[str, str], ...]]],
+) -> list[MentionConcept]:
+    """The concepts as the finder takes them. ``meanings`` is ``mention_lookup.load_meanings``:
+    the definitions and ``is_a`` links the *Mentions* view judges by, so both count alike."""
+    from doc_assistant.knowledge.mentions import MentionConcept
+
+    return [
+        MentionConcept(
+            id=cid,
+            label=label,
+            forms=tuple(aliases.get(cid, ())),
+            written={
+                form: spellings[(cid, form)]
+                for form in surface_forms(label, list(aliases.get(cid, ())))
+                if (cid, form) in spellings
+            },
+            means=meanings.get(cid, ("", ()))[0],
+            links=meanings.get(cid, ("", ()))[1],
+        )
+        for cid, label in concepts
+    ]
+
+
+def _every_form_presence(
+    vocabulary: Sequence[MentionConcept], passages: Sequence[tuple[str, str, str]]
+) -> tuple[list[ConceptPresence], dict[str, int]]:
+    """One document's presence by the mentions ``mentions.find_mentions`` counts, and how often
+    its reference list names each concept (``{concept_id: mentions}``)."""
+    from doc_assistant.knowledge.mentions import IN_REFERENCES, find_mentions
+
+    rows = sorted(passages, key=lambda p: passage_index(p[0]))
+    keys: dict[str, Counter[str]] = defaultdict(Counter)
+    listed: Counter[str] = Counter()
+    for m in find_mentions(vocabulary, [text for _, _, text in rows], proposals=False):
+        if m.role == "counts":
+            keys[m.concept_id][rows[m.passage][0]] += 1
+        elif m.how == IN_REFERENCES:
+            listed[m.concept_id] += 1
+    presences = [
+        ConceptPresence(cid, rows[0][1], tuple(sorted(found)), sum(found.values()))
+        for cid, found in sorted(keys.items())
+    ]
+    return presences, dict(listed)
+
+
 def _concept_doc_index(presences: list[ConceptPresence]) -> dict[str, set[str]]:
     """``concept_id`` → set of documents it is present in (for provenance annotation)."""
     index: dict[str, set[str]] = defaultdict(set)
@@ -2061,6 +2141,10 @@ def build_concept_skeleton(
     broad form reaches land on the node as ``broad_doc_ids``, beside ``doc_ids`` and never in them.
     With no form marked broad the result is identical to a build that knows nothing of breadth.
 
+    ADR-059: by default (``presence_mode="every_form"``) an exact form also counts as its plural or
+    possessive, as the extraction broke it, and as the short form a paper spells out for it. It is
+    what the *Mentions* view counts. Broad forms are matched as written.
+
     ROADMAP 95: presence reads the documents' own text. What their reference lists name is matched
     by the same rule and kept apart, on the node, as ``reference_mentions``
     (:func:`split_reference_lists`); broad forms are looked for in the own text only.
@@ -2100,6 +2184,7 @@ def build_concept_skeleton(
     else:
         broad = {}
     chunk_texts = load_p(document_ids)
+    read_marks = presence_loader is None  # a test that injects its text has no library to mark
     citation_pairs, doc_sim_pairs = load_g()
     doc_years = load_y()
 
@@ -2117,17 +2202,36 @@ def build_concept_skeleton(
 
     # One document at a time: its folded text, its split reference list and its matches are let go
     # before the next is read (KI-18).
-    finder = PresenceFinder(concepts, aliases, mode=mode, written=spellings)
+    every_form = mode == PRESENCE_EVERY_FORM
+    finder: PresenceFinder | None = None
+    vocabulary_read: list[MentionConcept] = []
+    if every_form:
+        from doc_assistant.knowledge.mention_lookup import load_meanings
+
+        # A test that injects its own vocabulary has no definitions in the database to read.
+        meanings = load_meanings() if concept_loader is None else {}
+        vocabulary_read = _every_form_vocabulary(concepts, aliases, spellings, meanings)
+    else:
+        finder = PresenceFinder(concepts, aliases, mode=mode, written=spellings)
     presences: list[ConceptPresence] = []
     cited: dict[str, list[tuple[str, int]]] = defaultdict(list)
     # ADR-054: the broad forms' documents, beside presence. Nothing below reads them except the
     # node fields, so edges, degree, communities and gaps rest on exact forms only.
     broad_finder = _BroadFinder(broad, written=spellings)
     for passages in by_document(chunk_texts):
+        if finder is None:
+            found_here, listed = _every_form_presence(vocabulary_read, passages)
+            presences.extend(found_here)
+            for cid, n in listed.items():
+                cited[cid].append((passages[0][1], n))
+            if not broad:
+                continue
+        # The finder above takes the list off by itself; the two below are given it apart.
         body_texts, list_texts = split_reference_lists(passages)
-        presences.extend(finder.find(body_texts))
-        for p in finder.find(list_texts):
-            cited[p.concept_id].append((p.document_id, p.n_mentions))
+        if finder is not None:
+            presences.extend(finder.find(body_texts))
+            for p in finder.find(list_texts):
+                cited[p.concept_id].append((p.document_id, p.n_mentions))
         if broad:
             broad_finder.read(body_texts)
     broad_found = broad_finder.found()
@@ -2183,6 +2287,12 @@ def build_concept_skeleton(
             # Which reading of the text this build counted. A graph without it counted what the
             # reference lists name as presence, and the view says so.
             "reference_lists_apart": True,
+            # How presence was counted, and what was read: each document with the start of its
+            # fingerprint, so the view can say which ones came or changed since.
+            "presence": mode,
+            "documents_read": load_document_marks()
+            if document_ids is None and read_marks
+            else None,
         },
     )
 

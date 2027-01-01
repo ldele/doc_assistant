@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-28 · class: append-only -->
+<!-- status: active · updated: 2027-01-01 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -51,6 +51,46 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2027-01-01 — A library without concepts reaches a graph, and every mention can be read
+
+**What.** Three things on the Graph tab and in *Manage keywords*.
+- *Suggested concepts* (`knowledge/concept_suggestions.py`, ADR-080, proposed): what the papers name, offered with
+  its sentences, taken on or refused, undoable. Two additive tables; `scripts/build_concept_suggestions.py` prints it.
+- *Mentions* (`knowledge/mentions.py`, `mention_lookup.py`, ADR-059): every place a concept is mentioned, and how each
+  was found, one page of documents at a time through the keyword index.
+- The graph records which documents it read, and says when some were added or read again since.
+- The graph counts every form, as *Mentions* does (the owner's choice, 2027-01-01): `CONCEPT_SKELETON_PRESENCE_MODE`
+  is `every_form`. A graph built by the older rule keeps its counts and says so until its rebuild.
+
+**Why.** A new library has no concept and no keyword, and the app had no way to get one: *Build the graph* gave an
+empty graph. Presence reads only the forms given, so *RNN* was not a recurrent neural network.
+
+**The switch.** On 52 public papers and 29 concepts: 22 concept-document pairs gained, none lost, 72 links instead of
+39. The build now reads definitions and `is_a` links, and the finder's count of reference lists; without that the two
+screens could still differ. They agree on all 14 concepts of the scratch library. As first written the finder cost 363 ms
+a document at 200 concepts; it passes over concepts the document cannot hold and keeps its patterns: 39 ms, same output.
+
+**Checked.** On 52 public papers, in the app: 373 suggestions in 7 s, 14 taken on, a graph in 2.6 s, each concept's
+mentions in under 0.4 s. The synthetic set passes, 52 of 52 (its limit: ADR-059's note).
+
+**On connected papers.** 21 papers on retrieval that cite each other, in a new library, in the app: 3 first, then 18
+after the build. 30 names offered, then 123; 18 taken on; the graph said 18 documents were added; 78 links, rebuilt in
+4 s. Every concept's documents are those of a plain text search. It found two faults, both fixed: *Mentions* missed a
+paper that writes *reranking* in one word, so it now asks the index for that too and reads every document the graph
+counted; and a list of suggestions older than the library did not say so.
+
+**Found on the way.** The damage matcher lost *Long Short-Term Memory*: it took the hyphen out before comparing
+capitals. A paper that spells RAG out as a gene counted for *retrieval-augmented generation*. Both have a test.
+
+**Rejected.** The existing keyword extraction as the source: on these papers it gives *nsubject* and *lemma*. Order by
+documents alone: *learning rate* led. Short forms added as forms: *BN* is batch normalization in one paper and bulimia
+nervosa in another.
+
+**Opens.** A rebuild at 10,000 documents is about 5 minutes longer (projected, `performance.md` §2). A changed
+definition can move a count, and the graph does not say so. Nobody has labelled mentions on real papers. Papers on one
+subject make a dense graph: 78 of 153 possible links here. The ten weakest, read, rest on two passages that name both
+concepts, often in a list, and say nothing of how the two relate (KI-19's `K=2`, the curated links of row 75).
 
 ## 2026-12-28 (4) — The next run finishes what a killed run had read
 

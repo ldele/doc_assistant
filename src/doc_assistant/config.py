@@ -586,13 +586,20 @@ CONCEPT_SKELETON_DIR = DATA_PATH / "skeleton"
 # K=2 gives 21.5% density + clean topic communities on the 76-doc corpus. Headline density lever.
 CONCEPT_SKELETON_MIN_COOCCURRENCE = int(os.getenv("CONCEPT_SKELETON_MIN_COOCCURRENCE", "2"))
 
-# Concept-presence matching primitive (Decision 2 / R2). "boundary" (default) counts only
+# How a concept's presence in a document is counted. "every_form" (default since 2027-01-01, the
+# owner's choice) counts what the Mentions view counts (ADR-059): the forms given, their plural and
+# possessive, a form the extraction broke, and a short form the paper spells out as the concept. On
+# 52 public papers and 29 concepts: 22 concept-document pairs gained, none lost
+# (`tests/eval/baselines/every_form_presence_2027-01-01.md`). The two older rules stay selectable,
+# and a graph keeps the rule it was built with until it is rebuilt.
+#
+# "boundary" (Decision 2 / R2; the default before) counts the forms given, as written: only
 # whole-word (alnum-bounded) surface-form occurrences, so "bert" does NOT fire inside
 # "sbert"/"colbert"/"roberta" — the substring inflation that fabricated co-occurrence edges
 # and confounded the RG-008/009 runs. "substring" keeps the original raw str.count behaviour
-# as the A/B lever for the RG-008 comparison. VALIDATED winner = "boundary" (R5 / ADR-008:
+# as the A/B lever for the RG-008 comparison. VALIDATED over "substring" (R5 / ADR-008:
 # substring inflated density ~1.7x and halved the provenance-strength median — fabricated edges).
-CONCEPT_SKELETON_PRESENCE_MODE = os.getenv("CONCEPT_SKELETON_PRESENCE_MODE", "boundary")
+CONCEPT_SKELETON_PRESENCE_MODE = os.getenv("CONCEPT_SKELETON_PRESENCE_MODE", "every_form")
 
 # Louvain is randomized; a fixed seed makes community assignment reproducible so the
 # skeleton.json artifact is byte-identical to rebuild (ADR-1, carried over from PR-16).

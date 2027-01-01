@@ -29,6 +29,7 @@
   import { broadSummary, referenceSummary, shownLabel } from '../../lib/graph/labels'
   import Icon from '../../shell/Icon.svelte'
   import Definition from './Definition.svelte'
+  import Mentions from './Mentions.svelte'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
@@ -75,6 +76,8 @@
     /** Open a passage where it was written — the path a chat citation takes. */
     onOpenPassage: (chunkKey: string) => void
   } = $props()
+
+  let mentionsOpen = $state(false)
 
   const VIEW_W = 760
   const VIEW_H = 520
@@ -293,6 +296,14 @@
         <button class="btn btn-quiet" onclick={resetView} type="button" use:tooltip={'Put the graph back to its first zoom and position'}>Reset view</button>
         <button
           class="btn"
+          onclick={() => (mentionsOpen = true)}
+          type="button"
+          use:tooltip={'Every place your documents mention this concept'}
+        >
+          <Icon name="search" size={13} /> Mentions…
+        </button>
+        <button
+          class="btn"
           onclick={() => onManageConcept(selectedNode.id, selectedNode.label)}
           type="button"
           use:tooltip={'Edit this concept in Manage keywords'}
@@ -311,6 +322,17 @@
         {/if}
       </div>
     </div>
+
+    {#if mentionsOpen}
+      <Mentions
+        conceptId={selectedNode.id}
+        name={shownLabel(selectedNode)}
+        graphDocs={docCount(selectedNode)}
+        {documents}
+        {onOpenPassage}
+        onClose={() => (mentionsOpen = false)}
+      />
+    {/if}
 
     {#if selectedNode.id === chosenId}
       <p class="muted chosen">
@@ -496,15 +518,6 @@
      component, and each is a few lines. */
   .muted {
     color: var(--fg-2);
-  }
-  .linkish {
-    border: none;
-    background: none;
-    color: var(--accent);
-    cursor: pointer;
-    font: inherit;
-    min-height: 24px;
-    padding: 0;
   }
 
   .dot {

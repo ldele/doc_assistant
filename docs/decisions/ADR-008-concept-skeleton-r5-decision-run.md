@@ -2,7 +2,7 @@
 
 # ADR-008 — Concept skeleton R5 decision run: lock K=2 + boundary, PASS, proceed to Node B
 
-- **Status:** accepted
+- **Status:** accepted; its presence rule (`boundary`) replaced on 2027-01-01 by ADR-059's `every_form`. K=2 stands.
 - **Date:** 2026-07-02
 - **Deciders:** user (data-home = main corpus; vocabulary sign-off), Claude Code (measurement + verdict)
 

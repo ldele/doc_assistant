@@ -11,6 +11,16 @@ The engineering record is finer-grained than this file: per-change entries live 
 
 ### Added
 
+- **Suggested concepts.** *Manage keywords* can look through your papers for the names they use for
+  what they are about, and shows the sentences behind each. Take on the ones you want on the graph;
+  *Not a concept* is remembered, and both can be undone. It runs on your computer, without a model.
+- **Mentions.** On the Graph tab, *Mentions…* lists every place your documents mention a concept: the
+  plural, the short form a paper gives it, a word broken by the PDF. Each says how it was found and
+  opens at its passage. What only might be a mention is shown apart and not counted.
+- **The Graph tab says when documents were added or read again** since the graph was built.
+- **The graph counts a concept in every form,** as *Mentions* does: its plural, the short form a paper gives
+  it, a word broken by the PDF. Concepts are found in more papers and get more links.
+  **On updating:** your graph keeps its numbers until you press *Rebuild*, and the tab says so.
 - **Search inside the paper you are reading.** With a paper open, the Library's box (*Ctrl+F*) lists the
   pages where your words are, and the other papers whose title or authors have them. Press a page and it
   opens beside the paper with every match marked; the arrow keys go from one to the next.

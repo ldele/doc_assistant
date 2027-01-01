@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-20 (the 2026-12-08 acceptance below reached `main` from a branch); 2026-12-08 (accepted, with the grill's changes: see Acceptance 2026-12-08); 2026-10-24 · class: append-only -->
+<!-- status: active · updated: 2027-01-01 (note: the finder passes, *Mentions* built); 2026-12-20 (the 2026-12-08 acceptance below reached `main` from a branch); 2026-12-08 (accepted, with the grill's changes: see Acceptance 2026-12-08); 2026-10-24 · class: append-only -->
 
 # ADR-059 — Every mention of a concept is found in all its forms, and says how it was found
 
@@ -205,3 +205,26 @@ built, on 2026-12-09, behind a switch that is off by default: `form_matcher`'s `
 `damage` in `knowledge/concept_skeleton.py` (`bd620554`, `43b4f106`). Presence does not use them
 yet, and the finder does not yet pass the synthetic measuring set (FEATURE-018). Layer (c), other
 words, meaning per document, the *Mentions* view and RG-009 are not built.
+
+## Note 2027-01-01: the finder passes the synthetic set, and the Mentions view is built
+
+- **The finder** is `knowledge/mentions.py`. On the synthetic measuring set it finds 52 of 52
+  mentions, counts none wrongly and shows all 16 proposals, so FEATURE-018's gate passes. It is not
+  an independent proof: the twelve texts had been read when the rules were written. A second set,
+  not read beforehand, is still to be made.
+- **Layer (c) is built without the stored glossary.** The acceptance had it wait for a table of each
+  paper's short forms (Q2j). The finder reads them from the paper when asked, which needs no
+  indexing and no old paper read again. The table stays open for what else would use it.
+- **Other meanings.** A short form the paper spells out as another thing is set apart, whether or not
+  that thing is a concept.
+- **Meaning per document** is decided only between two concepts whose definitions say they are
+  different things. Marking a document *mixed* is not built.
+- **The view** is *Mentions* (GLOSSARY U-019), opened from the concept panel. Its wireframe was
+  skipped: the screen itself is what to review. The doors in *Manage keywords* and on the Library's
+  keyword chip are not built.
+- **Presence counts what the finder counts**, the owner's choice on 2027-01-01
+  (`CONCEPT_SKELETON_PRESENCE_MODE=every_form`; `boundary` is the way back). A graph keeps the rule it
+  was built with until it is rebuilt, and the Graph tab says so. On the 52 public papers with 29
+  concepts: 161 concept-document pairs instead of 139, none lost, 72 links instead of 39, 4 concepts
+  without a link instead of 11. *Mentions* reads every document the graph counted, also one the keyword
+  index does not name: `tests/eval/baselines/every_form_presence_2027-01-01.md`.

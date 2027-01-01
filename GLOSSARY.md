@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-25 (U-014); 2026-12-24 (U-004: Settings has eight pages, *Letter spacing* is part of *Documents*); 2026-12-24 (U-013: *In your library?* and its outcomes); 2026-12-24 (U-004: the *search window*); 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
+<!-- status: active · updated: 2027-01-01 (U-019, U-020); 2026-12-25 (U-014); 2026-12-24 (U-004: Settings has eight pages, *Letter spacing* is part of *Documents*); 2026-12-24 (U-013: *In your library?* and its outcomes); 2026-12-24 (U-004: the *search window*); 2026-12-24 (U-012: engine, repair, set aside); 2026-12-24 (U-011: the health words, the *Re-run report*); 2026-12-23 (U-008: *queued question*, *Resend*); 2026-12-23 (U-004: the *model menu*); 2026-12-22 (U-004: the *MCP* page); 2026-12-22 (U-010: the status bar counts documents; the search model's name); 2026-12-22 (U-009: the line for work not done; the document page's *About*); 2026-12-21 (U-007: StartOptions holds the start options, item 11); 2026-12-21 (U-008: a cited claim is plain until pointed at, G4 amended); 2026-12-20 (U-008: Stop, and a stopped answer); 2026-12-19 (U-004: Settings is a window with pages); 2026-12-16 (C-003: `tag` forbidden in one sense only; When it applies, for the digest catalog); 2026-12-12 (U-010: passage, and the block and chunk it is not, KI-111); 2026-11-27 (U-009: the extraction record, What indexing found); 2026-11-20 (U-008: claim colours, How this answer was made, A8b); 2026-11-20 (U-007: a chat's setup and its controls, A8a); 2026-11-20 (U-006: chat mode vs synthesis mode) · class: living -->
 
 # GLOSSARY — doc_assistant
 
@@ -425,6 +425,32 @@ little on this.*, is shown for `not_found` alone. An absence is never stated as 
 **Forbidden:** none as a bare word; ruled out is a flat *not in your library*.
 **Authoritative in:** `src/doc_assistant/read_surface/in_library.py` +
 `apps/desktop/src/lib/shell/inLibrary.ts` + `apps/desktop/src/lib/chat/nearest.ts`
+
+## U-019 — Mentions
+
+**Canonical:** `Mentions` (the view, opened by *Mentions…* on the concept panel) · a *mention* (one
+place in a document's text) · in code `counts` · `proposes` · `apart`
+**Definition:** Every place the library mentions one concept, by document, each with how it was
+found. A mention *counts* when it is a form of the concept, its plural or possessive, a form the
+extraction broke, or a short form that paper spells out as the concept. A *possible* mention is shown
+and not counted, and so is a title in a reference list. A place read as something else is *set apart*
+with its reason.
+**Forbidden:** `occurrences` and `hits` for a mention; `presence` on a screen (the graph's count of
+documents, made of the mentions that count)
+**Authoritative in:** `src/doc_assistant/knowledge/mentions.py` +
+`apps/desktop/src/lib/graph/mentions.ts`
+
+## U-020 — Suggested concepts
+
+**Canonical:** `Suggested concepts` (the first part of *Manage keywords*) · `Look for concepts` ·
+`Take on` · `Not a concept`
+**Definition:** Names the library's papers use for what they are about, found without a model and
+offered with their sentences. Taking one on makes it a concept (C-001); nothing is taken on by itself.
+An answer is kept when the list is made again, and can be taken back.
+**Forbidden:** `candidate` on a screen (a *definition candidate* is ADR-053's); `proposal` (what
+*Detect* offers for a family)
+**Authoritative in:** `docs/decisions/ADR-080-concepts-are-suggested-from-the-papers-own-words.md` +
+`src/doc_assistant/knowledge/concept_suggestions.py`
 
 ## D-001 — Provenote vs doc_assistant
 

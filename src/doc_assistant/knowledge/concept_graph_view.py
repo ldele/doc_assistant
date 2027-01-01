@@ -30,13 +30,16 @@ from typing import Any, Literal
 
 import structlog
 
+from doc_assistant.config import CONCEPT_SKELETON_PRESENCE_MODE
 from doc_assistant.knowledge.concept_skeleton import (
+    PRESENCE_EVERY_FORM,
     ConceptPresence,
     ConceptSkeleton,
     forms_fingerprints,
     forms_record,
     load_broad_forms,
     load_concepts,
+    load_document_marks,
     load_skeleton,
 )
 from doc_assistant.knowledge.gaps import Gap, count_gaps_from_another_graph, load_gaps
@@ -149,6 +152,16 @@ class GraphStaleness:
     #: (ROADMAP 95). Like ``forms_recorded``, not folded into ``stale``: the library has not moved,
     #: the way it is read has, and the rebuild this offers is what applies it.
     reference_lists_apart: bool = True
+    #: False for a graph that counted only the forms given, where a rebuild would count every form
+    #: (ADR-059). Like the two above, not ``stale``: the rule has changed, not the library.
+    every_form_counted: bool = True
+    #: Documents the library gained, and documents read again, since the build. Not ``stale``
+    #: either: nothing on the graph is wrong, it has not seen them. Both 0 for a graph built
+    #: before the documents it read were recorded, where ``documents_recorded`` is False. Counted
+    #: against what was *read*, so a document that names no concept is not called unseen.
+    n_documents_added: int = 0
+    n_documents_changed: int = 0
+    documents_recorded: bool = True
 
 
 @dataclass(frozen=True)
@@ -222,6 +235,10 @@ def _staleness(skeleton: ConceptSkeleton) -> GraphStaleness:
             if cid in built_lists
         ]
 
+    built_read = skeleton.meta.get("documents_read")
+    recorded = isinstance(built_read, dict)  # an empty record is a build on an empty library
+    read = built_read if isinstance(built_read, dict) else {}
+    marks = load_document_marks()
     live_docs, shown_docs = _live_document_ids()
     cited_docs = {d for n in skeleton.nodes for d in n.doc_ids}
     missing_docs = cited_docs - live_docs
@@ -241,6 +258,11 @@ def _staleness(skeleton: ConceptSkeleton) -> GraphStaleness:
         forms_recorded=isinstance(built_forms, dict),
         form_changes=tuple(changes),
         reference_lists_apart=bool(skeleton.meta.get("reference_lists_apart")),
+        every_form_counted=CONCEPT_SKELETON_PRESENCE_MODE != PRESENCE_EVERY_FORM
+        or skeleton.meta.get("presence") == PRESENCE_EVERY_FORM,
+        n_documents_added=sum(d not in read for d in marks) if recorded else 0,
+        n_documents_changed=sum(read.get(d, mark) != mark for d, mark in marks.items()),
+        documents_recorded=recorded or not marks,
     )
 
 

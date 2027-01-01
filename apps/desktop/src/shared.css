@@ -57,6 +57,25 @@
   color: var(--fg-2);
 }
 
+/* A list whose rows draw themselves: no bullets, no indent. */
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* A button that reads as a link, inside a sentence or under a list. 24 px high, the least a pointer
+   is given. */
+.linkish {
+  min-height: 24px;
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
 /* Work under way: a small turning ring in the colour of the text beside it. */
 .spinner {
   flex: none;

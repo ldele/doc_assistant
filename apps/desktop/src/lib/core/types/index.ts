@@ -47,6 +47,7 @@ export type { ConceptCommunity, ConceptGraph, ConceptGraphEdge, ConceptGraphNode
 export type { CitedAuthor, ConceptDefinitions, ConceptSignals, ConceptUsage, DefinitionCandidate, FormOffer, SignalExample, SignalPlace, SignalPlaceKind, UsageLine, VocabularyMatch } from './definitions'
 export type { FieldDetail, FieldMember, HierarchyEdgeRequest, LabelledOption, ProposalCounts, ProposalRef, Proposals, ProposedEdge, TaxonomyField, TaxonomyView } from './taxonomy'
 export type { UpdateState, UpdateStatus } from './updates'
+export type { AnsweredSuggestion, ConceptMentions, ConceptSuggestion, ConceptSuggestionList, DocumentMentions, MentionPlace, MentionRole, SuggestionAnswer, SuggestionRunStatus, SuggestionSource } from './conceptSuggestions'
 export type { McpCall, McpCommandSetup, McpSetup, McpStatus } from './mcp'
 export type { LibraryInspection } from './libraries'
 export type { LibraryFault, RepairAction, RepairOutcome, RepairPreview, RepairState, SetAside } from './repair'

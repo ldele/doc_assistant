@@ -250,6 +250,18 @@ def abbreviation_pairs(sentence: str) -> list[AbbreviationPair]:
     return [pair for pair, _short, _long in _scan_pairs(sentence)]
 
 
+def spelled_out_spans(text: str) -> Iterator[tuple[str, Span, str]]:
+    """Every pair a passage gives: ``(short, where the short form stands in text, long)``.
+
+    :func:`_scan_pairs` reads one sentence and looks back to its start for each bracket; a passage
+    is read here a paragraph at a time, so a long one costs no more than its length."""
+    for paragraph in re.finditer(r"(?:(?!\n\s*\n)[\s\S])+", text):
+        if "(" in paragraph.group():
+            for pair, (start, end), _long in _scan_pairs(paragraph.group()):
+                at = paragraph.start()
+                yield pair.short, (at + start, at + end), " ".join(pair.long.split())
+
+
 @dataclass(frozen=True)
 class SpelledOut:
     """A short form and a long form the library gives side by side, and where."""

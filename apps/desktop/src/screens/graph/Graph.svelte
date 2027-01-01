@@ -15,7 +15,7 @@
     GraphRebuildStatus,
     LibraryDocument,
   } from '../../lib/core/types'
-  import { graphCoverage } from '../../lib/graph/gaps'
+  import { graphCoverage, unseenDocuments } from '../../lib/graph/gaps'
   import { formsChangedNotice, shownLabel } from '../../lib/graph/labels'
   import Icon from '../../shell/Icon.svelte'
   import ConceptPanel from './ConceptPanel.svelte'
@@ -135,12 +135,23 @@
       graph.staleness.forms_recorded !== false,
     )
   })
-  // The two cases where the library has not moved and a rebuild still changes something: the gap
-  // list was left behind by a build on the command line (ROADMAP 91), or the graph was built when a
-  // mention in a reference list still counted (ROADMAP 95).
+  // The cases where the library has not moved and a rebuild still changes something: the gap list
+  // was left behind by a build on the command line (ROADMAP 91), or the graph was built when a
+  // mention in a reference list still counted (ROADMAP 95) or when a plural did not (ADR-059).
   const gapsBehind = $derived((graph?.n_gaps_from_another_graph ?? 0) > 0)
   const listsCounted = $derived(graph?.staleness.reference_lists_apart === false)
-  const behind = $derived(staleBehind > 0 || formsChanged !== '' || gapsBehind || listsCounted)
+  const formsGivenOnly = $derived(graph?.staleness.every_form_counted === false)
+  const unseen = $derived(graph ? unseenDocuments(graph.staleness) : '')
+  const behind = $derived(
+    staleBehind > 0 ||
+      formsChanged !== '' ||
+      gapsBehind ||
+      listsCounted ||
+      formsGivenOnly ||
+      unseen !== '',
+  )
+  // Concepts chosen since an empty graph was built: then the next step is the build, not choosing.
+  const chosenSince = $derived(graph?.staleness.added_labels.length ?? 0)
   // Coverage, stated with the rule that produces it. Not "68 documents are missing from the
   // graph": they are not waiting for a rebuild, they mention none of the concepts on the graph,
   // and a number that sent the user to a button changing nothing would be worse than silence.
@@ -179,9 +190,11 @@
       {:else}
         <p class="muted">
           The graph maps how the concepts in your library connect, and surfaces which are backed by
-          only one source. Building it runs on this computer, without a model.
+          only one source. It shows the concepts you choose: <strong>Manage keywords</strong> can
+          look for them in your documents. Then build it, on this computer and without a model.
         </p>
-        <button class="btn btn-primary" onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph from your library and your keywords. No model.'}>
+        <button class="btn btn-primary" onclick={onCurateVocabulary} type="button" use:tooltip={'Choose which concepts go on the graph'}>Manage keywords…</button>
+        <button class="btn" onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph from your library and your keywords. No model.'}>
           {rebuilding ? 'Building…' : 'Build the graph'}
         </button>
       {/if}
@@ -196,16 +209,24 @@
     <div class="state">
       <span class="state-mark"><Icon name="waypoints" size={28} /></span>
       <strong>No concepts in the graph yet</strong>
-      <p class="muted">
-        The graph maps the concepts you have chosen, not every
-        keyword in your library, which is why it starts empty instead of full of noise.
-      </p>
-      <p class="muted">
-        Choose which concepts belong on it in <strong>Manage keywords</strong>, then rebuild.
-      </p>
+      {#if chosenSince > 0}
+        <p class="muted">
+          You have chosen {chosenSince} concept{chosenSince === 1 ? '' : 's'} since this graph was
+          built. Rebuild it to see {chosenSince === 1 ? 'it' : 'them'}.
+        </p>
+      {:else}
+        <p class="muted">
+          The graph maps the concepts you have chosen, not every keyword in your library, which is
+          why it starts empty instead of full of noise.
+        </p>
+        <p class="muted">
+          Choose which concepts belong on it in <strong>Manage keywords</strong>, which can look for
+          them in your documents, then rebuild.
+        </p>
+      {/if}
       <!-- The view has one name on every door that opens it (GLOSSARY U-001). -->
-      <button class="btn btn-primary" onclick={onCurateVocabulary} type="button" use:tooltip={'Choose which concepts go on the graph'}>Manage keywords…</button>
-      <button class="btn" onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph again from your keywords as they are now'}>
+      <button class="btn" class:btn-primary={chosenSince === 0} onclick={onCurateVocabulary} type="button" use:tooltip={'Choose which concepts go on the graph'}>Manage keywords…</button>
+      <button class="btn" class:btn-primary={chosenSince > 0} onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph again from your keywords as they are now'}>
         {rebuilding ? 'Rebuilding…' : 'Rebuild'}
       </button>
     </div>
@@ -219,7 +240,10 @@
           {formsChanged}
           {#if listsCounted}This graph still counts a mention in a reference list as if the document
             itself said it.{/if}
+          {#if formsGivenOnly}This graph counts your concepts only as you wrote them. Rebuilt, it also
+            counts plurals, a paper’s own short forms and words the PDF broke, as Mentions does.{/if}
           {#if gapsBehind}The gap list was made from an older graph.{/if}
+          {unseen}
         </span>
         <button class="linkish" onclick={onRebuild} disabled={rebuilding} type="button" use:tooltip={'Build the graph and its gap list again, so they match your library and your keywords'}>
           {rebuilding ? 'Rebuilding…' : 'Rebuild'}

@@ -176,6 +176,17 @@ export function conceptIndexRows(
   return rows
 }
 
+/** What the graph has not seen: documents added, or read again, since it was built. `''` when it
+ *  has seen everything, and for a graph that did not record what it read. */
+export function unseenDocuments(s: { n_documents_added?: number; n_documents_changed?: number }): string {
+  const added = s.n_documents_added ?? 0
+  const changed = s.n_documents_changed ?? 0
+  const docs = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'document' : 'documents'}`
+  if (added > 0 && changed > 0) return `${docs(added)} added and ${changed.toLocaleString('en-US')} read again since this graph was built.`
+  if (added > 0) return `${docs(added)} added since this graph was built.`
+  return changed > 0 ? `${docs(changed)} read again since this graph was built.` : ''
+}
+
 /**
  * How much of the library the graph covers, and the rule that decides it.
  *

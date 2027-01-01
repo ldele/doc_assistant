@@ -21,7 +21,7 @@ from apps.api.start import EngineFront, Opening, open_library
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from doc_assistant import app_settings
+from doc_assistant import app_settings, config
 from doc_assistant.providers import credentials, llm
 
 
@@ -199,9 +199,13 @@ def test_a_library_that_cannot_be_opened_leaves_the_engine_up_with_the_reason(
 
 
 def test_a_failed_migration_never_reaches_the_index_or_a_route(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """E0.5a through the real opening: the schema fails first, and no controller is built."""
+    """E0.5a through the real opening: the schema fails first, and no controller is built.
+
+    In a folder of its own: in the one the run shares, an empty ``library.db`` that another test
+    left beside an index is refused before the schema is reached."""
+    monkeypatch.setattr(config, "DATA_PATH", tmp_path)
     built: list[str] = []
 
     def _boom() -> list[str]:

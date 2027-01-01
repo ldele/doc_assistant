@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-31 · class: append-only -->
+<!-- status: active · updated: 2027-01-01 · class: append-only -->
 
 # DEVLOG — doc_assistant
 
@@ -51,6 +51,18 @@ Format: What changed | Why | Rejected alternatives | What it opens
 > is individually small and correct, so unbounded growth is invisible per commit.
 
 ---
+
+## 2027-01-01 — A start test no longer depends on which tests ran before it
+
+**What.** `test_a_failed_migration_never_reaches_the_index_or_a_route` opens a folder of its own.
+
+**Why.** It used the data folder the whole run shares. An empty `library.db` beside an index there is refused first, rightly, so the
+schema was never reached. It failed once on Windows, on a commit where it had passed the day before. With those two leftovers put there
+on purpose it failed the same way, and passes now.
+
+**Rejected.** Running the check again until it passes: the order would bring it back.
+
+**Opens.** Nothing.
 
 ## 2026-12-31 (2) — A document's kind is set in *Edit metadata…*
 

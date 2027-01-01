@@ -7,7 +7,8 @@ to detect a content change).
 
 **What a person typed or filed is never lost here** (2026-12-24). A document whose file is gone
 goes only when nobody did anything with it; one that is in a folder, has a tag, a corrected title,
-a note, a field or is archived stays, passages and all, and the Library shows *File missing* on it.
+a note, a field, a marked reference list or is archived stays, passages and all, and the Library
+shows *File missing* on it.
 And a file is gone only when the folder that held it can be looked into: a drive that is not
 connected deletes nothing.
 """
@@ -28,7 +29,7 @@ from sqlalchemy.orm import Session
 from doc_assistant.checks.stored_paths import SourceFiles
 from doc_assistant.chroma_read import get_all
 from doc_assistant.db.models import Document as DBDocument
-from doc_assistant.db.models import DocumentField, DocumentMeta, Figure
+from doc_assistant.db.models import DocumentField, DocumentMeta, Figure, PlaceMark, RemovedKeyword
 from doc_assistant.db.session import session_scope
 
 from .cache import (
@@ -189,13 +190,14 @@ def _dead_rows_without_passages(stored_hashes: set[str]) -> tuple[list[str], dic
     return gone, replaced
 
 
-#: The columns of `DocumentMeta` a person types into.
-_TYPED = ("title_override", "authors_override", "year_override")
+#: The columns of `DocumentMeta` a person fills in.
+_TYPED = ("title_override", "authors_override", "year_override", "kind_override")
 
 
 def touched_by_a_person(session: Session, row: DBDocument) -> bool:
-    """Whether somebody typed or filed something on this document: a folder, a tag, a corrected
-    title, author or year, a note, a field they chose, or the archive."""
+    """Whether somebody typed or filed something on this document: a folder, a keyword added or
+    removed, a corrected title, author, year or kind, a note, a field they chose, a marked
+    reference list, or the archive."""
     meta = session.get(DocumentMeta, row.id)
     return bool(
         row.folders
@@ -204,6 +206,8 @@ def touched_by_a_person(session: Session, row: DBDocument) -> bool:
         or row.is_archived
         or (meta is not None and any(getattr(meta, name) is not None for name in _TYPED))
         or _chosen_fields(session, row.id)
+        or _removed_keywords(session, row.id)
+        or _place_marks(session, row.id)
     )
 
 
@@ -218,14 +222,42 @@ def _chosen_fields(session: Session, document_id: str) -> list[DocumentField]:
     )
 
 
-def hand_over(session: Session, row: DBDocument, kept: DBDocument) -> None:
+def _removed_keywords(session: Session, document_id: str) -> list[RemovedKeyword]:
+    """The app's keywords a person took off the document (ADR-078)."""
+    return list(
+        session.scalars(select(RemovedKeyword).where(RemovedKeyword.document_id == document_id))
+    )
+
+
+def _place_marks(session: Session, document_id: str) -> list[PlaceMark]:
+    """The places a person showed the app on the document's pages (ADR-077)."""
+    return list(session.scalars(select(PlaceMark).where(PlaceMark.document_id == document_id)))
+
+
+def hand_over(session: Session, row: DBDocument, kept: DBDocument) -> bool:
     """Give ``kept`` what a person typed or filed on ``row``, a second row of the same file that is
-    about to go. Where both say something, ``kept`` keeps its own; the notes are joined."""
+    about to go. Where both say something, ``kept`` keeps its own; the notes are joined.
+
+    True when ``kept`` got a marked place: its references were read without it, so the caller
+    reads them again (:func:`read_marked_lists`) once this is committed."""
     kept.folders.extend(f for f in row.folders if f not in kept.folders)
     kept.tags.extend(t for t in row.tags if t not in kept.tags)
     notes = [n for n in (kept.notes, row.notes) if n and n.strip()]
     kept.notes = "\n\n".join(dict.fromkeys(notes)) or None
     kept.is_archived = kept.is_archived or row.is_archived
+    for gone in _removed_keywords(session, row.id):
+        if session.get(RemovedKeyword, (kept.id, gone.word_key)) is None:
+            session.add(
+                RemovedKeyword(
+                    document_id=kept.id,
+                    word_key=gone.word_key,
+                    name=gone.name,
+                    score=gone.score,
+                    rank=gone.rank,
+                    removed_at=gone.removed_at,
+                )
+            )
+        kept.keywords = [k for k in kept.keywords if k.name.casefold() != gone.word_key]
     typed = session.get(DocumentMeta, row.id)
     if typed is not None:
         meta = session.get(DocumentMeta, kept.id)
@@ -246,6 +278,33 @@ def hand_over(session: Session, row: DBDocument, kept: DBDocument) -> None:
             session.add(
                 DocumentField(document_id=kept.id, concept_id=chosen.concept_id, origin="curated")
             )
+    marked = False
+    for mark in _place_marks(session, row.id):
+        if session.get(PlaceMark, (kept.id, mark.kind)) is not None:
+            continue
+        session.add(
+            PlaceMark(
+                document_id=kept.id,
+                kind=mark.kind,
+                place_json=mark.place_json,
+                marked_at=mark.marked_at,
+                lost_at=mark.lost_at,
+            )
+        )
+        marked = True
+    return marked
+
+
+def read_marked_lists(document_ids: list[str]) -> None:
+    """Read the references of documents that were handed a mark, from its place. A list that cannot
+    be read must not stop the run: the mark is kept, and the next re-run reads it."""
+    from doc_assistant.library.reference_marks import read_references
+
+    for document_id in document_ids:
+        try:
+            read_references(document_id)
+        except Exception as e:
+            log.warning("marked_list_not_read", document_id=document_id, error=str(e))
 
 
 def _remove_rows_without_passages(gone: list[str], replaced: dict[str, str]) -> list[str]:
@@ -257,6 +316,7 @@ def _remove_rows_without_passages(gone: list[str], replaced: dict[str, str]) -> 
         return []
     hashes: set[str] = set()
     kept_filed = 0
+    marked: list[str] = []
     with session_scope() as session:
         for doc_id in [*gone, *replaced]:
             row = session.get(DBDocument, doc_id)
@@ -264,7 +324,8 @@ def _remove_rows_without_passages(gone: list[str], replaced: dict[str, str]) -> 
                 continue
             kept = session.get(DBDocument, replaced[doc_id]) if doc_id in replaced else None
             if kept is not None:
-                hand_over(session, row, kept)
+                if hand_over(session, row, kept):
+                    marked.append(str(kept.id))
             elif touched_by_a_person(session, row):
                 kept_filed += 1
                 continue
@@ -275,6 +336,7 @@ def _remove_rows_without_passages(gone: list[str], replaced: dict[str, str]) -> 
             select(DBDocument.doc_hash).where(DBDocument.doc_hash.in_(hashes))
         ).scalars()
         hashes -= {str(h) for h in still}
+    read_marked_lists(marked)
     log.info(
         "removing_rows_without_passages",
         gone=len(gone) - kept_filed,

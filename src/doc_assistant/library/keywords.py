@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, union_all
 from sqlalchemy.orm import selectinload
 
 from doc_assistant.db.session import session_scope
@@ -56,28 +56,38 @@ class KeywordFamily:
 
 
 def _family_doc_count(session: Any, names: list[str]) -> int:
-    """Union of documents carrying any of ``names`` as a Keyword, case-insensitive."""
-    from doc_assistant.db.models import Keyword, document_keywords
+    """Union of documents carrying any of ``names``, the app's or the person's (ADR-078),
+    case-insensitive."""
+    from doc_assistant.db.models import Keyword, Tag, document_keywords, document_tags
 
     if not names:
         return 0
     lowered = {n.casefold() for n in names}
-    stmt = (
-        select(func.count(func.distinct(document_keywords.c.document_id)))
-        .select_from(document_keywords)
+    found = (
+        select(document_keywords.c.document_id)
         .join(Keyword, Keyword.id == document_keywords.c.keyword_id)
         .where(func.lower(Keyword.name).in_(lowered))
     )
-    return int(session.execute(stmt).scalar() or 0)
+    own = (
+        select(document_tags.c.document_id)
+        .join(Tag, Tag.id == document_tags.c.tag_id)
+        .where(func.lower(Tag.name).in_(lowered))
+    )
+    return int(session.scalar(select(func.count()).select_from(found.union(own).subquery())) or 0)
 
 
 def _documents_by_keyword(session: Any) -> dict[str, set[str]]:
     """Each keyword's documents, by its name in lower case as SQL gives it: what
     :func:`_family_doc_count` asks for one family, read once for all of them."""
-    from doc_assistant.db.models import Keyword, document_keywords
+    from doc_assistant.db.models import Keyword, Tag, document_keywords, document_tags
 
-    links = select(func.lower(Keyword.name), document_keywords.c.document_id).join(
-        document_keywords, document_keywords.c.keyword_id == Keyword.id
+    links = union_all(
+        select(func.lower(Keyword.name), document_keywords.c.document_id).join(
+            document_keywords, document_keywords.c.keyword_id == Keyword.id
+        ),
+        select(func.lower(Tag.name), document_tags.c.document_id).join(
+            document_tags, document_tags.c.tag_id == Tag.id
+        ),
     )
     documents: dict[str, set[str]] = {}
     for name, document_id in session.execute(links):
@@ -472,11 +482,17 @@ def delete_keyword_family(concept_id: str) -> bool:
 
 
 def _all_keyword_names() -> list[str]:
-    """Every distinct ``Keyword.name`` in the corpus, sorted."""
-    from doc_assistant.db.models import Keyword
+    """Every keyword of the library, sorted, the person's own among them, each word once. One taken
+    off every paper it was on (ADR-078) is no longer a keyword."""
+    from doc_assistant.db.models import Keyword, RemovedKeyword
+    from doc_assistant.library.keyword_edits import spellings, word_key
 
     with session_scope() as session:
-        return sorted(session.execute(select(Keyword.name)).scalars())
+        spelled = spellings(session)
+        removed = set(session.scalars(select(RemovedKeyword.word_key)))
+        found = session.execute(select(Keyword.name, Keyword.documents.any())).all()
+        names = {n for n, used in found if used or word_key(n) not in removed}
+        return sorted({n for n in names if word_key(n) not in spelled} | set(spelled.values()))
 
 
 def detect_family_candidates(

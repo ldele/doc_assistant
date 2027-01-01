@@ -6,6 +6,8 @@
 // Distinct from `connections` on purpose: that bundle is the document's *neighbourhood*
 // (semantic neighbours + who cites it), this one is the paper's own bibliography.
 
+import type { MarkedPlace } from './referenceList'
+
 /** One extracted reference.
  *
  * `document_id` set ⇒ the reference resolved to a document in the library, and the panel
@@ -41,4 +43,8 @@ export interface DocReferences {
   total: number
   in_library: number
   shown: number
+  /** Where a person marked the list (ADR-077); null for the app's own list. */
+  place: MarkedPlace | null
+  /** Why the list cannot be marked in this document; null when it can. */
+  cannot_mark: string | null
 }

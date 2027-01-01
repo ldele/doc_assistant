@@ -49,10 +49,11 @@ from doc_assistant.db.models import (
     SourceRoot,
     document_folders,
     document_keywords,
+    document_tags,
 )
 from doc_assistant.db.session import session_scope
 from doc_assistant.library.citations import plausible_year
-from doc_assistant.library.documents import effective_metadata, is_customized
+from doc_assistant.library.documents import edited_fields, effective_metadata, is_customized
 
 log = structlog.get_logger(__name__)
 
@@ -117,6 +118,10 @@ class _Facts:
     check: tuple[str, int] | None = None
     #: The newest extraction record (0.9.0, `ingest.record`): ``None`` when no run recorded one.
     record: _Rec | None = None
+    #: When the reference list a person marked was found not to be at its place (ADR-077).
+    mark_lost: str | None = None
+    #: Which of the title, the authors and the year are the user's own words.
+    edited: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -445,11 +450,14 @@ def _facts(session: Session, document_ids: set[str] | None, *, spacing: bool) ->
         ).all()
     }
     keywords = _per_document(session, document_keywords.c.document_id)
+    own_keywords = _per_document(session, document_tags.c.document_id)
     folders = _per_document(session, document_folders.c.document_id)
     checks = check_states(session)
     from doc_assistant.ingest.record import latest_records
+    from doc_assistant.library.reference_marks import lost_places
 
     records = latest_records(session, {str(d.id) for d in docs})
+    lost = lost_places(session)
 
     out: list[_Facts] = []
     for d in docs:
@@ -477,7 +485,7 @@ def _facts(session: Session, document_ids: set[str] | None, *, spacing: bool) ->
                 references=references.get(doc_id, 0),
                 figures=figures.get(doc_id, 0),
                 figures_described=described.get(doc_id, 0),
-                keywords=keywords.get(doc_id, 0),
+                keywords=keywords.get(doc_id, 0) + own_keywords.get(doc_id, 0),
                 folders=folders.get(doc_id, 0),
                 letter_spaced=(
                     _letter_spaced(d.source_original, d.source_cache)
@@ -486,6 +494,8 @@ def _facts(session: Session, document_ids: set[str] | None, *, spacing: bool) ->
                 ),
                 check=checks.get(doc_id),
                 record=_rec_of(records[doc_id]) if doc_id in records else None,
+                mark_lost=lost.get(doc_id),
+                edited=frozenset(edited_fields(meta)),
             )
         )
     return out

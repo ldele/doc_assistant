@@ -1,4 +1,4 @@
-<!-- status: active · updated: 2026-12-24 (the cited passage on its page: when it is not marked); 2026-12-24 (a new subject searched with the last one mixed in); 2026-12-24 (a reference-list mention is counted apart); 2026-11-15 (citation coverage re-measured on the fixed build); 2026-11-09 (row 95 dated to 0.8.0; moved verbatim from the README's Limitations section, links re-based) · class: living -->
+<!-- status: active · updated: 2026-12-29 (a marked reference list); 2026-12-24 (the cited passage on its page: when it is not marked); 2026-12-24 (a new subject searched with the last one mixed in); 2026-12-24 (a reference-list mention is counted apart); 2026-11-15 (citation coverage re-measured on the fixed build); 2026-11-09 (row 95 dated to 0.8.0; moved verbatim from the README's Limitations section, links re-based) · class: living -->
 
 # Limitations
 
@@ -83,6 +83,9 @@ development library on 2026-10-18 (104 documents, 3,341 pages) unless a date say
   wrong by a separate check
   ([baseline](../tests/eval/baselines/page_marks_2026-12-24.md)). Only PDFs have a page to mark, and
   a chat reopened from the list has no *Show the page*.
+- **A reference list you mark is read from the PDF's page, so it needs words there.** A scan has none, and
+  an EPUB, a web page or a DOCX has no page to press on: *Mark the list…* is off for them. A mark changes
+  the *References* list and its links only; keywords and the graph still find a list by the stored text.
 - **A reference links to a paper in your library only when the titles agree, and the links are
   worked out once.** A document's bibliography is shown in full (5,639 references); a reference
   becomes a link only on an exact DOI or an agreeing title, because surname-plus-year alone was

@@ -97,8 +97,6 @@ def format_document_details(details: DocumentDetails | None) -> str:
         lines.append(f"**DOI:** {d.doi}")
     lines.append("")
 
-    if d.tags:
-        lines.append(f"**Tags:** {', '.join(d.tags)}")
     if d.folders:
         lines.append(f"**Folders:** {', '.join(d.folders)}")
     if d.keywords:

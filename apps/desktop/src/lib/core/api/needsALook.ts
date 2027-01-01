@@ -4,7 +4,7 @@
 import { API_BASE, apiFetch, errorDetail } from './_base'
 import type { DocumentFind } from '../types/findInDocument'
 import type { PageMark } from '../types/library'
-import type { LookFinding, NeedsALook } from '../types/needsALook'
+import type { NeedsALook } from '../types/needsALook'
 
 export async function getNeedsALook(): Promise<NeedsALook> {
   const r = await apiFetch(`${API_BASE}/api/library/needs-a-look`)
@@ -13,7 +13,11 @@ export async function getNeedsALook(): Promise<NeedsALook> {
 }
 
 /** *It's fine* on one finding, or its undo (`fine` false). */
-export async function settleLook(documentId: string, f: LookFinding, fine: boolean): Promise<void> {
+export async function settleLook(
+  documentId: string,
+  f: { kind: string; finding: string },
+  fine: boolean,
+): Promise<void> {
   const r = await apiFetch(`${API_BASE}/api/library/needs-a-look/settle`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

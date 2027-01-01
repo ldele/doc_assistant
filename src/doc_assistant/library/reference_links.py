@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from doc_assistant.db.models import Citation
 from doc_assistant.db.session import session_scope
 from doc_assistant.ingest.citations import (
+    READ_FROM_TEXT,
     LibraryIndex,
     ParsedCitation,
     load_library_candidates,
@@ -113,7 +114,7 @@ def _reread_old_rows(index: LibraryIndex, stats: dict[str, int]) -> None:
                     Citation.entry_number,
                 )
                 .where(
-                    Citation.extraction_method == "regex",
+                    Citation.extraction_method.in_(READ_FROM_TEXT),
                     Citation.raw_citation_text.is_not(None),
                     or_(
                         Citation.reader_version.is_(None),

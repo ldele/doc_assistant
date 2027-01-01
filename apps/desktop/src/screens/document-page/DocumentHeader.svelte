@@ -1,8 +1,8 @@
 <script lang="ts">
   // The document page's header (docs/wireframes/document-page.md): what the document is, before how
-  // it was indexed. Title, authors and year with *Edit metadata…* beside them (ROADMAP 120), what
-  // indexing found on one line (ROADMAP 121), the abstract it prints, its keywords on one line, then
-  // the file. It is the block the page's index calls *About*, and carries that block's `doc-about`
+  // it was indexed. The title, with *Re-run…* beside it (the page's only one, but for a warning that
+  // asks for it), what indexing found on one line (ROADMAP 121), its metadata, its keywords (ADR-078),
+  // the abstract it prints, then the file. It is the block the page's index calls *About*, and carries that block's `doc-about`
   // anchor; the other anchors stay with the block order in DocumentPage.
   //
   // Title to file come from the document summary the Library list already holds (`doc`), so they are
@@ -11,15 +11,18 @@
   import { untrack } from 'svelte'
   import type { DocumentAbstract, LibraryDocument } from '../../lib/core/types'
   import { getDocumentAbstract } from '../../lib/core/api'
-  import { byline, editedLine, keywordsThatFit, noAbstractLine } from '../../lib/library/documentpage'
-  import { openEditMetadata } from '../../lib/library/documents.svelte'
+  import { noAbstractLine } from '../../lib/library/documentpage'
   import type { RecordView } from '../../lib/library/extractionRecord'
   import { metaLine } from '../../lib/library/library'
+  import { rerunLabel } from '../../lib/library/reingest'
+  import { openRerun } from '../../lib/library/reingest.svelte'
   import type { SourceMode } from '../../lib/library/sourceviewer'
   import { tooltip } from '../../lib/shell/tooltip'
   import Icon from '../../shell/Icon.svelte'
   import IndexingLine from './IndexingLine.svelte'
+  import KeywordsBlock from './KeywordsBlock.svelte'
   import LookHere from './LookHere.svelte'
+  import MetadataBlock from './MetadataBlock.svelte'
 
   let {
     docId,
@@ -29,6 +32,7 @@
     fileGone,
     record,
     onRerunDone,
+    onFilterKeyword,
     abstractState = $bindable(),
   }: {
     docId: string
@@ -42,18 +46,14 @@
     /** What the block below read of the document's extraction, for the line above the abstract. */
     record: RecordView | null
     onRerunDone: (parts: string[]) => void
+    /** A keyword was pressed: show the Library filtered by it. */
+    onFilterKeyword: (word: string) => void
     /** `loading` until the abstract is read; `failed` when the engine did not answer. */
     abstractState: DocumentAbstract['state'] | 'loading' | 'failed'
   } = $props()
 
   let abstract = $state<DocumentAbstract | null>(null)
-  let allKeywords = $state(false)
-  let width = $state(0)
 
-  const by = $derived(byline(doc?.authors ?? null, doc?.year ?? null))
-  const edited = $derived(editedLine(doc?.edited_fields ?? []))
-  const keywords = $derived(doc?.keywords ?? [])
-  const fits = $derived(keywordsThatFit(keywords, width))
   const anyCut = $derived(abstract?.parts.some((p) => p.cut) ?? false)
 
   let token = 0
@@ -64,7 +64,6 @@
       if (abstract?.document_id !== id) {
         abstract = null
         abstractState = 'loading'
-        allKeywords = false
       }
     })
     const mine = ++token
@@ -81,21 +80,17 @@
   })
 </script>
 
-<header class="dochead" id="doc-about" bind:clientWidth={width}>
-  <h2>{doc?.title ?? doc?.filename ?? 'Document'}</h2>
-  <div class="byrow">
-    {#if by.full}
-      <p class="by" use:tooltip={by.full}>{by.text}</p>
-    {:else}
-      <p class="by" class:muted={!by.text}>{by.text || 'No authors or year known'}</p>
-    {/if}
-    {#if doc}
-      <button class="btn" type="button" onclick={() => openEditMetadata(docId)} use:tooltip={'Write the title, authors or year yourself; a re-run keeps what you write'}>Edit metadata…</button>
-    {/if}
+<header class="dochead" id="doc-about">
+  <div class="titlerow">
+    <h2>{doc?.title ?? doc?.filename ?? 'Document'}</h2>
+    <button class="btn" type="button" onclick={() => openRerun([docId], rerunLabel(doc))} use:tooltip={'Choose what to read again in this document'}>Re-run…</button>
   </div>
-  {#if edited}<p class="muted small">{edited}</p>{/if}
   <LookHere {docId} name={doc?.title ?? doc?.filename ?? 'Document'} />
   <IndexingLine {docId} {doc} {record} {onRerunDone} />
+  {#if doc}
+    <MetadataBlock {doc} />
+    {#key doc.id}<KeywordsBlock {doc} onFilter={onFilterKeyword} />{/key}
+  {/if}
   {#if fileGone}
     <p class="gone small" role="status">
       <Icon name="triangle-alert" size={13} />
@@ -119,20 +114,6 @@
     <p class="muted small">{noAbstractLine(abstractState, pageBeside, source)}</p>
   {/if}
 
-  {#if keywords.length > 0}
-    <p class="muted small keywords">
-      <span>{(allKeywords ? keywords : keywords.slice(0, fits)).join(' · ')}</span>
-      {#if fits < keywords.length}
-        <button
-          class="btn"
-          type="button"
-          aria-expanded={allKeywords}
-          onclick={() => (allKeywords = !allKeywords)}
-          use:tooltip={allKeywords ? 'Show one line of keywords' : 'Show every keyword'}
-        >{allKeywords ? 'Fewer' : `${keywords.length - fits} more`}</button>
-      {/if}
-    </p>
-  {/if}
   {#if doc}
     <p class="muted small">
       {metaLine([
@@ -154,6 +135,8 @@
     scroll-margin-top: 0.5rem;
   }
   h2 {
+    flex: 1;
+    min-width: 0;
     margin: 0;
     font-size: 1.35rem; /* off the scale on purpose: a document's own title (ui-rules.allow.ts) */
     line-height: 1.25;
@@ -165,16 +148,10 @@
     font-size: var(--text-sm);
     color: var(--fg-2);
   }
-  .byrow {
+  .titlerow {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.2rem var(--space-3);
-    margin-top: 0.35rem;
-  }
-  .by {
-    margin: 0;
-    font-size: var(--text-md);
+    align-items: flex-start;
+    gap: var(--space-3);
   }
   /* About 90 characters a line on a wide window without the page beside it. */
   .abstract {
@@ -197,11 +174,5 @@
     gap: 0.4rem;
     max-width: 52rem;
     color: var(--warn-fg);
-  }
-  .keywords {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.2rem 0.6rem;
   }
 </style>

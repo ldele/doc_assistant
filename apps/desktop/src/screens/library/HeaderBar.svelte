@@ -3,7 +3,7 @@
   // the select bar under it. The header bar: Back, the location (Library › a collection › a
   // document) and, over the documents, sort, the layout toggle (Grid / List / Summary), *Select*
   // and *Add documents*. The select bar (ADR-063): the count, *Select all* / *Select none*, *Add to
-  // folder…*, *Re-run…* and *Done*.
+  // folder…*, *Add keyword…* (ADR-078), *Re-run…* and *Done*.
   //
   // The two bars are one file because they open the same dropdown menu (sort; *Add to folder…*):
   // its style is about 40 lines of scoped CSS that two files would each carry (ADR-064 choice 6).
@@ -79,8 +79,8 @@
       <span class="crumb current" title={openDoc.filename}>{docLabel(openDoc)}</span>
     {/if}
   </nav>
-  <!-- *Needs a look* is a list of its own, with nothing to sort, lay out or select. -->
-  {#if libraryDocId === null && libraryCollection.kind !== 'looks'}
+  <!-- *Needs a look* and *Metadata to check* are lists of their own, with nothing to sort, lay out or select. -->
+  {#if libraryDocId === null && libraryCollection.kind !== 'looks' && libraryCollection.kind !== 'metadata'}
     {#if !showSummary}
     <div class="libsort">
       <button
@@ -239,6 +239,15 @@
         </div>
       {/if}
     </div>
+    <button
+      class="btn"
+      disabled={library.selected.length === 0}
+      onclick={() => (library.addKeywordOpen = true)}
+      type="button"
+      use:tooltip={library.selected.length === 0 ? 'Select documents first' : 'Put the same keyword on the selected documents'}
+    >
+      <Icon name="tag" size={13} /> Add keyword…
+    </button>
     <!-- ROADMAP 21: the same operation as the document panel's, over the selection. It opens
          the SAME dialog with a list instead of one id, so the parts and the cost statement
          cannot drift between the two entry points. -->

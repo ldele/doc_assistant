@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Inline keyword-filter strip above the Library grid (docs/specs/feature-keyword-filter-overlay.md).
+  // The strip above the Library grid (docs/specs/feature-keyword-filter-overlay.md): the keyword
+  // filter, and *Metadata to check* with how many papers have a missing or doubtful detail.
   // The always-visible residue of the keyword filter: a "Filter by keyword" trigger that opens the
   // two-pane overlay, plus the currently-*selected* keywords as removable chips (the "selected on top"
   // idea). Dumb by design — App owns the selection; this renders + emits open/remove/clear.
@@ -10,21 +11,33 @@
     selected,
     resultCount,
     hasKeywords,
+    toCheck,
+    onOpenToCheck,
     onOpen,
     onRemove,
     onClear,
   }: {
     selected: string[]
     resultCount: number
-    hasKeywords: boolean // the corpus has keywords to filter by (else the strip hides entirely)
+    hasKeywords: boolean // the corpus has keywords to filter by (else its part is left out)
+    /** Papers whose metadata is to check here; 0 shows nothing. */
+    toCheck: number
+    onOpenToCheck: () => void
     onOpen: () => void
     onRemove: (value: string) => void
     onClear: () => void
   } = $props()
 </script>
 
-{#if hasKeywords}
+{#if hasKeywords || toCheck > 0}
   <div class="strip">
+    {#if toCheck > 0}
+      <button class="trigger check" onclick={onOpenToCheck} type="button" use:tooltip={'List the papers whose title, authors or year is missing or looks wrong, to correct them'}>
+        <Icon name="triangle-alert" size={13} />
+        Metadata to check · {toCheck.toLocaleString('en-US')}
+      </button>
+    {/if}
+    {#if hasKeywords}
     <button class="trigger" class:on={selected.length > 0} onclick={onOpen} type="button" use:tooltip={selected.length === 0 ? 'Show only the documents with keywords you pick' : 'Change which keywords filter the documents'}>
       <Icon name="tag" size={13} />
       {selected.length === 0 ? 'Filter by keyword…' : `Keywords · ${selected.length}`}
@@ -46,6 +59,7 @@
       </div>
       <span class="count">{resultCount.toLocaleString('en-US')} doc{resultCount === 1 ? '' : 's'}</span>
       <button class="clear" onclick={onClear} type="button" use:tooltip={'Stop filtering by keyword and show every document'}>Clear</button>
+    {/if}
     {/if}
   </div>
 {/if}
@@ -76,6 +90,9 @@
   .trigger:hover {
     color: var(--fg);
     border-color: var(--accent);
+  }
+  .trigger.check {
+    color: var(--warn-fg);
   }
   .trigger.on {
     color: var(--accent);

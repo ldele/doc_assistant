@@ -3,6 +3,7 @@
 // (Decision 5: Phase A filters client-side) — no backend involvement; Phase B wires
 // server-side folders + the folder-tree endpoint.
 import type {
+  DocKind,
   KeywordFamily,
   KeywordFamilyDeletion,
   LibraryDocument,
@@ -30,6 +31,8 @@ export type LibraryCollection =
   | { kind: 'issue'; value: SummaryIssue; folder: string | null; ids: string[] }
   // *Needs a look* (ROADMAP 127), in the library or one folder: its own list, not tiles.
   | { kind: 'looks'; folder: string | null }
+  // *Metadata to check*, in the library or one folder: a list of its own too.
+  | { kind: 'metadata'; folder: string | null }
 
 /** The crumb's label for a collection opened from the summary. */
 export const ISSUE_LABELS: Record<SummaryIssue, string> = {
@@ -105,6 +108,7 @@ export function docsFor(
     case 'folder':
       return documents.filter((d) => d.folder_ids.includes(c.value))
     case 'looks':
+    case 'metadata':
       return c.folder === null ? documents : documents.filter((d) => d.folder_ids.includes(c.folder as string))
     case 'issue': {
       const ids = new Set(c.ids)
@@ -127,6 +131,8 @@ export function collectionLabel(c: LibraryCollection, folderNames?: Map<string, 
       return folderNames?.get(c.value) ?? 'Folder'
     case 'looks':
       return c.folder === null ? 'Needs a look' : `Needs a look in ${folderNames?.get(c.folder) ?? 'a folder'}`
+    case 'metadata':
+      return c.folder === null ? 'Metadata to check' : `Metadata to check in ${folderNames?.get(c.folder) ?? 'a folder'}`
     case 'issue': {
       const label = ISSUE_LABELS[c.value]
       if (c.folder === null) return label
@@ -173,6 +179,59 @@ export function tileFormat(d: Pick<LibraryDocument, 'format'>): string {
   return d.format.toLowerCase() === 'pdf' ? '' : d.format
 }
 
+/** The kinds a person can choose, with the word each is shown as (ADR-079). */
+export const KIND_NAMES: Record<DocKind, string> = {
+  paper: 'Paper',
+  book: 'Book',
+  thesis: 'Thesis',
+  report: 'Report',
+  other: 'Other',
+}
+
+/** Past this many pages a document nobody gave a kind gets the book's icon. Its length is all the app
+ *  knows then: a thesis or a long report gets it too, so it stays a sign and is never put in words. */
+export const BOOK_PAGES = 100
+
+export function bookLength(d: Pick<LibraryDocument, 'format' | 'page_count'>): boolean {
+  return d.format.toLowerCase() === 'epub' || (d.page_count ?? 0) > BOOK_PAGES
+}
+
+/** The icon beside a title. A report and *other* keep the page: at 14 px a sign of their own looks
+ *  like it, and the hover text has the word. */
+export function kindSign(d: Pick<LibraryDocument, 'kind' | 'format' | 'page_count'>): 'book' | 'graduation-cap' | 'file-text' {
+  if (d.kind === 'thesis') return 'graduation-cap'
+  if (d.kind === 'book' || (d.kind === null && bookLength(d))) return 'book'
+  return 'file-text'
+}
+
+export interface KindLine {
+  value: string
+  /** Nobody said it: `value` gives the reason for the sign. */
+  none: boolean
+  yours: boolean
+  from: string | null
+}
+
+/** The *Kind* line of a paper's *Metadata* block, or null: a short document nobody gave a kind has
+ *  none, as it would stand on nearly every paper. A guess is a sign and its reason, never a kind. */
+export function kindLine(d: Pick<LibraryDocument, 'kind' | 'format' | 'page_count' | 'edited_fields'>): KindLine | null {
+  if (d.kind !== null) {
+    const yours = d.edited_fields.includes('kind')
+    return { value: KIND_NAMES[d.kind], none: false, yours, from: yours ? null : 'from Zotero' }
+  }
+  if (!bookLength(d)) return null
+  const why = d.format.toLowerCase() === 'epub' ? 'it is an EPUB' : `it has ${d.page_count?.toLocaleString('en-US')} pages`
+  return { value: `Not set. It has the book sign because ${why}`, none: true, yours: false, from: null }
+}
+
+/** What a row's hover text adds to the title: the kind when somebody said it, the pages, and the file
+ *  type when it is not a PDF. */
+export function rowFacts(d: Pick<LibraryDocument, 'kind' | 'format' | 'page_count'>): string {
+  const pages = d.page_count ? `${d.page_count.toLocaleString('en-US')} ${d.page_count === 1 ? 'page' : 'pages'}` : ''
+  const type = d.format.toLowerCase() === 'pdf' ? '' : d.format.toUpperCase()
+  return [d.kind && KIND_NAMES[d.kind], pages, type].filter(Boolean).join(', ')
+}
+
 // Library sort order — a client-side sort over the already-filtered collection. Directions match
 // the useful default per key (dates newest-first, names A→Z).
 export type LibrarySort = 'title-az' | 'author-az' | 'pub-desc' | 'added-desc'
@@ -194,7 +253,8 @@ export function sortDocs(docs: LibraryDocument[], sort: LibrarySort): LibraryDoc
   }
 }
 
-// Search filter (Decision 5a): same fields the old rail search matched.
+// Search filter (Decision 5a): the title, the file name, the authors, and the words a person put on
+// the paper (ADR-078). Not the app's words: many are wrong, and the filter lists them.
 export function filterDocs(documents: LibraryDocument[], query: string): LibraryDocument[] {
   const q = query.trim().toLowerCase()
   if (q === '') return documents
@@ -202,7 +262,8 @@ export function filterDocs(documents: LibraryDocument[], query: string): Library
     (d) =>
       docLabel(d).toLowerCase().includes(q) ||
       d.filename.toLowerCase().includes(q) ||
-      (d.authors ?? '').toLowerCase().includes(q),
+      (d.authors ?? '').toLowerCase().includes(q) ||
+      d.own_keywords.some((k) => k.toLowerCase().includes(q)),
   )
 }
 
@@ -423,6 +484,26 @@ export function splitRareFacets(
   // keyword can be a 1-doc keyword, and collapsing all of them would look broken rather than
   // informative — so when nothing survives, nothing is demoted either.
   return common.length === 0 ? { common: facets, rare: [] } : { common, rare }
+}
+
+// *Filter by keyword* with a person's own words on top, however few papers have them (ADR-078).
+// Without any it is `splitRareFacets`. With some the list is never empty, so the app's words on one
+// paper are always the folded ones.
+export function splitOwnFacets(
+  facets: KeywordFacet[],
+  own: ReadonlySet<string>,
+  docCounts: Map<string, number>,
+): { own: KeywordFacet[]; common: KeywordFacet[]; rare: KeywordFacet[] } {
+  const mine = facets.filter((f) => own.has(f.value))
+  if (mine.length === 0) return { own: [], ...splitRareFacets(facets, docCounts) }
+  const common: KeywordFacet[] = []
+  const rare: KeywordFacet[] = []
+  for (const f of facets) {
+    if (own.has(f.value)) continue
+    const rareEnough = !f.selected && (docCounts.get(f.value) ?? 0) <= RARE_MAX_DOCS
+    ;(rareEnough ? rare : common).push(f)
+  }
+  return { own: mine, common, rare }
 }
 
 // Split a list of rows into those that filter something today and those that do not: a row with

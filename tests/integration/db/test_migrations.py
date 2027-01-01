@@ -8,8 +8,10 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.orm import Session
 
 from doc_assistant.db.migrations import _apply_additive_columns
+from doc_assistant.db.models import Base, Document
 
 
 def test_additive_column_added_to_preexisting_table(tmp_path: Path) -> None:
@@ -56,6 +58,34 @@ def test_r4_strength_json_added_to_preexisting_concept_edges(tmp_path: Path) -> 
         assert "strength_json" in {c["name"] for c in inspect(engine).get_columns("concept_edges")}
 
         _apply_additive_columns(engine)  # idempotent second pass
+    finally:
+        engine.dispose()
+
+
+def test_a_library_from_before_kinds_keeps_what_was_typed(tmp_path: Path) -> None:
+    """ADR-079: `document_meta` gains `kind_override` in place, unset, beside an edited title."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'old.db'}", future=True)
+    try:
+        Base.metadata.create_all(engine)
+        with Session(engine) as session, session.begin():
+            session.add(
+                Document(
+                    id="d1", filename="a.pdf", doc_hash="h", source_original="a", format="pdf"
+                )
+            )
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE document_meta DROP COLUMN kind_override"))
+            conn.execute(
+                text(
+                    "INSERT INTO document_meta (document_id, title_override, updated_at) "
+                    "VALUES ('d1', 'Mine', '2026-01-01')"
+                )
+            )
+        assert "document_meta.kind_override" in _apply_additive_columns(engine)
+        with engine.connect() as conn:
+            row = conn.execute(text("SELECT title_override, kind_override FROM document_meta"))
+            assert tuple(row.one()) == ("Mine", None)
+        assert "document_meta.kind_override" not in _apply_additive_columns(engine)
     finally:
         engine.dispose()
 

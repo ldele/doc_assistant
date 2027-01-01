@@ -13,20 +13,36 @@
   //
   // Read-only and advisory: a load failure degrades to one quiet line, never blocking the view.
   import type { DocReferences } from '../../lib/core/types'
-  import { getDocumentReferences } from '../../lib/core/api'
+  import { getDocumentReferences, useOwnReferenceList } from '../../lib/core/api'
   import { openReferencePage } from '../../lib/core/tauri'
-  import { listNote, referenceRow, webButton } from '../../lib/library/references'
+  import { dateOf } from '../../lib/library/extractionRecord'
+  import { placeLine } from '../../lib/library/marking'
+  import { listNote, numberGaps, referenceRow, webButton } from '../../lib/library/references'
   import { tooltip } from '../../lib/shell/tooltip'
 
   let {
     docId,
+    markList,
+    version,
+    onOwnList,
     onOpenDocument,
-  }: { docId: string; onOpenDocument?: (id: string) => void } = $props()
+    data = $bindable(),
+  }: {
+    docId: string
+    /** *Mark the list…*, as the menu shows it. */
+    markList: { label: string; tip: string; run: () => void; off: boolean }
+    /** Goes up when the list changed: it is read again, and the one on screen stays until then. */
+    version: number
+    /** The mark was dropped. */
+    onOwnList: () => void
+    onOpenDocument?: (id: string) => void
+    data: DocReferences | null
+  } = $props()
 
-  let data = $state<DocReferences | null>(null)
   let error = $state<string | null>(null)
   let asPrinted = $state(false)
   let webError = $state<string | null>(null)
+  let ownError = $state<string | null>(null)
 
   const rows = $derived(
     (data?.references ?? []).map((ref) => ({
@@ -35,6 +51,10 @@
       web: webButton(ref),
     })),
   )
+  // A list cut for its length skips numbers of its own accord.
+  const gaps = $derived(
+    data && data.shown === data.total ? numberGaps(rows.map((r) => r.row.number)) : new Map<number, string>(),
+  )
   const numbered = $derived(rows.some((r) => r.row.number !== null))
   const unsplit = $derived(
     (data?.references ?? []).filter((r) => !r.split && r.document_id === null).length,
@@ -42,11 +62,15 @@
 
   // Last-write-wins token, mirroring Connections/Figures' own load guards.
   let token = 0
+  let shownFor = ''
   $effect(() => {
     const id = docId
-    data = null
+    void version
+    if (id !== shownFor) data = null
+    shownFor = id
     error = null
     webError = null
+    ownError = null
     if (!id) return
     const mine = ++token
     void (async () => {
@@ -58,6 +82,17 @@
       }
     })()
   })
+
+  // The way back needs no question: the place can be marked again in two presses.
+  async function ownList(): Promise<void> {
+    ownError = null
+    try {
+      await useOwnReferenceList(docId)
+      onOwnList()
+    } catch (e) {
+      ownError = e instanceof Error ? e.message : String(e)
+    }
+  }
 
   async function openWeb(url: string): Promise<void> {
     webError = null
@@ -89,8 +124,18 @@
         onclick={() => (asPrinted = !asPrinted)}>As printed</button
       >
     {/if}
+    <button class="btn" type="button" disabled={markList.off} onclick={markList.run} use:tooltip={markList.tip}>{markList.label}</button>
+    {#if data?.place}
+      <button class="btn" type="button" onclick={() => void ownList()} use:tooltip={'Forget the place you marked and go back to the list the app finds by itself'}>Use the app’s own list</button>
+    {/if}
   </div>
 
+  {#if data?.place}
+    <p class="note place">
+      {data.place.lost ? 'The list you marked is not at its place any more, so this is the app’s own list.' : `${placeLine(data.place, dateOf(data.place.marked_at))}.`}
+    </p>
+  {/if}
+  {#if ownError}<p class="note" role="alert">{ownError}</p>{/if}
   {#if error}
     <p class="note">References unavailable.</p>
   {:else if data === null}
@@ -98,11 +143,14 @@
   {:else if data.total === 0}
     <!-- Honest empty: no bibliography was extracted from this document. Ordinary for a book,
          a scan, or any format whose references section the regex tier does not find. -->
-    <p class="note">No references extracted from this document.</p>
+    <p class="note">
+      No references extracted from this document.{#if !markList.off}{' '}If it prints a list, <strong>Mark the list…</strong> shows the app where it is.{/if}
+    </p>
   {:else}
     {#if webError}<p class="note" role="alert">{webError}</p>{/if}
     <ul class="list" class:numbered>
       {#each rows as { ref, row, web }, i (i)}
+        {#if gaps.has(i)}<li class="gap">{gaps.get(i)}</li>{/if}
         <li>
           {#if numbered}<span class="num">{row.number ?? ''}</span>{/if}
           <div class="entry">
@@ -152,11 +200,11 @@
   .head {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
     gap: var(--space-2);
     margin-bottom: var(--space-1);
   }
   h3 {
+    flex: 1;
     font-size: var(--text-md);
     margin: 0;
   }
@@ -169,6 +217,9 @@
     margin: var(--space-2) 0 0;
     font-size: var(--text-meta);
     color: var(--fg-2);
+  }
+  .place {
+    margin: 0 0 var(--space-2);
   }
   .list {
     list-style: none;
@@ -189,6 +240,11 @@
     overflow-wrap: anywhere;
     content-visibility: auto;
     contain-intrinsic-size: auto 3.2rem;
+  }
+  li.gap {
+    display: block;
+    color: var(--warn-fg);
+    font-size: var(--text-meta);
   }
   .numbered li {
     grid-template-columns: 2.6rem minmax(0, 1fr) auto;

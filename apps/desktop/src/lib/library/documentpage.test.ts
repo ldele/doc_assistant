@@ -1,34 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { byline, editedLine, foundLine, keywordsThatFit, noAbstractLine } from './documentpage.ts'
-
-test('keywords: all when they fit, else whole ones with room for the button', () => {
-  const words = ['assistant', 'judge', 'benchmark', 'battles', 'verdicts']
-  assert.equal(keywordsThatFit(words, 2000), 5)
-  const some = keywordsThatFit(words, 260)
-  assert.ok(some >= 1 && some < 5)
-  assert.ok(words.slice(0, some).join(' · ').length * 6.6 <= 260 - 84)
-})
-
-test('keywords: at least one, however narrow, and none for none', () => {
-  assert.equal(keywordsThatFit(['a very long keyword indeed', 'b'], 40), 1)
-  assert.equal(keywordsThatFit([], 400), 0)
-})
-
-test('byline: whichever half is known', () => {
-  assert.deepEqual(byline('A. Author', 2023), { text: 'A. Author · 2023', full: null })
-  assert.equal(byline(null, 2023).text, '2023')
-  assert.equal(byline(' ', null).text, '')
-})
-
-test('byline: long authors are cut at a word, keep the year, and the whole text stays reachable', () => {
-  const long = Array.from({ length: 40 }, (_, i) => `Author Number${i}`).join(', ')
-  const b = byline(long, 2015)
-  assert.match(b.text, /\w… · 2015$/)
-  assert.ok(b.text.length < 175)
-  assert.equal(b.full, long)
-})
+import type { FieldCheck } from '../core/types/needsALook.ts'
+import { checkText, foundLine, metadataRows, noAbstractLine } from './documentpage.ts'
 
 test('no abstract: "beside" only when the page is beside', () => {
   assert.equal(noAbstractLine('none', true, 'pages'), 'No abstract could be read from the text. The first page is beside.')
@@ -38,16 +12,6 @@ test('no abstract: "beside" only when the page is beside', () => {
 })
 
 // ROADMAP 120: the page says which values the user wrote.
-test('what the user wrote is named, and nothing is said when it is all the document\'s own', () => {
-  assert.equal(editedLine([]), null)
-  assert.equal(editedLine(['title']), 'You wrote the title. A re-run keeps it.')
-  assert.equal(editedLine(['authors']), 'You wrote the authors. A re-run keeps them.')
-  assert.equal(
-    editedLine(['title', 'authors', 'year']),
-    'You wrote the title, the authors and the year. A re-run keeps them.',
-  )
-})
-
 // ROADMAP 121: what indexing found, in one line above the abstract.
 function current(over: object, warnings = 0): Parameters<typeof foundLine>[1] {
   return {
@@ -63,10 +27,10 @@ function current(over: object, warnings = 0): Parameters<typeof foundLine>[1] {
   } as unknown as Parameters<typeof foundLine>[1]
 }
 
-test('the line: the check, what was found, and how many notes Details has', () => {
+test('the line: the check, what was found, and how many notes are at the foot of the page', () => {
   assert.equal(foundLine('healthy', current({})), 'Healthy · 1,052 references · 1 figure · 3 tables')
-  assert.match(foundLine('marginal', current({}, 1)), /^Marginal .* · 1 note in Details$/)
-  assert.match(foundLine('healthy', current({}, 2)), / · 2 notes in Details$/)
+  assert.match(foundLine('marginal', current({}, 1)), /^Marginal .* · 1 note at the foot of the page$/)
+  assert.match(foundLine('healthy', current({}, 2)), / · 2 notes at the foot of the page$/)
 })
 
 test('the line: none found is not "not looked for"', () => {
@@ -82,4 +46,49 @@ test('the line: with no record it says so, and never counts', () => {
   assert.equal(foundLine('healthy', { kind: 'loading' }), 'Healthy')
   assert.match(foundLine('healthy', { kind: 'never' }), /not recorded yet/)
   assert.match(foundLine('healthy', { kind: 'stale', when: 'x' }), /before the text changed/)
+})
+
+const paper = { title: 'On rings', authors: 'A. One, B. Two', year: 2020, doi: '10.1/x', edited_fields: [] }
+const check = (field: FieldCheck['field'], label: string): FieldCheck => ({
+  field,
+  missing: label === 'missing',
+  label,
+  kind: `field_${field}`,
+  finding: 'f',
+})
+
+test('metadata: the title is a line only when it is to check, and the DOI is never marked', () => {
+  assert.deepEqual(
+    metadataRows(paper, []).map((r) => [r.name, r.value]),
+    [['Authors', 'A. One, B. Two'], ['Year', '2020'], ['DOI', '10.1/x']],
+  )
+  const [title] = metadataRows(paper, [check('title', 'page text, not a title?')])
+  assert.deepEqual([title.name, title.check?.label], ['Title', 'page text, not a title?'])
+  const doi = metadataRows({ ...paper, doi: null }, []).at(-1)
+  assert.deepEqual([doi?.value, doi?.none, doi?.check], ['None found in the document', true, null])
+})
+
+test('metadata: what is missing is said, and what the user wrote is named', () => {
+  const rows = metadataRows({ ...paper, authors: null, edited_fields: ['year'] }, [check('authors', 'missing')])
+  assert.deepEqual([rows[0].value, rows[0].none, rows[0].check?.missing], ['Not known', true, true])
+  assert.deepEqual(rows.map((r) => r.yours), [false, true, false])
+})
+
+test('metadata: the kind stands last, and only when there is something to say', () => {
+  assert.equal(metadataRows(paper, [], null).at(-1)?.name, 'DOI')
+  const row = metadataRows(paper, [], { value: 'Thesis', none: false, yours: false, from: 'from Zotero' }).at(-1)
+  assert.deepEqual([row?.name, row?.value, row?.from, row?.check], ['Kind', 'Thesis', 'from Zotero', null])
+})
+
+test('metadata: a long author list is cut at a word, and the whole of it stays reachable', () => {
+  const long = Array.from({ length: 40 }, (_, i) => `A. Author${i}`).join(', ')
+  const [authors] = metadataRows({ ...paper, authors: long }, [])
+  assert.match(authors.value, /Author\d+…$/)
+  assert.ok(authors.value.length <= 161)
+  assert.equal(authors.full, long)
+})
+
+test('a field to check names itself on a list', () => {
+  assert.equal(checkText(check('authors', 'missing')), 'no authors')
+  assert.equal(checkText(check('year', 'older than its references')), 'year: older than its references')
 })

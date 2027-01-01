@@ -4,10 +4,10 @@
 // the document page or from the re-run's row on the indexing screen.
 //
 // A `.svelte.ts` rune module beside the pure, tested `reingest.ts` (the label, the cost statement,
-// the report). One dialog, four doors, each calling `openRerun` directly: *Re-run…* in the
-// document page's indexing line, *Re-run text now…* in its letter-spacing block, *Re-run…* on the
-// Library's select bar and *Re-run text now…* in Settings › Documents. App mounts the dialog
-// while `rerun.targets` is set, because it mounts every overlay.
+// the report). One dialog, four doors, each calling `openRerun` directly: *Re-run…* beside the
+// document page's title and beside a warning there, *Re-run text now…* in its letter-spacing block,
+// *Re-run…* on the Library's select bar and *Re-run text now…* in Settings › Documents. App mounts
+// the dialog while `rerun.targets` is set, because it mounts every overlay.
 //
 // What a finished re-run changed is read again by App's own watch on the indexing run, and by the
 // open document page as soon as its own document is done.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import type { DocumentReference } from '../core/types'
-import { listNote, printedText, referenceRow, webButton } from './references.ts'
+import { listNote, printedText, referenceRow, webButton, numberGaps } from './references.ts'
 
 const ref = (o: Partial<DocumentReference> = {}): DocumentReference => ({
   raw_text: null,
@@ -98,4 +98,14 @@ test('the note under the list counts what is left out and what is not split', ()
   assert.equal(listNote(20, 20, 0), "Read from the document's own list, in its order.")
   assert.match(listNote(2400, 1000, 2), /^Showing 1,000 of 2,400, .* 2 entries could not be split/)
   assert.match(listNote(3, 3, 1), /1 entry could not be split/)
+})
+
+test('a skipped number is said between the two entries, and a misread one is not', () => {
+  const at = (...v: (string | null)[]) => [...numberGaps(v)]
+  assert.deepEqual(at('6', '7', '9', '10'), [[2, 'The numbers go from 7 to 9. An entry may be missing here.']])
+  assert.deepEqual(at('6', '9'), [[1, 'The numbers go from 6 to 9. Entries may be missing here.']])
+  assert.deepEqual(at('1', '2', '3'), [])
+  assert.deepEqual(at('7', '2019', '8', '9'), [], 'a year read as a number')
+  assert.deepEqual(at('41', '42', '1', '2'), [], 'the next chapter counts again')
+  assert.deepEqual(at('AS17', 'BK20', null), [], 'keys are not counted')
 })

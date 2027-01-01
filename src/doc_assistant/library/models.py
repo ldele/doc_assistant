@@ -19,7 +19,8 @@ class DocumentSummary:
     """One row in the library list.
 
     ``title``/``authors``/``year`` are the **effective** values (user override ?? auto-extracted);
-    ``customized`` is True when a ``DocumentMeta`` override is in force for any of them (ADR-013).
+    ``customized`` is True when a ``DocumentMeta`` override is in force for any of them, or for the
+    kind (ADR-013).
     """
 
     id: str
@@ -31,13 +32,19 @@ class DocumentSummary:
     page_count: int | None
     authors: str | None = None
     year: int | None = None
+    #: Read from the document only: the user has no override of it.
+    doi: str | None = None
     customized: bool = False
-    #: Which of ``title``, ``authors`` and ``year`` the user wrote; the rest came from the document
-    #: or a catalogue.
+    #: ``library.kinds.KINDS``: the user's, else the imported catalogue's. None = nobody said.
+    kind: str | None = None
+    #: Which of ``title``, ``authors``, ``year`` and ``kind`` the user wrote; the rest
+    #: came from the document or a catalogue.
     edited_fields: list[str] = field(default_factory=list)
     folders: list[str] = field(default_factory=list)
     folder_ids: list[str] = field(default_factory=list)
-    tags: list[str] = field(default_factory=list)
+    #: The words a person put on it (ADR-078); they come first in ``keywords`` too.
+    own_keywords: list[str] = field(default_factory=list)
+    #: Every keyword it shows: the person's, then the ones the app found.
     keywords: list[str] = field(default_factory=list)
     added_at: datetime | None = None
     #: Where the file actually is, verbatim from ``Document.source_original``.
@@ -95,7 +102,6 @@ class DocumentDetails:
     added_at: datetime | None
     updated_at: datetime | None
     folders: list[str] = field(default_factory=list)
-    tags: list[str] = field(default_factory=list)
     keywords: list[str] = field(default_factory=list)
     ingestion_history: list[dict[str, Any]] = field(default_factory=list)
 

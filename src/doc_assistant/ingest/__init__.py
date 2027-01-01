@@ -68,6 +68,7 @@ from .cleanup import (
     cleanup_orphans_sqlite,
     hand_over,
     hashes_with_no_figure_rows,
+    read_marked_lists,
     remove_gone_rows,
 )
 from .estimate import measures_speed, record_speed
@@ -1097,15 +1098,17 @@ def _sweep_rebuild_rows(known_before: set[str], reproduced: set[str]) -> None:
     if not stale:
         return
     log.info("rebuild_removing_rows", stale=len(stale))
+    marked: list[str] = []
     with session_scope() as session:
         for h in stale:
             now = session.scalars(
                 select(DBDocument).where(DBDocument.doc_hash == live_sources[by_hash[h]])
             ).first()
             for row in session.scalars(select(DBDocument).where(DBDocument.doc_hash == h)).all():
-                if now is not None:
-                    hand_over(session, row, now)
+                if now is not None and hand_over(session, row, now):
+                    marked.append(str(now.id))
                 session.delete(row)
+    read_marked_lists(marked)
 
 
 def _assign_demo_folder(new_hashes: set[str]) -> None:

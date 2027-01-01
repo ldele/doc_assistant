@@ -61,12 +61,11 @@ ai_usage_cards_2023.pdf · pdf · 11 pages
 ```
 
 - ***Edit metadata…* is always there**, not only when a detail is missing.
-- **What indexing found is one line above the abstract**; its block stays below, and *Details* goes
-  to it. *Re-run…* moved here from the index strip, which keeps *Source*. The health word left the
+- **What indexing found is one line above the abstract**; its block is folded at the foot of the
+  page since 2026-12-29, and *Re-run…* is beside the title. The health word left the
   file line: this line starts with it, in the warning colour when it is *marginal* or *broken*.
 - **The line follows this document's re-run.** Waiting: *Re-run waiting in the indexing list: 2
-  items run first.* Running: *Re-running now. You can leave this page.* Both offer *Show the list*
-  in place of *Details*. A part that failed, a re-run the list never reached and one the app was
+  items run first.* Running: *Re-running now. You can leave this page.* Both offer *Show the list*. A part that failed, a re-run the list never reached and one the app was
   closed during are each said in the warning colour. *Report…* opens the last one's report.
 - **A missing file is said under that line**, in the warning colour (ROADMAP 35): where the library
   expects it, how to bring it back, and that the document can still be read and searched. It goes

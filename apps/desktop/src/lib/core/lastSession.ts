@@ -7,7 +7,7 @@
 // Kept in the window's own storage (`localStorage`, per user, on this machine), beside its other
 // preferences — the same trust zone as the data folder these lists come from.
 
-export const SNAPSHOT_VERSION = 1
+export const SNAPSHOT_VERSION = 2
 
 /** The app version that wrote a copy. A copy written by another version is never read back:
  *  0.8.0 drew 0.7.3's chat list, whose rows lack the fields 0.8.0 added, and the window stayed

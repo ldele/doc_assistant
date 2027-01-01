@@ -319,6 +319,7 @@ def _type_on(doc_id: str, what: str) -> None:
         DocumentField,
         DocumentMeta,
         Folder,
+        PlaceMark,
         Tag,
     )
     from doc_assistant.db.session import session_scope
@@ -331,10 +332,14 @@ def _type_on(doc_id: str, what: str) -> None:
             row.tags.append(Tag(name="to read"))
         elif what == "title":
             s.add(DocumentMeta(document_id=doc_id, title_override="The right title"))
+        elif what == "kind":
+            s.add(DocumentMeta(document_id=doc_id, kind_override="thesis"))
         elif what == "note":
             row.notes = "Read the methods again."
         elif what == "archive":
             row.is_archived = True
+        elif what == "marked list":
+            s.add(PlaceMark(document_id=doc_id, kind="reference_list", place_json="{}"))
         else:
             s.add(Concept(id="c1", label="Neuroscience"))
             s.flush()
@@ -342,7 +347,7 @@ def _type_on(doc_id: str, what: str) -> None:
             s.add(DocumentField(document_id=doc_id, concept_id="c1", origin=origin))
 
 
-_TYPED = ["folder", "tag", "title", "note", "archive", "field"]
+_TYPED = ["folder", "tag", "title", "kind", "note", "archive", "field", "marked list"]
 
 
 @pytest.mark.parametrize("what", _TYPED)
@@ -382,6 +387,8 @@ def test_a_recovered_files_empty_row_hands_over_everything_typed_on_it(
     for what in ("title", "note", "archive", "field"):
         _type_on("empty", what)
     with session_scope() as s:
+        s.get(DocumentMeta, "empty").kind_override = "thesis"
+    with session_scope() as s:
         s.add(DocumentMeta(document_id="read", year_override=1999))
         s.get(Document, "read").notes = "Mine too."
     monkeypatch.setattr(cleanup, "load_or_extract", lambda _p: "the text")
@@ -393,6 +400,7 @@ def test_a_recovered_files_empty_row_hands_over_everything_typed_on_it(
     with session_scope() as s:
         kept, meta = s.get(Document, "read"), s.get(DocumentMeta, "read")
         assert (meta.title_override, meta.year_override) == ("The right title", 1999)
+        assert meta.kind_override == "thesis"
         assert kept.notes == "Mine too.\n\nRead the methods again."
         assert kept.is_archived
         assert [f.origin for f in s.scalars(select(DocumentField))] == ["curated"]
